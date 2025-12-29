@@ -85,7 +85,7 @@ cd glanz-platform
 # Install all dependencies
 npm install
 
-# Set up environment variables (see docs/ENV_SETUP.md)
+# Set up environment variables (see docs/setup/environment-variables.md)
 # Create .env.local files in each app directory
 
 # Start all applications in development mode
@@ -287,9 +287,10 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 #### Supabase
 
-See detailed setup guides in `docs/`:
-- **[Supabase Cloud Setup](docs/supabase-CLOUD_SETUP.md)** (Recommended - No Docker)
-- **[Supabase Quick Start](docs/supabase-QUICK_START.md)** (Local Development)
+See detailed setup guides in `docs/supabase/`:
+- **[Supabase Cloud Setup](docs/supabase/cloud-setup.md)** (Recommended - No Docker)
+- **[Supabase Quick Start](docs/supabase/quick-start.md)** (Quick Reference)
+- **[Supabase Local Setup](docs/supabase/local-setup.md)** (Local Development)
 
 ### Development Workflow
 

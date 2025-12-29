@@ -6,10 +6,10 @@ This directory contains the Supabase backend configuration, migrations, and Edge
 
 All Supabase documentation has been moved to the `docs/` folder:
 
-- **[Supabase Backend Documentation](../docs/supabase-README.md)** - Complete backend guide
-- **[Supabase Cloud Setup](../docs/supabase-CLOUD_SETUP.md)** - Cloud setup (Recommended)
-- **[Supabase Quick Start](../docs/supabase-QUICK_START.md)** - Local development guide
-- **[Supabase Setup](../docs/supabase-SETUP.md)** - Detailed setup instructions
+- **[Supabase Backend Documentation](../docs/supabase/README.md)** - Complete backend guide
+- **[Supabase Cloud Setup](../docs/supabase/cloud-setup.md)** - Cloud setup (Recommended)
+- **[Supabase Quick Start](../docs/supabase/quick-start.md)** - Quick reference guide
+- **[Supabase Local Setup](../docs/supabase/local-setup.md)** - Detailed local setup
 
 ## 📁 Directory Structure
 

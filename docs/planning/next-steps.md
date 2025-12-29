@@ -85,7 +85,7 @@ packages/supabase-client/
 
 ## 📋 Full Development Roadmap
 
-See **[WEB_DEVELOPMENT_PLAN.md](./WEB_DEVELOPMENT_PLAN.md)** for complete details.
+See **[web-development-plan.md](./web-development-plan.md)** for complete details.
 
 ### Quick Overview:
 
@@ -134,17 +134,17 @@ See **[WEB_DEVELOPMENT_PLAN.md](./WEB_DEVELOPMENT_PLAN.md)** for complete detail
 
 ## 📚 Key Documentation
 
-- **[WEB_DEVELOPMENT_PLAN.md](./WEB_DEVELOPMENT_PLAN.md)** - Complete development plan
-- **[README.md](../README.md)** - Project overview
-- **[PROJECT_JOURNEY.md](../PROJECT_JOURNEY.md)** - What's been done
-- **[ENV_SETUP.md](./ENV_SETUP.md)** - Environment variables
+- **[web-development-plan.md](./web-development-plan.md)** - Complete development plan
+- **[README.md](../../README.md)** - Project overview
+- **[PROJECT_JOURNEY.md](../../PROJECT_JOURNEY.md)** - What's been done
+- **[environment-variables.md](../setup/environment-variables.md)** - Environment variables
 
 ---
 
 ## 🚦 Getting Started
 
-1. **Review the plan:** Read `WEB_DEVELOPMENT_PLAN.md`
-2. **Set up Supabase:** Follow `supabase-CLOUD_SETUP.md`
+1. **Review the plan:** Read [web-development-plan.md](./web-development-plan.md)
+2. **Set up Supabase:** Follow [supabase/cloud-setup.md](../supabase/cloud-setup.md)
 3. **Start with Supabase Client:** Create `packages/supabase-client/`
 4. **Build UI Components:** Create `packages/ui/`
 5. **Implement Auth:** Start with Customer app authentication
