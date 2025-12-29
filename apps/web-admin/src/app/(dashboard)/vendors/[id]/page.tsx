@@ -9,8 +9,6 @@ import { DetailPage, ConfirmDialog } from "@glanz/ui";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { Vendor, VendorStatus } from "@glanz/contracts";
 import { useRouter, useParams } from "next/navigation";
-import { Button } from "@glanz/ui";
-import { CheckCircle, XCircle, ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@glanz/ui";
 
 export default function VendorDetailPage() {

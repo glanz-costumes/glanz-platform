@@ -15,11 +15,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Vendors", href: "/vendors", icon: Store },
-  { name: "Users", href: "/users", icon: Users },
-  { name: "Orders", href: "/orders", icon: FileText },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Vendors", href: "/dashboard/vendors", icon: Store },
+  { name: "Users", href: "/dashboard/users", icon: Users },
+  { name: "Orders", href: "/dashboard/orders", icon: FileText },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
@@ -44,7 +44,7 @@ export function AdminSidebar() {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname?.startsWith(item.href));
+              (item.href !== "/dashboard" && pathname?.startsWith(item.href + "/"));
             return (
               <SidebarNavItem
                 key={item.name}
