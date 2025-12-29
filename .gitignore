@@ -1,0 +1,19 @@
+# Node / Next
+node_modules
+.next
+dist
+.env*
+.vercel
+
+# Flutter
+.dart_tool
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+android/.gradle
+ios/Pods
+ios/.symlinks
+
+# Supabase
+.supabase
