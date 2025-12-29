@@ -101,7 +101,8 @@ Once running, access the applications at:
 | Customer Web | http://localhost:3000 | 3000 |
 | Vendor Web | http://localhost:3001 | 3001 |
 | Admin Web | http://localhost:3002 | 3002 |
-| Mobile App | Run via Flutter | - |
+| Mobile Customer | Run via Flutter | - |
+| Mobile Vendor | Run via Flutter | - |
 
 ---
 
@@ -143,13 +144,13 @@ Once running, access the applications at:
 ### High-Level Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      Client Applications                     │
-├──────────────┬──────────────┬──────────────┬─────────────────┤
-│ Web Customer │ Web Vendor   │ Web Admin   │ Mobile Customer │
-│  (Next.js)   │  (Next.js)   │  (Next.js)  │   (Flutter)     │
-│   Port 3000  │   Port 3001  │  Port 3002  │                 │
-└──────┬───────┴──────┬───────┴──────┬───────┴────────┬────────┘
+┌─────────────────────────────────────────────────────────────────────┐
+│                      Client Applications                             │
+├──────────────┬──────────────┬──────────────┬──────────┬────────────┤
+│ Web Customer │ Web Vendor   │ Web Admin   │ Mobile   │ Mobile     │
+│  (Next.js)   │  (Next.js)   │  (Next.js)  │ Customer │ Vendor     │
+│   Port 3000  │   Port 3001  │  Port 3002  │(Flutter) │(Flutter)   │
+└──────┬───────┴──────┬───────┴──────┬───────┴──────────┴────────────┘
        │              │              │                │
        └──────────────┴──────────────┴────────────────┘
                           │
@@ -199,7 +200,13 @@ glanz-platform/
 │   ├── web-admin/                # Admin panel web app
 │   │   └── [similar structure]
 │   │
-│   └── mobile-customer/          # Flutter mobile app
+│   ├── mobile-customer/          # Customer Flutter mobile app
+│   │   ├── lib/                  # Dart source code
+│   │   ├── android/              # Android-specific
+│   │   ├── ios/                  # iOS-specific
+│   │   └── pubspec.yaml
+│   │
+│   └── mobile-vendor/            # Vendor Flutter mobile app
 │       ├── lib/                  # Dart source code
 │       ├── android/              # Android-specific
 │       ├── ios/                  # iOS-specific
@@ -260,6 +267,7 @@ cd apps/web-customer && npm run dev
 cd apps/web-vendor && npm run dev
 cd apps/web-admin && npm run dev
 cd apps/mobile-customer && flutter run
+cd apps/mobile-vendor && flutter run
 ```
 
 ### Environment Setup
@@ -354,7 +362,12 @@ See detailed setup guides in `docs/`:
 - Order tracking
 - Invoice generation
 
-### Vendor Application (Web)
+### Vendor Application (Web + Mobile)
+
+#### 🔐 Authentication
+- Google Sign-In (OAuth)
+- Phone OTP (SMS verification)
+- Email/password (optional)
 
 #### 🏪 Store Management
 - Store profile customization
@@ -386,6 +399,14 @@ See detailed setup guides in `docs/`:
 - Product performance metrics
 - Customer insights
 - Order trends
+
+#### 📱 Mobile-Specific Features
+- Push notifications for new orders
+- Quick order status updates
+- Mobile-optimized product management
+- Camera integration for product photos
+- Offline order viewing
+- Quick inventory updates
 
 ### Admin Application (Web)
 

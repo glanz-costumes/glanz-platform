@@ -61,7 +61,8 @@ glanz-platform/
 │   ├── web-customer/        # Customer-facing web app
 │   ├── web-vendor/          # Vendor dashboard
 │   ├── web-admin/           # Admin panel
-│   └── mobile-customer/     # Flutter mobile app
+│   ├── mobile-customer/     # Customer Flutter mobile app
+│   └── mobile-vendor/       # Vendor Flutter mobile app
 ├── packages/                # Shared packages
 │   ├── contracts/          # TypeScript types
 │   └── tokens/             # Design tokens
@@ -109,9 +110,9 @@ Created three Next.js web applications with modern stack:
 - Standardized port assignments
 - Consistent package.json scripts
 
-#### 1.4 Flutter Mobile Application
+#### 1.4 Flutter Mobile Applications
 
-Created Flutter mobile app for customers:
+Created Flutter mobile apps for both customers and vendors:
 
 **Mobile Customer App** (`apps/mobile-customer/`)
 - ✅ Flutter project initialized
@@ -124,9 +125,25 @@ Created Flutter mobile app for customers:
   - macOS
   - Linux
 
+**Mobile Vendor App** (`apps/mobile-vendor/`)
+- ✅ Flutter project initialized
+- ✅ Package name: `mobile_vendor` (Dart naming convention)
+- ✅ Multi-platform support:
+  - Android
+  - iOS
+  - Web
+  - Windows
+  - macOS
+  - Linux
+- ✅ Vendor-specific features:
+  - Order management on the go
+  - Product management
+  - Inventory updates
+  - Push notifications for new orders
+
 **Files Created:**
-- Complete Flutter project structure
-- `pubspec.yaml` configuration
+- Complete Flutter project structures for both apps
+- `pubspec.yaml` configurations
 - Platform-specific configurations
 
 #### 1.5 Shared Packages
@@ -470,7 +487,7 @@ Updated root `package.json` with Supabase commands:
 
 2. **Applications**
    - 3 Next.js web apps (Customer, Vendor, Admin)
-   - 1 Flutter mobile app
+   - 2 Flutter mobile apps (Customer, Vendor)
    - All configured and ready
 
 3. **Database**
@@ -557,11 +574,10 @@ Updated root `package.json` with Supabase commands:
    - [ ] Order oversight
    - [ ] Platform analytics
 
-8. **Mobile App**
-   - [ ] Flutter Supabase integration
-   - [ ] Product browsing
-   - [ ] Order tracking
-   - [ ] Push notifications
+8. **Mobile Apps**
+   - [ ] Flutter Supabase integration (Customer & Vendor)
+   - [ ] Customer: Product browsing, Order tracking, Push notifications
+   - [ ] Vendor: Order management, Product management, Inventory updates, Push notifications
 
 ---
 
