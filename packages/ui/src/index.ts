@@ -39,6 +39,7 @@ export * from "./components/guards";
 
 // Additional components
 export * from "./components/tabs";
+export * from "./components/dropdown-menu";
 
 // Utilities
 export * from "./lib/utils";
