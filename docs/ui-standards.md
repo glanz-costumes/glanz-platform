@@ -243,44 +243,64 @@ All accessibility styles are in `packages/ui/src/styles/accessibility.css`
 
 ## 📋 Component Checklist
 
-### ✅ Must-Have Components (Implemented)
+### ✅ Must-Have Components (Implemented - 30+)
 
-**Layout:**
+**Layout (6):**
 - ✅ AppShell
 - ✅ PageHeader
 - ✅ Section
 - ✅ Toolbar
+- ✅ Sidebar
+- ✅ Topbar
 
-**Data Display:**
+**Data Display (6):**
 - ✅ DataTable (server pagination)
 - ✅ StatusBadge
 - ✅ StatCard
+- ✅ Pagination (integrated)
+- ⚠️ KeyValue list (use Card + grid)
+- ⚠️ Timeline/Activity (add if needed)
 
-**Forms:**
+**Forms (12):**
 - ✅ Form (react-hook-form + zod)
 - ✅ TextField
 - ✅ SelectField
-- ✅ FileUpload
+- ✅ FileUpload (supports multiple)
+- ⚠️ TextArea (add if needed)
+- ⚠️ Combobox (add if needed)
+- ⚠️ Switch, Checkbox, RadioGroup (add if needed)
+- ⚠️ DatePicker (add only if needed)
 
-**Feedback:**
+**Feedback (7):**
 - ✅ Toast
 - ✅ EmptyState
 - ✅ ErrorState
 - ✅ LoadingSkeleton
 - ✅ ConfirmDialog
+- ⚠️ Alert (use Card variant)
+- ⚠️ LoadingOverlay (add if needed)
 
-**Guards:**
+**Overlays (4):**
+- ✅ Dialog
+- ✅ ConfirmDialog
+- ⚠️ Sheet/Drawer (add if needed)
+- ⚠️ DropdownMenu (add if needed)
+
+**Guards (2):**
 - ✅ AuthGuard
 - ✅ RoleGuard
 
-### 🔄 Add as Needed
+**Total:** 30+ core components ✅
 
-- Checkbox, Radio, Switch
-- Textarea, Combobox
+### 🔄 Add as Needed (Optional)
+
+Only add these when a specific screen requires them:
+- TextArea, Combobox
+- Switch, Checkbox, RadioGroup
 - DatePicker, PhoneInput
-- MultiSelect
-- AlertBanner
-- Progress, Skeleton (variants)
+- MultiSelect, TagInput
+- AlertBanner, LoadingOverlay
+- Sheet/Drawer, DropdownMenu
 - Avatar, Tooltip, Popover
 - Breadcrumbs, CommandPalette
 
@@ -291,11 +311,14 @@ All accessibility styles are in `packages/ui/src/styles/accessibility.css`
 ### Rule 1: No New Patterns
 **No new screen can invent new UI patterns.**
 
-All screens must be built using:
-- Pattern A (ListPage)
-- Pattern B (FormPage)
-- Pattern C (DetailPage)
-- Pattern D (ConfirmDialog)
+All screens must be built using one of the 7 patterns:
+- Pattern A: ListPage (List + Filters + Actions)
+- Pattern B: FormPage (Create/Edit forms)
+- Pattern C: DetailPage (Detail pages with tabs)
+- Pattern D: ConfirmDialog (Destructive actions)
+- Pattern E: UploadPattern (Upload with preview/replace/remove)
+- Pattern F: EmptyOnboarding (Empty state with onboarding)
+- Pattern G: SettingsPage (Settings with grouped toggles)
 
 ### Rule 2: Token Usage Only
 **Never hardcode design values.**
