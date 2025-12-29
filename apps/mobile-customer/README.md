@@ -1,16 +1,126 @@
-# mobile_customer
+# Glanz Costumes - Customer Mobile App
 
-A new Flutter project.
+Flutter mobile application for customers (iOS & Android only).
 
-## Getting Started
+## 📱 Platform Support
 
-This project is a starting point for a Flutter application.
+- ✅ **iOS** - iPhone and iPad
+- ✅ **Android** - Phones and Tablets
+- ❌ Web, Windows, Linux, macOS (not supported)
 
-A few resources to get you started if this is your first Flutter project:
+## 🚀 Getting Started
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+### Prerequisites
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Flutter SDK 3.10.1 or higher
+- Xcode (for iOS development on macOS)
+- Android Studio (for Android development)
+- CocoaPods (for iOS dependencies)
+
+### Installation
+
+1. **Install dependencies:**
+   ```bash
+   cd apps/mobile-customer
+   flutter pub get
+   ```
+
+2. **Configure Supabase:**
+   - Update `lib/core/config/app_config.dart` with your Supabase credentials
+   - Or use build configuration:
+     ```bash
+     flutter run --dart-define=SUPABASE_URL=your-url --dart-define=SUPABASE_ANON_KEY=your-key
+     ```
+
+3. **Run the app:**
+   ```bash
+   # iOS
+   flutter run -d ios
+   
+   # Android
+   flutter run -d android
+   ```
+
+## 📁 Project Structure
+
+```
+lib/
+├── core/
+│   ├── config/          # App configuration
+│   ├── constants/       # App constants
+│   └── utils/           # Utility functions
+├── features/
+│   ├── auth/            # Authentication
+│   ├── products/        # Product browsing
+│   ├── orders/          # Order management
+│   └── cart/            # Shopping cart
+├── shared/
+│   ├── widgets/         # Reusable widgets
+│   ├── services/        # Services (API, storage, etc.)
+│   └── models/          # Data models
+└── main.dart            # App entry point
+```
+
+## 🔧 Configuration
+
+### Environment Variables
+
+Set Supabase credentials via:
+- Build arguments: `--dart-define`
+- Environment file: `.env` (requires flutter_dotenv)
+- Direct configuration in `app_config.dart`
+
+### Android Configuration
+
+- Minimum SDK: 21 (Android 5.0)
+- Target SDK: 34 (Android 14)
+- Configured in `android/app/build.gradle`
+
+### iOS Configuration
+
+- Minimum iOS: 12.0
+- Configured in `ios/Podfile` and `ios/Runner.xcodeproj`
+
+## 📦 Dependencies
+
+### Core
+- `supabase_flutter` - Supabase integration
+- `provider` - State management
+- `go_router` - Navigation
+
+### UI & Utilities
+- `cached_network_image` - Image caching
+- `image_picker` - Image selection
+- `intl` - Internationalization
+
+### Storage
+- `shared_preferences` - Simple key-value storage
+- `hive` - Local database
+
+### Notifications
+- `firebase_messaging` - Push notifications
+- `firebase_core` - Firebase core
+
+## 🏗 Building
+
+### Development
+```bash
+flutter run
+```
+
+### Release Build
+```bash
+# Android
+flutter build apk --release
+flutter build appbundle --release
+
+# iOS
+flutter build ios --release
+```
+
+## 📝 Notes
+
+- This app is configured for **iOS and Android only**
+- Web, Windows, Linux, and macOS platforms have been removed
+- All Supabase integration is ready to use
+- Project structure follows Flutter best practices

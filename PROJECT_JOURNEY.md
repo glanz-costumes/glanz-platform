@@ -117,34 +117,58 @@ Created Flutter mobile apps for both customers and vendors:
 **Mobile Customer App** (`apps/mobile-customer/`)
 - ✅ Flutter project initialized
 - ✅ Package name: `mobile_customer` (Dart naming convention)
-- ✅ Multi-platform support:
-  - Android
-  - iOS
-  - Web
-  - Windows
-  - macOS
-  - Linux
+- ✅ **iOS & Android only** (other platforms removed)
+- ✅ Supabase Flutter integration configured
+- ✅ Dependencies installed:
+  - `supabase_flutter` - Backend integration
+  - `provider` - State management
+  - `go_router` - Navigation
+  - `cached_network_image` - Image handling
+  - `firebase_messaging` - Push notifications
+  - `hive` - Local storage
+- ✅ Project structure created:
+  - `lib/core/` - Configuration, constants, utils
+  - `lib/features/` - Auth, products, orders, cart
+  - `lib/shared/` - Widgets, services, models
+- ✅ App configuration with Supabase setup
+- ✅ Android & iOS configurations updated
 
 **Mobile Vendor App** (`apps/mobile-vendor/`)
 - ✅ Flutter project initialized
 - ✅ Package name: `mobile_vendor` (Dart naming convention)
-- ✅ Multi-platform support:
-  - Android
-  - iOS
-  - Web
-  - Windows
-  - macOS
-  - Linux
-- ✅ Vendor-specific features:
+- ✅ **iOS & Android only** (other platforms removed)
+- ✅ Supabase Flutter integration configured
+- ✅ Dependencies installed:
+  - `supabase_flutter` - Backend integration
+  - `provider` - State management
+  - `go_router` - Navigation
+  - `cached_network_image` - Image handling
+  - `file_picker` - File selection
+  - `fl_chart` - Analytics charts
+  - `firebase_messaging` - Push notifications
+  - `hive` - Local storage
+- ✅ Project structure created:
+  - `lib/core/` - Configuration, constants, utils
+  - `lib/features/` - Auth, products, orders, analytics
+  - `lib/shared/` - Widgets, services, models
+- ✅ App configuration with Supabase setup
+- ✅ Android & iOS configurations updated
+- ✅ Vendor-specific features ready:
   - Order management on the go
   - Product management
   - Inventory updates
+  - Analytics dashboard
   - Push notifications for new orders
 
 **Files Created:**
 - Complete Flutter project structures for both apps
-- `pubspec.yaml` configurations
-- Platform-specific configurations
+- `pubspec.yaml` with all dependencies
+- `lib/main.dart` with Supabase initialization
+- `lib/core/config/app_config.dart` - Configuration
+- Project structure folders
+- `README.md` for each app
+- Android & iOS platform configurations
+- Removed: web, windows, linux, macos platforms
 
 #### 1.5 Shared Packages
 
@@ -487,8 +511,9 @@ Updated root `package.json` with Supabase commands:
 
 2. **Applications**
    - 3 Next.js web apps (Customer, Vendor, Admin)
-   - 2 Flutter mobile apps (Customer, Vendor)
-   - All configured and ready
+   - 2 Flutter mobile apps (Customer, Vendor) - iOS & Android only
+   - All configured with Supabase integration
+   - Dependencies installed and ready
 
 3. **Database**
    - Complete schema (12 tables)
@@ -574,8 +599,11 @@ Updated root `package.json` with Supabase commands:
    - [ ] Order oversight
    - [ ] Platform analytics
 
-8. **Mobile Apps**
-   - [ ] Flutter Supabase integration (Customer & Vendor)
+8. **Mobile Apps** ✅ Foundation Complete
+   - [x] Flutter projects configured (iOS & Android only)
+   - [x] Supabase Flutter integration setup
+   - [x] Dependencies installed
+   - [x] Project structure created
    - [ ] Customer: Product browsing, Order tracking, Push notifications
    - [ ] Vendor: Order management, Product management, Inventory updates, Push notifications
 

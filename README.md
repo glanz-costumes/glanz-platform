@@ -101,8 +101,8 @@ Once running, access the applications at:
 | Customer Web | http://localhost:3000 | 3000 |
 | Vendor Web | http://localhost:3001 | 3001 |
 | Admin Web | http://localhost:3002 | 3002 |
-| Mobile Customer | Run via Flutter | - |
-| Mobile Vendor | Run via Flutter | - |
+| Mobile Customer | iOS & Android only | - |
+| Mobile Vendor | iOS & Android only | - |
 
 ---
 
@@ -200,17 +200,17 @@ glanz-platform/
 │   ├── web-admin/                # Admin panel web app
 │   │   └── [similar structure]
 │   │
-│   ├── mobile-customer/          # Customer Flutter mobile app
+│   ├── mobile-customer/          # Customer Flutter app (iOS & Android only)
 │   │   ├── lib/                  # Dart source code
-│   │   ├── android/              # Android-specific
-│   │   ├── ios/                  # iOS-specific
-│   │   └── pubspec.yaml
+│   │   ├── android/              # Android configuration
+│   │   ├── ios/                  # iOS configuration
+│   │   └── pubspec.yaml          # Dependencies
 │   │
-│   └── mobile-vendor/            # Vendor Flutter mobile app
+│   └── mobile-vendor/            # Vendor Flutter app (iOS & Android only)
 │       ├── lib/                  # Dart source code
-│       ├── android/              # Android-specific
-│       ├── ios/                  # iOS-specific
-│       └── pubspec.yaml
+│       ├── android/              # Android configuration
+│       ├── ios/                  # iOS configuration
+│       └── pubspec.yaml          # Dependencies
 │
 ├── packages/                      # Shared packages
 │   ├── contracts/                # TypeScript type definitions
@@ -266,8 +266,8 @@ npm run test         # Run tests (when configured)
 cd apps/web-customer && npm run dev
 cd apps/web-vendor && npm run dev
 cd apps/web-admin && npm run dev
-cd apps/mobile-customer && flutter run
-cd apps/mobile-vendor && flutter run
+cd apps/mobile-customer && flutter run -d ios    # or -d android
+cd apps/mobile-vendor && flutter run -d ios      # or -d android
 ```
 
 ### Environment Setup
