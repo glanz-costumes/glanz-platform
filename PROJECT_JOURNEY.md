@@ -377,33 +377,14 @@ Created request/response types for API endpoints:
 
 Created `.env.example` files for all applications:
 
-**Customer Web App** (`apps/web-customer/.env.example`)
-- ✅ Supabase configuration
-- ✅ Application settings
-- ✅ Optional payment gateway configs
-- ✅ Feature flags
-
-**Vendor Web App** (`apps/web-vendor/.env.example`)
-- ✅ Supabase configuration
-- ✅ Application settings
-- ✅ File upload configuration
-- ✅ Feature flags
-
-**Admin Web App** (`apps/web-admin/.env.example`)
-- ✅ Supabase configuration
-- ✅ Application settings
-- ✅ Admin-specific features
-
-**Root** (`.env.example`)
-- ✅ Shared Supabase configuration
-- ✅ Development settings
-- ✅ CI/CD configuration
+**Environment Variables Guide** (`docs/ENV_SETUP.md`)
+- ✅ Templates for all three web apps
+- ✅ Supabase credential instructions
+- ✅ Security notes
+- ✅ Verification steps
 
 **Files Created:**
-- `apps/web-customer/.env.example`
-- `apps/web-vendor/.env.example`
-- `apps/web-admin/.env.example`
-- `.env.example`
+- `docs/ENV_SETUP.md` - Complete environment variables guide
 
 #### 4.2 Documentation
 
@@ -423,21 +404,23 @@ Created `.env.example` files for all applications:
 - ✅ Roadmap
 
 **Supabase Documentation:**
-- ✅ `supabase/README.md` - Main Supabase guide
-- ✅ `supabase/CLOUD_SETUP.md` - Cloud setup (no Docker needed)
-- ✅ `supabase/QUICK_START.md` - Local setup guide
-- ✅ `supabase/SETUP.md` - Detailed setup instructions
+- ✅ `docs/supabase-README.md` - Main Supabase guide
+- ✅ `docs/supabase-CLOUD_SETUP.md` - Cloud setup (no Docker needed)
+- ✅ `docs/supabase-QUICK_START.md` - Local setup guide
+- ✅ `docs/supabase-SETUP.md` - Detailed setup instructions
 
 **Contracts Documentation:**
-- ✅ `packages/contracts/README.md` - Usage guide
+- ✅ `docs/contracts-README.md` - Usage guide
 
 **Files Created/Updated:**
 - `README.md` (737 lines)
-- `supabase/README.md`
-- `supabase/CLOUD_SETUP.md`
-- `supabase/QUICK_START.md`
-- `supabase/SETUP.md`
-- `packages/contracts/README.md`
+- `docs/README.md` - Documentation index
+- `docs/ENV_SETUP.md` - Environment variables guide
+- `docs/supabase-README.md` - Supabase backend docs
+- `docs/supabase-CLOUD_SETUP.md` - Cloud setup guide
+- `docs/supabase-QUICK_START.md` - Quick start guide
+- `docs/supabase-SETUP.md` - Detailed setup
+- `docs/contracts-README.md` - Contracts package docs
 
 #### 4.3 Supabase Setup Options
 
@@ -457,8 +440,9 @@ Created comprehensive guides for both setup methods:
 - ✅ Migration testing
 
 **Files Created:**
-- `supabase/CLOUD_SETUP.md`
-- `supabase/QUICK_START.md`
+- `docs/supabase-CLOUD_SETUP.md`
+- `docs/supabase-QUICK_START.md`
+- `docs/supabase-SETUP.md`
 - `supabase/migrations/APPLY_ALL.sql` (combined migrations)
 
 #### 4.4 Package Scripts
