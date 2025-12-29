@@ -22,6 +22,24 @@ export * from "./components/sidebar";
 export * from "./components/topbar";
 export * from "./components/layout";
 
+// Foundation components
+export * from "./components/foundations";
+
+// Form components
+export * from "./components/forms";
+
+// Data components
+export * from "./components/data";
+
+// Pattern components
+export * from "./components/patterns";
+
+// Guard components
+export * from "./components/guards";
+
+// Additional components
+export * from "./components/tabs";
+
 // Utilities
 export * from "./lib/utils";
 
