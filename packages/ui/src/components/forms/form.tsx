@@ -4,6 +4,8 @@
  * Provides form context and validation with zod
  */
 
+"use client";
+
 import * as React from "react";
 import { useForm, UseFormReturn, FormProvider as RHFFormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

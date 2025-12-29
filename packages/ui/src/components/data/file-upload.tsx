@@ -4,6 +4,8 @@
  * Used for product images, vendor logos, etc.
  */
 
+"use client";
+
 import * as React from "react";
 import { useRef, useState } from "react";
 import { Button } from "../button";

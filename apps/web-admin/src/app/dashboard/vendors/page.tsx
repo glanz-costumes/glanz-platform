@@ -4,7 +4,7 @@
 
 "use client";
 
-import * as React from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ListPage, StatusBadge, Button } from "@glanz/ui";
 import {
   DropdownMenu,
@@ -19,16 +19,16 @@ import { MoreVertical, Eye, CheckCircle, XCircle } from "lucide-react";
 
 export default function VendorsPage() {
   const router = useRouter();
-  const supabase = createBrowserClient();
-  const [vendors, setVendors] = React.useState<Vendor[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  React.useEffect(() => {
+  useEffect(() => {
     async function fetchVendors() {
       try {
         setIsLoading(true);
+        const supabase = createBrowserClient();
         const { data, error: fetchError } = await supabase
           .from("vendors")
           .select("*")
@@ -44,9 +44,9 @@ export default function VendorsPage() {
     }
 
     fetchVendors();
-  }, [supabase]);
+  }, []);
 
-  const filteredVendors = React.useMemo(() => {
+  const filteredVendors = useMemo(() => {
     if (!searchQuery) return vendors;
     return vendors.filter(
       (vendor) =>
@@ -75,6 +75,7 @@ export default function VendorsPage() {
           [VendorStatus.ACTIVE]: "active",
           [VendorStatus.SUSPENDED]: "error",
           [VendorStatus.REJECTED]: "error",
+          [VendorStatus.INACTIVE]: "error",
         };
         return (
           <StatusBadge

@@ -155,7 +155,7 @@ export default function VendorDetailPage() {
         setShowSuspendDialog(true);
       }
     },
-    variant: vendor.status === VendorStatus.PENDING ? "default" : "destructive" as const,
+    variant: (vendor.status === VendorStatus.PENDING ? "default" : "destructive") as "default" | "destructive",
   };
 
   return (

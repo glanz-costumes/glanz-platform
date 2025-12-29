@@ -2,6 +2,8 @@
  * Dashboard Layout - Protected admin routes
  */
 
+"use client";
+
 import * as React from "react";
 import { AppShell } from "@glanz/ui";
 import { RoleGuard } from "@glanz/ui";

@@ -9,5 +9,3 @@ export {
   createClient,
 } from "@glanz/supabase-client";
 
-export type { Database } from "@glanz/supabase-client";
-

@@ -2,6 +2,8 @@
  * Admin Sidebar Navigation
  */
 
+"use client";
+
 import * as React from "react";
 import {
   Sidebar,
@@ -46,16 +48,12 @@ export function AdminSidebar() {
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname?.startsWith(item.href + "/"));
             return (
-              <SidebarNavItem
-                key={item.name}
-                active={isActive}
-                asChild
-              >
-                <Link href={item.href}>
+              <Link key={item.name} href={item.href} className="block">
+                <SidebarNavItem active={isActive}>
                   <Icon className="h-4 w-4" />
                   {item.name}
-                </Link>
-              </SidebarNavItem>
+                </SidebarNavItem>
+              </Link>
             );
           })}
         </SidebarNav>

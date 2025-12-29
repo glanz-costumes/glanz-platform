@@ -2,6 +2,8 @@
  * Admin Topbar
  */
 
+"use client";
+
 import * as React from "react";
 import { Topbar, TopbarLeft, TopbarRight, TopbarTitle } from "@glanz/ui";
 import { Button } from "@glanz/ui";
