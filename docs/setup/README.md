@@ -39,10 +39,21 @@ Complete guide for setting up environment variables for all applications (Custom
 
 ## 📝 Additional Setup Guides
 
+### [Git Workflow](./git-workflow.md)
+Complete guide for Git workflow, branching strategy, and commit standards.
+
+**Topics:**
+- Branch strategy and naming conventions
+- Commit message standards (Conventional Commits)
+- Pull request process
+- Daily workflow checklist
+- Best practices
+
+---
+
 Future setup guides will be added here:
 - Development environment setup
 - IDE configuration
-- Git workflow setup
 - CI/CD configuration
 
 ---
