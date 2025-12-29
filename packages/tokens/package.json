@@ -1,6 +1,13 @@
 {
   "name": "@glanz/tokens",
+  "version": "0.1.0",
   "private": true,
-  "version": "0.0.1"
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
 }
-
