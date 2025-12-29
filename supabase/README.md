@@ -2,6 +2,15 @@
 
 This directory contains the Supabase backend configuration, migrations, and Edge Functions for the Glanz Platform.
 
+## 🎯 Quick Start Options
+
+**Choose your setup method:**
+
+- 🌐 **[Use Supabase Cloud (Recommended)](./CLOUD_SETUP.md)** - No Docker needed, use the web SQL Editor
+- 💻 **[Use Local Supabase](./QUICK_START.md)** - Requires Docker, full local development
+
+**Most developers prefer Supabase Cloud** - it's easier and production-ready from day one!
+
 ## 📁 Directory Structure
 
 ```
