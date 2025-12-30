@@ -1,64 +1,225 @@
 /**
- * Admin Sidebar Navigation
+ * Admin Sidebar Component
+ * Responsive with mobile toggle
  */
 
 "use client";
 
 import * as React from "react";
-import {
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarNav,
-  SidebarNavItem,
-} from "@glanz/ui";
-import { LayoutDashboard, Store, Users, FileText, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth-provider";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Vendors", href: "/dashboard/vendors", icon: Store },
-  { name: "Users", href: "/dashboard/users", icon: Users },
-  { name: "Orders", href: "/dashboard/orders", icon: FileText },
-  { name: "Settings", href: "/dashboard/settings", icon: Settings },
+// Navigation items
+const navItems = [
+  { 
+    name: "Dashboard", 
+    href: "/dashboard", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      </svg>
+    )
+  },
+  { 
+    name: "Vendors", 
+    href: "/dashboard/vendors", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+      </svg>
+    )
+  },
+  { 
+    name: "Categories", 
+    href: "/dashboard/categories", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+      </svg>
+    )
+  },
+  { 
+    name: "Orders", 
+    href: "/dashboard/orders", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+      </svg>
+    )
+  },
+  { 
+    name: "Settings", 
+    href: "/dashboard/settings", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    )
+  },
 ];
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { signOut, user } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
+
+  const handleLogoutClick = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const handleLogoutConfirm = async () => {
+    setShowLogoutConfirm(false);
+    setIsLoggingOut(true);
+    await signOut();
+  };
+
+  const handleNavClick = () => {
+    if (onClose) onClose();
+  };
 
   return (
-    <Sidebar>
-      <SidebarHeader>
-        <div className="flex items-center gap-2 px-2">
-          <div className="h-8 w-8 rounded-lg bg-primary-600 flex items-center justify-center">
-            <span className="text-white font-bold text-sm">G</span>
+    <>
+      {/* Logout Confirmation Dialog */}
+      <ConfirmDialog
+        open={showLogoutConfirm}
+        title="Logout?"
+        message="Are you sure you want to logout from the admin panel?"
+        confirmText="Logout"
+        cancelText="Cancel"
+        variant="warning"
+        onConfirm={handleLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+      />
+
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside 
+        className={`
+          fixed left-0 top-0 h-screen flex flex-col z-50
+          transform transition-transform duration-300 ease-in-out
+          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+          lg:translate-x-0
+        `}
+        style={{ 
+          width: "var(--admin-sidebar-width)",
+          background: "var(--admin-bg-sidebar)"
+        }}
+      >
+        {/* Logo */}
+        <div className="p-5 border-b flex items-center justify-between" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+          <div className="flex items-center gap-3">
+            <div 
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: "var(--admin-primary)" }}
+            >
+              <span className="text-white font-bold text-lg">G</span>
+            </div>
+            <div>
+              <h2 className="font-semibold text-white">Glanz Admin</h2>
+              <p className="text-xs" style={{ color: "var(--admin-text-light)" }}>
+                {user?.fullName || "Platform Control"}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="font-semibold text-gray-900">Glanz Admin</h2>
-            <p className="text-xs text-gray-500">Platform Control</p>
-          </div>
+          {/* Mobile Close Button */}
+          <button 
+            onClick={onClose}
+            className="lg:hidden p-1 rounded"
+            style={{ color: "var(--admin-text-light)" }}
+          >
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarNav>
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname?.startsWith(item.href + "/"));
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive = pathname === item.href || 
+              (item.href !== "/dashboard" && pathname?.startsWith(item.href));
+            
             return (
-              <Link key={item.name} href={item.href} className="block">
-                <SidebarNavItem active={isActive}>
-                  <Icon className="h-4 w-4" />
-                  {item.name}
-                </SidebarNavItem>
+              <Link
+                key={item.name}
+                href={item.href}
+                onClick={handleNavClick}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+                style={{
+                  background: isActive ? "var(--admin-primary)" : "transparent",
+                  color: isActive ? "#fff" : "var(--admin-text-light)",
+                }}
+              >
+                {item.icon}
+                <span className="font-medium">{item.name}</span>
               </Link>
             );
           })}
-        </SidebarNav>
-      </SidebarContent>
-    </Sidebar>
+        </nav>
+
+        {/* Logout Button */}
+        <div className="p-4 border-t" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+          <button
+            onClick={handleLogoutClick}
+            disabled={isLoggingOut}
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg transition-all hover:bg-white/10"
+            style={{ color: "var(--admin-text-light)" }}
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span className="font-medium">
+              {isLoggingOut ? "Logging out..." : "Logout"}
+            </span>
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
 
+// Mobile Header with Menu Toggle
+export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
+  return (
+    <header 
+      className="lg:hidden fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 z-30"
+      style={{ background: "var(--admin-bg-sidebar)" }}
+    >
+      <button 
+        onClick={onMenuClick}
+        className="p-2 rounded"
+        style={{ color: "var(--admin-text-light)" }}
+      >
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div className="flex items-center gap-2">
+        <div 
+          className="w-8 h-8 rounded-lg flex items-center justify-center"
+          style={{ background: "var(--admin-primary)" }}
+        >
+          <span className="text-white font-bold text-sm">G</span>
+        </div>
+        <span className="font-semibold text-white">Glanz Admin</span>
+      </div>
+      <div className="w-10" /> {/* Spacer for centering */}
+    </header>
+  );
+}

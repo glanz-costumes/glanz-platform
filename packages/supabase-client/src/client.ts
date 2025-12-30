@@ -70,31 +70,8 @@ export function createBrowserClient(): SupabaseClient<Database> {
   const url = getSupabaseUrl();
   const key = getSupabaseAnonKey();
 
-  return createSSRBrowserClient<Database>(url, key, {
-    cookies: {
-      getAll() {
-        return document.cookie.split(";").map((cookie) => {
-          const [name, ...rest] = cookie.split("=");
-          return { name: name.trim(), value: rest.join("=") };
-        });
-      },
-      setAll(cookiesToSet: Array<{ name: string; value: string; options?: {
-        path?: string;
-        maxAge?: number;
-        domain?: string;
-        sameSite?: "lax" | "strict" | "none";
-        secure?: boolean;
-      } }>) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          document.cookie = `${name}=${value}; path=${options?.path || "/"}; ${
-            options?.maxAge ? `max-age=${options.maxAge};` : ""
-          } ${options?.domain ? `domain=${options.domain};` : ""} ${
-            options?.sameSite ? `sameSite=${options.sameSite};` : ""
-          } ${options?.secure ? "secure;" : ""}`;
-        });
-      },
-    },
-  });
+  // Use default @supabase/ssr implementation which handles cookies correctly
+  return createSSRBrowserClient<Database>(url, key);
 }
 
 /**
@@ -157,4 +134,52 @@ export function createClient(): SupabaseClient<Database> {
 
   return createSupabaseClient<Database>(url, key);
 }
+
+/**
+ * Get Supabase service role key from environment variables
+ * This key has admin access and should only be used server-side
+ */
+function getSupabaseServiceRoleKey(): string {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) {
+    throw new Error(
+      "Missing SUPABASE_SERVICE_ROLE_KEY environment variable. " +
+      "This key is required for admin operations. " +
+      "Please set it in your .env.local file."
+    );
+  }
+  return key;
+}
+
+/**
+ * Create a Supabase admin client with service role key
+ * 
+ * WARNING: This bypasses RLS policies. Only use on trusted server-side code.
+ * 
+ * Use cases:
+ * - Creating user accounts via admin.createUser
+ * - Admin operations that bypass RLS
+ * - Background jobs and cron tasks
+ * 
+ * @example
+ * ```ts
+ * import { createAdminClient } from '@glanz/supabase-client'
+ * 
+ * // Server-side only
+ * const adminClient = createAdminClient()
+ * const { data, error } = await adminClient.auth.admin.createUser({ ... })
+ * ```
+ */
+export function createAdminClient(): SupabaseClient<Database> {
+  const url = getSupabaseUrl();
+  const key = getSupabaseServiceRoleKey();
+
+  return createSupabaseClient<Database>(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
 
