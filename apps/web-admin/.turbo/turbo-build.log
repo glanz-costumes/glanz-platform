@@ -6,24 +6,29 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 4.9s
+✓ Compiled successfully in 8.1s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/7) ...
-  Generating static pages using 11 workers (1/7) 
-  Generating static pages using 11 workers (3/7) 
-  Generating static pages using 11 workers (5/7) 
-✓ Generating static pages using 11 workers (7/7) in 759.5ms
+  Generating static pages using 11 workers (0/12) ...
+  Generating static pages using 11 workers (3/12) 
+  Generating static pages using 11 workers (6/12) 
+  Generating static pages using 11 workers (9/12) 
+✓ Generating static pages using 11 workers (12/12) in 344.4ms
   Finalizing page optimization ...
 
 Route (app)
 ┌ ○ /
 ├ ○ /_not-found
-├ ○ /auth/signin
+├ ƒ /api/vendors
+├ ƒ /api/vendors/[id]
 ├ ○ /dashboard
+├ ○ /dashboard/categories
+├ ○ /dashboard/orders
+├ ○ /dashboard/settings
 ├ ○ /dashboard/vendors
 ├ ƒ /dashboard/vendors/[id]
-└ ƒ /vendors/[id]
+├ ○ /dashboard/vendors/new
+└ ○ /login
 
 
 ○  (Static)   prerendered as static content

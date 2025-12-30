@@ -1,10 +1,10 @@
 /**
- * Root page - redirects to dashboard or sign in
+ * Root page - redirects to login or dashboard
  */
 
 import { redirect } from "next/navigation";
 
-export default function HomePage() {
-  // Redirect to dashboard - the (dashboard) route group handles this
-  redirect("/dashboard");
+export default function RootPage() {
+  // Redirect to login page
+  redirect("/login");
 }

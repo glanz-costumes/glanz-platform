@@ -4,6 +4,7 @@ node_modules
 dist
 .env*
 .vercel
+.turbo
 
 # Flutter
 .dart_tool
