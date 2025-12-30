@@ -9,15 +9,16 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@glanz/contracts": "*",
+    "@glanz/supabase-client": "*",
+    "@glanz/ui": "*",
+    "@hookform/resolvers": "^3.3.4",
     "next": "16.1.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "@glanz/ui": "*",
-    "@glanz/supabase-client": "*",
-    "@glanz/contracts": "*",
-    "zod": "^3.22.4",
     "react-hook-form": "^7.50.0",
-    "@hookform/resolvers": "^3.3.4"
+    "sonner": "^2.0.7",
+    "zod": "^3.22.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

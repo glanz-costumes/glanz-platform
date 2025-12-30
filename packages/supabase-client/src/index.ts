@@ -15,6 +15,7 @@ export {
   createBrowserClient,
   createServerClient,
   createClient,
+  createAdminClient,
 } from "./client";
 
 // Authentication helpers
