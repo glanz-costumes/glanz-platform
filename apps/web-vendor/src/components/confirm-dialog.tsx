@@ -84,7 +84,7 @@ export function ConfirmDialog({
                 <div className="flex gap-3">
                     <button
                         onClick={onCancel}
-                        className="flex-1 px-4 py-2.5 rounded-lg font-medium transition-colors"
+                        className="flex-1 cursor-pointer px-4 py-2.5 rounded-lg font-medium transition-colors"
                         style={{
                             background: "var(--admin-bg)",
                             color: "var(--admin-text)",
@@ -95,7 +95,7 @@ export function ConfirmDialog({
                     </button>
                     <button
                         onClick={onConfirm}
-                        className="flex-1 px-4 py-2.5 rounded-lg font-medium text-white transition-colors"
+                        className="flex-1 cursor-pointer px-4 py-2.5 rounded-lg font-medium text-white transition-colors"
                         style={{ background: confirmColors[variant] }}
                     >
                         {confirmText}

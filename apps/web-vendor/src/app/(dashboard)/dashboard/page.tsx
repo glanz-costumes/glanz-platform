@@ -101,7 +101,11 @@ export default function DashboardPage() {
 
             // Fetch all data in parallel
             const [productsRes, ordersRes, recentOrdersRes] = await Promise.all([
-                supabase.from("products").select("id, status", { count: "exact" }).eq("vendor_id", vendorData.id),
+                supabase
+                    .from("products")
+                    .select("id, is_active", { count: "exact" })
+                    .eq("vendor_id", vendorData.id)
+                    .eq("is_deleted", false),
                 supabase
                     .from("orders")
                     .select("id, status, total_amount", { count: "exact" })
@@ -119,7 +123,7 @@ export default function DashboardPage() {
 
             setStats({
                 totalProducts: productsRes.count || 0,
-                activeProducts: products.filter((p) => p.status === "active").length,
+                activeProducts: products.filter((p) => p.is_active === true).length,
                 totalOrders: ordersRes.count || 0,
                 pendingOrders: orders.filter((o) => o.status === "pending").length,
                 totalRevenue: orders.reduce((sum, o) => sum + (o.total_amount || 0), 0),
