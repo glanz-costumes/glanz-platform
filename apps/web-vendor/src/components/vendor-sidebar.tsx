@@ -11,6 +11,18 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 
+// Sub-navigation items for Analytics
+const analyticsSubItems = [
+    {
+        name: "Overview",
+        href: "/dashboard/analytics",
+    },
+    {
+        name: "Customer Insights",
+        href: "/dashboard/analytics/customers",
+    },
+];
+
 // Navigation items for vendor portal (based on README features)
 const navItems = [
     {
@@ -72,6 +84,7 @@ const navItems = [
     {
         name: "Analytics",
         href: "/dashboard/analytics",
+        hasSubItems: true,
         icon: (
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -176,21 +189,55 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     {navItems.map((item) => {
                         const isActive =
                             pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
+                        const isAnalyticsSection = item.hasSubItems && pathname?.startsWith("/dashboard/analytics");
 
                         return (
-                            <Link
-                                key={item.name}
-                                href={item.href}
-                                onClick={handleNavClick}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
-                                style={{
-                                    background: isActive ? "var(--admin-primary)" : "transparent",
-                                    color: isActive ? "#fff" : "var(--admin-text-light)",
-                                }}
-                            >
-                                {item.icon}
-                                <span className="font-medium">{item.name}</span>
-                            </Link>
+                            <div key={item.name}>
+                                <Link
+                                    href={item.href}
+                                    onClick={handleNavClick}
+                                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+                                    style={{
+                                        background: isActive ? "var(--admin-primary)" : "transparent",
+                                        color: isActive ? "#fff" : "var(--admin-text-light)",
+                                    }}
+                                >
+                                    {item.icon}
+                                    <span className="font-medium">{item.name}</span>
+                                    {item.hasSubItems && (
+                                        <svg
+                                            className={`w-4 h-4 ml-auto transition-transform ${isAnalyticsSection ? "rotate-180" : ""}`}
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    )}
+                                </Link>
+                                {/* Sub-items for Analytics */}
+                                {item.hasSubItems && isAnalyticsSection && (
+                                    <div className="ml-8 mt-1 space-y-1">
+                                        {analyticsSubItems.map((subItem) => {
+                                            const isSubActive = pathname === subItem.href;
+                                            return (
+                                                <Link
+                                                    key={subItem.name}
+                                                    href={subItem.href}
+                                                    onClick={handleNavClick}
+                                                    className="block px-3 py-2 rounded-lg text-sm transition-all"
+                                                    style={{
+                                                        background: isSubActive ? "rgba(255,255,255,0.1)" : "transparent",
+                                                        color: isSubActive ? "#fff" : "var(--admin-text-light)",
+                                                    }}
+                                                >
+                                                    {subItem.name}
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         );
                     })}
                 </nav>
