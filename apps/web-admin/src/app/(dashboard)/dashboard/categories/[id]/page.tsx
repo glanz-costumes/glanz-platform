@@ -9,42 +9,19 @@ import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { ImageUpload } from "@/components/image-upload";
-
-// Event types matching the database enum
-const EVENT_TYPES = [
-    { value: "school", label: "School" },
-    { value: "wedding", label: "Wedding" },
-    { value: "dance", label: "Dance" },
-    { value: "theatre", label: "Theatre" },
-    { value: "festival", label: "Festival" },
-    { value: "film", label: "Film" },
-    { value: "other", label: "Other" },
-];
-
-interface Category {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    image_url: string | null;
-    parent_id: string | null;
-    event_type: string | null;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-}
+import { useCategoriesStore, Category } from "@/stores/use-categories-store";
+import { EVENT_TYPES } from "@/lib/constants";
 
 export default function EditCategoryPage() {
     const router = useRouter();
     const params = useParams();
     const categoryId = params.id as string;
+    const { getCategory, updateCategory, fetchAllCategories, allCategories } = useCategoriesStore();
 
     const [isLoading, setIsLoading] = React.useState(false);
     const [isFetching, setIsFetching] = React.useState(true);
     const [error, setError] = React.useState<string | null>(null);
-    const [categories, setCategories] = React.useState<Category[]>([]);
 
     // Form state
     const [name, setName] = React.useState("");
@@ -57,76 +34,43 @@ export default function EditCategoryPage() {
     const [createdAt, setCreatedAt] = React.useState("");
 
     React.useEffect(() => {
-        fetchCategory();
-        fetchCategories();
-    }, [categoryId]);
-
-    const fetchCategory = async () => {
-        try {
+        const init = async () => {
             setIsFetching(true);
-            const supabase = createBrowserClient();
-            const {
-                data: { session },
-            } = await supabase.auth.getSession();
+            try {
+                // Parallel fetch
+                const [category] = await Promise.all([
+                    getCategory(categoryId),
+                    allCategories.length === 0 ? fetchAllCategories() : Promise.resolve(),
+                ]);
 
-            if (!session?.access_token) {
-                router.push("/login");
-                return;
-            }
-
-            const response = await fetch(`/api/categories/${categoryId}`, {
-                headers: {
-                    Authorization: `Bearer ${session.access_token}`,
-                },
-            });
-
-            if (!response.ok) {
-                if (response.status === 404) {
+                if (!category) {
                     toast.error("Category not found");
                     router.push("/dashboard/categories");
                     return;
                 }
-                throw new Error("Failed to load category");
+
+                setName(category.name);
+                setDescription(category.description || "");
+                setParentId(category.parent_id || "");
+                setEventType(category.event_type || "");
+                setIsActive(category.is_active);
+                setImageUrl(category.image_url || "");
+                setSlug(category.slug || "");
+                setCreatedAt(category.created_at || "");
+            } catch (err) {
+                console.error("Failed to load category:", err);
+            } finally {
+                setIsFetching(false);
             }
-
-            const { category } = await response.json();
-
-            setName(category.name);
-            setDescription(category.description || "");
-            setParentId(category.parent_id || "");
-            setEventType(category.event_type || "");
-            setIsActive(category.is_active);
-            setImageUrl(category.image_url || "");
-            setSlug(category.slug);
-            setCreatedAt(category.created_at);
-        } catch (err) {
-            console.error("Failed to load category:", err);
-            toast.error("Failed to load category");
-        } finally {
-            setIsFetching(false);
-        }
-    };
-
-    const fetchCategories = async () => {
-        try {
-            const supabase = createBrowserClient();
-            const { data } = await supabase
-                .from("categories")
-                .select("id, name, parent_id, slug, description, image_url, event_type, is_active, created_at, updated_at")
-                .neq("id", categoryId) // Exclude current category
-                .eq("is_deleted", false)
-                .order("name");
-            setCategories((data as Category[]) || []);
-        } catch (err) {
-            console.error("Failed to load categories:", err);
-        }
-    };
+        };
+        init();
+    }, [categoryId, getCategory, fetchAllCategories, allCategories.length, router]);
 
     // Build hierarchical category options (excluding current category and its children)
     const buildCategoryOptions = () => {
         // Find all descendants of current category (to exclude them)
         const getDescendantIds = (parentId: string): string[] => {
-            const children = categories.filter((c) => c.parent_id === parentId);
+            const children = allCategories.filter((c) => c.parent_id === parentId);
             const ids: string[] = [];
             children.forEach((child) => {
                 ids.push(child.id);
@@ -136,22 +80,25 @@ export default function EditCategoryPage() {
         };
 
         const descendantIds = new Set(getDescendantIds(categoryId));
-        const availableCategories = categories.filter((c) => !descendantIds.has(c.id));
+        // Also exclude self
+        descendantIds.add(categoryId);
+
+        const availableCategories = allCategories.filter((c) => !descendantIds.has(c.id));
 
         const rootCategories = availableCategories.filter((c) => !c.parent_id);
         const options: { value: string; label: string; indent: number }[] = [];
 
-        const addCategory = (cat: Category, indent: number) => {
+        const addCatOption = (cat: Category, indent: number) => {
             options.push({
                 value: cat.id,
                 label: cat.name,
                 indent,
             });
             const children = availableCategories.filter((c) => c.parent_id === cat.id);
-            children.forEach((child) => addCategory(child, indent + 1));
+            children.forEach((child) => addCatOption(child, indent + 1));
         };
 
-        rootCategories.forEach((cat) => addCategory(cat, 0));
+        rootCategories.forEach((cat) => addCatOption(cat, 0));
         return options;
     };
 
@@ -170,34 +117,7 @@ export default function EditCategoryPage() {
         };
 
         try {
-            const supabase = createBrowserClient();
-            const {
-                data: { session },
-            } = await supabase.auth.getSession();
-
-            if (!session?.access_token) {
-                setError("Session expired. Please login again.");
-                return;
-            }
-
-            const response = await fetch(`/api/categories/${categoryId}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`,
-                },
-                body: JSON.stringify(data),
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Failed to update category");
-            }
-
-            toast.success("Category updated", {
-                description: `${name} has been updated successfully.`,
-            });
+            await updateCategory(categoryId, data);
             router.push("/dashboard/categories");
             router.refresh();
         } catch (err: unknown) {
