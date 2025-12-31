@@ -563,25 +563,25 @@ function ProductViewModal({
                         product.tags?.length > 0) && (
                         <div>
                             <h4 className="font-medium mb-3" style={{ color: "var(--admin-text)" }}>
-                                Attributes
+                                Specifications
                             </h4>
                             <div className="space-y-2">
                                 {product.gender?.length > 0 && (
                                     <p className="text-sm">
                                         <span style={{ color: "var(--admin-text-muted)" }}>Gender: </span>
-                                        <span style={{ color: "var(--admin-text)" }}>{product.gender.join(", ")}</span>
+                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.gender.join(", ")}</span>
                                     </p>
                                 )}
                                 {product.age_group?.length > 0 && (
                                     <p className="text-sm">
                                         <span style={{ color: "var(--admin-text-muted)" }}>Age Group: </span>
-                                        <span style={{ color: "var(--admin-text)" }}>{product.age_group.join(", ")}</span>
+                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.age_group.join(", ")}</span>
                                     </p>
                                 )}
                                 {product.theme?.length > 0 && (
                                     <p className="text-sm">
                                         <span style={{ color: "var(--admin-text-muted)" }}>Theme: </span>
-                                        <span style={{ color: "var(--admin-text)" }}>{product.theme.join(", ")}</span>
+                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.theme.join(", ")}</span>
                                     </p>
                                 )}
                                 {product.tags?.length > 0 && (
@@ -679,22 +679,10 @@ function ProductViewModal({
                     <div className="grid grid-cols-2 gap-4 pt-4 border-t" style={{ borderColor: "var(--admin-border)" }}>
                         <div>
                             <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Created
+                                Created on:
                             </p>
                             <p className="text-sm" style={{ color: "var(--admin-text)" }}>
                                 {new Date(product.created_at).toLocaleDateString("en-IN", {
-                                    day: "numeric",
-                                    month: "short",
-                                    year: "numeric",
-                                })}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Last Updated
-                            </p>
-                            <p className="text-sm" style={{ color: "var(--admin-text)" }}>
-                                {new Date(product.updated_at).toLocaleDateString("en-IN", {
                                     day: "numeric",
                                     month: "short",
                                     year: "numeric",
