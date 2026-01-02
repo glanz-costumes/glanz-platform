@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { createBrowserClient } from "@glanz/supabase-client";
 
 // Sub-navigation items for Analytics
 const analyticsSubItems = [
@@ -96,6 +97,21 @@ const navItems = [
             </svg>
         ),
     },
+    {
+        name: "Team Members",
+        href: "/dashboard/members",
+        ownerOnly: true,
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                />
+            </svg>
+        ),
+    },
 ];
 
 interface VendorSidebarProps {
@@ -108,6 +124,30 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     const { signOut, user } = useAuth();
     const [isLoggingOut, setIsLoggingOut] = React.useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
+    const [vendorRole, setVendorRole] = React.useState<string | null>(null);
+
+    // Fetch user's vendor role
+    React.useEffect(() => {
+        async function fetchVendorRole() {
+            if (!user?.id) return;
+
+            const supabase = createBrowserClient();
+            const { data: membership } = await supabase
+                .from("vendor_members")
+                .select("role")
+                .eq("user_id", user.id)
+                .single();
+
+            if (membership) {
+                setVendorRole(membership.role);
+            }
+        }
+
+        fetchVendorRole();
+    }, [user?.id]);
+
+    // Filter nav items based on role
+    const filteredNavItems = navItems.filter((item) => !item.ownerOnly || vendorRole === "owner");
 
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
@@ -186,7 +226,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
 
                 {/* Navigation */}
                 <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-                    {navItems.map((item) => {
+                    {filteredNavItems.map((item) => {
                         const isActive =
                             pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
                         const isAnalyticsSection = item.hasSubItems && pathname?.startsWith("/dashboard/analytics");
@@ -211,7 +251,12 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                             viewBox="0 0 24 24"
                                             stroke="currentColor"
                                         >
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M19 9l-7 7-7-7"
+                                            />
                                         </svg>
                                     )}
                                 </Link>
