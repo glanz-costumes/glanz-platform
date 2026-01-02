@@ -13,7 +13,7 @@ import { toast } from "@/stores/use-toast-store";
 
 type View = "login" | "forgot-email" | "forgot-otp" | "forgot-reset";
 
-export default function LoginPage() {
+function LoginContent() {
     // View state
     const [currentView, setCurrentView] = React.useState<View>("login");
 
@@ -651,3 +651,38 @@ export default function LoginPage() {
         </div>
     );
 }
+
+// Loading fallback
+function LoginSkeleton() {
+    return (
+        <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "var(--admin-bg)" }}>
+            <div
+                className="w-full max-w-md p-8 rounded-2xl animate-pulse"
+                style={{
+                    background: "var(--admin-bg-card)",
+                    boxShadow: "var(--admin-shadow-lg)",
+                }}
+            >
+                <div className="text-center mb-8">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-200 mb-4" />
+                    <div className="h-6 bg-gray-200 rounded w-32 mx-auto mb-2" />
+                    <div className="h-4 bg-gray-200 rounded w-48 mx-auto" />
+                </div>
+                <div className="space-y-5">
+                    <div className="h-10 bg-gray-200 rounded" />
+                    <div className="h-10 bg-gray-200 rounded" />
+                    <div className="h-10 bg-gray-200 rounded" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function LoginPage() {
+    return (
+        <React.Suspense fallback={<LoginSkeleton />}>
+            <LoginContent />
+        </React.Suspense>
+    );
+}
+
