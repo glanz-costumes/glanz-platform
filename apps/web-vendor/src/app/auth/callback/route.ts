@@ -2,7 +2,7 @@
  * OAuth Callback Route Handler
  *
  * Handles the OAuth callback from providers like Google.
- * Verifies the user has vendor role before redirecting to dashboard.
+ * Verifies the user is a member of a vendor (via vendor_members table).
  */
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -70,30 +70,36 @@ export async function GET(request: NextRequest) {
             return NextResponse.redirect(new URL("/login?error=Authentication+failed", requestUrl.origin));
         }
 
-        // Verify user has vendor role
+        // Check if user exists in users table
         const { data: userData, error: userError } = await supabase
             .from("users")
-            .select("id, role")
+            .select("id, email, full_name")
             .eq("id", authUser.id)
             .single();
 
         if (userError || !userData) {
-            // User doesn't exist in our database - sign them out
             await supabase.auth.signOut();
             return NextResponse.redirect(
                 new URL("/login?error=Account+not+found.+Please+contact+support.", requestUrl.origin)
             );
         }
 
-        if (userData.role !== "vendor") {
-            // User is not a vendor - sign them out
+        // Check if user is a member of any vendor (vendor_members for portal access)
+        const { data: vendorMembership, error: membershipError } = await supabase
+            .from("vendor_members")
+            .select("id, vendor_id, role")
+            .eq("user_id", authUser.id)
+            .single();
+
+        if (membershipError || !vendorMembership) {
+            // User is not a vendor member - sign them out
             await supabase.auth.signOut();
             return NextResponse.redirect(
-                new URL("/login?error=Access+denied.+This+portal+is+for+vendors+only.", requestUrl.origin)
+                new URL("/login?error=Access+denied.+You+are+not+a+member+of+any+vendor.", requestUrl.origin)
             );
         }
 
-        // Success! Return the response with updated cookies
+        // Success! User is a valid vendor member
         return response;
     } catch (err) {
         console.error("Callback error:", err);

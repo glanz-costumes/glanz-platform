@@ -91,10 +91,24 @@ export default function DashboardPage() {
         try {
             const supabase = createBrowserClient();
 
-            // Get vendor ID for current user
-            const { data: vendorData } = await supabase.from("vendors").select("id").eq("user_id", user?.id).single();
+            // Get vendor ID for current user (check members first, then owner)
+            let vendorId: string | null = null;
 
-            if (!vendorData) {
+            const { data: membership } = await supabase
+                .from("vendor_members")
+                .select("vendor_id")
+                .eq("user_id", user?.id)
+                .single();
+
+            if (membership) {
+                vendorId = membership.vendor_id;
+            } else {
+                const { data: vendorData } = await supabase.from("vendors").select("id").eq("user_id", user?.id).single();
+
+                vendorId = vendorData?.id || null;
+            }
+
+            if (!vendorId) {
                 setLoading(false);
                 return;
             }
@@ -104,16 +118,13 @@ export default function DashboardPage() {
                 supabase
                     .from("products")
                     .select("id, is_active", { count: "exact" })
-                    .eq("vendor_id", vendorData.id)
+                    .eq("vendor_id", vendorId)
                     .eq("is_deleted", false),
-                supabase
-                    .from("orders")
-                    .select("id, status, total_amount", { count: "exact" })
-                    .eq("vendor_id", vendorData.id),
+                supabase.from("orders").select("id, status, total_amount", { count: "exact" }).eq("vendor_id", vendorId),
                 supabase
                     .from("orders")
                     .select("id, order_number, status, total_amount, created_at")
-                    .eq("vendor_id", vendorData.id)
+                    .eq("vendor_id", vendorId)
                     .order("created_at", { ascending: false })
                     .limit(5),
             ]);

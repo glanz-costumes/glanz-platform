@@ -1,0 +1,244 @@
+/**
+ * Vendor Members API Route
+ *
+ * GET - List all members for current vendor
+ * POST - Add a new member by email (creates user if not exists)
+ *
+ * Note: All vendor users (including owner) are stored in vendor_members.
+ * The owner is created by super-admin when they create the vendor.
+ */
+
+import { NextResponse } from "next/server";
+import { createServerClient, createAdminClient } from "@glanz/supabase-client";
+import { cookies } from "next/headers";
+
+// Valid member roles
+const VALID_ROLES = ["admin", "basic"] as const;
+type MemberRole = (typeof VALID_ROLES)[number];
+
+// GET - List members
+export async function GET() {
+    try {
+        const cookieStore = await cookies();
+        const supabase = createServerClient(cookieStore);
+        const adminSupabase = createAdminClient();
+
+        // Get current user
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        // Get current user's vendor membership
+        const { data: currentMembership, error: membershipError } = await supabase
+            .from("vendor_members")
+            .select("vendor_id, role")
+            .eq("user_id", user.id)
+            .single();
+
+        if (membershipError || !currentMembership) {
+            return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });
+        }
+
+        // Only owner can list members
+        if (currentMembership.role !== "owner") {
+            return NextResponse.json({ error: "Only the owner can view team members" }, { status: 403 });
+        }
+
+        const vendorId = currentMembership.vendor_id;
+        const currentUserRole = currentMembership.role;
+
+        // Get all members for this vendor with user details (use admin to bypass RLS on users)
+        const { data: members, error: membersError } = await adminSupabase
+            .from("vendor_members")
+            .select(
+                `
+                id,
+                vendor_id,
+                user_id,
+                role,
+                permissions,
+                created_at,
+                updated_at,
+                user:users(id, email, full_name, avatar_url)
+            `
+            )
+            .eq("vendor_id", vendorId)
+            .order("role", { ascending: true }) // owner first, then admin, then basic
+            .order("created_at", { ascending: true });
+
+        if (membersError) {
+            console.error("Error fetching members:", membersError);
+            return NextResponse.json({ error: "Failed to fetch members" }, { status: 500 });
+        }
+
+        // Process members to ensure user is a single object (Supabase may return array)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const processedMembers = (members || []).map((member: any) => ({
+            ...member,
+            user: Array.isArray(member.user) ? member.user[0] : member.user,
+        }));
+
+        return NextResponse.json({
+            members: processedMembers,
+            currentUserRole,
+        });
+    } catch (error) {
+        console.error("Members API error:", error);
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+}
+
+// POST - Add a new member (owner only)
+// Creates auth user and users record if they don't exist
+export async function POST(request: Request) {
+    try {
+        const cookieStore = await cookies();
+        const supabase = createServerClient(cookieStore);
+        const adminSupabase = createAdminClient();
+
+        // Get current user
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        // Get request body
+        const body = await request.json();
+        const { email, role, fullName, password } = body;
+
+        if (!email) {
+            return NextResponse.json({ error: "Email is required" }, { status: 400 });
+        }
+
+        if (!role || !VALID_ROLES.includes(role as MemberRole)) {
+            return NextResponse.json({ error: "Invalid role. Must be 'admin' or 'basic'" }, { status: 400 });
+        }
+
+        // Get current user's vendor membership (must be owner)
+        const { data: currentMembership, error: membershipError } = await supabase
+            .from("vendor_members")
+            .select("vendor_id, role")
+            .eq("user_id", user.id)
+            .single();
+
+        if (membershipError || !currentMembership) {
+            return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });
+        }
+
+        if (currentMembership.role !== "owner") {
+            return NextResponse.json({ error: "Only the owner can add members" }, { status: 403 });
+        }
+
+        const vendorId = currentMembership.vendor_id;
+
+        // Check if user already exists
+        const { data: existingUser } = await adminSupabase
+            .from("users")
+            .select("id, email, full_name")
+            .eq("email", email.toLowerCase())
+            .single();
+
+        let targetUserId: string;
+
+        if (existingUser) {
+            // User exists - check if already a member of this vendor
+            const { data: existingMember } = await supabase
+                .from("vendor_members")
+                .select("id")
+                .eq("vendor_id", vendorId)
+                .eq("user_id", existingUser.id)
+                .single();
+
+            if (existingMember) {
+                return NextResponse.json({ error: "User is already a team member" }, { status: 400 });
+            }
+
+            targetUserId = existingUser.id;
+        } else {
+            // User doesn't exist - create new user
+            if (!fullName) {
+                return NextResponse.json({ error: "Full name is required for new users" }, { status: 400 });
+            }
+
+            if (!password || password.length < 6) {
+                return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
+            }
+
+            // Create auth user
+            const { data: authData, error: createUserError } = await adminSupabase.auth.admin.createUser({
+                email: email.toLowerCase(),
+                password,
+                email_confirm: true,
+            });
+
+            if (createUserError || !authData.user) {
+                console.error("Auth user creation error:", createUserError);
+                return NextResponse.json(
+                    { error: createUserError?.message || "Failed to create user account" },
+                    { status: 500 }
+                );
+            }
+
+            // Create users record
+            const { error: userRecordError } = await adminSupabase.from("users").insert({
+                id: authData.user.id,
+                email: email.toLowerCase(),
+                full_name: fullName,
+                role: "vendor", // Vendor team member
+            });
+
+            if (userRecordError) {
+                // Rollback: delete auth user
+                await adminSupabase.auth.admin.deleteUser(authData.user.id);
+                console.error("User record creation error:", userRecordError);
+                return NextResponse.json({ error: "Failed to create user record" }, { status: 500 });
+            }
+
+            targetUserId = authData.user.id;
+        }
+
+        // Add the member
+        const { data: newMember, error: insertError } = await adminSupabase
+            .from("vendor_members")
+            .insert({
+                vendor_id: vendorId,
+                user_id: targetUserId,
+                role: role,
+                permissions: {},
+            })
+            .select(
+                `
+                id,
+                vendor_id,
+                user_id,
+                role,
+                permissions,
+                created_at,
+                updated_at,
+                user:users(id, email, full_name, avatar_url)
+            `
+            )
+            .single();
+
+        if (insertError) {
+            console.error("Error adding member:", insertError);
+            return NextResponse.json({ error: "Failed to add member" }, { status: 500 });
+        }
+
+        return NextResponse.json({
+            success: true,
+            member: newMember,
+            isNewUser: !existingUser,
+        });
+    } catch (error) {
+        console.error("Add member error:", error);
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    }
+}

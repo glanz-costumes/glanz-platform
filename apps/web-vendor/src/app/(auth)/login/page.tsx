@@ -69,21 +69,29 @@ export default function LoginPage() {
                 return;
             }
 
+            // Check if user exists in users table
             const { data: userData, error: userError } = await supabase
                 .from("users")
-                .select("id, role")
+                .select("id, email, full_name")
                 .eq("id", authData.user.id)
                 .single();
 
             if (userError || !userData) {
                 await supabase.auth.signOut();
-                toast.error("Invalid login credentials");
+                toast.error("Account not found. Please contact support.");
                 return;
             }
 
-            if (userData.role !== "vendor") {
+            // Check if user is a member of any vendor (vendor_members for portal access)
+            const { data: vendorMembership, error: membershipError } = await supabase
+                .from("vendor_members")
+                .select("id, vendor_id, role")
+                .eq("user_id", authData.user.id)
+                .single();
+
+            if (membershipError || !vendorMembership) {
                 await supabase.auth.signOut();
-                toast.error("Invalid login credentials");
+                toast.error("Access denied. You are not a member of any vendor.");
                 return;
             }
 
