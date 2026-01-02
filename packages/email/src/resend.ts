@@ -7,8 +7,19 @@
 import { Resend } from "resend";
 import { getPasswordResetEmailHtml, getPasswordResetEmailText } from "./templates/password-reset";
 
-// Initialize Resend client
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy-initialized Resend client (avoids build-time errors when API key is not set)
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend {
+    if (!resendClient) {
+        const apiKey = process.env.RESEND_API_KEY;
+        if (!apiKey) {
+            throw new Error("RESEND_API_KEY environment variable is not set");
+        }
+        resendClient = new Resend(apiKey);
+    }
+    return resendClient;
+}
 
 // Default sender email (update this to your verified domain)
 const DEFAULT_FROM = process.env.RESEND_FROM_EMAIL || "Glanz <noreply@glanz.com>";
@@ -28,6 +39,7 @@ export async function sendEmail(options: SendEmailOptions) {
     const { to, subject, html, text, from = DEFAULT_FROM } = options;
 
     try {
+        const resend = getResendClient();
         const { data, error } = await resend.emails.send({
             from,
             to,
