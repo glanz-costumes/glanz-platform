@@ -8,9 +8,9 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0",
-    "@supabase/ssr": "^0.1.0",
-    "@glanz/contracts": "*"
+    "@glanz/contracts": "*",
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.39.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"
@@ -19,4 +19,3 @@
     "typescript": "^5.0.0"
   }
 }
-

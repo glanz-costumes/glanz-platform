@@ -1,0 +1,293 @@
+/**
+ * Vendor Sidebar Component
+ * Responsive with mobile toggle
+ */
+
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth-provider";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+
+// Sub-navigation items for Analytics
+const analyticsSubItems = [
+    {
+        name: "Overview",
+        href: "/dashboard/analytics",
+    },
+    {
+        name: "Customer Insights",
+        href: "/dashboard/analytics/customers",
+    },
+];
+
+// Navigation items for vendor portal (based on README features)
+const navItems = [
+    {
+        name: "Dashboard",
+        href: "/dashboard",
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                />
+            </svg>
+        ),
+    },
+    {
+        name: "My Store",
+        href: "/dashboard/store",
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                />
+            </svg>
+        ),
+    },
+    {
+        name: "Products",
+        href: "/dashboard/products",
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+            </svg>
+        ),
+    },
+    {
+        name: "Orders",
+        href: "/dashboard/orders",
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+                />
+            </svg>
+        ),
+    },
+    {
+        name: "Analytics",
+        href: "/dashboard/analytics",
+        hasSubItems: true,
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
+            </svg>
+        ),
+    },
+];
+
+interface VendorSidebarProps {
+    isOpen?: boolean;
+    onClose?: () => void;
+}
+
+export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
+    const pathname = usePathname();
+    const { signOut, user } = useAuth();
+    const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
+
+    const handleLogoutClick = () => {
+        setShowLogoutConfirm(true);
+    };
+
+    const handleLogoutConfirm = async () => {
+        setShowLogoutConfirm(false);
+        setIsLoggingOut(true);
+        await signOut();
+    };
+
+    const handleNavClick = () => {
+        if (onClose) onClose();
+    };
+
+    return (
+        <>
+            {/* Logout Confirmation Dialog */}
+            <ConfirmDialog
+                open={showLogoutConfirm}
+                title="Logout?"
+                message="Are you sure you want to logout from the vendor portal?"
+                confirmText="Logout"
+                cancelText="Cancel"
+                variant="warning"
+                onConfirm={handleLogoutConfirm}
+                onCancel={() => setShowLogoutConfirm(false)}
+            />
+
+            {/* Mobile Overlay */}
+            {isOpen && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={onClose} />}
+
+            {/* Sidebar */}
+            <aside
+                className={`
+          fixed left-0 top-0 h-screen flex flex-col z-50
+          transform transition-transform duration-300 ease-in-out
+          ${isOpen ? "translate-x-0" : "-translate-x-full"}
+          lg:translate-x-0
+        `}
+                style={{
+                    width: "var(--admin-sidebar-width)",
+                    background: "var(--admin-bg-sidebar)",
+                }}
+            >
+                {/* Logo */}
+                <div
+                    className="p-5 border-b flex items-center justify-between"
+                    style={{ borderColor: "rgba(255,255,255,0.1)" }}
+                >
+                    <div className="flex items-center gap-3">
+                        <div
+                            className="w-10 h-10 rounded-xl flex items-center justify-center"
+                            style={{ background: "var(--admin-primary)" }}
+                        >
+                            <span className="text-white font-bold text-lg">G</span>
+                        </div>
+                        <div>
+                            <h2 className="font-semibold text-white">Glanz Vendor</h2>
+                            <p className="text-xs" style={{ color: "var(--admin-text-light)" }}>
+                                {user?.fullName || "Store Management"}
+                            </p>
+                        </div>
+                    </div>
+                    {/* Mobile Close Button */}
+                    <button
+                        onClick={onClose}
+                        className="lg:hidden p-1 rounded"
+                        style={{ color: "var(--admin-text-light)" }}
+                    >
+                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                {/* Navigation */}
+                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+                    {navItems.map((item) => {
+                        const isActive =
+                            pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
+                        const isAnalyticsSection = item.hasSubItems && pathname?.startsWith("/dashboard/analytics");
+
+                        return (
+                            <div key={item.name}>
+                                <Link
+                                    href={item.href}
+                                    onClick={handleNavClick}
+                                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+                                    style={{
+                                        background: isActive ? "var(--admin-primary)" : "transparent",
+                                        color: isActive ? "#fff" : "var(--admin-text-light)",
+                                    }}
+                                >
+                                    {item.icon}
+                                    <span className="font-medium">{item.name}</span>
+                                    {item.hasSubItems && (
+                                        <svg
+                                            className={`w-4 h-4 ml-auto transition-transform ${isAnalyticsSection ? "rotate-180" : ""}`}
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    )}
+                                </Link>
+                                {/* Sub-items for Analytics */}
+                                {item.hasSubItems && isAnalyticsSection && (
+                                    <div className="ml-8 mt-1 space-y-1">
+                                        {analyticsSubItems.map((subItem) => {
+                                            const isSubActive = pathname === subItem.href;
+                                            return (
+                                                <Link
+                                                    key={subItem.name}
+                                                    href={subItem.href}
+                                                    onClick={handleNavClick}
+                                                    className="block px-3 py-2 rounded-lg text-sm transition-all"
+                                                    style={{
+                                                        background: isSubActive ? "rgba(255,255,255,0.1)" : "transparent",
+                                                        color: isSubActive ? "#fff" : "var(--admin-text-light)",
+                                                    }}
+                                                >
+                                                    {subItem.name}
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </nav>
+
+                {/* Logout Button */}
+                <div className="p-4 border-t" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+                    <button
+                        onClick={handleLogoutClick}
+                        disabled={isLoggingOut}
+                        className="flex items-center gap-3 cursor-pointer w-full px-3 py-2.5 rounded-lg transition-all hover:bg-white/10"
+                        style={{ color: "var(--admin-text-light)" }}
+                    >
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                            />
+                        </svg>
+                        <span className="font-medium">{isLoggingOut ? "Logging out..." : "Logout"}</span>
+                    </button>
+                </div>
+            </aside>
+        </>
+    );
+}
+
+// Mobile Header with Menu Toggle
+export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
+    return (
+        <header
+            className="lg:hidden fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 z-30"
+            style={{ background: "var(--admin-bg-sidebar)" }}
+        >
+            <button onClick={onMenuClick} className="p-2 rounded" style={{ color: "var(--admin-text-light)" }}>
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+            <div className="flex items-center gap-2">
+                <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center"
+                    style={{ background: "var(--admin-primary)" }}
+                >
+                    <span className="text-white font-bold text-sm">G</span>
+                </div>
+                <span className="font-semibold text-white">Glanz Vendor</span>
+            </div>
+            <div className="w-10" /> {/* Spacer for centering */}
+        </header>
+    );
+}

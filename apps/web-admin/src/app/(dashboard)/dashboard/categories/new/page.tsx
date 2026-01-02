@@ -8,32 +8,17 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { ImageUpload } from "@/components/image-upload";
-
-// Event types matching the database enum
-const EVENT_TYPES = [
-    { value: "school", label: "School" },
-    { value: "wedding", label: "Wedding" },
-    { value: "dance", label: "Dance" },
-    { value: "theatre", label: "Theatre" },
-    { value: "festival", label: "Festival" },
-    { value: "film", label: "Film" },
-    { value: "other", label: "Other" },
-];
-
-interface Category {
-    id: string;
-    name: string;
-    parent_id: string | null;
-}
+import { useCategoriesStore, Category } from "@/stores/use-categories-store";
+import { EVENT_TYPES } from "@/lib/constants";
 
 export default function AddCategoryPage() {
     const router = useRouter();
+    const { addCategory, fetchAllCategories, allCategories } = useCategoriesStore();
+
+    // Local UI state
     const [isLoading, setIsLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
-    const [categories, setCategories] = React.useState<Category[]>([]);
-    const [loadingCategories, setLoadingCategories] = React.useState(true);
 
     // Form state
     const [name, setName] = React.useState("");
@@ -44,42 +29,29 @@ export default function AddCategoryPage() {
     const [imageUrl, setImageUrl] = React.useState("");
 
     React.useEffect(() => {
-        fetchCategories();
-    }, []);
-
-    const fetchCategories = async () => {
-        try {
-            const supabase = createBrowserClient();
-            const { data } = await supabase
-                .from("categories")
-                .select("id, name, parent_id")
-                .eq("is_deleted", false)
-                .order("name");
-            setCategories(data || []);
-        } catch (err) {
-            console.error("Failed to load categories:", err);
-        } finally {
-            setLoadingCategories(false);
+        // Ensure we have parent categories available
+        if (allCategories.length === 0) {
+            fetchAllCategories();
         }
-    };
+    }, [allCategories.length, fetchAllCategories]);
 
     // Build hierarchical category options
     const buildCategoryOptions = () => {
-        const rootCategories = categories.filter((c) => !c.parent_id);
+        const rootCategories = allCategories.filter((c) => !c.parent_id);
         const options: { value: string; label: string; indent: number }[] = [];
 
-        const addCategory = (cat: Category, indent: number) => {
+        const addCatOption = (cat: Category, indent: number) => {
             options.push({
                 value: cat.id,
                 label: cat.name,
                 indent,
             });
             // Find children
-            const children = categories.filter((c) => c.parent_id === cat.id);
-            children.forEach((child) => addCategory(child, indent + 1));
+            const children = allCategories.filter((c) => c.parent_id === cat.id);
+            children.forEach((child) => addCatOption(child, indent + 1));
         };
 
-        rootCategories.forEach((cat) => addCategory(cat, 0));
+        rootCategories.forEach((cat) => addCatOption(cat, 0));
         return options;
     };
 
@@ -98,31 +70,7 @@ export default function AddCategoryPage() {
         };
 
         try {
-            const supabase = createBrowserClient();
-            const {
-                data: { session },
-            } = await supabase.auth.getSession();
-
-            if (!session?.access_token) {
-                setError("Session expired. Please login again.");
-                return;
-            }
-
-            const response = await fetch("/api/categories", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`,
-                },
-                body: JSON.stringify(data),
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Failed to create category");
-            }
-
+            await addCategory(data);
             router.push("/dashboard/categories");
             router.refresh();
         } catch (err: unknown) {
@@ -237,7 +185,6 @@ export default function AddCategoryPage() {
                                         borderColor: "var(--admin-border)",
                                         background: "var(--admin-bg-card)",
                                     }}
-                                    disabled={loadingCategories}
                                 >
                                     <option value="">None (Root Category)</option>
                                     {categoryOptions.map((opt) => (

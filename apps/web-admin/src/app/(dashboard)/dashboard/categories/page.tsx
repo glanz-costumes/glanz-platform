@@ -7,34 +7,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
+// import { toast } from "sonner"; // Removed as store handles it
+// import { createBrowserClient } from "@glanz/supabase-client"; // Removed
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CategoryDetailDialog } from "@/components/category-detail-dialog";
 import Image from "next/image";
-
-// Event types matching the database
-const EVENT_TYPES = [
-    { value: "school", label: "School" },
-    { value: "wedding", label: "Wedding" },
-    { value: "dance", label: "Dance" },
-    { value: "theatre", label: "Theatre" },
-    { value: "festival", label: "Festival" },
-    { value: "film", label: "Film" },
-    { value: "other", label: "Other" },
-];
-
-interface Category {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    image_url: string | null;
-    parent_id: string | null;
-    event_type: string | null;
-    is_active: boolean;
-    created_at: string;
-}
+import { useCategoriesStore, Category } from "@/stores/use-categories-store";
+import { EVENT_TYPES } from "@/lib/constants";
 
 // Status badge
 function StatusBadge({ isActive }: { isActive: boolean }) {
@@ -123,17 +102,29 @@ function ActionButton({
 const ITEMS_PER_PAGE = 15;
 
 export default function CategoriesPage() {
-    const [categories, setCategories] = React.useState<Category[]>([]);
-    const [allCategories, setAllCategories] = React.useState<Category[]>([]); // For parent lookup
-    const [loading, setLoading] = React.useState(true);
-    const [actionLoading, setActionLoading] = React.useState<string | null>(null);
+    const {
+        categories,
+        allCategories,
+        totalCount,
+        loading,
+        search,
+        eventFilter,
+        statusFilter,
+        parentFilter,
+        currentPage,
+        setSearch,
+        setDebouncedSearch,
+        setEventFilter,
+        setStatusFilter,
+        setParentFilter,
+        setCurrentPage,
+        fetchCategories,
+        fetchAllCategories,
+        updateCategory,
+        deleteCategory: storeDeleteCategory,
+    } = useCategoriesStore();
 
-    const [search, setSearch] = React.useState("");
-    const [eventFilter, setEventFilter] = React.useState("");
-    const [statusFilter, setStatusFilter] = React.useState("");
-    const [parentFilter, setParentFilter] = React.useState("");
-    const [currentPage, setCurrentPage] = React.useState(1);
-    const [totalCount, setTotalCount] = React.useState(0);
+    const [actionLoading, setActionLoading] = React.useState<string | null>(null);
 
     // Detail dialog state
     const [selectedCategory, setSelectedCategory] = React.useState<Category | null>(null);
@@ -147,77 +138,19 @@ export default function CategoriesPage() {
         onConfirm: () => void;
     }>({ open: false, title: "", message: "", variant: "default", onConfirm: () => {} });
 
-    const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+    // Handle search debouncing - Bridge between UI search and Store debouncedSearch
+    React.useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(search);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [search, setDebouncedSearch]);
 
+    // Initial fetch
     React.useEffect(() => {
         fetchCategories();
         fetchAllCategories();
-    }, [currentPage, eventFilter, statusFilter, parentFilter]);
-
-    React.useEffect(() => {
-        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-        searchTimeoutRef.current = setTimeout(() => {
-            setCurrentPage(1);
-            fetchCategories();
-        }, 300);
-        return () => {
-            if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-        };
-    }, [search]);
-
-    const getAuthToken = async () => {
-        const supabase = createBrowserClient();
-        const {
-            data: { session },
-        } = await supabase.auth.getSession();
-        return session?.access_token;
-    };
-
-    const fetchAllCategories = async () => {
-        try {
-            const supabase = createBrowserClient();
-            const { data } = await supabase.from("categories").select("*").eq("is_deleted", false).order("name");
-            setAllCategories(data || []);
-        } catch (err) {
-            console.error("Failed to load all categories:", err);
-        }
-    };
-
-    const fetchCategories = async () => {
-        try {
-            setLoading(true);
-            const supabase = createBrowserClient();
-
-            let query = supabase
-                .from("categories")
-                .select("*", { count: "exact" })
-                .eq("is_deleted", false)
-                .order("name", { ascending: true });
-
-            if (eventFilter) query = query.eq("event_type", eventFilter);
-            if (statusFilter !== "") query = query.eq("is_active", statusFilter === "true");
-            if (parentFilter === "root") {
-                query = query.is("parent_id", null);
-            } else if (parentFilter) {
-                query = query.eq("parent_id", parentFilter);
-            }
-            if (search.trim()) {
-                query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
-            }
-
-            const from = (currentPage - 1) * ITEMS_PER_PAGE;
-            query = query.range(from, from + ITEMS_PER_PAGE - 1);
-
-            const { data, count } = await query;
-            setCategories(data || []);
-            setTotalCount(count || 0);
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "Unknown error";
-            toast.error("Failed to load categories", { description: message });
-        } finally {
-            setLoading(false);
-        }
-    };
+    }, [fetchCategories, fetchAllCategories]);
 
     const getParentName = (parentId: string | null) => {
         if (!parentId) return null;
@@ -238,26 +171,10 @@ export default function CategoriesPage() {
                 setConfirmState((s) => ({ ...s, open: false }));
                 try {
                     setActionLoading(categoryId);
-                    const token = await getAuthToken();
-
-                    const response = await fetch(`/api/categories/${categoryId}`, {
-                        method: "PATCH",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${token}`,
-                        },
-                        body: JSON.stringify({ is_active: newStatus }),
-                    });
-
-                    if (!response.ok) throw new Error((await response.json()).error);
-
-                    setCategories(categories.map((c) => (c.id === categoryId ? { ...c, is_active: newStatus } : c)));
-                    toast.success(`Category ${action}d`, {
-                        description: `${categoryName} has been ${action}d.`,
-                    });
-                } catch (err: unknown) {
-                    const message = err instanceof Error ? err.message : "Unknown error";
-                    toast.error(`Failed to ${action}`, { description: message });
+                    await updateCategory(categoryId, { is_active: newStatus });
+                    // No need for toast here as store handles it, or customization if needed
+                } catch {
+                    // Store handles error toast
                 } finally {
                     setActionLoading(null);
                 }
@@ -275,23 +192,9 @@ export default function CategoriesPage() {
                 setConfirmState((s) => ({ ...s, open: false }));
                 try {
                     setActionLoading(categoryId);
-                    const token = await getAuthToken();
-
-                    const response = await fetch(`/api/categories/${categoryId}`, {
-                        method: "DELETE",
-                        headers: { Authorization: `Bearer ${token}` },
-                    });
-
-                    if (!response.ok) throw new Error((await response.json()).error);
-
-                    setCategories(categories.filter((c) => c.id !== categoryId));
-                    setTotalCount((prev) => prev - 1);
-                    toast.success("Category deleted", {
-                        description: `${categoryName} has been deleted.`,
-                    });
-                } catch (err: unknown) {
-                    const message = err instanceof Error ? err.message : "Unknown error";
-                    toast.error("Failed to delete", { description: message });
+                    await storeDeleteCategory(categoryId);
+                } catch {
+                    // Store handles error toast
                 } finally {
                     setActionLoading(null);
                 }
@@ -512,13 +415,13 @@ export default function CategoriesPage() {
                                             <td className="px-4 py-4">
                                                 <div className="flex items-center gap-3">
                                                     {category.image_url ? (
-                                                 <Image
-                                                    src={category.image_url}
-                                                    alt={category.name}
-                                                    width={40} 
-                                                    height={40}
-                                                    className="rounded-lg object-cover"
-                                                    />
+                                                        <Image
+                                                            src={category.image_url}
+                                                            alt={category.name}
+                                                            width={40}
+                                                            height={40}
+                                                            className="rounded-lg object-cover"
+                                                        />
                                                     ) : (
                                                         <div
                                                             className="w-10 h-10 rounded-lg flex items-center justify-center"
@@ -611,7 +514,7 @@ export default function CategoriesPage() {
                                                 <Image
                                                     src={category.image_url}
                                                     alt={category.name}
-                                                    width={48} 
+                                                    width={48}
                                                     height={48}
                                                     className="rounded-lg object-cover"
                                                 />
@@ -690,7 +593,7 @@ export default function CategoriesPage() {
                                 </span>
                                 <div className="flex gap-1">
                                     <button
-                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                                         disabled={currentPage === 1}
                                         className={`${
                                             currentPage === 1 ? "" : "cursor-pointer"
@@ -700,7 +603,7 @@ export default function CategoriesPage() {
                                         ←
                                     </button>
                                     <button
-                                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                                         disabled={currentPage === totalPages}
                                         className={`${
                                             currentPage === totalPages ? "" : "cursor-pointer"
