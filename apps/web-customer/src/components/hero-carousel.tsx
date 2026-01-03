@@ -19,7 +19,7 @@ const BANNERS: Banner[] = [
     },
     {
         id: 2,
-        image: "https://images.unsplash.com/photo-1490481651871-ab253a2c5d14?q=80&w=2070&auto=format&fit=crop",
+        image: "https://images.unsplash.com/photo-1529720317453-c8da503f2051?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
         title: "Exclusive Collection",
         subtitle: "Premium styles curated just for you",
     },
@@ -57,7 +57,7 @@ export function HeroCarousel() {
     }, [isAutoPlaying, nextSlide]);
 
     return (
-        <div className="relative w-full h-[500px] overflow-hidden group">
+        <div className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden group">
             {/* Slides */}
             <div
                 className="flex h-full transition-transform duration-500 ease-out"

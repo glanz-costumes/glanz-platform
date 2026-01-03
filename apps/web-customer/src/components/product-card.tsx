@@ -23,14 +23,18 @@ export function ProductCard({ product }: ProductCardProps) {
     const [isHovered, setIsHovered] = useState(false);
 
     return (
-        <div className="group relative" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
-            <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4">
+        <div
+            className="group relative transition-all duration-300 hover:-translate-y-2"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+        >
+            <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
                 <Link href={`/product/${product.slug}`}>
                     <Image
                         src={product.image}
                         alt={product.name}
                         fill
-                        className={`object-cover transition-all duration-700 ease-in-out ${
+                        className={`object-cover transition-all duration-700 ease-out ${
                             isHovered ? "scale-110" : "scale-100"
                         }`}
                     />
@@ -52,11 +56,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
                 {/* Quick Actions */}
                 <div
-                    className={`absolute bottom-4 left-4 right-4 flex gap-2 transition-all duration-300 ${
-                        isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                    className={`absolute bottom-4 left-4 right-4 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
+                        isHovered ? "md:opacity-100 md:translate-y-0" : ""
                     }`}
                 >
-                    <button className="flex-1 bg-white text-gray-900 py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2">
+                    <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 strokeLinecap="round"
@@ -65,13 +69,13 @@ export function ProductCard({ product }: ProductCardProps) {
                                 d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                             />
                         </svg>
-                        Add to Cart
+                        <span className="hidden md:inline">Add to Cart</span>
                     </button>
                     <button
-                        className="p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors"
+                        className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors"
                         aria-label="Add to Wishlist"
                     >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -84,15 +88,15 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
 
             {/* Product Info */}
-            <div>
+            <div className="mt-2">
                 <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">{product.category}</p>
                 <Link href={`/product/${product.slug}`}>
-                    <h3 className="font-semibold text-gray-900 mb-1 group-hover:text-[var(--primary)] transition-colors">
+                    <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-[var(--primary)] transition-colors line-clamp-2">
                         {product.name}
                     </h3>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-gray-900">₹{product.price.toLocaleString()}</span>
+                    <span className="font-bold text-sm md:text-base text-gray-900">₹{product.price.toLocaleString()}</span>
                     {product.originalPrice && (
                         <span className="text-sm text-gray-400 line-through">
                             ₹{product.originalPrice.toLocaleString()}
