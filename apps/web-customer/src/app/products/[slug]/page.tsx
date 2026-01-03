@@ -80,6 +80,11 @@ export default function ProductDetailsPage({ params }: { params: { slug: string 
         console.log("Adding to cart:", { ...selectedVariant, quantity });
     };
 
+    const handleBuyNow = () => {
+        if (!selectedVariant) return;
+        console.log("Buy Now:", { ...selectedVariant, quantity });
+    };
+
     return (
         <div className="bg-white min-h-screen pb-20 md:pb-12">
             <div className="container mx-auto px-6 py-6 md:py-12">
@@ -140,10 +145,10 @@ export default function ProductDetailsPage({ params }: { params: { slug: string 
                             <button
                                 onClick={handleAddToCart}
                                 disabled={selectedVariant?.stock === 0}
-                                className={`flex-1 h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 ${
+                                className={`flex-1 h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
                                     selectedVariant?.stock === 0
-                                        ? "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
-                                        : "bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                        ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                        : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
                                 }`}
                             >
                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -156,6 +161,24 @@ export default function ProductDetailsPage({ params }: { params: { slug: string 
                                 </svg>
                                 {selectedVariant?.stock === 0 ? "Out of Stock" : "Add to Cart"}
                             </button>
+
+                            {/* Buy Now (Desktop) */}
+                            {selectedVariant?.stock !== 0 && (
+                                <button
+                                    onClick={handleBuyNow}
+                                    className="flex-1 h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M13 10V3L4 14h7v7l9-11h-7z"
+                                        />
+                                    </svg>
+                                    Buy Now
+                                </button>
+                            )}
 
                             {/* Wishlist */}
                             <button className="h-14 w-14 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-all">
@@ -211,16 +234,23 @@ export default function ProductDetailsPage({ params }: { params: { slug: string 
                     <button
                         onClick={handleAddToCart}
                         disabled={selectedVariant?.stock === 0}
-                        className={`flex-1 h-12 rounded-xl font-bold text-base shadow-lg transition-all ${
+                        className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
                             selectedVariant?.stock === 0
-                                ? "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
-                                : "bg-[var(--primary)] text-white shadow-[var(--primary)]/20"
+                                ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                : "border-[var(--primary)] text-[var(--primary)] bg-white"
                         }`}
                     >
-                        {selectedVariant?.stock === 0
-                            ? "Out of Stock"
-                            : `Add to Cart • ₹${selectedVariant?.price.toLocaleString()}`}
+                        {selectedVariant?.stock === 0 ? "Out of Stock" : "Add to Cart"}
                     </button>
+
+                    {selectedVariant?.stock !== 0 && (
+                        <button
+                            onClick={handleBuyNow}
+                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-[var(--primary)]/20 transition-all bg-[var(--primary)] text-white"
+                        >
+                            Buy Now
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
