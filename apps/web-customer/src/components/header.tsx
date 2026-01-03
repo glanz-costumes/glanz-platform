@@ -19,9 +19,9 @@ export function Header() {
                 <div className="container mx-auto px-6 h-20 flex items-center justify-between">
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-3 group">
-                        <Image src="/logo.svg" alt="Logo" width={50} height={50} />
-                        <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">G
-                            <span className="text-[var(--primary)]">lanz</span>
+                        <Image src="/image.svg" alt="Logo" width={50} height={50} className="bg-transparent" />
+                        <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">
+                            G<span className="text-[var(--primary)]">lanz</span>
                         </span>
                     </Link>
 
@@ -61,25 +61,10 @@ export function Header() {
                             </svg>
                         </button>
 
-                        {/* Account */}
-                        <Link
-                            href="/account"
-                            className="hidden sm:block p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                                />
-                            </svg>
-                        </Link>
-
                         {/* Wishlist */}
                         <Link
                             href="/wishlist"
-                            className="hidden sm:block p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
+                            className="p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
@@ -89,6 +74,9 @@ export function Header() {
                                     d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
                                 />
                             </svg>
+                            <span className="absolute top-1 right-1 w-4 h-4 flex items-center justify-center bg-[var(--secondary)] text-white text-[10px] font-bold rounded-full ring-2 ring-white group-hover:scale-110 transition-transform">
+                                2
+                            </span>
                         </Link>
 
                         {/* Cart */}
@@ -104,7 +92,24 @@ export function Header() {
                                     d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                                 />
                             </svg>
-                            <span className="absolute top-2 right-2 w-2 h-2 bg-[var(--secondary)] rounded-full ring-2 ring-white group-hover:scale-110 transition-transform"></span>
+                            <span className="absolute top-1 right-1 w-4 h-4 flex items-center justify-center bg-[var(--secondary)] text-white text-[10px] font-bold rounded-full ring-2 ring-white group-hover:scale-110 transition-transform">
+                                3
+                            </span>
+                        </Link>
+
+                         {/* Account */}
+                        <Link
+                            href="/account"
+                            className="hidden sm:block p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={1.5}
+                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                                />
+                            </svg>
                         </Link>
                     </div>
                 </div>
