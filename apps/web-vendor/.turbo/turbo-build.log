@@ -8,48 +8,5 @@
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 8.0s
+✓ Compiled successfully in 8.2s
   Running TypeScript ...
-  Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/22) ...
-  Generating static pages using 11 workers (5/22) 
-  Generating static pages using 11 workers (10/22) 
-  Generating static pages using 11 workers (16/22) 
-✓ Generating static pages using 11 workers (22/22) in 512.1ms
-  Finalizing page optimization ...
-
-Route (app)
-┌ ○ /
-├ ○ /_not-found
-├ ƒ /api/analytics
-├ ƒ /api/auth/forgot-password
-├ ƒ /api/auth/reset-password
-├ ƒ /api/auth/verify-otp
-├ ƒ /api/init-storage
-├ ƒ /api/members
-├ ƒ /api/members/[id]
-├ ƒ /api/orders
-├ ƒ /api/orders/[id]
-├ ƒ /api/products
-├ ƒ /api/products/[id]
-├ ƒ /api/products/[id]/variants
-├ ƒ /api/products/[id]/variants/[variantId]
-├ ƒ /auth/callback
-├ ○ /dashboard
-├ ○ /dashboard/analytics
-├ ○ /dashboard/analytics/customers
-├ ○ /dashboard/members
-├ ○ /dashboard/orders
-├ ƒ /dashboard/orders/[id]
-├ ○ /dashboard/products
-├ ƒ /dashboard/products/[id]
-├ ○ /dashboard/products/new
-├ ○ /dashboard/store
-└ ○ /login
-
-
-ƒ Proxy (Middleware)
-
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
-
