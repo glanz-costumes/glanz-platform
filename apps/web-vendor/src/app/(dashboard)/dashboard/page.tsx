@@ -365,7 +365,7 @@ export default function DashboardPage() {
                         </Link>
 
                         <Link
-                            href="/dashboard/settings"
+                            href="/dashboard/store"
                             className="flex items-center gap-3 p-4 rounded-lg transition-all hover:scale-[1.02]"
                             style={{ background: "var(--admin-bg)", border: "1px solid var(--admin-border)" }}
                         >
