@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, FieldErrors, FieldError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
@@ -52,21 +52,48 @@ const InputGroup = ({
 );
 
 // Schema Definition - Slug removed from validation as it's not editable
+// Regex Patterns
+const PHONE_REGEX = /^(\+91[\-\s]?)?0?[6-9]\d{9}$/;
+const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
+const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const BANK_ACCOUNT_REGEX = /^\d{9,18}$/;
+
+// Schema Definition - Slug removed from validation as it's not editable
 const storeSchema = z.object({
     store_name: z.string().min(3, "Store name must be at least 3 characters"),
     description: z.string().optional(),
     business_name: z.string().optional(),
-    gst_number: z.string().optional(),
-    pan_number: z.string().optional(),
+    gst_number: z
+        .string()
+        .refine((val) => !val || GST_REGEX.test(val), "Invalid GST Number format")
+        .optional(),
+    pan_number: z
+        .string()
+        .refine((val) => !val || PAN_REGEX.test(val), "Invalid PAN Number format")
+        .optional(),
     email: z.string().email("Invalid email address").optional().or(z.literal("")),
-    phone: z.string().optional(),
+    phone: z
+        .string()
+        .refine((val) => !val || PHONE_REGEX.test(val), "Invalid phone number")
+        .optional(),
     address_line1: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
-    pincode: z.string().optional(),
+    pincode: z
+        .string()
+        .refine((val) => !val || PINCODE_REGEX.test(val), "Invalid Pincode")
+        .optional(),
     country: z.string().optional(),
-    bank_account_number: z.string().optional(),
-    bank_ifsc_code: z.string().optional(),
+    bank_account_number: z
+        .string()
+        .refine((val) => !val || BANK_ACCOUNT_REGEX.test(val), "Invalid Bank Account Number")
+        .optional(),
+    bank_ifsc_code: z
+        .string()
+        .refine((val) => !val || IFSC_REGEX.test(val), "Invalid IFSC Code format")
+        .optional(),
     bank_account_holder_name: z.string().optional(),
     bank_name: z.string().optional(),
 });
@@ -127,6 +154,42 @@ export default function MyStorePage() {
         fetchVendorProfile();
     }, [fetchVendorProfile]);
 
+    // Pincode Lookup Logic
+    const pincode = form.watch("pincode");
+
+    useEffect(() => {
+        const lookupPincode = async () => {
+            // Only lookup if the user has modified the field
+            if (!form.getFieldState("pincode").isDirty) return;
+
+            if (pincode && pincode.length === 6 && /^[1-9][0-9]{5}$/.test(pincode)) {
+                try {
+                    const response = await fetch(`https://api.postalpincode.in/pincode/${pincode}`);
+                    const data = await response.json();
+
+                    if (data && data[0].Status === "Success") {
+                        const postOffice = data[0].PostOffice[0];
+                        form.setValue("city", postOffice.District, { shouldValidate: true, shouldDirty: true });
+                        form.setValue("state", postOffice.State, { shouldValidate: true, shouldDirty: true });
+                        form.setValue("country", "India", { shouldValidate: true, shouldDirty: true });
+                        toast.success(`Found: ${postOffice.District}, ${postOffice.State}`);
+                    } else {
+                        toast.error("Invalid Pincode or data not found");
+                    }
+                } catch (error) {
+                    console.error("Pincode lookup error:", error);
+                    // Silent fail or toast error
+                }
+            }
+        };
+
+        const timeoutId = setTimeout(() => {
+            if (pincode) lookupPincode();
+        }, 500); // 500ms debounce
+
+        return () => clearTimeout(timeoutId);
+    }, [pincode, form]);
+
     const onSubmit = async (data: StoreFormValues) => {
         const success = await updateVendorProfile(data);
         if (success) {
@@ -135,6 +198,37 @@ export default function MyStorePage() {
         } else {
             const errorMsg = useVendorStore.getState().error || "Failed to update store profile";
             toast.error(errorMsg);
+        }
+    };
+
+    const onInvalid = (errors: FieldErrors<StoreFormValues>) => {
+        console.log("Validation errors:", errors);
+        const errorList = Object.values(errors) as FieldError[];
+
+        if (errorList.length === 0) {
+            toast.error("Form validation failed");
+            return;
+        }
+
+        // Show toast for each error
+        errorList.forEach((error) => {
+            if (error?.message) {
+                toast.error(error.message);
+            }
+        });
+    };
+
+    const handleSave = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        try {
+            await form.handleSubmit(onSubmit, onInvalid)(e);
+        } catch (error) {
+            console.error("Form submission error:", error);
+            if (error instanceof z.ZodError) {
+                error.issues.forEach((issue) => toast.error(issue.message));
+            } else {
+                toast.error("An unexpected error occurred");
+            }
         }
     };
 
@@ -191,7 +285,7 @@ export default function MyStorePage() {
                     <p className="text-[var(--admin-text-muted)]">Manage your store details and branding</p>
                 </div>
                 <button
-                    onClick={form.handleSubmit(onSubmit)}
+                    onClick={handleSave}
                     disabled={isSaving}
                     className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-primary)] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
