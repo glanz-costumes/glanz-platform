@@ -33,7 +33,7 @@ const BANNERS: Banner[] = [
 
 export function HeroCarousel() {
     const [current, setCurrent] = useState(0);
-    const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+    const [isPaused, setIsPaused] = useState(false);
 
     const nextSlide = useCallback(() => {
         setCurrent((prev) => (prev === BANNERS.length - 1 ? 0 : prev + 1));
@@ -41,23 +41,24 @@ export function HeroCarousel() {
 
     const prevSlide = () => {
         setCurrent((prev) => (prev === 0 ? BANNERS.length - 1 : prev - 1));
-        setIsAutoPlaying(false);
     };
 
     const goToSlide = (index: number) => {
         setCurrent(index);
-        setIsAutoPlaying(false);
     };
 
     useEffect(() => {
-        if (!isAutoPlaying) return;
-
+        if (isPaused) return;
         const interval = setInterval(nextSlide, 5000);
         return () => clearInterval(interval);
-    }, [isAutoPlaying, nextSlide]);
+    }, [isPaused, nextSlide]);
 
     return (
-        <div className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden group">
+        <div
+            className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden group"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+        >
             {/* Slides */}
             <div
                 className="flex h-full transition-transform duration-500 ease-out"
@@ -96,10 +97,7 @@ export function HeroCarousel() {
                 </svg>
             </button>
             <button
-                onClick={() => {
-                    nextSlide();
-                    setIsAutoPlaying(false);
-                }}
+                onClick={nextSlide}
                 className="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full text-white transition-all opacity-0 group-hover:opacity-100"
                 aria-label="Next slide"
             >

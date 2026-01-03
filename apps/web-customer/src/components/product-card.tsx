@@ -29,7 +29,7 @@ export function ProductCard({ product }: ProductCardProps) {
             onMouseLeave={() => setIsHovered(false)}
         >
             <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
-                <Link href={`/product/${product.slug}`}>
+                <Link href={`/products/${product.slug}`}>
                     <Image
                         src={product.image}
                         alt={product.name}
@@ -90,7 +90,7 @@ export function ProductCard({ product }: ProductCardProps) {
             {/* Product Info */}
             <div className="mt-2">
                 <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">{product.category}</p>
-                <Link href={`/product/${product.slug}`}>
+                <Link href={`/products/${product.slug}`}>
                     <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-[var(--primary)] transition-colors line-clamp-2">
                         {product.name}
                     </h3>

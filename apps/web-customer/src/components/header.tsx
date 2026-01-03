@@ -19,7 +19,7 @@ export function Header() {
                 <div className="container mx-auto px-6 h-20 flex items-center justify-between">
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-3 group">
-                        <Image src="/image.svg" alt="Logo" width={50} height={50} className="bg-transparent" />
+                        <Image src="/logo.svg" alt="Logo" width={50} height={50} className="bg-transparent" />
                         <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">
                             G<span className="text-[var(--primary)]">lanz</span>
                         </span>
