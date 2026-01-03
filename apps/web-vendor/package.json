@@ -9,11 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@glanz/email": "*",
+    "@glanz/supabase-client": "*",
     "next": "16.1.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "@glanz/email": "*",
-    "@glanz/supabase-client": "*"
+    "recharts": "^3.6.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

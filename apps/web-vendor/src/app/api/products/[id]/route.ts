@@ -17,8 +17,15 @@ function createAdminClient() {
 }
 
 async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
-    const { data } = await supabase.from("vendors").select("id").eq("user_id", userId).single();
-    return data?.id || null;
+    // First check vendor_members (for all team members including owner)
+    const { data: membership } = await supabase.from("vendor_members").select("vendor_id").eq("user_id", userId).single();
+
+    if (membership) return membership.vendor_id;
+
+    // Fallback: check if user is vendor owner directly (legacy support)
+    const { data: vendor } = await supabase.from("vendors").select("id").eq("user_id", userId).single();
+
+    return vendor?.id || null;
 }
 
 interface RouteParams {

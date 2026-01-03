@@ -1,0 +1,457 @@
+/**
+ * Order Detail Page
+ * View and manage a single order
+ */
+
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useOrdersStore } from "@/stores/use-orders-store";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/order-status-badge";
+import { OrderItemsList } from "@/components/order-items-list";
+import { OrderTimeline } from "@/components/order-timeline";
+import { UpdateOrderStatusForm } from "@/components/update-order-status-form";
+import type { OrderUpdateInput } from "@/stores/use-orders-store";
+
+// Format currency
+function formatCurrency(amount: number): string {
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
+
+// Format date
+function formatDate(dateString: string | null): string {
+    if (!dateString) return "—";
+    return new Date(dateString).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+// Format address
+function formatAddress(address: {
+    address_line1: string;
+    address_line2?: string | null;
+    landmark?: string | null;
+    city: string;
+    state: string;
+    pincode: string;
+    country: string;
+}): string {
+    const parts = [
+        address.address_line1,
+        address.address_line2,
+        address.landmark,
+        `${address.city}, ${address.state} - ${address.pincode}`,
+        address.country,
+    ].filter(Boolean);
+    return parts.join(", ");
+}
+
+// Card component
+function Card({
+    title,
+    children,
+    className = "",
+}: {
+    title: string;
+    children: React.ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`}>
+            <div className="px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50">
+                <h3 className="font-semibold text-gray-900">{title}</h3>
+            </div>
+            <div className="p-4 sm:p-5">{children}</div>
+        </div>
+    );
+}
+
+// Loading skeleton
+function OrderDetailSkeleton() {
+    return (
+        <div className="animate-pulse space-y-6">
+            <div className="flex items-center gap-4">
+                <div className="h-8 w-32 bg-gray-200 rounded" />
+                <div className="h-6 w-24 bg-gray-200 rounded-full" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                    <div className="h-48 bg-gray-200 rounded-xl" />
+                    <div className="h-64 bg-gray-200 rounded-xl" />
+                </div>
+                <div className="space-y-6">
+                    <div className="h-48 bg-gray-200 rounded-xl" />
+                    <div className="h-64 bg-gray-200 rounded-xl" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Error state
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+    return (
+        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+                <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
+                </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">Failed to load order</h3>
+            <p className="text-gray-500 mb-4">{message}</p>
+            <button
+                onClick={onRetry}
+                className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+            >
+                Try Again
+            </button>
+        </div>
+    );
+}
+
+export default function OrderDetailPage() {
+    const params = useParams();
+    const router = useRouter();
+    const orderId = params.id as string;
+
+    const { currentOrder, loading, error, fetchOrder, updateOrder, clearError } = useOrdersStore();
+
+    // Fetch order on mount
+    React.useEffect(() => {
+        if (orderId) {
+            fetchOrder(orderId);
+        }
+    }, [orderId, fetchOrder]);
+
+    // Handle order update
+    const handleUpdate = async (updates: OrderUpdateInput) => {
+        await updateOrder(orderId, updates);
+    };
+
+    // Handle retry
+    const handleRetry = () => {
+        clearError();
+        fetchOrder(orderId);
+    };
+
+    if (loading && !currentOrder) {
+        return <OrderDetailSkeleton />;
+    }
+
+    if (error && !currentOrder) {
+        return <ErrorState message={error} onRetry={handleRetry} />;
+    }
+
+    if (!currentOrder) {
+        return (
+            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">Order not found</h3>
+                <p className="text-gray-500 mb-4">The order you&apos;re looking for doesn&apos;t exist.</p>
+                <Link
+                    href="/dashboard/orders"
+                    className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+                >
+                    Back to Orders
+                </Link>
+            </div>
+        );
+    }
+
+    const order = currentOrder;
+
+    return (
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => router.push("/dashboard/orders")}
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                        <svg className="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 19l-7-7 7-7"
+                            />
+                        </svg>
+                    </button>
+                    <div>
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                            Order #{order.order_number}
+                        </h1>
+                        <p className="text-gray-500 text-sm">Placed on {formatDate(order.created_at)}</p>
+                    </div>
+                </div>
+                <OrderStatusBadge status={order.status} size="lg" />
+            </div>
+
+            {/* Main Content */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Left Column - Order Details */}
+                <div className="lg:col-span-2 space-y-6">
+                    {/* Order Info */}
+                    <Card title="Order Information">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <p className="text-sm text-gray-500">Order Date</p>
+                                <p className="font-medium text-gray-900">{formatDate(order.created_at)}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm text-gray-500">Order Number</p>
+                                <p className="font-medium text-gray-900">#{order.order_number}</p>
+                            </div>
+                        </div>
+                    </Card>
+
+                    {/* Customer Info */}
+                    <Card title="Customer Details">
+                        {order.customer ? (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                                        {order.customer.avatar_url ? (
+                                            <img
+                                                src={order.customer.avatar_url}
+                                                alt={order.customer.full_name || ""}
+                                                className="w-10 h-10 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <svg
+                                                className="w-5 h-5 text-gray-400"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                                                />
+                                            </svg>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <p className="font-medium text-gray-900">
+                                            {order.customer.full_name || "—"}
+                                        </p>
+                                        <p className="text-sm text-gray-500">{order.customer.email}</p>
+                                    </div>
+                                </div>
+                                {order.customer.phone && (
+                                    <div className="flex items-center gap-2 text-sm">
+                                        <svg
+                                            className="w-4 h-4 text-gray-400"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                            />
+                                        </svg>
+                                        <span className="text-gray-600">{order.customer.phone}</span>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-gray-500">Customer information not available</p>
+                        )}
+                    </Card>
+
+                    {/* Shipping Address */}
+                    {order.shipping_address && (
+                        <Card title="Shipping Address">
+                            <div className="space-y-2">
+                                <p className="font-medium text-gray-900">{order.shipping_address.full_name}</p>
+                                <p className="text-gray-600">{formatAddress(order.shipping_address)}</p>
+                                <div className="flex items-center gap-2 text-sm">
+                                    <svg
+                                        className="w-4 h-4 text-gray-400"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                        />
+                                    </svg>
+                                    <span className="text-gray-600">{order.shipping_address.phone}</span>
+                                </div>
+                            </div>
+                        </Card>
+                    )}
+
+                    {/* Payment Info */}
+                    <Card title="Payment Information">
+                        {order.payments?.[0] ? (
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-500">Status</span>
+                                    <PaymentStatusBadge status={order.payments[0].status} />
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-500">Gateway</span>
+                                    <span className="font-medium text-gray-900 capitalize">
+                                        {order.payments[0].gateway.replace(/_/g, " ")}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-gray-500">Amount</span>
+                                    <span className="font-medium text-gray-900">
+                                        {formatCurrency(order.payments[0].amount)}
+                                    </span>
+                                </div>
+                                {order.payments[0].transaction_id && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-gray-500">Transaction ID</span>
+                                        <span className="font-mono text-sm text-gray-600">
+                                            {order.payments[0].transaction_id}
+                                        </span>
+                                    </div>
+                                )}
+                                {order.payments[0].paid_at && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-gray-500">Paid At</span>
+                                        <span className="text-gray-600">
+                                            {formatDate(order.payments[0].paid_at)}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-gray-500">No payment information available</p>
+                        )}
+                    </Card>
+
+                    {/* Order Items */}
+                    <Card title="Order Items">
+                        <OrderItemsList
+                            items={order.order_items || []}
+                            subtotal={order.subtotal}
+                            taxAmount={order.tax_amount}
+                            shippingAmount={order.shipping_amount}
+                            discountAmount={order.discount_amount}
+                            commissionAmount={order.commission_amount}
+                            totalAmount={order.total_amount}
+                        />
+                    </Card>
+
+                    {/* Customer Notes */}
+                    {order.customer_notes && (
+                        <Card title="Customer Notes">
+                            <div className="p-3 bg-blue-50 rounded-lg border border-blue-100">
+                                <p className="text-gray-700">{order.customer_notes}</p>
+                            </div>
+                        </Card>
+                    )}
+                </div>
+
+                {/* Right Column - Actions */}
+                <div className="space-y-6">
+                    {/* Order Timeline */}
+                    <Card title="Order Timeline">
+                        <OrderTimeline order={order} />
+                    </Card>
+
+                    {/* Update Status Form */}
+                    <Card title="Update Order">
+                        <UpdateOrderStatusForm
+                            order={order}
+                            onUpdate={handleUpdate}
+                            isLoading={loading}
+                        />
+                    </Card>
+
+                    {/* Tracking Info (if shipped) */}
+                    {order.tracking_number && (
+                        <Card title="Tracking Information">
+                            <div className="space-y-3">
+                                <div>
+                                    <p className="text-sm text-gray-500">Tracking Number</p>
+                                    <div className="flex items-center gap-2">
+                                        <p className="font-mono text-gray-900">{order.tracking_number}</p>
+                                        <button
+                                            onClick={() => navigator.clipboard.writeText(order.tracking_number!)}
+                                            className="p-1 hover:bg-gray-100 rounded"
+                                            title="Copy"
+                                        >
+                                            <svg
+                                                className="w-4 h-4 text-gray-400"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                                />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                {order.tracking_url && (
+                                    <a
+                                        href={order.tracking_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium"
+                                    >
+                                        Track Shipment
+                                        <svg
+                                            className="w-4 h-4"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                                            />
+                                        </svg>
+                                    </a>
+                                )}
+                                {order.estimated_delivery_date && (
+                                    <div>
+                                        <p className="text-sm text-gray-500">Estimated Delivery</p>
+                                        <p className="text-gray-900">
+                                            {formatDate(order.estimated_delivery_date)}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        </Card>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
