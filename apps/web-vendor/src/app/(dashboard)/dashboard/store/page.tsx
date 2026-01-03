@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useForm, FieldErrors, FieldError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -403,10 +404,11 @@ export default function MyStorePage() {
                                 <div className="border border-dashed border-[var(--admin-border)] rounded-xl p-6 text-center">
                                     {vendor?.logo_url ? (
                                         <div className="relative w-32 h-32 mx-auto mb-4">
-                                            <img
+                                            <Image
                                                 src={vendor.logo_url}
                                                 alt="Store Logo"
-                                                className="w-full h-full object-cover rounded-full"
+                                                fill
+                                                className="object-cover rounded-full"
                                             />
                                             <button
                                                 onClick={() => document.getElementById("logo-upload")?.click()}
@@ -449,10 +451,11 @@ export default function MyStorePage() {
                                 <div className="border border-dashed border-[var(--admin-border)] rounded-xl p-6 text-center">
                                     {vendor?.banner_url ? (
                                         <div className="relative w-full h-32 mb-4">
-                                            <img
+                                            <Image
                                                 src={vendor.banner_url}
                                                 alt="Store Banner"
-                                                className="w-full h-full object-cover rounded-lg"
+                                                fill
+                                                className="object-cover rounded-lg"
                                             />
                                             <button
                                                 onClick={() => document.getElementById("banner-upload")?.click()}
