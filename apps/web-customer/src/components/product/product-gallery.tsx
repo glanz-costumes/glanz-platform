@@ -11,7 +11,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
     const [activeIndex, setActiveIndex] = useState(0);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const isScrollingRef = useRef(false);
-    const timeoutRef = useRef<NodeJS.Timeout>();
+    const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     // Sync Active Index -> Scroll Position (e.g. when clicking thumbnails)
     useEffect(() => {
