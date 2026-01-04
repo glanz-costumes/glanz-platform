@@ -15,8 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-    title: "Glanz Customer",
+    title: "Glanz Platform | Premium Fashion Store | Fashion E-commerce",
     description: "Premium Fashion Store",
+    icons: {
+        icon: "/logo.svg",
+    },
 };
 
 export default function RootLayout({

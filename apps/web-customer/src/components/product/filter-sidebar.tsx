@@ -11,11 +11,6 @@ function FilterSidebarContent() {
     // Mock categories matching existing ones
     const categories = ["Summer Collection", "Winter Wear", "Accessories", "Footwear", "Activewear", "Formal Wear"];
 
-    const toggleCategory = (category: string) => {
-        // Implementation for URL update would go here
-        console.log("Toggle category:", category);
-    };
-
     return (
         <div className="w-full bg-white rounded-2xl border border-gray-100 p-6">
             <div className="flex items-center justify-between mb-6">
@@ -49,11 +44,13 @@ function FilterSidebarContent() {
                         type="range"
                         min="0"
                         max="10000"
+                        value={priceRange[1]}
+                        onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
                         className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
                     />
                     <div className="flex items-center justify-between text-sm text-gray-500">
-                        <span>₹0</span>
-                        <span>₹10,000+</span>
+                        <span>₹{priceRange[0]}</span>
+                        <span>₹{priceRange[1].toLocaleString()}+</span>
                     </div>
                 </div>
             </div>
