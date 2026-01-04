@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export function FilterSidebar() {
+function FilterSidebarContent() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const [priceRange, setPriceRange] = useState([0, 10000]);
 
     // Mock categories matching existing ones
@@ -63,3 +66,27 @@ export function FilterSidebar() {
         </div>
     );
 }
+
+// Wrapper component with Suspense boundary
+export function FilterSidebar() {
+    return (
+        <Suspense fallback={<FilterSidebarSkeleton />}>
+            <FilterSidebarContent />
+        </Suspense>
+    );
+}
+
+// Loading skeleton
+function FilterSidebarSkeleton() {
+    return (
+        <div className="w-full bg-white rounded-2xl border border-gray-100 p-6 animate-pulse">
+            <div className="h-6 bg-gray-200 rounded w-24 mb-6"></div>
+            <div className="space-y-3">
+                {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-5 bg-gray-200 rounded w-full"></div>
+                ))}
+            </div>
+        </div>
+    );
+}
+

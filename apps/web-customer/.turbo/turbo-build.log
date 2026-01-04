@@ -2,24 +2,33 @@
 > web-customer@0.1.0 build
 > next build
 
+⚠ `images.domains` is deprecated in favor of `images.remotePatterns`. Please update next.config.ts to protect your application from malicious users.
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 4.2s
+✓ Compiled successfully in 4.7s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/4) ...
-  Generating static pages using 11 workers (1/4) 
-  Generating static pages using 11 workers (2/4) 
-  Generating static pages using 11 workers (3/4) 
-✓ Generating static pages using 11 workers (4/4) in 940.6ms
-  Finalizing page optimization ...
-
-Route (app)
-┌ ○ /
-└ ○ /_not-found
-
-
-○  (Static)  prerendered as static content
-
+  Generating static pages using 11 workers (0/5) ...
+⨯ useSearchParams() should be wrapped in a suspense boundary at page "/products". Read more: https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+    at Q (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:2:2111)
+    at o (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:5284)
+    at e (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:6504)
+    at an (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:84360)
+    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:86179)
+    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
+    at as (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:105368)
+    at am (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:112882)
+    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:98808)
+    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
+Error occurred prerendering page "/products". Read more: https://nextjs.org/docs/messages/prerender-error
+Export encountered an error on /products/page: /products, exiting the build.
+⨯ Next.js build worker exited with code: 1 and signal: null
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path D:\personal\glanz-platform\apps\web-customer
+npm error workspace web-customer@0.1.0
+npm error location D:\personal\glanz-platform\apps\web-customer
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next build

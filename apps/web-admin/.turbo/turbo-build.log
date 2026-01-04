@@ -9,33 +9,3 @@
   Creating an optimized production build ...
 ✓ Compiled successfully in 5.5s
   Running TypeScript ...
-  Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/14) ...
-  Generating static pages using 11 workers (3/14) 
-  Generating static pages using 11 workers (6/14) 
-  Generating static pages using 11 workers (10/14) 
-✓ Generating static pages using 11 workers (14/14) in 520.6ms
-  Finalizing page optimization ...
-
-Route (app)
-┌ ○ /
-├ ○ /_not-found
-├ ƒ /api/categories
-├ ƒ /api/categories/[id]
-├ ƒ /api/vendors
-├ ƒ /api/vendors/[id]
-├ ○ /dashboard
-├ ○ /dashboard/categories
-├ ƒ /dashboard/categories/[id]
-├ ○ /dashboard/categories/new
-├ ○ /dashboard/orders
-├ ○ /dashboard/settings
-├ ○ /dashboard/vendors
-├ ƒ /dashboard/vendors/[id]
-├ ○ /dashboard/vendors/new
-└ ○ /login
-
-
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
-
