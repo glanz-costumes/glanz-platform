@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 export interface Product {
-    id: number;
+    id: string | number;
     name: string;
     price: number;
     originalPrice?: number;
     image: string;
-    category: string;
+    category?: string;
     slug: string;
     isNew?: boolean;
 }
@@ -56,11 +56,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
                 {/* Quick Actions */}
                 <div
-                    className={`absolute bottom-4 left-4 right-4 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
+                    className={`absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
                         isHovered ? "md:opacity-100 md:translate-y-0" : ""
                     }`}
                 >
-                    <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2">
+                    <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 strokeLinecap="round"
@@ -72,7 +72,7 @@ export function ProductCard({ product }: ProductCardProps) {
                         <span className="hidden md:inline">Add to Cart</span>
                     </button>
                     <button
-                        className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors"
+                        className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
                         aria-label="Add to Wishlist"
                     >
                         <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

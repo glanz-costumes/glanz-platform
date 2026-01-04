@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ProductGrid } from "@/components/product-grid";
 import { FilterSidebar } from "@/components/product/filter-sidebar";
 import { Product, ProductCard } from "@/components/product-card";
+import { useFilterStore, type SortOption } from "@/stores/use-filter-store";
 
 // Mock Data
 const MOCK_PRODUCTS: Product[] = [
@@ -64,6 +65,41 @@ const MOCK_PRODUCTS: Product[] = [
 
 export default function ProductsPage() {
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+    const { selectedCategories, priceRange, inStockOnly, sortOption, setSortOption } = useFilterStore();
+
+    // Filter and Sort Logic
+    const filteredProducts = MOCK_PRODUCTS.filter((product) => {
+        // Category Filter
+        if (selectedCategories.length > 0 && !selectedCategories.includes(product.category || "")) {
+            return false;
+        }
+
+        // Price Range Filter
+        if (product.price < priceRange[0] || product.price > priceRange[1]) {
+            return false;
+        }
+
+        // In Stock Filter (Mock assumption: all mock products are in stock unless specified)
+        if (inStockOnly) {
+            // For mock purposes, let's say ID 2 is out of stock if we had a field
+            // But we don't have an inStock field in Product type here, so we'll skip or assume true
+            return true;
+        }
+
+        return true;
+    }).sort((a, b) => {
+        switch (sortOption) {
+            case "price_asc":
+                return a.price - b.price;
+            case "price_desc":
+                return b.price - a.price;
+            case "newest":
+                return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+            case "popularity":
+            default:
+                return 0;
+        }
+    });
 
     return (
         <div className="bg-gray-50 min-h-screen pb-8">
@@ -105,24 +141,28 @@ export default function ProductsPage() {
                                     Filters
                                 </button>
                                 <span className="text-gray-500 text-sm hidden sm:block">
-                                    Showing {MOCK_PRODUCTS.length} results
+                                    Showing {filteredProducts.length} results
                                 </span>
                             </div>
 
                             {/* Sort Dropdown */}
                             <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
-                                <select className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto">
-                                    <option>Newest First</option>
-                                    <option>Price: Low to High</option>
-                                    <option>Price: High to Low</option>
-                                    <option>Popularity</option>
+                                <select
+                                    value={sortOption}
+                                    onChange={(e) => setSortOption(e.target.value as SortOption)}
+                                    className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto"
+                                >
+                                    <option value="newest">Newest First</option>
+                                    <option value="price_asc">Price: Low to High</option>
+                                    <option value="price_desc">Price: High to Low</option>
+                                    <option value="popularity">Popularity</option>
                                 </select>
                             </div>
                         </div>
 
                         {/* Product Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
-                            {MOCK_PRODUCTS.map((product) => (
+                            {filteredProducts.map((product) => (
                                 <ProductCard key={product.id} product={product} />
                             ))}
                         </div>
