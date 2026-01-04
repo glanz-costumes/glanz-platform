@@ -79,11 +79,18 @@ export async function signIn(
 ): Promise<AuthResponse> {
   try {
     const response = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim().toLowerCase(),
       password,
     });
 
     if (response.error) {
+      // Log error details for debugging
+      console.error("Sign in error details:", {
+        message: response.error.message,
+        status: response.error.status,
+        name: response.error.name,
+      });
+      
       return {
         ...response,
         error: response.error,
@@ -92,6 +99,7 @@ export async function signIn(
 
     return response;
   } catch (error) {
+    console.error("Sign in exception:", error);
     return {
       data: { user: null, session: null },
       error: {

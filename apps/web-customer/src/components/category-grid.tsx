@@ -3,60 +3,21 @@
 import Image from "next/image";
 import Link from "next/link";
 
-interface Category {
-    id: number;
+export interface Category {
+    id: string;
     name: string;
-    image: string;
+    image?: string;
     slug: string;
-    itemCount: number;
+    productCount?: number;
 }
 
-const CATEGORIES: Category[] = [
-    {
-        id: 1,
-        name: "Summer Collection",
-        image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070&auto=format&fit=crop",
-        slug: "summer-collection",
-        itemCount: 124,
-    },
-    {
-        id: 2,
-        name: "Winter Wear",
-        image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop",
-        slug: "winter-wear",
-        itemCount: 86,
-    },
-    {
-        id: 3,
-        name: "Accessories",
-        image: "https://images.unsplash.com/3/www.madebyvadim.com.jpg?q=80&w=2082&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-        slug: "accessories",
-        itemCount: 215,
-    },
-    {
-        id: 4,
-        name: "Footwear",
-        image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=2070&auto=format&fit=crop",
-        slug: "footwear",
-        itemCount: 92,
-    },
-    {
-        id: 5,
-        name: "Activewear",
-        image: "https://images.unsplash.com/photo-1518458028785-8fbcd101ebb9?q=80&w=2070&auto=format&fit=crop",
-        slug: "activewear",
-        itemCount: 65,
-    },
-    {
-        id: 6,
-        name: "Formal Wear",
-        image: "https://images.unsplash.com/photo-1760545182596-ccf7d7bb0634?q=80&w=986&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-        slug: "formal-wear",
-        itemCount: 78,
-    },
-];
+interface CategoryGridProps {
+    categories?: Category[];
+}
 
-export function CategoryGrid() {
+export function CategoryGrid({ categories = [] }: CategoryGridProps) {
+    // Use default categories if none provided
+    const displayCategories = categories.length > 0 ? categories : [];
     return (
         <section className="py-6 md:py-24 bg-[var(--background)]">
             <div className="container mx-auto px-6">
@@ -90,27 +51,51 @@ export function CategoryGrid() {
                     </Link>
                 </div>
 
-                <div className="flex overflow-x-auto pb-6 -mx-6 px-6 gap-4 snap-x md:grid md:grid-cols-3 lg:grid-cols-6 md:gap-6 md:pb-0 md:mx-0 md:px-0 scrollbar-hide">
-                    {CATEGORIES.map((category) => (
-                        <Link
-                            key={category.id}
-                            href={`/category/${category.slug}`}
-                            className="group block relative min-w-[150px] md:min-w-0 aspect-[3/4] overflow-hidden rounded-2xl bg-gray-100 shadow-md hover:shadow-xl transition-all duration-500 snap-center"
-                        >
-                            <Image
-                                src={category.image}
-                                alt={category.name}
-                                fill
-                                className="object-cover transition-transform duration-700 group-hover:scale-110"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 md:p-6 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 backdrop-blur-[1px]">
-                                <h3 className="font-bold text-sm md:text-lg leading-tight translate-y-0 md:translate-y-4 md:group-hover:translate-y-0 transition-transform duration-500">
-                                    {category.name}
-                                </h3>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
+                {displayCategories.length > 0 ? (
+                    <div className="flex overflow-x-auto pb-6 -mx-6 px-6 gap-4 snap-x md:grid md:grid-cols-3 lg:grid-cols-6 md:gap-6 md:pb-0 md:mx-0 md:px-0 scrollbar-hide">
+                        {displayCategories.map((category) => (
+                            <Link
+                                key={category.id}
+                                href={`/categories/${category.slug}`}
+                                className="group block relative min-w-[150px] md:min-w-0 aspect-[3/4] overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--primary)]/10 to-[var(--secondary)]/10 shadow-md hover:shadow-xl transition-all duration-500 snap-center"
+                            >
+                                {category.image ? (
+                                    <Image
+                                        src={category.image}
+                                        alt={category.name}
+                                        fill
+                                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                                    />
+                                ) : (
+                                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[var(--primary)]/20 to-[var(--secondary)]/20">
+                                        <div className="text-center p-4">
+                                            <div className="w-16 h-16 mx-auto mb-2 rounded-full bg-white/20 flex items-center justify-center">
+                                                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 md:p-6 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 backdrop-blur-[1px]">
+                                    <h3 className="font-bold text-sm md:text-lg leading-tight translate-y-0 md:translate-y-4 md:group-hover:translate-y-0 transition-transform duration-500">
+                                        {category.name}
+                                    </h3>
+                                    {category.productCount !== undefined && (
+                                        <p className="text-xs md:text-sm text-white/80 mt-1">
+                                            {category.productCount} {category.productCount === 1 ? 'product' : 'products'}
+                                        </p>
+                                    )}
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-12 text-gray-500">
+                        <p>No categories available at the moment.</p>
+                        <p className="text-sm mt-2">Categories will appear here once they are added by the administrator.</p>
+                    </div>
+                )}
             </div>
         </section>
     );

@@ -1,69 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { ProductGrid } from "@/components/product-grid";
 import { FilterSidebar } from "@/components/product/filter-sidebar";
 import { Product, ProductCard } from "@/components/product-card";
 
-// Mock Data
-const MOCK_PRODUCTS: Product[] = [
-    {
-        id: 1,
-        name: "Premium Cotton T-Shirt",
-        price: 1299,
-        originalPrice: 1999,
-        image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&q=80&w=800",
-        category: "Summer Collection",
-        slug: "premium-cotton-t-shirt",
-        isNew: true,
-    },
-    {
-        id: 2,
-        name: "Slim Fit Denim Jeans",
-        price: 3499,
-        image: "https://images.unsplash.com/photo-1542272454315-4c01d7abdf4a?auto=format&fit=crop&q=80&w=800",
-        category: "Summer Collection",
-        slug: "slim-fit-denim-jeans",
-    },
-    {
-        id: 3,
-        name: "Classic White Sneakers",
-        price: 4999,
-        originalPrice: 6999,
-        image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&q=80&w=800",
-        category: "Footwear",
-        slug: "classic-white-sneakers",
-    },
-    {
-        id: 4,
-        name: "Leather Crossbody Bag",
-        price: 2499,
-        image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&q=80&w=800",
-        category: "Accessories",
-        slug: "leather-crossbody-bag",
-        isNew: true,
-    },
-    {
-        id: 5,
-        name: "Floral Summer Dress",
-        price: 2999,
-        originalPrice: 3999,
-        image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&q=80&w=800",
-        category: "Summer Collection",
-        slug: "floral-summer-dress",
-    },
-    {
-        id: 6,
-        name: "Running Performance Shoes",
-        price: 5499,
-        image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800",
-        category: "Activewear",
-        slug: "running-performance-shoes",
-    },
-];
+interface ProductsResponse {
+    products: any[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
 
 export default function ProductsPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [total, setTotal] = useState(0);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [sortBy, setSortBy] = useState("created_at");
+
+    // Get query params
+    const search = searchParams.get("search") || "";
+    const categoryId = searchParams.get("category_id") || "";
+    const categorySlug = searchParams.get("category_slug") || "";
+    const page = parseInt(searchParams.get("page") || "1");
+
+    const fetchProducts = useCallback(async () => {
+        try {
+            setLoading(true);
+            const params = new URLSearchParams();
+            if (search) params.append("search", search);
+            if (categoryId) params.append("category_id", categoryId);
+            if (categorySlug) params.append("category_slug", categorySlug);
+            params.append("page", page.toString());
+            params.append("limit", "20");
+            params.append("sort_by", sortBy);
+
+            const res = await fetch(`/api/products?${params.toString()}`);
+            if (!res.ok) {
+                throw new Error("Failed to fetch products");
+            }
+
+            const data: ProductsResponse = await res.json();
+            
+            // Transform products to match ProductCard interface
+            const transformedProducts: Product[] = data.products.map((p: any) => ({
+                id: p.id,
+                name: p.name,
+                price: p.price,
+                originalPrice: p.originalPrice,
+                image: p.image || "",
+                category: p.category?.name || "",
+                slug: p.slug,
+                isNew: false,
+            }));
+
+            setProducts(transformedProducts);
+            setTotal(data.total);
+            setCurrentPage(data.page);
+        } catch (error) {
+            console.error("Error fetching products:", error);
+            setProducts([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [search, categoryId, categorySlug, page, sortBy]);
+
+    useEffect(() => {
+        fetchProducts();
+    }, [fetchProducts]);
+
+    const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const newSort = e.target.value;
+        setSortBy(newSort);
+        // Reset to page 1 when sorting changes
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("sort_by", newSort);
+        params.set("page", "1");
+        router.push(`/products?${params.toString()}`);
+    };
 
     return (
         <div className="bg-gray-50 min-h-screen pb-8">
@@ -105,27 +125,45 @@ export default function ProductsPage() {
                                     Filters
                                 </button>
                                 <span className="text-gray-500 text-sm hidden sm:block">
-                                    Showing {MOCK_PRODUCTS.length} results
+                                    {loading ? "Loading..." : `Showing ${products.length} of ${total} results`}
                                 </span>
                             </div>
 
                             {/* Sort Dropdown */}
                             <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
-                                <select className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto">
-                                    <option>Newest First</option>
-                                    <option>Price: Low to High</option>
-                                    <option>Price: High to Low</option>
-                                    <option>Popularity</option>
+                                <select
+                                    value={sortBy}
+                                    onChange={handleSortChange}
+                                    className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto"
+                                >
+                                    <option value="created_at">Newest First</option>
+                                    <option value="price_asc">Price: Low to High</option>
+                                    <option value="price_desc">Price: High to Low</option>
+                                    <option value="name">Name: A to Z</option>
+                                    <option value="rating">Highest Rated</option>
                                 </select>
                             </div>
                         </div>
 
                         {/* Product Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
-                            {MOCK_PRODUCTS.map((product) => (
-                                <ProductCard key={product.id} product={product} />
-                            ))}
-                        </div>
+                        {loading ? (
+                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
+                                {[...Array(6)].map((_, i) => (
+                                    <div key={i} className="animate-pulse">
+                                        <div className="aspect-[3/4] bg-gray-200 rounded-2xl mb-4"></div>
+                                        <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                                        <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : products.length > 0 ? (
+                            <ProductGrid title="" products={products} />
+                        ) : (
+                            <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+                                <p className="text-gray-500 text-lg">No products found.</p>
+                                <p className="text-gray-400 text-sm mt-2">Try adjusting your filters.</p>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
