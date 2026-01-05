@@ -1,9 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
- images: {
-    domains: ["dekelkpmdmskcewkwmqb.supabase.co"],
-  },
+    images: {
+        remotePatterns: [
+            {
+                protocol: "https",
+                hostname: "dekelkpmdmskcewkwmqb.supabase.co",
+                pathname: "/storage/v1/object/public/**",
+            },
+        ],
+    },
 };
 
 export default nextConfig;
+

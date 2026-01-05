@@ -9,6 +9,14 @@ import * as z from "zod";
 import { toast } from "sonner";
 import { Loader2, Save, Upload, User, Building, CreditCard, ImageIcon } from "lucide-react";
 import { useVendorStore } from "@/stores/use-vendor-store";
+import {
+    PHONE_REGEX,
+    PINCODE_REGEX,
+    GST_REGEX,
+    PAN_REGEX,
+    IFSC_REGEX,
+    BANK_ACCOUNT_REGEX,
+} from "@/lib/validation";
 
 // Helper components for UI consistency
 const Section = ({
@@ -52,31 +60,25 @@ const InputGroup = ({
     </div>
 );
 
-// Schema Definition - Slug removed from validation as it's not editable
-// Regex Patterns
-const PHONE_REGEX = /^(\+91[\-\s]?)?0?[6-9]\d{9}$/;
-const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
-const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
-const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-const BANK_ACCOUNT_REGEX = /^\d{9,18}$/;
-
-// Schema Definition - Slug removed from validation as it's not editable
+// Schema Definition using shared validation patterns
 const storeSchema = z.object({
     store_name: z.string().min(3, "Store name must be at least 3 characters"),
     description: z.string().optional(),
     business_name: z.string().optional(),
     gst_number: z
         .string()
+        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || GST_REGEX.test(val), "Invalid GST Number format")
         .optional(),
     pan_number: z
         .string()
+        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || PAN_REGEX.test(val), "Invalid PAN Number format")
         .optional(),
     email: z.string().email("Invalid email address").optional().or(z.literal("")),
     phone: z
         .string()
+        .transform((val) => val?.trim() || "")
         .refine((val) => !val || PHONE_REGEX.test(val), "Invalid phone number")
         .optional(),
     address_line1: z.string().optional(),
@@ -84,15 +86,18 @@ const storeSchema = z.object({
     state: z.string().optional(),
     pincode: z
         .string()
+        .transform((val) => val?.trim() || "")
         .refine((val) => !val || PINCODE_REGEX.test(val), "Invalid Pincode")
         .optional(),
     country: z.string().optional(),
     bank_account_number: z
         .string()
+        .transform((val) => val?.trim() || "")
         .refine((val) => !val || BANK_ACCOUNT_REGEX.test(val), "Invalid Bank Account Number")
         .optional(),
     bank_ifsc_code: z
         .string()
+        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || IFSC_REGEX.test(val), "Invalid IFSC Code format")
         .optional(),
     bank_account_holder_name: z.string().optional(),
@@ -408,6 +413,7 @@ export default function MyStorePage() {
                                                 src={vendor.logo_url}
                                                 alt="Store Logo"
                                                 fill
+                                                unoptimized
                                                 className="object-cover rounded-full"
                                             />
                                             <button
@@ -455,6 +461,7 @@ export default function MyStorePage() {
                                                 src={vendor.banner_url}
                                                 alt="Store Banner"
                                                 fill
+                                                unoptimized
                                                 className="object-cover rounded-lg"
                                             />
                                             <button

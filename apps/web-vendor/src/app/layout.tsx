@@ -30,7 +30,7 @@ export default function RootLayout({
             <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
                 <AuthProvider>
                     {children}
-                    <Toaster richColors position="top-right" closeButton />
+                    <Toaster richColors position="top-right" closeButton expand={true} />
                     <ToastContainer />
                 </AuthProvider>
             </body>

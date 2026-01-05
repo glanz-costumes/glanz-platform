@@ -7,10 +7,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { useVendorStore } from "@/stores/use-vendor-store";
 
 // Sub-navigation items for Analytics
 const analyticsSubItems = [
@@ -139,6 +141,14 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     const [isLoggingOut, setIsLoggingOut] = React.useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
     const [vendorRole, setVendorRole] = React.useState<string | null>(null);
+    
+    // Get vendor data from store
+    const { vendor, fetchVendorProfile } = useVendorStore();
+
+    // Fetch vendor profile on mount
+    React.useEffect(() => {
+        fetchVendorProfile();
+    }, [fetchVendorProfile]);
 
     // Fetch user's vendor role
     React.useEffect(() => {
@@ -162,6 +172,11 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
 
     // Filter nav items based on role
     const filteredNavItems = navItems.filter((item) => !item.ownerOnly || vendorRole === "owner");
+    
+    // Get store initials for fallback
+    const storeInitials = vendor?.store_name 
+        ? vendor.store_name.split(" ").map(word => word[0]).join("").toUpperCase().slice(0, 2)
+        : "G";
 
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
@@ -207,21 +222,33 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     background: "var(--admin-bg-sidebar)",
                 }}
             >
-                {/* Logo */}
+                {/* Store Logo & Name */}
                 <div
                     className="p-5 border-b flex items-center justify-between"
                     style={{ borderColor: "rgba(255,255,255,0.1)" }}
                 >
                     <div className="flex items-center gap-3">
-                        <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center"
-                            style={{ background: "var(--admin-primary)" }}
+                        {/* Vendor Logo or Initials */}
+                        <div className="relative w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center"
+                            style={{ background: vendor?.logo_url ? "transparent" : "var(--admin-primary)" }}
                         >
-                            <span className="text-white font-bold text-lg">G</span>
+                            {vendor?.logo_url ? (
+                                <Image
+                                    src={vendor.logo_url}
+                                    alt={vendor.store_name || "Store Logo"}
+                                    fill
+                                    unoptimized
+                                    className="object-cover"
+                                />
+                            ) : (
+                                <span className="text-white font-bold text-lg">{storeInitials}</span>
+                            )}
                         </div>
                         <div>
-                            <h2 className="font-semibold text-white">Glanz Vendor</h2>
-                            <p className="text-xs" style={{ color: "var(--admin-text-light)" }}>
+                            <h2 className="font-semibold text-white text-sm truncate max-w-[140px]">
+                                {vendor?.store_name || "Glanz Vendor"}
+                            </h2>
+                            <p className="text-xs truncate max-w-[140px]" style={{ color: "var(--admin-text-light)" }}>
                                 {user?.fullName || "Store Management"}
                             </p>
                         </div>

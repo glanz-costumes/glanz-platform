@@ -2,29 +2,32 @@
 > web-customer@0.1.0 build
 > next build
 
-⚠ `images.domains` is deprecated in favor of `images.remotePatterns`. Please update next.config.ts to protect your application from malicious users.
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 4.7s
+✓ Compiled successfully in 6.3s
   Running TypeScript ...
-  Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/5) ...
-⨯ useSearchParams() should be wrapped in a suspense boundary at page "/products". Read more: https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
-    at Q (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:2:2111)
-    at o (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:5284)
-    at e (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:6504)
-    at an (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:84360)
-    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:86179)
-    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
-    at as (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:105368)
-    at am (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:112882)
-    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:98808)
-    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
-Error occurred prerendering page "/products". Read more: https://nextjs.org/docs/messages/prerender-error
-Export encountered an error on /products/page: /products, exiting the build.
-⨯ Next.js build worker exited with code: 1 and signal: null
+Failed to compile.
+
+.next/dev/types/validator.ts:189:31
+Type error: Type 'typeof import("D:/personal/glanz-platform/apps/web-customer/src/app/api/account/addresses/[id]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/account/addresses/[id]">'.
+  Types of property 'GET' are incompatible.
+    Type '(request: NextRequest, { params }: { params: { id: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ address: any; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ id: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ id: string; }>; }' is not assignable to type '{ params: { id: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'id' is missing in type 'Promise<{ id: string; }>' but required in type '{ id: string; }'.
+
+[0m [90m 187 |[39m   type __IsExpected[33m<[39m[33mSpecific[39m [36mextends[39m [33mRouteHandlerConfig[39m[33m<[39m[32m"/api/account/addresses/[id]"[39m[33m>>[39m [33m=[39m [33mSpecific[39m
+ [90m 188 |[39m   [36mconst[39m handler [33m=[39m {} [36mas[39m [36mtypeof[39m [36mimport[39m([32m"../../../src/app/api/account/addresses/[id]/route.js"[39m)
+[31m[1m>[22m[39m[90m 189 |[39m   type __Check [33m=[39m __IsExpected[33m<[39m[36mtypeof[39m handler[33m>[39m
+ [90m     |[39m                               [31m[1m^[22m[39m
+ [90m 190 |[39m   [90m// @ts-ignore[39m
+ [90m 191 |[39m   type __Unused [33m=[39m __Check
+ [90m 192 |[39m }[0m
+Next.js build worker exited with code: 1 and signal: null
 npm error Lifecycle script `build` failed with error:
 npm error code 1
 npm error path D:\personal\glanz-platform\apps\web-customer

@@ -1,5 +1,6 @@
 /**
  * Vendor Store - Zustand-based state management for vendor profile
+ * Uses API routes for all data operations
  */
 
 import { create } from "zustand";
@@ -43,6 +44,18 @@ interface VendorState {
     updateVendorProfile: (data: Partial<VendorProfile>) => Promise<boolean>;
     uploadLogo: (file: File) => Promise<string | null>;
     uploadBanner: (file: File) => Promise<string | null>;
+    clearError: () => void;
+}
+
+/**
+ * Get auth token for API requests
+ */
+async function getAuthToken(): Promise<string | null> {
+    const supabase = createBrowserClient();
+    const {
+        data: { session },
+    } = await supabase.auth.getSession();
+    return session?.access_token || null;
 }
 
 export const useVendorStore = create<VendorState>((set, get) => ({
@@ -54,52 +67,25 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     fetchVendorProfile: async () => {
         set({ isLoading: true, error: null });
         try {
-            const supabase = createBrowserClient();
-
-            // Get current user again to be safe
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
-            if (!user) throw new Error("Not authenticated");
-
-            // 1. Try to find if user is owner
-            const { data: ownerData, error: ownerError } = await supabase
-                .from("vendors")
-                .select("*")
-                .eq("user_id", user.id)
-                .single();
-
-            if (ownerData) {
-                set({ vendor: ownerData as VendorProfile });
-                return;
+            const token = await getAuthToken();
+            if (!token) {
+                throw new Error("Not authenticated");
             }
 
-            // 2. If not owner, check if user is a member
-            if (ownerError && ownerError.code === "PGRST116") {
-                const { data: memberData, error: memberError } = await supabase
-                    .from("vendor_members")
-                    .select("vendor_id")
-                    .eq("user_id", user.id)
-                    .single();
+            const response = await fetch("/api/store", {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
 
-                if (memberData) {
-                    // Fetch vendor details for the member
-                    const { data: vendorData, error: vendorError } = await supabase
-                        .from("vendors")
-                        .select("*")
-                        .eq("id", memberData.vendor_id)
-                        .single();
-
-                    if (vendorData) {
-                        set({ vendor: vendorData as VendorProfile });
-                        return;
-                    }
-                }
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to fetch store profile");
             }
 
-            // 3. No vendor found (neither owner nor member)
-            // This is a valid state for a new user who hasn't created a store yet
-            set({ vendor: null });
+            const data = await response.json();
+            set({ vendor: data.vendor as VendorProfile });
         } catch (error: unknown) {
             console.error("Error fetching vendor profile:", error);
             set({ error: error instanceof Error ? error.message : "An unknown error occurred" });
@@ -111,65 +97,33 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     updateVendorProfile: async (updates) => {
         set({ isSaving: true, error: null });
         try {
-            const supabase = createBrowserClient();
-            const currentVendor = get().vendor;
-
-            // Update Existing Vendor
-            if (currentVendor) {
-                const { data, error } = await supabase
-                    .from("vendors")
-                    .update(updates)
-                    .eq("id", currentVendor.id)
-                    .select()
-                    .single();
-
-                if (error) throw error;
-                if (!data) throw new Error("Update failed: No data returned. Check RLS policies.");
-
-                set({ vendor: data as VendorProfile });
-                return true;
+            const token = await getAuthToken();
+            if (!token) {
+                throw new Error("Not authenticated");
             }
 
-            // Create New Vendor Profile
-            else {
-                const {
-                    data: { user },
-                } = await supabase.auth.getUser();
-                if (!user) throw new Error("Not authenticated");
+            const response = await fetch("/api/store", {
+                method: "PUT",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(updates),
+            });
 
-                if (!updates.store_name) throw new Error("Store name is required to create a profile");
-
-                // Auto-generate slug from store name
-                const slug = updates.store_name
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/(^-|-$)/g, "");
-
-                const newVendorData = {
-                    ...updates,
-                    user_id: user.id,
-                    store_slug: slug,
-                    status: "pending", // Default status
-                };
-
-                // 1. Create Vendor Record
-                const { data, error } = await supabase.from("vendors").insert(newVendorData).select().single();
-
-                if (error) throw error;
-                if (!data) throw new Error("Creation failed: No data returned.");
-
-                // 2. Update User Role to 'vendor'
-                // This ensures the user is recognized as a vendor throughout the app
-                const { error: roleError } = await supabase.from("users").update({ role: "vendor" }).eq("id", user.id);
-
-                if (roleError) {
-                    console.error("Failed to update user role:", roleError);
-                    toast.warning("Store created, but role update failed. You may need to refresh.");
+            if (!response.ok) {
+                const errorData = await response.json();
+                if (errorData.details && Array.isArray(errorData.details)) {
+                    // Show validation errors
+                    errorData.details.forEach((err: string) => toast.error(err));
+                    throw new Error(errorData.error || "Validation failed");
                 }
-
-                set({ vendor: data as VendorProfile });
-                return true;
+                throw new Error(errorData.error || "Failed to update store profile");
             }
+
+            const data = await response.json();
+            set({ vendor: data.vendor as VendorProfile });
+            return true;
         } catch (error: unknown) {
             console.error("Error updating vendor profile:", error);
             set({ error: error instanceof Error ? error.message : "An unknown error occurred" });
@@ -181,65 +135,97 @@ export const useVendorStore = create<VendorState>((set, get) => ({
 
     uploadLogo: async (file) => {
         try {
-            const supabase = createBrowserClient();
-            const vendorId = get().vendor?.id;
+            const token = await getAuthToken();
+            if (!token) {
+                toast.error("Please log in to upload images.");
+                return null;
+            }
 
-            if (!vendorId) {
+            if (!get().vendor) {
                 toast.error("Please save your store details first.");
                 return null;
             }
 
-            const fileExt = file.name.split(".").pop();
-            const fileName = `${vendorId}/logo.${fileExt}`;
-            const filePath = `${fileName}`;
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("type", "logo");
 
-            const { error: uploadError } = await supabase.storage.from("vendors").upload(filePath, file, { upsert: true });
+            const response = await fetch("/api/store/upload", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+                body: formData,
+            });
 
-            if (uploadError) throw uploadError;
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to upload logo");
+            }
 
-            const {
-                data: { publicUrl },
-            } = supabase.storage.from("vendors").getPublicUrl(filePath);
+            const data = await response.json();
 
-            // Update vendor record with new URL
-            await get().updateVendorProfile({ logo_url: publicUrl });
+            // Update local state with new URL
+            const currentVendor = get().vendor;
+            if (currentVendor) {
+                set({ vendor: { ...currentVendor, logo_url: data.url } });
+            }
 
-            return publicUrl;
+            return data.url;
         } catch (error: unknown) {
             console.error("Error uploading logo:", error);
+            toast.error(error instanceof Error ? error.message : "Failed to upload logo");
             return null;
         }
     },
 
     uploadBanner: async (file) => {
         try {
-            const supabase = createBrowserClient();
-            const vendorId = get().vendor?.id;
+            const token = await getAuthToken();
+            if (!token) {
+                toast.error("Please log in to upload images.");
+                return null;
+            }
 
-            if (!vendorId) {
+            if (!get().vendor) {
                 toast.error("Please save your store details first.");
                 return null;
             }
 
-            const fileExt = file.name.split(".").pop();
-            const fileName = `${vendorId}/banner.${fileExt}`;
-            const filePath = `${fileName}`;
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("type", "banner");
 
-            const { error: uploadError } = await supabase.storage.from("vendors").upload(filePath, file, { upsert: true });
+            const response = await fetch("/api/store/upload", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+                body: formData,
+            });
 
-            if (uploadError) throw uploadError;
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to upload banner");
+            }
 
-            const {
-                data: { publicUrl },
-            } = supabase.storage.from("vendors").getPublicUrl(filePath);
+            const data = await response.json();
 
-            // Update vendor record with new URL
-            await get().updateVendorProfile({ banner_url: publicUrl });
+            // Update local state with new URL
+            const currentVendor = get().vendor;
+            if (currentVendor) {
+                set({ vendor: { ...currentVendor, banner_url: data.url } });
+            }
 
-            return publicUrl;
+            return data.url;
         } catch (error: unknown) {
             console.error("Error uploading banner:", error);
+            toast.error(error instanceof Error ? error.message : "Failed to upload banner");
             return null;
         }
+    },
+
+    clearError: () => {
+        set({ error: null });
     },
 }));
