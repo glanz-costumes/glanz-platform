@@ -55,6 +55,7 @@ export default async function Home() {
                 title="New Arrivals"
                 subtitle="Check out the fresh additions to our exclusive collection"
                 products={formattedProducts}
+                viewAllHref="/products"
             />
         </main>
     );
