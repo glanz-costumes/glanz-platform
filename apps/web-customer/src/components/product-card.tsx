@@ -75,7 +75,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         setIsAdding(true);
 
-        addItem({
+        const success = addItem({
             id: variant.id,
             productId: String(product.id),
             variantId: variant.id,
@@ -90,7 +90,11 @@ export function ProductCard({ product }: ProductCardProps) {
             slug: product.slug,
         });
 
-        toast.success(`${product.name} added to cart!`);
+        if (success) {
+            toast.success(`${product.name} added to cart!`);
+        } else {
+            toast.error("Cart is full! Maximum 15 products allowed.");
+        }
 
         setTimeout(() => setIsAdding(false), 500);
     };

@@ -20,7 +20,7 @@ interface CartState {
     items: CartItem[];
 
     // Actions
-    addItem: (item: CartItem) => void;
+    addItem: (item: CartItem) => boolean; // Returns false if cart is full
     removeItem: (id: string) => void;
     updateQuantity: (id: string, delta: number) => void;
     clearCart: () => void;
@@ -28,25 +28,38 @@ interface CartState {
     // Computed (via function helpers or derived state in component)
     getTotalPrice: () => number;
     getTotalItems: () => number;
+    canAddMore: () => boolean;
 }
+
+const MAX_CART_ITEMS = 15;
 
 export const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
             items: [],
 
-            addItem: (newItem) =>
-                set((state) => {
-                    const existingItem = state.items.find((item) => item.id === newItem.id);
-                    if (existingItem) {
-                        return {
-                            items: state.items.map((item) =>
-                                item.id === newItem.id ? { ...item, quantity: item.quantity + newItem.quantity } : item
-                            ),
-                        };
-                    }
-                    return { items: [...state.items, newItem] };
-                }),
+            addItem: (newItem) => {
+                const state = get();
+                const existingItem = state.items.find((item) => item.id === newItem.id);
+
+                // If item already exists, just update quantity
+                if (existingItem) {
+                    set({
+                        items: state.items.map((item) =>
+                            item.id === newItem.id ? { ...item, quantity: item.quantity + newItem.quantity } : item
+                        ),
+                    });
+                    return true;
+                }
+
+                // Check if adding new item would exceed limit
+                if (state.items.length >= MAX_CART_ITEMS) {
+                    return false; // Cart is full
+                }
+
+                set({ items: [...state.items, newItem] });
+                return true;
+            },
 
             removeItem: (id) =>
                 set((state) => ({
@@ -72,6 +85,10 @@ export const useCartStore = create<CartState>()(
 
             getTotalItems: () => {
                 return get().items.reduce((acc, item) => acc + item.quantity, 0);
+            },
+
+            canAddMore: () => {
+                return get().items.length < MAX_CART_ITEMS;
             },
         }),
         {
