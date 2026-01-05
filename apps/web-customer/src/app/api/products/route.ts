@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
 
     // Parse query parameters
     const categorySlugs = searchParams.getAll("category");
+    const genders = searchParams.getAll("gender");
     const sort = (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
     const minPrice = searchParams.get("min_price");
     const maxPrice = searchParams.get("max_price");
@@ -43,6 +44,11 @@ export async function GET(request: NextRequest) {
     // Filter by stock at database level (default: only in-stock products)
     if (!includeOutOfStock) {
         query = query.gt("total_stock", 0);
+    }
+
+    // Apply gender filter (products with any of the selected genders)
+    if (genders.length > 0) {
+        query = query.overlaps("gender", genders);
     }
 
     // Apply sorting

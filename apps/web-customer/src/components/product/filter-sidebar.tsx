@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useFilterStore } from "@/stores/use-filter-store";
+import { useFilterStore, GenderOption } from "@/stores/use-filter-store";
 import { Category } from "@glanz/contracts";
 import { createBrowserClient } from "@supabase/ssr";
 import { getCategories } from "@glanz/supabase-client";
@@ -10,12 +10,20 @@ interface FilterSidebarProps {
     initialCategories?: Category[];
 }
 
+const GENDER_OPTIONS: { value: GenderOption; label: string }[] = [
+    { value: "male", label: "Men" },
+    { value: "female", label: "Women" },
+    { value: "unisex", label: "Unisex" },
+];
+
 export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
     const {
         selectedCategories,
+        selectedGenders,
         priceRange,
         includeOutOfStock,
         toggleCategory,
+        toggleGender,
         setPriceRange,
         setIncludeOutOfStock,
         resetFilters,
@@ -53,7 +61,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
         <div className="w-full bg-white rounded-2xl border border-gray-100 p-6">
             <div className="flex items-center justify-between mb-6">
                 <h3 className="font-bold text-lg text-gray-900">Filters</h3>
-                <button onClick={resetFilters} className="text-sm text-[var(--primary)] hover:underline">
+                <button onClick={resetFilters} className="cursor-pointer text-sm text-[var(--primary)] hover:underline">
                     Clear All
                 </button>
             </div>
@@ -76,7 +84,6 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                                 className={`transition-colors ${selectedCategories.includes(cat.slug) ? "text-[var(--primary)] font-medium" : "text-gray-600 group-hover:text-[var(--primary)]"}`}
                             >
                                 {cat.name}
-                                {/* Show count if available? Data object has it stripped. */}
                             </span>
                         </label>
                     ))}
@@ -90,6 +97,28 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                         {isLoadingMore ? "Loading..." : "Show More"}
                     </button>
                 )}
+            </div>
+
+            {/* Gender */}
+            <div className="mb-8">
+                <h4 className="font-semibold text-sm text-gray-900 mb-4 uppercase tracking-wide">Gender</h4>
+                <div className="space-y-3">
+                    {GENDER_OPTIONS.map((option) => (
+                        <label key={option.value} className="flex items-center gap-3 cursor-pointer group">
+                            <input
+                                type="checkbox"
+                                checked={selectedGenders.includes(option.value)}
+                                onChange={() => toggleGender(option.value)}
+                                className="h-5 w-5 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]/20 transition-all"
+                            />
+                            <span
+                                className={`transition-colors ${selectedGenders.includes(option.value) ? "text-[var(--primary)] font-medium" : "text-gray-600 group-hover:text-[var(--primary)]"}`}
+                            >
+                                {option.label}
+                            </span>
+                        </label>
+                    ))}
+                </div>
             </div>
 
             {/* Price Range */}

@@ -1,4 +1,4 @@
-import { createServerClient, getTopCategories, getProducts } from "@glanz/supabase-client";
+import { createServerClient, getTopCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { CategoryGrid } from "@/components/category-grid";
@@ -9,13 +9,20 @@ export default async function Home() {
     const supabase = createServerClient(cookieStore);
 
     // Fetch categories and products in parallel
-    const [categoriesResult, productsResult] = await Promise.all([
+    // Products filtered by total_stock > 0 at database level for only in-stock items
+    const [categoriesResult, productsQueryResult] = await Promise.all([
         getTopCategories(supabase, 6),
-        getProducts(supabase, { isActive: true }, 8),
+        supabase
+            .from("products")
+            .select("*, categories(id, name, slug)")
+            .eq("is_active", true)
+            .gt("total_stock", 0) // Database-level filter: only in-stock products
+            .order("created_at", { ascending: false })
+            .limit(8),
     ]);
 
     const categories = categoriesResult.data || [];
-    const newArrivals = productsResult.data || [];
+    const newArrivals = productsQueryResult.data || [];
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -32,6 +39,7 @@ export default async function Home() {
         category: "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
+        inStock: true, // All products here are in-stock due to DB filter
     }));
 
     return (

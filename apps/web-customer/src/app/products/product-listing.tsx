@@ -7,7 +7,7 @@ import { useFilterStore, SortOption } from "@/stores/use-filter-store";
 import { useProductFilters } from "@/hooks/use-product-filters";
 import { Category } from "@glanz/supabase-client";
 
-const PRODUCTS_PER_PAGE = 10;
+const PRODUCTS_PER_PAGE = 12;
 
 interface ProductListingProps {
     products: Product[];
@@ -31,14 +31,16 @@ export function ProductListing({
     const [hasMore, setHasMore] = useState((initialTotalCount || 0) > initialProducts.length);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
-    const { sortOption, setSortOption, selectedCategories, priceRange, includeOutOfStock } = useFilterStore();
+    const { sortOption, setSortOption, selectedCategories, selectedGenders, priceRange, includeOutOfStock } =
+        useFilterStore();
 
-    // Initialize filter sync (URL <-> Store)
-    useProductFilters();
+    // Initialize filter sync (URL <-> Store) and get hydration state
+    const { isHydratedRef } = useProductFilters();
 
     // Create a stable filter key for dependency comparison
     const filterKey = JSON.stringify({
         categories: selectedCategories,
+        genders: selectedGenders,
         priceRange,
         sortOption,
         includeOutOfStock,
@@ -46,7 +48,8 @@ export function ProductListing({
 
     // Track the previous filterKey to avoid duplicate fetches
     const prevFilterKeyRef = useRef<string | null>(null);
-    const isFirstRenderRef = useRef(true);
+    // Track if we've seen the first filter change after hydration
+    const hasSeenFirstChangeRef = useRef(false);
 
     // Build URL params for API calls
     const buildParams = useCallback(
@@ -57,6 +60,9 @@ export function ProductListing({
 
             if (selectedCategories.length > 0) {
                 selectedCategories.forEach((slug) => params.append("category", slug));
+            }
+            if (selectedGenders.length > 0) {
+                selectedGenders.forEach((g) => params.append("gender", g));
             }
             if (priceRange[0] > 0) {
                 params.set("min_price", priceRange[0].toString());
@@ -72,7 +78,7 @@ export function ProductListing({
             }
             return params;
         },
-        [selectedCategories, priceRange, sortOption, includeOutOfStock]
+        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock]
     );
 
     // Load more products (for infinite scroll)
@@ -127,34 +133,24 @@ export function ProductListing({
             return;
         }
 
-        const hasFilters =
-            selectedCategories.length > 0 ||
-            priceRange[0] > 0 ||
-            priceRange[1] < 10000 ||
-            sortOption !== "newest" ||
-            includeOutOfStock;
-
-        // On first render, skip fetch if no filters (we have SSR data)
-        if (isFirstRenderRef.current) {
-            isFirstRenderRef.current = false;
+        // Skip fetching until URL has been synced to store (hydration complete)
+        // This prevents the flash where SSR data is replaced by a fetch
+        if (!isHydratedRef.current) {
             prevFilterKeyRef.current = filterKey;
-            if (!hasFilters) {
-                return;
-            }
+            return;
+        }
+
+        // Skip the first change after hydration (that's the URL sync updating the store)
+        if (!hasSeenFirstChangeRef.current) {
+            hasSeenFirstChangeRef.current = true;
+            prevFilterKeyRef.current = filterKey;
+            return;
         }
 
         // Update the previous key
         prevFilterKeyRef.current = filterKey;
 
-        if (!hasFilters) {
-            // Reset to initial data when no filters
-            setProducts(initialProducts);
-            setTotalCount(initialTotalCount || initialProducts.length);
-            setPage(0);
-            setHasMore((initialTotalCount || 0) > initialProducts.length);
-            return;
-        }
-
+        // Always fetch from API when filters change (don't use stale initialProducts)
         const controller = new AbortController();
 
         const fetchData = async () => {

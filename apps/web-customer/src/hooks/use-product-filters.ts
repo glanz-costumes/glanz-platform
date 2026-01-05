@@ -2,20 +2,23 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useFilterStore, SortOption } from "@/stores/use-filter-store";
+import { useFilterStore, SortOption, GenderOption } from "@/stores/use-filter-store";
 
 export function useProductFilters() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const isUpdatingUrl = useRef(false);
     const isInitialMount = useRef(true);
+    const isHydratedRef = useRef(false);
 
     const {
         selectedCategories,
+        selectedGenders,
         priceRange,
         includeOutOfStock,
         sortOption,
         setCategories,
+        setGenders,
         setPriceRange,
         setIncludeOutOfStock,
         setSortOption,
@@ -46,12 +49,19 @@ export function useProductFilters() {
         const includeOos = searchParams.get("include_out_of_stock");
         setIncludeOutOfStock(includeOos === "true");
 
+        // Gender
+        const genders = searchParams.getAll("gender") as GenderOption[];
+        setGenders(genders);
+
         // Sort
         const sort = searchParams.get("sort");
         setSortOption(sort ? (sort as SortOption) : "newest");
 
         isInitialMount.current = false;
-    }, [searchParams, setCategories, setPriceRange, setIncludeOutOfStock, setSortOption]);
+
+        // Mark hydration as complete after URL sync
+        isHydratedRef.current = true;
+    }, [searchParams, setCategories, setGenders, setPriceRange, setIncludeOutOfStock, setSortOption]);
 
     // 2. Sync from Store to URL (skip on initial mount)
     const updateUrl = useCallback(() => {
@@ -59,6 +69,10 @@ export function useProductFilters() {
 
         if (selectedCategories.length > 0) {
             selectedCategories.forEach((c) => params.append("category", c));
+        }
+
+        if (selectedGenders.length > 0) {
+            selectedGenders.forEach((g) => params.append("gender", g));
         }
 
         if (priceRange[0] > 0 || priceRange[1] < 10000) {
@@ -77,7 +91,7 @@ export function useProductFilters() {
         // Mark that we're about to update URL (to skip URL->Store sync)
         isUpdatingUrl.current = true;
         router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [selectedCategories, priceRange, includeOutOfStock, sortOption, router]);
+    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, router]);
 
     // Automatically update URL when state changes (skip initial mount)
     useEffect(() => {
@@ -91,9 +105,10 @@ export function useProductFilters() {
         }, 100);
 
         return () => clearTimeout(timeout);
-    }, [selectedCategories, priceRange, includeOutOfStock, sortOption, updateUrl]);
+    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, updateUrl]);
 
     return {
         updateUrl,
+        isHydratedRef,
     };
 }

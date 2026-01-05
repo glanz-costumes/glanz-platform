@@ -54,16 +54,30 @@ export function Footer() {
                     <div>
                         <h3 className="font-bold text-gray-900 mb-6 tracking-wide uppercase text-sm">Shop</h3>
                         <ul className="space-y-4 text-sm">
-                            {["New Arrivals", "Men", "Women", "Accessories", "Sale"].map((item) => (
-                                <li key={item}>
-                                    <Link
-                                        href={`/${item.toLowerCase().replace(" ", "-")}`}
-                                        className="hover:text-[var(--primary)] transition-all block transform hover:translate-x-1 duration-300"
-                                    >
-                                        {item}
-                                    </Link>
-                                </li>
-                            ))}
+                            <li>
+                                <Link
+                                    href="/products"
+                                    className="hover:text-[var(--primary)] transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    New Arrivals
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/products?gender=male"
+                                    className="hover:text-[var(--primary)] transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Men
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/products?gender=female"
+                                    className="hover:text-[var(--primary)] transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Women
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 
