@@ -1,185 +1,245 @@
 /**
- * Customer Account Dashboard
+ * Customer Profile Page (Account Home)
  */
 
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/use-auth-store";
+import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
 
-export default function AccountPage() {
-    const router = useRouter();
-    const { user, isLoading, isAuthenticated, checkUser, signOut } = useAuthStore();
+export default function ProfilePage() {
+    const { user, checkUser } = useAuthStore();
 
-    // Check auth on mount
-    React.useEffect(() => {
-        checkUser();
-    }, [checkUser]);
+    // Form state
+    const [fullName, setFullName] = React.useState("");
+    const [email, setEmail] = React.useState("");
+    const [phone, setPhone] = React.useState("");
 
-    // Redirect to login if not authenticated
+    // Password change state
+    const [currentPassword, setCurrentPassword] = React.useState("");
+    const [newPassword, setNewPassword] = React.useState("");
+    const [confirmPassword, setConfirmPassword] = React.useState("");
+
+    // Loading states
+    const [isSaving, setIsSaving] = React.useState(false);
+    const [isChangingPassword, setIsChangingPassword] = React.useState(false);
+
+    // Populate form with user data
     React.useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
-            router.push("/login");
+        if (user) {
+            setFullName(user.fullName || "");
+            setEmail(user.email || "");
+            setPhone(user.phone || "");
         }
-    }, [isLoading, isAuthenticated, router]);
+    }, [user]);
 
-    const handleSignOut = async () => {
-        await signOut();
-        toast.success("Signed out successfully");
+    // Save profile handler
+    const handleSaveProfile = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        try {
+            setIsSaving(true);
+
+            const supabase = createBrowserClient();
+
+            const { error } = await supabase
+                .from("users")
+                .update({
+                    full_name: fullName,
+                    phone: phone || null,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq("id", user?.id);
+
+            if (error) {
+                toast.error(error.message || "Failed to update profile");
+                return;
+            }
+
+            // Refresh user data
+            await checkUser();
+            toast.success("Profile updated successfully!");
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "An error occurred";
+            toast.error(message);
+        } finally {
+            setIsSaving(false);
+        }
     };
 
-    // Loading state
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-gray-50 py-12">
-                <div className="container mx-auto px-6 max-w-4xl">
-                    <div className="animate-pulse">
-                        <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
-                        <div className="grid gap-4">
-                            <div className="h-24 bg-gray-200 rounded-xl" />
-                            <div className="h-24 bg-gray-200 rounded-xl" />
-                            <div className="h-24 bg-gray-200 rounded-xl" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
+    // Change password handler
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
 
-    // Not authenticated
-    if (!isAuthenticated || !user) {
-        return null;
-    }
+        if (newPassword !== confirmPassword) {
+            toast.error("New passwords do not match");
+            return;
+        }
 
-    const menuItems = [
-        {
-            title: "Profile Settings",
-            description: "Manage your personal information and password",
-            href: "/account/profile",
-            icon: (
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                </svg>
-            ),
-        },
-        {
-            title: "My Addresses",
-            description: "Manage your delivery addresses",
-            href: "/account/addresses",
-            icon: (
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                </svg>
-            ),
-        },
-        {
-            title: "My Orders",
-            description: "View and track your orders",
-            href: "/account/orders",
-            icon: (
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                    />
-                </svg>
-            ),
-        },
-        {
-            title: "Wishlist",
-            description: "Your saved items",
-            href: "/account/wishlist",
-            icon: (
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                    />
-                </svg>
-            ),
-        },
-    ];
+        if (newPassword.length < 8) {
+            toast.error("Password must be at least 8 characters");
+            return;
+        }
+
+        try {
+            setIsChangingPassword(true);
+
+            const supabase = createBrowserClient();
+
+            // First verify current password by attempting to sign in
+            const { error: signInError } = await supabase.auth.signInWithPassword({
+                email: user?.email || "",
+                password: currentPassword,
+            });
+
+            if (signInError) {
+                toast.error("Current password is incorrect");
+                return;
+            }
+
+            // Update password
+            const { error: updateError } = await supabase.auth.updateUser({
+                password: newPassword,
+            });
+
+            if (updateError) {
+                toast.error(updateError.message || "Failed to update password");
+                return;
+            }
+
+            toast.success("Password changed successfully!");
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "An error occurred";
+            toast.error(message);
+        } finally {
+            setIsChangingPassword(false);
+        }
+    };
 
     return (
-        <div className="min-h-screen bg-gray-50 py-12">
-            <div className="container mx-auto px-6 max-w-4xl">
-                {/* Header */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">My Account</h1>
-                    <p className="text-gray-500 mt-2">
-                        Welcome back, <span className="font-semibold text-gray-700">{user.fullName || user.email}</span>
-                    </p>
-                </div>
+        <div className="space-y-6">
+            {/* Profile Form */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
 
-                {/* Menu Items */}
-                <div className="grid gap-4">
-                    {menuItems.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className="flex items-center gap-4 p-5 bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md hover:border-[var(--primary)]/20 transition-all group"
-                        >
-                            <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-xl bg-[var(--primary)]/5 text-[var(--primary)] group-hover:bg-[var(--primary)]/10 transition-colors">
-                                {item.icon}
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="font-semibold text-gray-900 group-hover:text-[var(--primary)] transition-colors">
-                                    {item.title}
-                                </h3>
-                                <p className="text-sm text-gray-500">{item.description}</p>
-                            </div>
-                            <svg
-                                className="w-5 h-5 text-gray-400 group-hover:text-[var(--primary)] transition-colors"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                            </svg>
-                        </Link>
-                    ))}
-                </div>
+                <form onSubmit={handleSaveProfile} className="space-y-4">
+                    <div>
+                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Full Name
+                        </label>
+                        <input
+                            id="fullName"
+                            type="text"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            disabled={isSaving}
+                            placeholder="Enter your full name"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                        />
+                    </div>
 
-                {/* Sign Out */}
-                <div className="mt-8 pt-8 border-t border-gray-200">
+                    <div>
+                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Email
+                        </label>
+                        <input
+                            id="email"
+                            type="email"
+                            value={email}
+                            disabled
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-500 cursor-not-allowed"
+                        />
+                        <p className="text-xs text-gray-400 mt-1">Email cannot be changed</p>
+                    </div>
+
+                    <div>
+                        <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Phone Number
+                        </label>
+                        <input
+                            id="phone"
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            disabled={isSaving}
+                            placeholder="Enter your phone number"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                        />
+                    </div>
+
                     <button
-                        onClick={handleSignOut}
-                        className="flex items-center gap-3 text-red-600 hover:text-red-700 font-medium cursor-pointer"
+                        type="submit"
+                        disabled={isSaving}
+                        className="px-6 py-3 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-60 transition-all cursor-pointer"
                     >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                            />
-                        </svg>
-                        Sign Out
+                        {isSaving ? "Saving..." : "Save Changes"}
                     </button>
-                </div>
+                </form>
+            </div>
+
+            {/* Change Password */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Change Password</h2>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                    <div>
+                        <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Current Password
+                        </label>
+                        <input
+                            id="currentPassword"
+                            type="password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            disabled={isChangingPassword}
+                            placeholder="Enter current password"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            New Password
+                        </label>
+                        <input
+                            id="newPassword"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            disabled={isChangingPassword}
+                            placeholder="Enter new password (min 8 characters)"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Confirm New Password
+                        </label>
+                        <input
+                            id="confirmPassword"
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            disabled={isChangingPassword}
+                            placeholder="Confirm new password"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={isChangingPassword || !currentPassword || !newPassword || !confirmPassword}
+                        className="px-6 py-3 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-60 transition-all cursor-pointer"
+                    >
+                        {isChangingPassword ? "Changing..." : "Change Password"}
+                    </button>
+                </form>
             </div>
         </div>
     );

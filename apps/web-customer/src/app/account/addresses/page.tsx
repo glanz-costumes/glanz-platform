@@ -5,19 +5,18 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
 
 interface Address {
     id: string;
-    label: string;
+    type: "home" | "work" | "other";
     full_name: string;
     phone: string;
-    address_line_1: string;
-    address_line_2?: string;
+    address_line1: string;
+    address_line2: string | null;
+    landmark: string | null;
     city: string;
     state: string;
     country: string;
@@ -25,12 +24,13 @@ interface Address {
     is_default: boolean;
 }
 
-const emptyAddress = {
-    label: "",
+const initialFormData = {
+    type: "home" as "home" | "work" | "other",
     full_name: "",
     phone: "",
-    address_line_1: "",
-    address_line_2: "",
+    address_line1: "",
+    address_line2: "",
+    landmark: "",
     city: "",
     state: "",
     country: "India",
@@ -39,28 +39,17 @@ const emptyAddress = {
 };
 
 export default function AddressesPage() {
-    const router = useRouter();
-    const { user, isLoading, isAuthenticated, checkUser } = useAuthStore();
+    const { user } = useAuthStore();
 
-    // State
+    // Addresses state
     const [addresses, setAddresses] = React.useState<Address[]>([]);
     const [isLoadingAddresses, setIsLoadingAddresses] = React.useState(true);
+
+    // Form state
     const [isEditing, setIsEditing] = React.useState(false);
     const [editingAddress, setEditingAddress] = React.useState<Address | null>(null);
-    const [formData, setFormData] = React.useState(emptyAddress);
+    const [formData, setFormData] = React.useState(initialFormData);
     const [isSaving, setIsSaving] = React.useState(false);
-
-    // Check auth on mount
-    React.useEffect(() => {
-        checkUser();
-    }, [checkUser]);
-
-    // Redirect to login if not authenticated
-    React.useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
-            router.push("/login");
-        }
-    }, [isLoading, isAuthenticated, router]);
 
     // Fetch addresses
     const fetchAddresses = React.useCallback(async () => {
@@ -77,88 +66,144 @@ export default function AddressesPage() {
                 .order("is_default", { ascending: false })
                 .order("created_at", { ascending: false });
 
-            if (error) {
-                console.error("Error fetching addresses:", error);
-                return;
-            }
-
+            if (error) throw error;
             setAddresses(data || []);
-        } catch (err) {
-            console.error("Error:", err);
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "An error occurred";
+            toast.error(message);
         } finally {
             setIsLoadingAddresses(false);
         }
     }, [user]);
 
     React.useEffect(() => {
-        if (user) {
-            fetchAddresses();
-        }
-    }, [user, fetchAddresses]);
+        fetchAddresses();
+    }, [fetchAddresses]);
 
     // Handle form input change
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
+        const checked = (e.target as HTMLInputElement).checked;
         setFormData((prev) => ({
             ...prev,
-            [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
+            [name]: type === "checkbox" ? checked : value,
         }));
     };
 
-    // Open add form
+    // Start add new
     const handleAddNew = () => {
+        // Check address limit
+        if (addresses.length >= 3) {
+            toast.error("You can only save up to 3 addresses");
+            return;
+        }
         setEditingAddress(null);
-        setFormData({ ...emptyAddress, is_default: addresses.length === 0 });
+        setFormData(initialFormData);
         setIsEditing(true);
     };
 
-    // Open edit form
+    // Start edit
     const handleEdit = (address: Address) => {
         setEditingAddress(address);
         setFormData({
-            label: address.label,
+            type: address.type || "home",
             full_name: address.full_name,
             phone: address.phone,
-            address_line_1: address.address_line_1,
-            address_line_2: address.address_line_2 || "",
+            address_line1: address.address_line1,
+            address_line2: address.address_line2 || "",
+            landmark: address.landmark || "",
             city: address.city,
             state: address.state,
-            country: address.country,
+            country: address.country || "India",
             pincode: address.pincode,
             is_default: address.is_default,
         });
         setIsEditing(true);
     };
 
-    // Cancel editing
+    // Cancel edit
     const handleCancel = () => {
         setIsEditing(false);
         setEditingAddress(null);
-        setFormData(emptyAddress);
+        setFormData(initialFormData);
     };
 
     // Save address
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!user) {
+            toast.error("You must be logged in to save addresses");
+            return;
+        }
 
-        if (!user) return;
+        // Validate required fields
+        if (!formData.full_name.trim()) {
+            toast.error("Full name is required");
+            return;
+        }
 
-        // Validation
-        if (
-            !formData.full_name ||
-            !formData.phone ||
-            !formData.address_line_1 ||
-            !formData.city ||
-            !formData.state ||
-            !formData.pincode
-        ) {
-            toast.error("Please fill in all required fields");
+        if (!formData.phone.trim()) {
+            toast.error("Phone number is required");
+            return;
+        }
+
+        // Validate Indian phone number (10 digits starting with 6, 7, 8, or 9)
+        const phoneRegex = /^[6-9]\d{9}$/;
+        const cleanPhone = formData.phone.replace(/\s+/g, "").replace(/^(\+91|91|0)/, "");
+        if (!phoneRegex.test(cleanPhone)) {
+            toast.error("Please enter a valid 10-digit Indian mobile number");
+            return;
+        }
+
+        if (!formData.address_line1.trim()) {
+            toast.error("Address Line 1 is required");
+            return;
+        }
+
+        if (!formData.city.trim()) {
+            toast.error("City is required");
+            return;
+        }
+
+        if (!formData.state.trim()) {
+            toast.error("State is required");
+            return;
+        }
+
+        if (!formData.pincode.trim()) {
+            toast.error("Pincode is required");
+            return;
+        }
+
+        // Validate Indian pincode (6 digits)
+        const pincodeRegex = /^\d{6}$/;
+        if (!pincodeRegex.test(formData.pincode)) {
+            toast.error("Please enter a valid 6-digit pincode");
             return;
         }
 
         try {
             setIsSaving(true);
             const supabase = createBrowserClient();
+
+            console.log("Form data before submit:", formData);
+
+            // Prepare data with correct column names
+            const addressData = {
+                type: formData.type,
+                full_name: formData.full_name,
+                phone: formData.phone,
+                address_line1: formData.address_line1,
+                address_line2: formData.address_line2 || null,
+                landmark: formData.landmark || null,
+                city: formData.city,
+                state: formData.state,
+                country: formData.country,
+                pincode: formData.pincode,
+                is_default: formData.is_default,
+            };
+
+            console.log("Address data to insert:", addressData);
 
             // If setting as default, unset other defaults first
             if (formData.is_default) {
@@ -167,30 +212,31 @@ export default function AddressesPage() {
 
             if (editingAddress) {
                 // Update existing
-                const { error } = await supabase
-                    .from("addresses")
-                    .update({
-                        ...formData,
-                        updated_at: new Date().toISOString(),
-                    })
-                    .eq("id", editingAddress.id);
+                const { error } = await supabase.from("addresses").update(addressData).eq("id", editingAddress.id);
 
-                if (error) throw error;
+                if (error) {
+                    console.error("Update error:", error);
+                    toast.error(error.message || "Failed to update address");
+                    return;
+                }
                 toast.success("Address updated successfully!");
             } else {
                 // Create new
                 const { error } = await supabase.from("addresses").insert({
-                    ...formData,
+                    ...addressData,
                     user_id: user.id,
                 });
 
-                if (error) throw error;
+                if (error) {
+                    console.error("Insert error:", error);
+                    toast.error(error.message || "Failed to add address");
+                    return;
+                }
                 toast.success("Address added successfully!");
             }
 
-            // Refresh and close form
-            await fetchAddresses();
             handleCancel();
+            await fetchAddresses();
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
@@ -240,308 +286,301 @@ export default function AddressesPage() {
         }
     };
 
-    // Loading state
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-gray-50 py-12">
-                <div className="container mx-auto px-6 max-w-2xl">
-                    <div className="animate-pulse">
-                        <div className="h-8 bg-gray-200 rounded w-48 mb-8" />
-                        <div className="space-y-4">
-                            <div className="h-32 bg-gray-200 rounded-xl" />
-                            <div className="h-32 bg-gray-200 rounded-xl" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    if (!isAuthenticated || !user) {
-        return null;
-    }
+    const getTypeLabel = (type: string) => {
+        switch (type) {
+            case "home":
+                return "Home";
+            case "work":
+                return "Work";
+            default:
+                return "Other";
+        }
+    };
 
     return (
-        <div className="min-h-screen bg-gray-50 py-12">
-            <div className="container mx-auto px-6 max-w-2xl">
-                {/* Breadcrumb */}
-                <div className="mb-8">
-                    <Link href="/account" className="text-[var(--primary)] hover:underline text-sm">
-                        ← Back to Account
-                    </Link>
-                </div>
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-gray-900">My Addresses</h2>
+                {!isEditing && addresses.length < 3 && (
+                    <button
+                        onClick={handleAddNew}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 transition-all cursor-pointer"
+                    >
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        Add Address
+                    </button>
+                )}
+                {!isEditing && addresses.length >= 3 && <span className="text-sm text-gray-500">Maximum 3 addresses</span>}
+            </div>
 
-                {/* Header */}
-                <div className="flex items-center justify-between mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">My Addresses</h1>
+            {/* Add/Edit Form */}
+            {isEditing && (
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                        {editingAddress ? "Edit Address" : "Add New Address"}
+                    </h3>
+
+                    <form onSubmit={handleSave} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Address Type</label>
+                                <select
+                                    name="type"
+                                    value={formData.type}
+                                    onChange={handleInputChange}
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                >
+                                    <option value="home">Home</option>
+                                    <option value="work">Work</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name *</label>
+                                <input
+                                    type="text"
+                                    name="full_name"
+                                    value={formData.full_name}
+                                    onChange={handleInputChange}
+                                    required
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone *</label>
+                            <input
+                                type="tel"
+                                name="phone"
+                                value={formData.phone}
+                                onChange={handleInputChange}
+                                required
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Address Line 1 *</label>
+                            <input
+                                type="text"
+                                name="address_line1"
+                                value={formData.address_line1}
+                                onChange={handleInputChange}
+                                required
+                                placeholder="House/Flat No., Building, Street"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Address Line 2</label>
+                            <input
+                                type="text"
+                                name="address_line2"
+                                value={formData.address_line2}
+                                onChange={handleInputChange}
+                                placeholder="Area, Locality (Optional)"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Landmark</label>
+                            <input
+                                type="text"
+                                name="landmark"
+                                value={formData.landmark}
+                                onChange={handleInputChange}
+                                placeholder="Near landmark (Optional)"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">City *</label>
+                                <input
+                                    type="text"
+                                    name="city"
+                                    value={formData.city}
+                                    onChange={handleInputChange}
+                                    required
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">State *</label>
+                                <input
+                                    type="text"
+                                    name="state"
+                                    value={formData.state}
+                                    onChange={handleInputChange}
+                                    required
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Country</label>
+                                <input
+                                    type="text"
+                                    name="country"
+                                    value={formData.country}
+                                    onChange={handleInputChange}
+                                    disabled
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Pincode *</label>
+                                <input
+                                    type="text"
+                                    name="pincode"
+                                    value={formData.pincode}
+                                    onChange={handleInputChange}
+                                    required
+                                    maxLength={6}
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                />
+                            </div>
+                        </div>
+
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                name="is_default"
+                                checked={formData.is_default}
+                                onChange={handleInputChange}
+                                className="w-4 h-4 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]"
+                            />
+                            <span className="text-sm text-gray-700">Set as default address</span>
+                        </label>
+
+                        <div className="flex gap-3 pt-2">
+                            <button
+                                type="submit"
+                                disabled={isSaving}
+                                className="px-6 py-3 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-60 transition-all cursor-pointer"
+                            >
+                                {isSaving ? "Saving..." : editingAddress ? "Update Address" : "Save Address"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                className="px-6 py-3 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {/* Address List */}
+            {isLoadingAddresses ? (
+                <div className="space-y-4">
+                    <div className="h-32 bg-gray-200 rounded-xl animate-pulse" />
+                    <div className="h-32 bg-gray-200 rounded-xl animate-pulse" />
+                </div>
+            ) : addresses.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-2xl border border-gray-100">
+                    <svg
+                        className="w-16 h-16 mx-auto text-gray-300 mb-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                        />
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                    </svg>
+                    <p className="text-gray-500 mb-4">No addresses saved yet</p>
                     {!isEditing && (
                         <button
                             onClick={handleAddNew}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 transition-all cursor-pointer"
+                            className="text-[var(--primary)] font-semibold hover:underline cursor-pointer"
                         >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
-                            Add Address
+                            Add your first address
                         </button>
                     )}
                 </div>
-
-                {/* Add/Edit Form */}
-                {isEditing && (
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                            {editingAddress ? "Edit Address" : "Add New Address"}
-                        </h2>
-
-                        <form onSubmit={handleSave} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                                        Label (e.g., Home, Work)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="label"
-                                        value={formData.label}
-                                        onChange={handleInputChange}
-                                        placeholder="Home"
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name *</label>
-                                    <input
-                                        type="text"
-                                        name="full_name"
-                                        value={formData.full_name}
-                                        onChange={handleInputChange}
-                                        required
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone *</label>
-                                <input
-                                    type="tel"
-                                    name="phone"
-                                    value={formData.phone}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Address Line 1 *</label>
-                                <input
-                                    type="text"
-                                    name="address_line_1"
-                                    value={formData.address_line_1}
-                                    onChange={handleInputChange}
-                                    required
-                                    placeholder="House/Flat No., Building, Street"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Address Line 2</label>
-                                <input
-                                    type="text"
-                                    name="address_line_2"
-                                    value={formData.address_line_2}
-                                    onChange={handleInputChange}
-                                    placeholder="Landmark, Area (Optional)"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">City *</label>
-                                    <input
-                                        type="text"
-                                        name="city"
-                                        value={formData.city}
-                                        onChange={handleInputChange}
-                                        required
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">State *</label>
-                                    <input
-                                        type="text"
-                                        name="state"
-                                        value={formData.state}
-                                        onChange={handleInputChange}
-                                        required
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Country</label>
-                                    <input
-                                        type="text"
-                                        name="country"
-                                        value={formData.country}
-                                        onChange={handleInputChange}
-                                        disabled
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Pincode *</label>
-                                    <input
-                                        type="text"
-                                        name="pincode"
-                                        value={formData.pincode}
-                                        onChange={handleInputChange}
-                                        required
-                                        maxLength={6}
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                    />
-                                </div>
-                            </div>
-
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    name="is_default"
-                                    checked={formData.is_default}
-                                    onChange={handleInputChange}
-                                    className="w-4 h-4 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]"
-                                />
-                                <span className="text-sm text-gray-700">Set as default address</span>
-                            </label>
-
-                            <div className="flex gap-3 pt-2">
-                                <button
-                                    type="submit"
-                                    disabled={isSaving}
-                                    className="px-6 py-3 rounded-xl font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-60 transition-all cursor-pointer"
-                                >
-                                    {isSaving ? "Saving..." : editingAddress ? "Update Address" : "Save Address"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    className="px-6 py-3 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                )}
-
-                {/* Address List */}
-                {isLoadingAddresses ? (
-                    <div className="space-y-4">
-                        <div className="h-32 bg-gray-200 rounded-xl animate-pulse" />
-                        <div className="h-32 bg-gray-200 rounded-xl animate-pulse" />
-                    </div>
-                ) : addresses.length === 0 ? (
-                    <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
-                        <svg
-                            className="w-16 h-16 mx-auto text-gray-300 mb-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
+            ) : (
+                <div className="space-y-4">
+                    {addresses.map((address) => (
+                        <div
+                            key={address.id}
+                            className={`bg-white rounded-2xl border p-5 ${
+                                address.is_default
+                                    ? "border-[var(--primary)] ring-1 ring-[var(--primary)]"
+                                    : "border-gray-100"
+                            }`}
                         >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                            />
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                        </svg>
-                        <p className="text-gray-500 mb-4">No addresses saved yet</p>
-                        {!isEditing && (
-                            <button
-                                onClick={handleAddNew}
-                                className="text-[var(--primary)] font-semibold hover:underline cursor-pointer"
-                            >
-                                Add your first address
-                            </button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        {addresses.map((address) => (
-                            <div
-                                key={address.id}
-                                className={`bg-white rounded-xl border p-5 ${
-                                    address.is_default
-                                        ? "border-[var(--primary)] ring-1 ring-[var(--primary)]"
-                                        : "border-gray-100"
-                                }`}
-                            >
-                                <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-2">
-                                            {address.label && (
-                                                <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded">
-                                                    {address.label}
-                                                </span>
-                                            )}
-                                            {address.is_default && (
-                                                <span className="px-2 py-0.5 bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-medium rounded">
-                                                    Default
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="font-semibold text-gray-900">{address.full_name}</p>
-                                        <p className="text-sm text-gray-600 mt-1">
-                                            {address.address_line_1}
-                                            {address.address_line_2 && `, ${address.address_line_2}`}
-                                        </p>
-                                        <p className="text-sm text-gray-600">
-                                            {address.city}, {address.state} - {address.pincode}
-                                        </p>
-                                        <p className="text-sm text-gray-500 mt-1">{address.phone}</p>
+                            <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded">
+                                            {getTypeLabel(address.type)}
+                                        </span>
+                                        {address.is_default && (
+                                            <span className="px-2 py-0.5 bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-medium rounded">
+                                                Default
+                                            </span>
+                                        )}
                                     </div>
-                                </div>
-
-                                <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
-                                    <button
-                                        onClick={() => handleEdit(address)}
-                                        className="text-sm font-medium text-[var(--primary)] hover:underline cursor-pointer"
-                                    >
-                                        Edit
-                                    </button>
-                                    {!address.is_default && (
-                                        <button
-                                            onClick={() => handleSetDefault(address.id)}
-                                            className="text-sm font-medium text-gray-600 hover:underline cursor-pointer"
-                                        >
-                                            Set as Default
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => handleDelete(address.id)}
-                                        className="text-sm font-medium text-red-600 hover:underline cursor-pointer"
-                                    >
-                                        Delete
-                                    </button>
+                                    <p className="font-semibold text-gray-900">{address.full_name}</p>
+                                    <p className="text-sm text-gray-600 mt-1">
+                                        {address.address_line1}
+                                        {address.address_line2 && `, ${address.address_line2}`}
+                                    </p>
+                                    {address.landmark && <p className="text-sm text-gray-500">Near: {address.landmark}</p>}
+                                    <p className="text-sm text-gray-600">
+                                        {address.city}, {address.state} - {address.pincode}
+                                    </p>
+                                    <p className="text-sm text-gray-500 mt-1">{address.phone}</p>
                                 </div>
                             </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+
+                            <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
+                                <button
+                                    onClick={() => handleEdit(address)}
+                                    className="text-sm font-medium text-[var(--primary)] hover:underline cursor-pointer"
+                                >
+                                    Edit
+                                </button>
+                                {!address.is_default && (
+                                    <button
+                                        onClick={() => handleSetDefault(address.id)}
+                                        className="text-sm font-medium text-gray-600 hover:underline cursor-pointer"
+                                    >
+                                        Set as Default
+                                    </button>
+                                )}
+                                <button
+                                    onClick={() => handleDelete(address.id)}
+                                    className="text-sm font-medium text-red-600 hover:underline cursor-pointer"
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
