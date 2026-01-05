@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -11,6 +12,8 @@ import { ReviewsSection } from "@/components/product/reviews-section";
 import { ProductCarousel } from "@/components/product/product-carousel";
 import { Product as ProductType } from "@/components/product-card";
 import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
+import { useAuthStore } from "@/stores/use-auth-store";
+import { useCartStore } from "@/stores/use-cart-store";
 
 interface ProductDetailsContentProps {
     product: Product;
@@ -27,6 +30,15 @@ export function ProductDetailsContent({
     similarProducts,
     vendorProducts,
 }: ProductDetailsContentProps) {
+    const router = useRouter();
+    const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
+    const { addItem } = useCartStore();
+
+    // Check auth on mount
+    useEffect(() => {
+        checkUser();
+    }, [checkUser]);
+
     // Map DB variants to UI variants
     const uiVariants: Variant[] = variants.map((v) => ({
         id: v.id,
@@ -47,12 +59,65 @@ export function ProductDetailsContent({
 
     const handleAddToCart = () => {
         if (!selectedVariant) return;
-        console.log("Adding to cart:", { ...selectedVariant, quantity, productId: product.id });
+
+        // Check if user is authenticated
+        if (!isAuthLoading && !isAuthenticated) {
+            toast.error("Please login to add items to cart");
+            router.push("/login");
+            return;
+        }
+
+        // Add to cart
+        const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
+
+        addItem({
+            id: selectedVariant.id,
+            productId: product.id,
+            variantId: selectedVariant.id,
+            name: product.name,
+            price: selectedVariant.price,
+            originalPrice: selectedVariant.originalPrice,
+            image: product.primary_image_url || product.image_urls?.[0] || "",
+            variant: variantLabel,
+            color: selectedVariant.color,
+            size: selectedVariant.size,
+            quantity,
+            slug: product.slug,
+        });
+
+        toast.success(`${product.name} added to cart!`);
     };
 
     const handleBuyNow = () => {
         if (!selectedVariant) return;
-        console.log("Buy Now:", { ...selectedVariant, quantity, productId: product.id });
+
+        // Check if user is authenticated
+        if (!isAuthLoading && !isAuthenticated) {
+            toast.error("Please login to proceed");
+            router.push("/login");
+            return;
+        }
+
+        // Add to cart first
+        const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
+
+        addItem({
+            id: selectedVariant.id,
+            productId: product.id,
+            variantId: selectedVariant.id,
+            name: product.name,
+            price: selectedVariant.price,
+            originalPrice: selectedVariant.originalPrice,
+            image: product.primary_image_url || product.image_urls?.[0] || "",
+            variant: variantLabel,
+            color: selectedVariant.color,
+            size: selectedVariant.size,
+            quantity,
+            slug: product.slug,
+        });
+
+        // Redirect to checkout
+        router.push("/cart");
     };
 
     const handleVariantChange = (variant: Variant) => {
@@ -129,7 +194,7 @@ export function ProductDetailsContent({
                             <button
                                 onClick={handleAddToCart}
                                 disabled={!!isOutOfStock}
-                                className={`flex-1 h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
+                                className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
                                     isOutOfStock
                                         ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
                                         : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
@@ -150,7 +215,7 @@ export function ProductDetailsContent({
                             {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
-                                    className="flex-1 h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
                                 >
                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path

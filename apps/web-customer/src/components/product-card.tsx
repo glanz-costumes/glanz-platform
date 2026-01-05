@@ -2,7 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useAuthStore } from "@/stores/use-auth-store";
+import { useCartStore } from "@/stores/use-cart-store";
+
+// Variant info for single-variant quick add
+export interface ProductVariantInfo {
+    id: string;
+    price: number;
+    originalPrice?: number;
+    color?: string;
+    size?: string;
+    stock: number;
+}
 
 export interface Product {
     id: string | number;
@@ -14,6 +28,9 @@ export interface Product {
     slug: string;
     isNew?: boolean;
     inStock?: boolean;
+    // Variant info for smart add-to-cart
+    variantCount?: number;
+    singleVariant?: ProductVariantInfo;
 }
 
 interface ProductCardProps {
@@ -21,8 +38,62 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+    const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
+    const [isAdding, setIsAdding] = useState(false);
     const isOutOfStock = product.inStock === false;
+
+    const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
+    const { addItem } = useCartStore();
+
+    // Check auth on mount
+    useEffect(() => {
+        checkUser();
+    }, [checkUser]);
+
+    // Smart Add to Cart handler
+    const handleAddToCart = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // If multiple variants or no variant info, redirect to product page
+        if (!product.singleVariant || (product.variantCount && product.variantCount > 1)) {
+            router.push(`/products/${product.slug}`);
+            return;
+        }
+
+        // Check if user is authenticated
+        if (!isAuthLoading && !isAuthenticated) {
+            toast.error("Please login to add items to cart");
+            router.push("/login");
+            return;
+        }
+
+        // Single variant - add directly to cart
+        const variant = product.singleVariant;
+        const variantLabel = `${variant.color || "Default"}${variant.size && variant.size !== "One Size" ? ` / ${variant.size}` : ""}`;
+
+        setIsAdding(true);
+
+        addItem({
+            id: variant.id,
+            productId: String(product.id),
+            variantId: variant.id,
+            name: product.name,
+            price: variant.price,
+            originalPrice: variant.originalPrice,
+            image: product.image,
+            variant: variantLabel,
+            color: variant.color,
+            size: variant.size,
+            quantity: 1,
+            slug: product.slug,
+        });
+
+        toast.success(`${product.name} added to cart!`);
+
+        setTimeout(() => setIsAdding(false), 500);
+    };
 
     return (
         <div
@@ -83,16 +154,38 @@ export function ProductCard({ product }: ProductCardProps) {
                             <span className="hidden md:inline">Out of Stock</span>
                         </button>
                     ) : (
-                        <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                />
-                            </svg>
-                            <span className="hidden md:inline">Add to Cart</span>
+                        <button
+                            onClick={handleAddToCart}
+                            disabled={isAdding}
+                            className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                        >
+                            {isAdding ? (
+                                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle
+                                        className="opacity-25"
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="4"
+                                    />
+                                    <path
+                                        className="opacity-75"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                    />
+                                </svg>
+                            ) : (
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                    />
+                                </svg>
+                            )}
+                            <span className="hidden md:inline">{isAdding ? "Adding..." : "Add to Cart"}</span>
                         </button>
                     )}
                     <button

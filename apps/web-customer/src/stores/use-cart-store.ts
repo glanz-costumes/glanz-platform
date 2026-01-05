@@ -2,14 +2,18 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export interface CartItem {
-    id: string; // product_id or variant_id
+    id: string; // Unique ID for cart (typically variantId)
+    productId: string;
+    variantId: string;
     name: string;
     price: number;
     originalPrice?: number;
     image: string;
     variant?: string; // e.g., "Ocean Blue / M"
+    color?: string;
+    size?: string;
     quantity: number;
-    // Additional backend fields could be added later (e.g., variantId, productId)
+    slug: string; // For linking back to product
 }
 
 interface CartState {

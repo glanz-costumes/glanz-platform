@@ -39,7 +39,10 @@ export async function GET(request: NextRequest) {
     // Build query - filter stock at database level for correct pagination
     let query = supabase
         .from("products")
-        .select("*, categories(id, name, slug), product_variants(id, stock_quantity, is_available)", { count: "exact" })
+        .select(
+            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            { count: "exact" }
+        )
         .eq("is_active", true)
         .eq("is_deleted", false);
 
@@ -124,7 +127,22 @@ export async function GET(request: NextRequest) {
 
     const formattedProducts = products.map((p: any) => {
         const variants = p.product_variants || [];
-        const hasStock = variants.some((v: any) => v.stock_quantity > 0 && v.is_available);
+        const availableVariants = variants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
+        const hasStock = availableVariants.length > 0;
+
+        // Prepare single variant info if only one variant
+        let singleVariant = undefined;
+        if (availableVariants.length === 1) {
+            const v = availableVariants[0];
+            singleVariant = {
+                id: v.id,
+                price: v.price || p.base_price,
+                originalPrice: v.compare_at_price || p.compare_at_price || undefined,
+                color: v.color || undefined,
+                size: v.size || undefined,
+                stock: v.stock_quantity,
+            };
+        }
 
         return {
             id: p.id,
@@ -139,6 +157,8 @@ export async function GET(request: NextRequest) {
             slug: p.slug,
             isNew: new Date(p.created_at) > thirtyDaysAgo,
             inStock: hasStock,
+            variantCount: availableVariants.length,
+            singleVariant,
         };
     });
 
