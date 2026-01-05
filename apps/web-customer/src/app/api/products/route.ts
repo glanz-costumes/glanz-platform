@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
     // Parse query parameters
     const categorySlugs = searchParams.getAll("category");
     const genders = searchParams.getAll("gender");
+    const search = searchParams.get("search");
     const sort = (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
     const minPrice = searchParams.get("min_price");
     const maxPrice = searchParams.get("max_price");
@@ -39,11 +40,36 @@ export async function GET(request: NextRequest) {
     let query = supabase
         .from("products")
         .select("*, categories(id, name, slug), product_variants(id, stock_quantity, is_available)", { count: "exact" })
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .eq("is_deleted", false);
 
     // Filter by stock at database level (default: only in-stock products)
     if (!includeOutOfStock) {
         query = query.gt("total_stock", 0);
+    }
+
+    // Apply search filter (searches name, description, short_description, and category name)
+    if (search && search.trim()) {
+        // First, find categories matching the search term
+        const { data: matchingCategories } = await supabase
+            .from("categories")
+            .select("id")
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .ilike("name", `%${search}%`);
+
+        const matchingCategoryIds = (matchingCategories || []).map((c) => c.id);
+
+        // Build search filter: text search OR category match
+        if (matchingCategoryIds.length > 0) {
+            // Search in text fields OR match category
+            query = query.or(
+                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`
+            );
+        } else {
+            // Just text search
+            query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%`);
+        }
     }
 
     // Apply gender filter (products with any of the selected genders)

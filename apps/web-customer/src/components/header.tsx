@@ -2,10 +2,125 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
+
+interface ProductSuggestion {
+    id: string;
+    name: string;
+    slug: string;
+    image: string;
+    price: number;
+}
+
+interface CategorySuggestion {
+    id: string;
+    name: string;
+    slug: string;
+    image: string;
+}
 
 export function Header() {
+    const router = useRouter();
     const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
+    const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
+    const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchContainerRef = useRef<HTMLDivElement>(null);
+
+    // Focus input when search opens
+    useEffect(() => {
+        if (isSearchOpen && searchInputRef.current) {
+            searchInputRef.current.focus();
+        }
+    }, [isSearchOpen]);
+
+    // Close search bar when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+                setShowSuggestions(false);
+                setIsSearchOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    // Debounced fetch for suggestions
+    useEffect(() => {
+        if (searchQuery.length < 2) {
+            setProductSuggestions([]);
+            setCategorySuggestions([]);
+            setShowSuggestions(false);
+            return;
+        }
+
+        setIsLoadingSuggestions(true);
+        const timeoutId = setTimeout(async () => {
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`);
+                const data = await response.json();
+                setProductSuggestions(data.products || []);
+                setCategorySuggestions(data.categories || []);
+                setShowSuggestions(true);
+            } catch (error) {
+                console.error("Error fetching suggestions:", error);
+                setProductSuggestions([]);
+                setCategorySuggestions([]);
+            } finally {
+                setIsLoadingSuggestions(false);
+            }
+        }, 500); // 500ms debounce
+
+        return () => clearTimeout(timeoutId);
+    }, [searchQuery]);
+
+    // Handle search submission
+    const handleSearch = useCallback(
+        (e?: React.FormEvent) => {
+            e?.preventDefault();
+            if (searchQuery.trim()) {
+                setShowSuggestions(false);
+                setIsSearchOpen(false);
+                router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+            }
+        },
+        [searchQuery, router]
+    );
+
+    // Handle suggestion click
+    const handleSuggestionClick = useCallback(
+        (slug: string) => {
+            setShowSuggestions(false);
+            setIsSearchOpen(false);
+            setSearchQuery("");
+            router.push(`/products/${slug}`);
+        },
+        [router]
+    );
+
+    // Handle category click
+    const handleCategoryClick = useCallback(
+        (slug: string) => {
+            setShowSuggestions(false);
+            setIsSearchOpen(false);
+            setSearchQuery("");
+            router.push(`/products?category=${slug}`);
+        },
+        [router]
+    );
+
+    // Handle key down for search input
+    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+        if (e.key === "Escape") {
+            setIsSearchOpen(false);
+            setShowSuggestions(false);
+        }
+    }, []);
 
     return (
         <>
@@ -16,7 +131,7 @@ export function Header() {
             </div>
 
             <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300 shadow-sm">
-                <div className="container mx-auto px-6 h-20 flex items-center justify-between">
+                <div className="container mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
                     {/* Logo */}
                     <Link href="/" className="flex items-center gap-3 group">
                         <Image src="/logo.svg" alt="Logo" width={50} height={50} className="bg-transparent" />
@@ -25,30 +140,12 @@ export function Header() {
                         </span>
                     </Link>
 
-                    {/* Desktop Navigation */}
-                    {/* <nav className="hidden md:flex items-center gap-10 text-sm font-semibold tracking-wide uppercase">
-                        <Link
-                            href="/categories"
-                            className="relative text-gray-600 hover:text-[var(--primary)] transition-colors py-2 group"
-                        >
-                            Categories
-                            <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[var(--primary)] transition-all group-hover:w-full"></span>
-                        </Link>
-                        <Link
-                            href="/categories"
-                            className="relative text-gray-600 hover:text-[var(--primary)] transition-colors py-2 group"
-                        >
-                            Orders
-                            <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[var(--primary)] transition-all group-hover:w-full"></span>
-                        </Link>
-                    </nav> */}
-
                     {/* Right Actions */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 sm:gap-2">
                         {/* Search Toggle */}
                         <button
                             onClick={() => setIsSearchOpen(!isSearchOpen)}
-                            className="p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
+                            className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 cursor-pointer"
                             aria-label="Search"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -64,7 +161,7 @@ export function Header() {
                         {/* Wishlist */}
                         <Link
                             href="/wishlist"
-                            className="p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
+                            className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
@@ -82,7 +179,7 @@ export function Header() {
                         {/* Cart */}
                         <Link
                             href="/cart"
-                            className="p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
+                            className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
@@ -97,10 +194,10 @@ export function Header() {
                             </span>
                         </Link>
 
-                         {/* Account */}
+                        {/* Account */}
                         <Link
                             href="/account"
-                            className="hidden sm:block p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
+                            className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
@@ -121,13 +218,20 @@ export function Header() {
                 ${isSearchOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0 pointer-events-none"}
             `}
                 >
-                    <div className="container mx-auto max-w-3xl py-6 px-4">
-                        <div className="relative group">
+                    <div ref={searchContainerRef} className="container mx-auto max-w-3xl py-6 px-4">
+                        <form onSubmit={handleSearch} className="relative group">
                             <input
+                                ref={searchInputRef}
                                 type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                onFocus={() =>
+                                    (productSuggestions.length > 0 || categorySuggestions.length > 0) &&
+                                    setShowSuggestions(true)
+                                }
                                 placeholder="Search for products..."
                                 className="w-full pl-12 pr-4 py-4 bg-gray-50 border-transparent rounded-2xl text-lg focus:bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
-                                autoFocus
                             />
                             <svg
                                 className="w-6 h-6 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[var(--primary)] transition-colors"
@@ -142,7 +246,93 @@ export function Header() {
                                     d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
                                 />
                             </svg>
-                        </div>
+
+                            {/* Loading indicator */}
+                            {isLoadingSuggestions && (
+                                <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                                    <div className="w-5 h-5 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
+                                </div>
+                            )}
+
+                            {/* Search Suggestions Dropdown */}
+                            {showSuggestions && (productSuggestions.length > 0 || categorySuggestions.length > 0) && (
+                                <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50">
+                                    {/* Categories Section */}
+                                    {categorySuggestions.length > 0 && (
+                                        <div className="p-2 border-b border-gray-100">
+                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-3 py-1">
+                                                Categories
+                                            </p>
+                                            {categorySuggestions.map((category) => (
+                                                <button
+                                                    key={category.id}
+                                                    onClick={() => handleCategoryClick(category.slug)}
+                                                    className="w-full flex items-center gap-3 p-2 hover:bg-gray-50 rounded-xl transition-colors cursor-pointer text-left"
+                                                >
+                                                    <div className="w-10 h-10 relative rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                                                        <Image
+                                                            src={category.image}
+                                                            alt={category.name}
+                                                            fill
+                                                            className="object-cover"
+                                                        />
+                                                    </div>
+                                                    <p className="font-medium text-gray-900">{category.name}</p>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {/* Products Section */}
+                                    {productSuggestions.length > 0 && (
+                                        <div className="p-2">
+                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-3 py-1">
+                                                Products
+                                            </p>
+                                            {productSuggestions.map((product) => (
+                                                <button
+                                                    key={product.id}
+                                                    onClick={() => handleSuggestionClick(product.slug)}
+                                                    className="w-full flex items-center gap-3 p-2 hover:bg-gray-50 rounded-xl transition-colors cursor-pointer text-left"
+                                                >
+                                                    <div className="w-10 h-10 relative rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                                                        <Image
+                                                            src={product.image}
+                                                            alt={product.name}
+                                                            fill
+                                                            className="object-cover"
+                                                        />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="font-medium text-gray-900 truncate">{product.name}</p>
+                                                        <p className="text-sm text-[var(--primary)] font-semibold">
+                                                            ₹{product.price.toLocaleString()}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* No results message */}
+                            {showSuggestions &&
+                                !isLoadingSuggestions &&
+                                searchQuery.length >= 2 &&
+                                productSuggestions.length === 0 &&
+                                categorySuggestions.length === 0 && (
+                                    <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-6 text-center z-50">
+                                        <p className="text-gray-500">No results found for &quot;{searchQuery}&quot;</p>
+                                        <button
+                                            onClick={() => handleSearch()}
+                                            className="mt-3 text-sm font-medium text-[var(--primary)] hover:underline cursor-pointer"
+                                        >
+                                            Search anyway
+                                        </button>
+                                    </div>
+                                )}
+                        </form>
                     </div>
                 </div>
             </header>

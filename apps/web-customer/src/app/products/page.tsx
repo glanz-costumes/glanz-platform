@@ -31,6 +31,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     const categorySlugs = Array.isArray(categoryParam) ? categoryParam : categoryParam ? [categoryParam] : [];
     const genderParam = resolvedSearchParams.gender;
     const genders = Array.isArray(genderParam) ? genderParam : genderParam ? [genderParam] : [];
+    const searchQuery = resolvedSearchParams.search as string | undefined;
     const includeOutOfStock = resolvedSearchParams.include_out_of_stock === "true";
     const sortParam = (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
     const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
@@ -49,11 +50,38 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     let productsQuery = supabase
         .from("products")
         .select("*, categories(id, name, slug), product_variants(id, stock_quantity, is_available)", { count: "exact" })
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .eq("is_deleted", false);
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {
         productsQuery = productsQuery.gt("total_stock", 0);
+    }
+
+    // Apply search filter (searches name, description, short_description, and category name)
+    if (searchQuery && searchQuery.trim()) {
+        // First, find categories matching the search term
+        const { data: matchingCategories } = await supabase
+            .from("categories")
+            .select("id")
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .ilike("name", `%${searchQuery}%`);
+
+        const matchingCategoryIds = (matchingCategories || []).map((c) => c.id);
+
+        // Build search filter: text search OR category match
+        if (matchingCategoryIds.length > 0) {
+            // Search in text fields OR match category
+            productsQuery = productsQuery.or(
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%,category_id.in.(${matchingCategoryIds.join(",")})`
+            );
+        } else {
+            // Just text search
+            productsQuery = productsQuery.or(
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`
+            );
+        }
     }
 
     // Apply gender filter

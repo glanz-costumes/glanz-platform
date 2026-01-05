@@ -17,11 +17,13 @@ export function useProductFilters() {
         priceRange,
         includeOutOfStock,
         sortOption,
+        searchQuery,
         setCategories,
         setGenders,
         setPriceRange,
         setIncludeOutOfStock,
         setSortOption,
+        setSearchQuery,
     } = useFilterStore();
 
     // 1. Sync from URL to Store on Mount only
@@ -57,11 +59,15 @@ export function useProductFilters() {
         const sort = searchParams.get("sort");
         setSortOption(sort ? (sort as SortOption) : "newest");
 
+        // Search
+        const search = searchParams.get("search");
+        setSearchQuery(search || "");
+
         isInitialMount.current = false;
 
         // Mark hydration as complete after URL sync
         isHydratedRef.current = true;
-    }, [searchParams, setCategories, setGenders, setPriceRange, setIncludeOutOfStock, setSortOption]);
+    }, [searchParams, setCategories, setGenders, setPriceRange, setIncludeOutOfStock, setSortOption, setSearchQuery]);
 
     // 2. Sync from Store to URL (skip on initial mount)
     const updateUrl = useCallback(() => {
@@ -88,10 +94,14 @@ export function useProductFilters() {
             params.set("sort", sortOption);
         }
 
+        if (searchQuery) {
+            params.set("search", searchQuery);
+        }
+
         // Mark that we're about to update URL (to skip URL->Store sync)
         isUpdatingUrl.current = true;
         router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, router]);
+    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, router]);
 
     // Automatically update URL when state changes (skip initial mount)
     useEffect(() => {
@@ -105,7 +115,7 @@ export function useProductFilters() {
         }, 100);
 
         return () => clearTimeout(timeout);
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, updateUrl]);
+    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, updateUrl]);
 
     return {
         updateUrl,
