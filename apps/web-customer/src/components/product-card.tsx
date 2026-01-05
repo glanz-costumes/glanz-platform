@@ -56,7 +56,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     )}
                     {product.originalPrice && (
                         <span className="px-3 py-1 bg-[var(--secondary)] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            - {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                         </span>
                     )}
                 </div>
