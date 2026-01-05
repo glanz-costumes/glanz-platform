@@ -13,6 +13,7 @@ export interface Product {
     category?: string;
     slug: string;
     isNew?: boolean;
+    inStock?: boolean;
 }
 
 interface ProductCardProps {
@@ -21,6 +22,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
     const [isHovered, setIsHovered] = useState(false);
+    const isOutOfStock = product.inStock === false;
 
     return (
         <div
@@ -36,13 +38,18 @@ export function ProductCard({ product }: ProductCardProps) {
                         fill
                         className={`object-cover transition-all duration-700 ease-out ${
                             isHovered ? "scale-110" : "scale-100"
-                        }`}
+                        } ${isOutOfStock ? "opacity-60" : ""}`}
                     />
                 </Link>
 
                 {/* Badges */}
                 <div className="absolute top-3 left-3 flex flex-col gap-2">
-                    {product.isNew && (
+                    {isOutOfStock && (
+                        <span className="px-3 py-1 bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
+                            Out of Stock
+                        </span>
+                    )}
+                    {product.isNew && !isOutOfStock && (
                         <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
                             New
                         </span>
@@ -60,17 +67,34 @@ export function ProductCard({ product }: ProductCardProps) {
                         isHovered ? "md:opacity-100 md:translate-y-0" : ""
                     }`}
                 >
-                    <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                            />
-                        </svg>
-                        <span className="hidden md:inline">Add to Cart</span>
-                    </button>
+                    {isOutOfStock ? (
+                        <button
+                            disabled
+                            className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                                />
+                            </svg>
+                            <span className="hidden md:inline">Out of Stock</span>
+                        </button>
+                    ) : (
+                        <button className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                />
+                            </svg>
+                            <span className="hidden md:inline">Add to Cart</span>
+                        </button>
+                    )}
                     <button
                         className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
                         aria-label="Add to Wishlist"

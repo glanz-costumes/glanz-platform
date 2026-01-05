@@ -11,7 +11,7 @@ interface CategoryCardProps {
 export function CategoryCard({ category }: CategoryCardProps) {
     return (
         <Link
-            href={`/category/${category.slug}`}
+            href={`/products?category=${category.slug}`}
             className="group block relative min-w-[150px] md:min-w-0 aspect-[3/4] overflow-hidden rounded-2xl bg-gray-100 shadow-md hover:shadow-xl transition-all duration-500"
         >
             {category.image_url && (

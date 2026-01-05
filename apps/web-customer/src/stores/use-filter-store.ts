@@ -5,7 +5,7 @@ export type SortOption = "newest" | "price_asc" | "price_desc" | "popularity";
 interface FilterState {
     selectedCategories: string[];
     priceRange: [number, number];
-    inStockOnly: boolean;
+    includeOutOfStock: boolean;
     sortOption: SortOption;
     searchQuery: string;
 
@@ -13,7 +13,7 @@ interface FilterState {
     setCategories: (categories: string[]) => void;
     toggleCategory: (category: string) => void;
     setPriceRange: (range: [number, number]) => void;
-    setInStockOnly: (inStock: boolean) => void;
+    setIncludeOutOfStock: (include: boolean) => void;
     setSortOption: (option: SortOption) => void;
     setSearchQuery: (query: string) => void;
     resetFilters: () => void;
@@ -24,7 +24,7 @@ const DEFAULT_PRICE_RANGE: [number, number] = [0, 10000];
 export const useFilterStore = create<FilterState>((set) => ({
     selectedCategories: [],
     priceRange: DEFAULT_PRICE_RANGE,
-    inStockOnly: false,
+    includeOutOfStock: false,
     sortOption: "newest",
     searchQuery: "",
 
@@ -42,7 +42,7 @@ export const useFilterStore = create<FilterState>((set) => ({
 
     setPriceRange: (range) => set({ priceRange: range }),
 
-    setInStockOnly: (inStock) => set({ inStockOnly: inStock }),
+    setIncludeOutOfStock: (include) => set({ includeOutOfStock: include }),
 
     setSortOption: (option) => set({ sortOption: option }),
 
@@ -52,7 +52,7 @@ export const useFilterStore = create<FilterState>((set) => ({
         set({
             selectedCategories: [],
             priceRange: DEFAULT_PRICE_RANGE,
-            inStockOnly: false,
+            includeOutOfStock: false,
             searchQuery: "",
         }),
 }));

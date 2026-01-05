@@ -41,6 +41,10 @@ export function ProductDetailsContent({
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(uiVariants[0] || null);
     const [quantity, setQuantity] = useState(1);
 
+    // Check if out of stock: no variants OR no variant with stock, OR selected variant has no stock
+    const hasAnyStock = uiVariants.some((v) => v.stock > 0);
+    const isOutOfStock = uiVariants.length === 0 || !hasAnyStock || (selectedVariant && selectedVariant.stock === 0);
+
     const handleAddToCart = () => {
         if (!selectedVariant) return;
         console.log("Adding to cart:", { ...selectedVariant, quantity, productId: product.id });
@@ -124,9 +128,9 @@ export function ProductDetailsContent({
                             {/* Add to Cart */}
                             <button
                                 onClick={handleAddToCart}
-                                disabled={selectedVariant?.stock === 0}
+                                disabled={!!isOutOfStock}
                                 className={`flex-1 h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
-                                    selectedVariant?.stock === 0
+                                    isOutOfStock
                                         ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
                                         : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
                                 }`}
@@ -139,11 +143,11 @@ export function ProductDetailsContent({
                                         d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                                     />
                                 </svg>
-                                {selectedVariant?.stock === 0 ? "Out of Stock" : "Add to Cart"}
+                                {isOutOfStock ? "Out of Stock" : "Add to Cart"}
                             </button>
 
                             {/* Buy Now (Desktop) */}
-                            {selectedVariant?.stock !== 0 && (
+                            {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
                                     className="flex-1 h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
@@ -230,17 +234,17 @@ export function ProductDetailsContent({
                     </button>
                     <button
                         onClick={handleAddToCart}
-                        disabled={selectedVariant?.stock === 0}
+                        disabled={!!isOutOfStock}
                         className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
-                            selectedVariant?.stock === 0
+                            isOutOfStock
                                 ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
                                 : "border-[var(--primary)] text-[var(--primary)] bg-white"
                         }`}
                     >
-                        {selectedVariant?.stock === 0 ? "Out of Stock" : "Add to Cart"}
+                        {isOutOfStock ? "Out of Stock" : "Add to Cart"}
                     </button>
 
-                    {selectedVariant?.stock !== 0 && (
+                    {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
                             className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-[var(--primary)]/20 transition-all bg-[var(--primary)] text-white"

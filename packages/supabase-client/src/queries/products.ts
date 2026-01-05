@@ -13,6 +13,7 @@ import { handleSupabaseError } from "../errors";
  */
 export interface ProductFilters {
     categoryId?: string;
+    categorySlug?: string; // Filter by category slug (resolved to ID internally)
     vendorId?: string;
     eventType?: EventType;
     gender?: string[];
@@ -42,18 +43,52 @@ export async function getProducts(
     supabase: SupabaseClient,
     filters: ProductFilters = {},
     limit = 20,
-    offset = 0
+    offset = 0,
+    sortBy: "newest" | "price_asc" | "price_desc" | "popularity" = "newest"
 ): Promise<{ data: Product[] | null; error: unknown; count?: number }> {
     try {
         let query = supabase
             .from("products")
-            .select("*", { count: "exact" })
-            .eq("is_active", filters.isActive ?? true)
-            .order("created_at", { ascending: false })
-            .range(offset, offset + limit - 1);
+            .select("*, categories(id, name, slug)", { count: "exact" })
+            .eq("is_active", filters.isActive ?? true);
 
-        if (filters.categoryId) {
-            query = query.eq("category_id", filters.categoryId);
+        // Apply sorting
+        switch (sortBy) {
+            case "price_asc":
+                query = query.order("base_price", { ascending: true });
+                break;
+            case "price_desc":
+                query = query.order("base_price", { ascending: false });
+                break;
+            case "popularity":
+                // TODO: Implement popularity sort when we have views/sales data
+                // For now, fallback to newest
+                query = query.order("created_at", { ascending: false });
+                break;
+            case "newest":
+            default:
+                query = query.order("created_at", { ascending: false });
+                break;
+        }
+
+        // Apply pagination
+        query = query.range(offset, offset + limit - 1);
+
+        // Resolve categorySlug to categoryId if provided
+        let resolvedCategoryId = filters.categoryId;
+        if (filters.categorySlug && !resolvedCategoryId) {
+            const { data: catData } = await supabase
+                .from("categories")
+                .select("id")
+                .eq("slug", filters.categorySlug)
+                .single();
+            if (catData) {
+                resolvedCategoryId = catData.id;
+            }
+        }
+
+        if (resolvedCategoryId) {
+            query = query.eq("category_id", resolvedCategoryId);
         }
 
         if (filters.vendorId) {
