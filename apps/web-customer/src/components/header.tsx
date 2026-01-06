@@ -233,7 +233,7 @@ export function Header() {
                                     setShowSuggestions(true)
                                 }
                                 placeholder="Search for products..."
-                                className="w-full pl-12 pr-4 py-4 bg-gray-50 border-transparent rounded-2xl text-lg focus:bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
+                                className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-transparent rounded-2xl text-lg outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
                             />
                             <svg
                                 className="w-6 h-6 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[var(--primary)] transition-colors"
