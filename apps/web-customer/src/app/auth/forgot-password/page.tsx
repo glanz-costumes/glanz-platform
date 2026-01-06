@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
             const { error: resetError } = await resetPassword(supabase, email, redirectUrl);
 
             if (resetError) {
-                setError(resetError.message || "Failed to send password reset email");
+                setError((resetError as { message?: string }).message || "Failed to send password reset email");
                 return;
             }
 

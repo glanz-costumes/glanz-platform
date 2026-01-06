@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const retryResult = await supabase
               .from("users")
               .select("id, email, role, full_name, phone, avatar_url, is_email_verified, is_phone_verified")
-              .eq("id", userData.user.id)
+              .eq("id", userData.user?.id || "")
               .maybeSingle();
             
             if (retryResult.data && retryResult.data.role === UserRole.CUSTOMER) {

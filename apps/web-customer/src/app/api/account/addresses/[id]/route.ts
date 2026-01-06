@@ -7,12 +7,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
+        const { id } = await params;
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         const { data: address, error } = await supabase
             .from("addresses")
             .select("*")
-            .eq("id", params.id)
+            .eq("id", id)
             .eq("user_id", authUser.id)
             .single();
 
@@ -56,12 +57,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
+        const { id } = await params;
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {
@@ -106,7 +108,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
                 type,
                 is_default: is_default || false,
             })
-            .eq("id", params.id)
+            .eq("id", id)
             .eq("user_id", authUser.id)
             .select()
             .single();
@@ -122,12 +124,13 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
+        const { id } = await params;
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {
@@ -153,7 +156,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
         const { error } = await supabase
             .from("addresses")
             .update({ is_active: false })
-            .eq("id", params.id)
+            .eq("id", id)
             .eq("user_id", authUser.id);
 
         if (error) {
