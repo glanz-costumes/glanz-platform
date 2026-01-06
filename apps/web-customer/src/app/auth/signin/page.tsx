@@ -7,11 +7,12 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 import { createBrowserClient, signIn, signInWithOAuth } from "@glanz/supabase-client";
 import { UserRole } from "@glanz/contracts";
 
-export default function SigninPage() {
+function SigninContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const redirectTo = searchParams.get("redirect") || "/account";
@@ -323,6 +324,21 @@ export default function SigninPage() {
                 </p>
             </div>
         </div>
+    );
+}
+
+export default function SigninPage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
+                <div className="text-center">
+                    <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading...</p>
+                </div>
+            </div>
+        }>
+            <SigninContent />
+        </Suspense>
     );
 }
 
