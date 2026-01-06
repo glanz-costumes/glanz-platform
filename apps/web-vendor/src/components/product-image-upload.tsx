@@ -242,7 +242,7 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
             )}
 
             <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                JPG, PNG, WebP. Max 5MB each. First image is primary.
+                JPEG, JPG, PNG. Max 5MB each. First image is primary.
             </p>
         </div>
     );

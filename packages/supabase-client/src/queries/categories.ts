@@ -25,9 +25,63 @@ import { handleSupabaseError } from "../errors";
 export async function getCategories(
     supabase: SupabaseClient,
     parentId?: string | null,
-    eventType?: EventType
+    eventType?: EventType,
+    limit?: number,
+    offset?: number,
+    sortBy: "name" | "product_count" = "name"
 ): Promise<{ data: Category[] | null; error: unknown }> {
     try {
+        // If sorting by product count, we need to fetch all active categories with count
+        // and sort in memory, then slice for pagination
+        if (sortBy === "product_count") {
+            const { data, error } = await supabase
+                .from("categories")
+                .select("*, products(count)")
+                .eq("is_active", true)
+                .eq("is_deleted", false);
+
+            if (error) {
+                return {
+                    data: null,
+                    error: {
+                        message: handleSupabaseError(error),
+                    },
+                };
+            }
+
+            if (!data) {
+                return { data: [], error: null };
+            }
+
+            // Sort by product count descending
+            const sortedCategories = data.sort((a, b) => {
+                const countA = a.products?.[0]?.count || 0;
+                const countB = b.products?.[0]?.count || 0;
+                return countB - countA;
+            });
+
+            // Apply filtering if needed (parentId, eventType)
+            let filtered = sortedCategories;
+            // if (parentId !== undefined) {
+            //     // Check undefined specifically as null is valid
+            //     filtered = filtered.filter((c) => (parentId === null ? c.parent_id === null : c.parent_id === parentId));
+            // }
+            // if (eventType) {
+            //     filtered = filtered.filter((c) => c.event_type === eventType);
+            // }
+
+            // Apply pagination
+            const start = offset || 0;
+            const end = limit ? start + limit : undefined;
+            const sliced = filtered.slice(start, end);
+
+            // Strip products count to match Category type
+            const result = sliced.map(({ products, ...category }) => category as Category);
+
+            return { data: result, error: null };
+        }
+
+        // Default: Sort by name (Database side pagination)
         let query = supabase
             .from("categories")
             .select("*")
@@ -43,6 +97,14 @@ export async function getCategories(
 
         if (eventType) {
             query = query.eq("event_type", eventType);
+        }
+
+        if (limit) {
+            query = query.limit(limit);
+        }
+
+        if (offset) {
+            query = query.range(offset, offset + (limit || 10) - 1);
         }
 
         const { data, error } = await query;
@@ -234,6 +296,61 @@ export async function getCategoriesByEventType(
         }
 
         return { data, error: null };
+    } catch (error) {
+        return {
+            data: null,
+            error: {
+                message: handleSupabaseError(error),
+            },
+        };
+    }
+}
+
+/**
+ * Get top categories sorted by product count
+ *
+ * @param supabase - Supabase client instance
+ * @param limit - Number of categories to return (default: 6)
+ * @returns Array of categories sorted by product count
+ */
+export async function getTopCategories(
+    supabase: SupabaseClient,
+    limit: number = 6
+): Promise<{ data: Category[] | null; error: unknown }> {
+    try {
+        // Fetch all active categories with product count
+        // Note: PostgREST doesn't support ordering by relation aggregate directly
+        // so we fetch all and sort in memory (efficient for < 1000 categories)
+        const { data, error } = await supabase
+            .from("categories")
+            .select("*, products(count)")
+            .eq("is_active", true)
+            .eq("is_deleted", false);
+
+        if (error) {
+            return {
+                data: null,
+                error: {
+                    message: handleSupabaseError(error),
+                },
+            };
+        }
+
+        if (!data) {
+            return { data: [], error: null };
+        }
+
+        // Sort by product count descending
+        const sortedCategories = data.sort((a, b) => {
+            const countA = a.products?.[0]?.count || 0;
+            const countB = b.products?.[0]?.count || 0;
+            return countB - countA;
+        });
+
+        // Return top N, stripping the products count data to match Category type
+        const topCategories = sortedCategories.slice(0, limit).map(({ products, ...category }) => category as Category);
+
+        return { data: topCategories, error: null };
     } catch (error) {
         return {
             data: null,

@@ -35,9 +35,7 @@ export async function middleware(request: NextRequest) {
                 });
                 // Then set cookies on the response (for browser)
                 response = NextResponse.next({
-                    request: {
-                        headers: request.headers,
-                    },
+                    request,
                 });
                 cookiesToSet.forEach(({ name, value, options }) => {
                     response.cookies.set(name, value, options as Parameters<typeof response.cookies.set>[2]);

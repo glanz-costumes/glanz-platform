@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 export interface Variant {
     id: string;
     color: string;
@@ -76,7 +74,7 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
             <div>
                 <div className="flex justify-between mb-3">
                     <label className="text-sm font-medium text-gray-900">
-                        Size: <span className="text-gray-500 font-normal">{selectedVariant?.size}</span>
+                        Size: <span className="text-gray-500 font-normal uppercase">{selectedVariant?.size}</span>
                     </label>
                     {/* <button className="text-xs text-[var(--primary)] underline">Size Guide</button> */}
                 </div>
@@ -96,7 +94,7 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                                 }}
                                 disabled={!available}
                                 className={`
-                                    py-2.5 text-sm font-medium rounded-lg border transition-all
+                                    py-2.5 text-sm font-medium rounded-lg border transition-all uppercase
                                     ${
                                         isSelected
                                             ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-md shadow-[var(--primary)]/20"
