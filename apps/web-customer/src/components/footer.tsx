@@ -11,7 +11,15 @@ export function Footer() {
                     {/* Brand */}
                     <div className="space-y-6">
                         <Link href="/" className="flex items-center gap-2 group">
-                            <Image src="/logo.svg" alt="Logo" width={50} height={50} />
+                            <div className="relative w-10 h-10 md:w-12 md:h-12 flex-shrink-0">
+                                <Image 
+                                    src="/logo.svg" 
+                                    alt="Logo" 
+                                    fill
+                                    className="bg-transparent object-contain"
+                                    sizes="(max-width: 768px) 40px, 48px"
+                                />
+                            </div>
                             <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">
                                 G<span className="text-[var(--primary)]">lanz</span>
                             </span>
