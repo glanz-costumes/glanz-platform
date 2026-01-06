@@ -555,7 +555,7 @@ function LoginContent() {
                                     <button
                                         type="button"
                                         onClick={() => setCurrentView("forgot-email")}
-                                        className="text-sm hover:underline"
+                                        className="text-sm hover:underline cursor-pointer"
                                         style={{ color: "var(--admin-primary)" }}
                                     >
                                         Forgot Password?
@@ -577,7 +577,7 @@ function LoginContent() {
                             <button
                                 type="submit"
                                 disabled={isLoading || isGoogleLoading}
-                                className="w-full py-3 rounded-lg font-medium text-white disabled:opacity-60 transition-colors hover:opacity-90"
+                                className="w-full py-3 cursor-pointer rounded-lg font-medium text-white disabled:opacity-60 transition-colors hover:opacity-90"
                                 style={{ background: "var(--admin-primary)" }}
                             >
                                 {isLoading ? "Signing in..." : "Sign In"}
@@ -604,7 +604,7 @@ function LoginContent() {
                             type="button"
                             onClick={handleGoogleSignIn}
                             disabled={isLoading || isGoogleLoading}
-                            className="w-full py-3 rounded-lg font-medium border flex items-center justify-center gap-3 disabled:opacity-60 transition-colors hover:opacity-90"
+                            className="w-full py-3 rounded-lg font-medium border flex items-center justify-center gap-3 disabled:opacity-60 transition-colors hover:opacity-90 cursor-pointer"
                             style={{
                                 borderColor: "var(--admin-border)",
                                 color: "var(--admin-text)",

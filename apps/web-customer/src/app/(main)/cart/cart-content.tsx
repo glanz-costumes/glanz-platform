@@ -1,59 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
+import { useCartStore } from "@/stores/use-cart-store";
 
-// Mock Data
-const MOCK_CART_ITEMS = [
-    {
-        id: "1",
-        name: "Premium Cotton T-Shirt",
-        price: 1299,
-        originalPrice: 1999,
-        image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&q=80&w=800",
-        variant: "Ocean Blue / M",
-        quantity: 1,
-        inStock: true,
-    },
-    {
-        id: "2",
-        name: "Slim Fit Denim Jeans",
-        price: 3499,
-        originalPrice: 4499,
-        image: "https://images.unsplash.com/photo-1542272454315-4c01d7abdf4a?auto=format&fit=crop&q=80&w=800",
-        variant: "Dark Wash / 32",
-        quantity: 1,
-        inStock: true,
-    },
-];
-
-export default function CartPage() {
-    const [cartItems, setCartItems] = useState(MOCK_CART_ITEMS);
-
-    const updateQuantity = (id: string, delta: number) => {
-        setCartItems((prev) =>
-            prev.map((item) => {
-                if (item.id === id) {
-                    const newQuantity = Math.max(1, item.quantity + delta);
-                    return { ...item, quantity: newQuantity };
-                }
-                return item;
-            })
-        );
-    };
-
-    const removeItem = (id: string) => {
-        setCartItems((prev) => prev.filter((item) => item.id !== id));
-    };
+export default function CartContent() {
+    const { items, removeItem, updateQuantity, getTotalPrice } = useCartStore();
 
     // Calculations
-    const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const subtotal = getTotalPrice();
     const shipping = subtotal > 1000 ? 0 : 99;
     const total = subtotal + shipping;
 
-    if (cartItems.length === 0) {
+    if (items.length === 0) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
@@ -79,14 +39,14 @@ export default function CartPage() {
     }
 
     return (
-        <div className="bg-gray-50">
+        <div className="bg-gray-50 min-h-screen">
             <div className="container mx-auto px-6 py-6 md:py-12">
                 <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
 
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Cart Items List */}
                     <div className="flex-1 space-y-4">
-                        {cartItems.map((item) => (
+                        {items.map((item) => (
                             <div
                                 key={item.id}
                                 className="bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex gap-4 md:gap-6"
