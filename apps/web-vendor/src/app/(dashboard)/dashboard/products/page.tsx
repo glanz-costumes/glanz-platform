@@ -45,6 +45,7 @@ export default function ProductsPage() {
     const [stockInputValue, setStockInputValue] = React.useState<string>("");
     const [updatingStock, setUpdatingStock] = React.useState<string | null>(null);
     const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
+    const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
 
     // Debounce search
     React.useEffect(() => {
@@ -66,16 +67,26 @@ export default function ProductsPage() {
     }, [search, categoryFilter, statusFilter, currentPage]);
 
     const handleDelete = async (id: string) => {
+        if (deletingProduct) return; // Prevent multiple clicks
+        
+        setDeletingProduct(id);
+        setDeleteConfirmId(null); // Close modal immediately
+        
         try {
-            await deleteProduct(id);
-            setDeleteConfirmId(null);
+            // Optimistically remove from selected products
             setSelectedProducts((prev) => {
                 const next = new Set(prev);
                 next.delete(id);
                 return next;
             });
-        } catch {
-            // Error handled in store
+            
+            await deleteProduct(id);
+            // fetchProducts is called in deleteProduct store function
+        } catch (error) {
+            // Error handled in store, but we should still refresh to ensure consistency
+            await fetchProducts();
+        } finally {
+            setDeletingProduct(null);
         }
     };
 
@@ -416,10 +427,18 @@ export default function ProductsPage() {
                             </button>
                             <button
                                 onClick={() => handleDelete(deleteConfirmId)}
-                                className="px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90"
+                                disabled={deletingProduct === deleteConfirmId}
+                                className="px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                 style={{ background: "var(--admin-accent)" }}
                             >
-                                Delete
+                                {deletingProduct === deleteConfirmId ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    "Delete"
+                                )}
                             </button>
                         </div>
                     </div>
