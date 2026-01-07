@@ -26,20 +26,12 @@ interface VariantForm {
     image_url: string;
 }
 
-const STEPS = [
-    { id: "basic", label: "Basic Info", description: "Name, price, images" },
-    { id: "variants", label: "Variants", description: "Size, color options" },
-    { id: "seo", label: "SEO", description: "Meta tags" },
-] as const;
-
-type StepId = (typeof STEPS)[number]["id"];
 
 export default function NewProductPage() {
     const router = useRouter();
     const { categories, fetchCategories, addProduct } = useProductsStore();
 
     const [isSubmitting, setIsSubmitting] = React.useState(false);
-    const [currentStep, setCurrentStep] = React.useState<StepId>("basic");
 
     // Form state
     const [name, setName] = React.useState("");
@@ -66,21 +58,21 @@ export default function NewProductPage() {
         fetchCategories();
     }, [fetchCategories]);
 
-    const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
-    const isFirstStep = currentStepIndex === 0;
-    const isLastStep = currentStepIndex === STEPS.length - 1;
-
-    const validateBasicStep = (): boolean => {
+    const validateForm = (): boolean => {
         if (!name.trim()) {
             toast.error("Product name is required");
             return false;
         }
+        if (!categoryId) {
+            toast.error("Please select a category");
+            return false;
+        }
         if (!basePrice || parseFloat(basePrice) < 0) {
-            toast.error("Valid base price is required");
+            toast.error("Valid selling price is required");
             return false;
         }
         if (compareAtPrice && parseFloat(basePrice) > parseFloat(compareAtPrice)) {
-            toast.error("Base price cannot be more than MRP price");
+            toast.error("Selling price cannot be more than MRP price");
             return false;
         }
         if (productImages.length === 0) {
@@ -117,9 +109,9 @@ export default function NewProductPage() {
                 return false;
             }
 
-            // Check base price
+            // Check selling price
             if (!v.price || parseFloat(v.price) < 0) {
-                toast.error(`Variant ${variantNum}: Base price is required`);
+                toast.error(`Variant ${variantNum}: Selling price is required`);
                 return false;
             }
 
@@ -131,32 +123,13 @@ export default function NewProductPage() {
 
             // Check price vs MRP
             if (parseFloat(v.price) > parseFloat(v.compare_at_price)) {
-                toast.error(`Variant ${variantNum}: Base price cannot be more than MRP price`);
+                toast.error(`Variant ${variantNum}: Selling price cannot be more than MRP price`);
                 return false;
             }
         }
         return true;
     };
 
-    const goToNextStep = () => {
-        if (currentStep === "basic" && !validateBasicStep()) {
-            return;
-        }
-        if (currentStep === "variants" && !validateVariants()) {
-            return;
-        }
-        const nextIndex = currentStepIndex + 1;
-        if (nextIndex < STEPS.length) {
-            setCurrentStep(STEPS[nextIndex].id);
-        }
-    };
-
-    const goToPrevStep = () => {
-        const prevIndex = currentStepIndex - 1;
-        if (prevIndex >= 0) {
-            setCurrentStep(STEPS[prevIndex].id);
-        }
-    };
 
     const addVariant = () => {
         setVariants([
@@ -187,13 +160,11 @@ export default function NewProductPage() {
     };
 
     const handleSubmit = async () => {
-        if (!validateBasicStep()) {
-            setCurrentStep("basic");
+        if (!validateForm()) {
             return;
         }
 
         if (!validateVariants()) {
-            setCurrentStep("variants");
             return;
         }
 
@@ -204,7 +175,7 @@ export default function NewProductPage() {
                 name: name.trim(),
                 description: description.trim() || null,
                 short_description: shortDescription.trim() || null,
-                category_id: categoryId || null,
+                category_id: categoryId,
                 base_price: parseFloat(basePrice),
                 compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
                 primary_image_url: productImages[0] || null,
@@ -255,185 +226,181 @@ export default function NewProductPage() {
 
     return (
         <div>
-            {/* Header */}
-            <div className="mb-6">
+            {/* Header - Shopify Style */}
+            <div className="mb-6 pb-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                <div className="flex items-center justify-between">
+                    <div>
                 <Link
                     href="/dashboard/products"
-                    className="inline-flex items-center gap-2 text-sm mb-4"
+                            className="inline-flex items-center gap-1.5 text-sm mb-2 hover:opacity-80 transition-opacity"
                     style={{ color: "var(--admin-text-muted)" }}
                 >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                     </svg>
-                    Back to Products
+                            Products
                 </Link>
-                <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
-                    Add New Product
+                        <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                            Add product
                 </h1>
             </div>
-
-            {/* Stepper */}
-            <div className="mb-8">
-                <div className="flex items-center justify-between">
-                    {STEPS.map((step, index) => {
-                        const isActive = step.id === currentStep;
-                        const isCompleted = index < currentStepIndex;
-
-                        return (
-                            <React.Fragment key={step.id}>
                                 <div className="flex items-center gap-3">
-                                    <div
-                                        className="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all"
+                        <Link
+                            href="/dashboard/products"
+                            className="px-4 py-2 text-sm font-medium rounded border transition-all hover:bg-gray-50"
                                         style={{
-                                            background:
-                                                isActive || isCompleted ? "var(--admin-primary)" : "var(--admin-bg-card)",
-                                            color: isActive || isCompleted ? "#fff" : "var(--admin-text-muted)",
-                                            border: isActive || isCompleted ? "none" : "2px solid var(--admin-border)",
-                                        }}
-                                    >
-                                        {isCompleted ? (
-                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M5 13l4 4L19 7"
-                                                />
+                                borderColor: "var(--admin-border)",
+                                color: "var(--admin-text)"
+                            }}
+                        >
+                            Cancel
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={isSubmitting}
+                            className="px-4 py-2 text-sm font-medium rounded text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:opacity-90"
+                            style={{ background: "var(--admin-secondary)" }}
+                        >
+                            {isSubmitting ? (
+                                <span className="flex items-center gap-2">
+                                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                             </svg>
+                                    Saving...
+                                </span>
                                         ) : (
-                                            index + 1
+                                "Save"
                                         )}
+                        </button>
                                     </div>
-                                    <div className="hidden sm:block">
-                                        <p
-                                            className="font-medium text-sm"
-                                            style={{ color: isActive ? "var(--admin-text)" : "var(--admin-text-muted)" }}
-                                        >
-                                            {step.label}
-                                        </p>
-                                        <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                            {step.description}
-                                        </p>
-                                    </div>
-                                </div>
-                                {index < STEPS.length - 1 && (
-                                    <div
-                                        className="flex-1 h-0.5 mx-4"
-                                        style={{
-                                            background:
-                                                index < currentStepIndex ? "var(--admin-primary)" : "var(--admin-border)",
-                                        }}
-                                    />
-                                )}
-                            </React.Fragment>
-                        );
-                    })}
                 </div>
             </div>
 
-            {/* Step Content */}
-            <div
-                className="rounded-xl p-6 mb-6"
-                style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
-            >
-                {/* Basic Info Step */}
-                {currentStep === "basic" && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* Product Images */}
-                        <div className="lg:col-span-2">
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Product Images *
-                            </label>
+            {/* Main Content - Shopify Style Two Column Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Main Form Column */}
+                <div className="lg:col-span-2 space-y-6">
+                    {/* Product Images Section */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Media
+                            </h2>
+                        </div>
+                        <div className="p-5">
                             <ProductImageUpload images={productImages} onChange={setProductImages} maxImages={8} />
                         </div>
+                        </div>
 
-                        {/* Name */}
-                        <div className="lg:col-span-2">
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Product Name *
+                    {/* Product Information Section */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Product information
+                            </h2>
+                        </div>
+                        <div className="p-5 space-y-5">
+                            {/* Product Name */}
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Product name <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 required
-                                placeholder="Enter product name"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
+                                    placeholder="e.g. Silk Saree"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
                             />
                         </div>
 
                         {/* Short Description */}
-                        <div className="lg:col-span-2">
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Short Description
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Short description
                             </label>
                             <input
                                 type="text"
                                 value={shortDescription}
                                 onChange={(e) => setShortDescription(e.target.value)}
                                 placeholder="Brief product description"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
                             />
                         </div>
 
                         {/* Description */}
-                        <div className="lg:col-span-2">
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Full Description
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Description
                             </label>
                             <textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                rows={4}
+                                    rows={6}
                                 placeholder="Detailed product description"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none resize-none"
-                                style={inputStyle}
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
                             />
                         </div>
-
-                        {/* Category */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Category
-                            </label>
-                            <select
-                                value={categoryId}
-                                onChange={(e) => setCategoryId(e.target.value)}
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            >
-                                <option value="">Select category</option>
-                                {categories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
+                        </div>
                         </div>
 
-                        {/* Status */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Status
-                            </label>
-                            <select
-                                value={isActive ? "active" : "inactive"}
-                                onChange={(e) => setIsActive(e.target.value === "active")}
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            >
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
+                    {/* Pricing Section */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Pricing
+                            </h2>
                         </div>
-
-                        {/* Base Price */}
+                        <div className="p-5 space-y-5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                {/* Selling Price */}
                         <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Base Price (₹) *
+                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                        Selling price <span className="text-red-500">*</span>
                             </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                            ₹
+                                        </span>
                             <input
                                 type="number"
                                 value={basePrice}
@@ -442,142 +409,70 @@ export default function NewProductPage() {
                                 min="0"
                                 step="0.01"
                                 placeholder="0.00"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            />
+                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                            style={{
+                                                ...inputStyle,
+                                                borderColor: "var(--admin-border)",
+                                            }}
+                                            onFocus={(e) => {
+                                                e.target.style.borderColor = "var(--admin-secondary)";
+                                                e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                            }}
+                                            onBlur={(e) => {
+                                                e.target.style.borderColor = "var(--admin-border)";
+                                                e.target.style.boxShadow = "none";
+                                            }}
+                                        />
+                                    </div>
                         </div>
 
                         {/* MRP Price */}
                         <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                MRP Price (₹)
+                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                        Compare at price
                             </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                            ₹
+                                        </span>
                             <input
                                 type="number"
                                 value={compareAtPrice}
                                 onChange={(e) => setCompareAtPrice(e.target.value)}
                                 min="0"
                                 step="0.01"
-                                placeholder="Original price (optional)"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            />
-                        </div>
-
-                        {/* Gender */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Gender
-                            </label>
-                            <div className="flex flex-wrap gap-3">
-                                {["male", "female", "unisex"].map((g) => (
-                                    <label key={g} className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={gender.includes(g)}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setGender([...gender, g]);
-                                                } else {
-                                                    setGender(gender.filter((x) => x !== g));
-                                                }
+                                            placeholder="0.00"
+                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                            style={{
+                                                ...inputStyle,
+                                                borderColor: "var(--admin-border)",
                                             }}
-                                            className="w-4 h-4 rounded"
-                                        />
-                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>
-                                            {g}
-                                        </span>
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Age Group */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Age Group
-                            </label>
-                            <div className="flex flex-wrap gap-3">
-                                {["child", "teen", "adult"].map((a) => (
-                                    <label key={a} className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={ageGroup.includes(a)}
-                                            onChange={(e) => {
-                                                if (e.target.checked) {
-                                                    setAgeGroup([...ageGroup, a]);
-                                                } else {
-                                                    setAgeGroup(ageGroup.filter((x) => x !== a));
-                                                }
+                                            onFocus={(e) => {
+                                                e.target.style.borderColor = "var(--admin-secondary)";
+                                                e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
                                             }}
-                                            className="w-4 h-4 rounded"
+                                            onBlur={(e) => {
+                                                e.target.style.borderColor = "var(--admin-border)";
+                                                e.target.style.boxShadow = "none";
+                                            }}
                                         />
-                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>
-                                            {a}
-                                        </span>
-                                    </label>
-                                ))}
                             </div>
+                                    <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                        Show customers how much they&apos;re saving
+                                    </p>
+                        </div>
+                        </div>
+                        </div>
                         </div>
 
-                        {/* Tags */}
-                        <div className="lg:col-span-2">
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Tags
-                            </label>
-                            <input
-                                type="text"
-                                value={tags}
-                                onChange={(e) => setTags(e.target.value)}
-                                placeholder="wedding, traditional, silk (comma separated)"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            />
-                        </div>
-
-                        {/* Track Inventory */}
-                        <div>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={trackInventory}
-                                    onChange={(e) => setTrackInventory(e.target.checked)}
-                                    className="w-4 h-4 rounded"
-                                />
-                                <span style={{ color: "var(--admin-text)" }}>Track Inventory</span>
-                            </label>
-                        </div>
-
-                        {/* Low Stock Threshold */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Low Stock Alert Threshold
-                            </label>
-                            <input
-                                type="number"
-                                value={lowStockThreshold}
-                                onChange={(e) => setLowStockThreshold(e.target.value)}
-                                min="0"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {/* Variants Step */}
-                {currentStep === "variants" && (
-                    <div>
-                        <div className="flex items-center justify-between mb-6">
-                            <div>
-                                <h2 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
-                                    Product Variants
+                    {/* Variants Section */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                    Variants
                                 </h2>
-                                <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                                    Add size, color, style variations
-                                </p>
-                            </div>
-                            <label className="flex items-center gap-3 cursor-pointer">
+                                <label className="flex items-center gap-2 cursor-pointer">
                                 <input
                                     type="checkbox"
                                     checked={hasVariants}
@@ -589,55 +484,66 @@ export default function NewProductPage() {
                                     }}
                                     className="w-4 h-4 rounded"
                                 />
-                                <span style={{ color: "var(--admin-text)" }}>This product has variants</span>
+                                    <span className="text-sm" style={{ color: "var(--admin-text)" }}>This product has variants</span>
                             </label>
                         </div>
+                        </div>
+                        <div className="p-5">
 
-                        {hasVariants && (
-                            <>
+                            {hasVariants ? (
+                                <div className="space-y-4">
                                 {variants.map((variant, index) => (
                                     <div
                                         key={variant.id}
-                                        className="p-4 rounded-lg mb-4"
-                                        style={{ border: "1px solid var(--admin-border)" }}
+                                            className="p-4 rounded border"
+                                            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                                     >
                                         <div className="flex items-center justify-between mb-4">
-                                            <h3 className="font-medium" style={{ color: "var(--admin-text)" }}>
+                                                <h3 className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
                                                 Variant {index + 1}
                                             </h3>
                                             <button
                                                 type="button"
                                                 onClick={() => removeVariant(variant.id)}
-                                                className="text-sm"
-                                                style={{ color: "var(--admin-danger)" }}
+                                                    className="text-sm px-2 py-1 rounded hover:bg-gray-100 transition-colors"
+                                                    style={{ color: "var(--admin-accent)" }}
                                             >
                                                 Remove
                                             </button>
                                         </div>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                             <input
                                                 type="text"
                                                 placeholder="Size"
                                                 value={variant.size}
                                                 onChange={(e) => updateVariant(variant.id, "size", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="Color"
                                                 value={variant.color}
                                                 onChange={(e) => updateVariant(variant.id, "color", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="number"
-                                                placeholder="Base Price"
+                                                    placeholder="Selling Price"
                                                 value={variant.price}
                                                 onChange={(e) => updateVariant(variant.id, "price", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="number"
@@ -646,8 +552,11 @@ export default function NewProductPage() {
                                                 onChange={(e) =>
                                                     updateVariant(variant.id, "compare_at_price", e.target.value)
                                                 }
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="number"
@@ -656,198 +565,362 @@ export default function NewProductPage() {
                                                 onChange={(e) =>
                                                     updateVariant(variant.id, "stock_quantity", e.target.value)
                                                 }
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="SKU"
                                                 value={variant.sku}
                                                 onChange={(e) => updateVariant(variant.id, "sku", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="Material"
                                                 value={variant.material}
                                                 onChange={(e) => updateVariant(variant.id, "material", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="Style"
                                                 value={variant.style}
                                                 onChange={(e) => updateVariant(variant.id, "style", e.target.value)}
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
-                                            />
-                                            <label className="flex items-center gap-2 px-3">
+                                                    className="px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                                    style={{
+                                                        ...inputStyle,
+                                                        borderColor: "var(--admin-border)",
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="mt-3">
+                                                <label className="flex items-center gap-2 cursor-pointer">
                                                 <input
                                                     type="checkbox"
                                                     checked={variant.is_available}
                                                     onChange={(e) =>
                                                         updateVariant(variant.id, "is_available", e.target.checked)
                                                     }
-                                                    className="w-4 h-4"
+                                                        className="w-4 h-4 rounded"
                                                 />
                                                 <span className="text-sm" style={{ color: "var(--admin-text)" }}>
-                                                    Available
+                                                        Available for purchase
                                                 </span>
                                             </label>
                                         </div>
                                     </div>
                                 ))}
-
                                 <button
                                     type="button"
                                     onClick={addVariant}
-                                    className="flex items-center gap-2 px-4 py-2 rounded-lg"
-                                    style={{ border: "1px dashed var(--admin-primary)", color: "var(--admin-primary)" }}
-                                >
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M12 4v16m8-8H4"
-                                        />
+                                        className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded border border-dashed transition-all hover:bg-gray-50"
+                                        style={{ 
+                                            borderColor: "var(--admin-border)",
+                                            color: "var(--admin-text)"
+                                        }}
+                                    >
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                                     </svg>
-                                    Add Variant
+                                        Add variant
                                 </button>
-                            </>
-                        )}
-
-                        {!hasVariants && (
-                            <div
-                                className="text-center py-12 rounded-lg"
-                                style={{ background: "var(--admin-bg)", border: "1px dashed var(--admin-border)" }}
-                            >
-                                <p style={{ color: "var(--admin-text-muted)" }}>
+                                </div>
+                            ) : (
+                                <div className="text-center py-8">
+                                    <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
                                     Enable variants to add size, color, and other options
                                 </p>
                             </div>
                         )}
                     </div>
-                )}
+                    </div>
 
-                {/* SEO Step */}
-                {currentStep === "seo" && (
-                    <div className="space-y-6">
-                        <div>
-                            <h2 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
-                                Search Engine Optimization
+                    {/* SEO Section */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Search engine listing
                             </h2>
-                            <p className="text-sm mb-6" style={{ color: "var(--admin-text-muted)" }}>
-                                Improve your product&apos;s visibility in search results
-                            </p>
                         </div>
-
+                        <div className="p-5 space-y-5">
                         <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Meta Title
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Page title
                             </label>
                             <input
                                 type="text"
                                 value={metaTitle}
                                 onChange={(e) => setMetaTitle(e.target.value)}
-                                placeholder="SEO title (defaults to product name)"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
+                                    placeholder="Defaults to product name"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
                             />
                             <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                                {metaTitle.length}/60 characters recommended
+                                    {metaTitle.length}/60 characters
                             </p>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Meta Description
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Meta description
                             </label>
                             <textarea
                                 value={metaDescription}
                                 onChange={(e) => setMetaDescription(e.target.value)}
                                 rows={3}
-                                placeholder="SEO description for search engines"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none resize-none"
-                                style={inputStyle}
+                                    placeholder="A brief description of the product"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
                             />
                             <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                                {metaDescription.length}/160 characters recommended
+                                    {metaDescription.length}/160 characters
                             </p>
                         </div>
+                        </div>
                     </div>
-                )}
-            </div>
-
-            {/* Navigation Buttons */}
-            <div className="flex justify-between">
-                <div>
-                    {!isFirstStep && (
-                        <button
-                            type="button"
-                            onClick={goToPrevStep}
-                            className="px-6 py-2.5 rounded-lg font-medium flex items-center gap-2"
-                            style={{ border: "1px solid var(--admin-border)", color: "var(--admin-text)" }}
-                        >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                            </svg>
-                            Previous
-                        </button>
-                    )}
                 </div>
 
-                <div className="flex gap-4">
-                    <Link
-                        href="/dashboard/products"
-                        className="px-6 py-2.5 rounded-lg font-medium"
-                        style={{ border: "1px solid var(--admin-border)", color: "var(--admin-text)" }}
-                    >
-                        Cancel
-                    </Link>
+                {/* Sidebar - Shopify Style */}
+                <div className="space-y-6">
+                    {/* Status */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Status
+                            </h2>
+                        </div>
+                        <div className="p-5">
+                            <select
+                                value={isActive ? "active" : "draft"}
+                                onChange={(e) => setIsActive(e.target.value === "active")}
+                                className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                style={{
+                                    ...inputStyle,
+                                    borderColor: "var(--admin-border)",
+                                }}
+                                onFocus={(e) => {
+                                    e.target.style.borderColor = "var(--admin-secondary)";
+                                    e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                }}
+                                onBlur={(e) => {
+                                    e.target.style.borderColor = "var(--admin-border)";
+                                    e.target.style.boxShadow = "none";
+                                }}
+                            >
+                                <option value="active">Active</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                    </div>
 
-                    {isLastStep ? (
-                        <button
-                            type="button"
-                            onClick={handleSubmit}
-                            disabled={isSubmitting}
-                            className="px-6 py-2.5 rounded-lg font-medium text-white disabled:opacity-50 flex items-center gap-2"
-                            style={{ background: "var(--admin-primary)" }}
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    Creating...
-                                </>
-                            ) : (
-                                <>
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M5 13l4 4L19 7"
-                                        />
-                                    </svg>
-                                    Create Product
-                                </>
+                    {/* Product Organization */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Product organization
+                            </h2>
+                        </div>
+                        <div className="p-5 space-y-5">
+                            {/* Category */}
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Category <span className="text-red-500">*</span>
+                                </label>
+                                <select
+                                    value={categoryId}
+                                    onChange={(e) => setCategoryId(e.target.value)}
+                                    required
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
+                                >
+                                    <option value="">Select category</option>
+                                    {categories.map((cat) => (
+                                        <option key={cat.id} value={cat.id}>
+                                            {cat.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Gender */}
+                            <div>
+                                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                    Gender
+                                </label>
+                                <div className="space-y-2">
+                                    {["male", "female", "unisex"].map((g) => (
+                                        <label key={g} className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={gender.includes(g)}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setGender([...gender, g]);
+                                                    } else {
+                                                        setGender(gender.filter((x) => x !== g));
+                                                    }
+                                                }}
+                                                className="w-4 h-4 rounded"
+                                            />
+                                            <span className="text-sm capitalize" style={{ color: "var(--admin-text)" }}>
+                                                {g}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Age Group */}
+                            <div>
+                                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                    Age group
+                                </label>
+                                <div className="space-y-2">
+                                    {["child", "teen", "adult"].map((a) => (
+                                        <label key={a} className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={ageGroup.includes(a)}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setAgeGroup([...ageGroup, a]);
+                                                    } else {
+                                                        setAgeGroup(ageGroup.filter((x) => x !== a));
+                                                    }
+                                                }}
+                                                className="w-4 h-4 rounded"
+                                            />
+                                            <span className="text-sm capitalize" style={{ color: "var(--admin-text)" }}>
+                                                {a}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Tags */}
+                            <div>
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Tags
+                                </label>
+                                <input
+                                    type="text"
+                                    value={tags}
+                                    onChange={(e) => setTags(e.target.value)}
+                                    placeholder="e.g. wedding, traditional, silk"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    style={{
+                                        ...inputStyle,
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = "var(--admin-secondary)";
+                                        e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = "var(--admin-border)";
+                                        e.target.style.boxShadow = "none";
+                                    }}
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                    Separate tags with commas
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Inventory */}
+                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Inventory
+                            </h2>
+                        </div>
+                        <div className="p-5 space-y-4">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={trackInventory}
+                                    onChange={(e) => setTrackInventory(e.target.checked)}
+                                    className="w-4 h-4 rounded"
+                                />
+                                <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
+                                    Track quantity
+                                </span>
+                            </label>
+                            {trackInventory && (
+                                <div>
+                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                        Low stock alert threshold
+                                    </label>
+                                    <input
+                                        type="number"
+                                        value={lowStockThreshold}
+                                        onChange={(e) => setLowStockThreshold(e.target.value)}
+                                        min="0"
+                                        className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                        style={{
+                                            ...inputStyle,
+                                            borderColor: "var(--admin-border)",
+                                        }}
+                                        onFocus={(e) => {
+                                            e.target.style.borderColor = "var(--admin-secondary)";
+                                            e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
+                                        }}
+                                        onBlur={(e) => {
+                                            e.target.style.borderColor = "var(--admin-border)";
+                                            e.target.style.boxShadow = "none";
+                                        }}
+                                    />
+                                </div>
                             )}
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={goToNextStep}
-                            className="px-6 py-2.5 rounded-lg font-medium text-white flex items-center gap-2"
-                            style={{ background: "var(--admin-primary)" }}
-                        >
-                            Next
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
-                    )}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -46,6 +46,7 @@ export default function EditProductPage() {
     const [loading, setLoading] = React.useState(true);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [currentStep, setCurrentStep] = React.useState<StepId>("basic");
+    const [productData, setProductData] = React.useState<any>(null);
 
     // Form state
     const [name, setName] = React.useState("");
@@ -72,15 +73,18 @@ export default function EditProductPage() {
     // Load product data
     React.useEffect(() => {
         async function loadProduct() {
+            setLoading(true);
             try {
                 await fetchCategories();
                 const product = await getProduct(productId);
 
                 if (!product) {
+                    toast.error("Product not found or you don't have access");
                     router.push("/dashboard/products");
                     return;
                 }
 
+                setProductData(product);
                 setName(product.name || "");
                 setDescription(product.description || "");
                 setShortDescription(product.short_description || "");
@@ -105,11 +109,12 @@ export default function EditProductPage() {
                 setMetaTitle(product.meta_title || "");
                 setMetaDescription(product.meta_description || "");
 
-                // Load variants
-                if (product.variants && product.variants.length > 0) {
+                // Load variants (filter out deleted ones)
+                const activeVariants = (product.variants || []).filter((v: ProductVariant) => !v.is_deleted);
+                if (activeVariants.length > 0) {
                     setHasVariants(true);
                     setVariants(
-                        product.variants.map((v: ProductVariant) => ({
+                        activeVariants.map((v: ProductVariant) => ({
                             id: v.id,
                             sku: v.sku || "",
                             name: v.name || "",
@@ -144,12 +149,16 @@ export default function EditProductPage() {
             toast.error("Product name is required");
             return false;
         }
+        if (!categoryId) {
+            toast.error("Please select a category");
+            return false;
+        }
         if (!basePrice || parseFloat(basePrice) < 0) {
-            toast.error("Valid base price is required");
+            toast.error("Valid selling price is required");
             return false;
         }
         if (compareAtPrice && parseFloat(basePrice) > parseFloat(compareAtPrice)) {
-            toast.error("Base price cannot be more than MRP price");
+            toast.error("Selling price cannot be more than MRP price");
             return false;
         }
         if (productImages.length === 0) {
@@ -185,7 +194,7 @@ export default function EditProductPage() {
             }
 
             if (!v.price || parseFloat(v.price) < 0) {
-                toast.error(`Variant ${variantNum}: Base price is required`);
+                toast.error(`Variant ${variantNum}: Selling price is required`);
                 return false;
             }
 
@@ -195,7 +204,7 @@ export default function EditProductPage() {
             }
 
             if (parseFloat(v.price) > parseFloat(v.compare_at_price)) {
-                toast.error(`Variant ${variantNum}: Base price cannot be more than MRP price`);
+                toast.error(`Variant ${variantNum}: Selling price cannot be more than MRP price`);
                 return false;
             }
         }
@@ -273,7 +282,7 @@ export default function EditProductPage() {
                 name: name.trim(),
                 description: description.trim() || null,
                 short_description: shortDescription.trim() || null,
-                category_id: categoryId || null,
+                category_id: categoryId,
                 base_price: parseFloat(basePrice),
                 compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
                 primary_image_url: productImages[0] || null,
@@ -349,7 +358,7 @@ export default function EditProductPage() {
             <div className="flex items-center justify-center h-64">
                 <div
                     className="w-8 h-8 border-4 rounded-full animate-spin"
-                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }}
                 />
             </div>
         );
@@ -357,21 +366,56 @@ export default function EditProductPage() {
 
     return (
         <div>
-            {/* Header */}
-            <div className="mb-6">
-                <Link
-                    href="/dashboard/products"
-                    className="inline-flex items-center gap-2 text-sm mb-4"
-                    style={{ color: "var(--admin-text-muted)" }}
-                >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
-                    Back to Products
-                </Link>
-                <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
-                    Edit Product
-                </h1>
+            {/* Header - Shopify Style */}
+            <div className="mb-6 pb-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <Link
+                            href="/dashboard/products"
+                            className="inline-flex items-center gap-1.5 text-sm mb-2 hover:opacity-80 transition-opacity"
+                            style={{ color: "var(--admin-text-muted)" }}
+                        >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                            </svg>
+                            Products
+                        </Link>
+                        <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                            {productData?.name || "Edit product"}
+                        </h1>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/dashboard/products"
+                            className="px-4 py-2 text-sm font-medium rounded border transition-all hover:bg-gray-50"
+                            style={{ 
+                                borderColor: "var(--admin-border)",
+                                color: "var(--admin-text)"
+                            }}
+                        >
+                            Cancel
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={isSubmitting}
+                            className="px-4 py-2 text-sm font-medium rounded text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:opacity-90"
+                            style={{ background: "var(--admin-secondary)" }}
+                        >
+                            {isSubmitting ? (
+                                <span className="flex items-center gap-2">
+                                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Saving...
+                                </span>
+                            ) : (
+                                "Save"
+                            )}
+                        </button>
+                    </div>
+                </div>
             </div>
 
             {/* Stepper */}
@@ -388,7 +432,7 @@ export default function EditProductPage() {
                                         className="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all"
                                         style={{
                                             background:
-                                                isActive || isCompleted ? "var(--admin-primary)" : "var(--admin-bg-card)",
+                                                isActive || isCompleted ? "var(--admin-secondary)" : "var(--admin-bg-card)",
                                             color: isActive || isCompleted ? "#fff" : "var(--admin-text-muted)",
                                             border: isActive || isCompleted ? "none" : "2px solid var(--admin-border)",
                                         }}
@@ -423,7 +467,7 @@ export default function EditProductPage() {
                                         className="flex-1 h-0.5 mx-4"
                                         style={{
                                             background:
-                                                index < currentStepIndex ? "var(--admin-primary)" : "var(--admin-border)",
+                                                index < currentStepIndex ? "var(--admin-secondary)" : "var(--admin-border)",
                                         }}
                                     />
                                 )}
@@ -498,11 +542,12 @@ export default function EditProductPage() {
                         {/* Category */}
                         <div>
                             <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Category
+                                Category *
                             </label>
                             <select
                                 value={categoryId}
                                 onChange={(e) => setCategoryId(e.target.value)}
+                                required
                                 className="w-full px-4 py-2.5 rounded-lg border outline-none"
                                 style={inputStyle}
                             >
@@ -531,10 +576,10 @@ export default function EditProductPage() {
                             </select>
                         </div>
 
-                        {/* Base Price */}
+                        {/* Selling Price */}
                         <div>
                             <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Base Price (₹) *
+                                Selling Price (₹) *
                             </label>
                             <input
                                 type="number"
@@ -637,32 +682,84 @@ export default function EditProductPage() {
                             />
                         </div>
 
-                        {/* Track Inventory */}
-                        <div>
-                            <label className="flex items-center gap-3 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={trackInventory}
-                                    onChange={(e) => setTrackInventory(e.target.checked)}
-                                    className="w-4 h-4 rounded"
-                                />
-                                <span style={{ color: "var(--admin-text)" }}>Track Inventory</span>
-                            </label>
-                        </div>
+                        {/* Stock Management Section */}
+                        <div className="lg:col-span-2 p-4 rounded-lg" style={{ background: "var(--admin-bg)", border: "1px solid var(--admin-border)" }}>
+                            <h3 className="text-sm font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
+                                📦 Stock Management
+                            </h3>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                {/* Track Inventory */}
+                                <div>
+                                    <label className="flex items-center gap-3 cursor-pointer mb-2">
+                                        <input
+                                            type="checkbox"
+                                            checked={trackInventory}
+                                            onChange={(e) => setTrackInventory(e.target.checked)}
+                                            className="w-4 h-4 rounded"
+                                        />
+                                        <span className="font-medium" style={{ color: "var(--admin-text)" }}>Track Inventory</span>
+                                    </label>
+                                    <p className="text-xs ml-7" style={{ color: "var(--admin-text-muted)" }}>
+                                        Enable automatic stock tracking
+                                    </p>
+                                </div>
 
-                        {/* Low Stock Threshold */}
-                        <div>
-                            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                                Low Stock Alert Threshold
-                            </label>
-                            <input
-                                type="number"
-                                value={lowStockThreshold}
-                                onChange={(e) => setLowStockThreshold(e.target.value)}
-                                min="0"
-                                className="w-full px-4 py-2.5 rounded-lg border outline-none"
-                                style={inputStyle}
-                            />
+                                {/* Low Stock Threshold */}
+                                <div>
+                                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                        Low Stock Alert Threshold
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            type="number"
+                                            value={lowStockThreshold}
+                                            onChange={(e) => setLowStockThreshold(e.target.value)}
+                                            min="0"
+                                            className="w-full px-4 py-2.5 rounded-lg border outline-none"
+                                            style={inputStyle}
+                                            placeholder="5"
+                                        />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                                            units
+                                        </span>
+                                    </div>
+                                    <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                        Get notified when stock falls below this number
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Stock Summary */}
+                            {!hasVariants && trackInventory && productData && (
+                                <div className="mt-4 p-3 rounded-lg" style={{ background: "var(--admin-bg-card)" }}>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
+                                            Total Stock:
+                                        </span>
+                                        <span className="text-lg font-bold" style={{ color: "var(--admin-text)" }}>
+                                            {productData.total_stock || 0} units
+                                        </span>
+                                    </div>
+                                    {productData.total_stock !== undefined && productData.low_stock_threshold && (
+                                        <div className="mt-2">
+                                            {productData.total_stock === 0 ? (
+                                                <span className="text-xs px-2 py-1 rounded-full" style={{ background: "var(--admin-accent-light)", color: "var(--admin-accent)" }}>
+                                                    ⚠️ Out of Stock
+                                                </span>
+                                            ) : productData.total_stock <= productData.low_stock_threshold ? (
+                                                <span className="text-xs px-2 py-1 rounded-full" style={{ background: "#FEF3C7", color: "#D97706" }}>
+                                                    ⚠️ Low Stock Alert
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs px-2 py-1 rounded-full" style={{ background: "#D1FAE5", color: "#059669" }}>
+                                                    ✓ In Stock
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -736,7 +833,7 @@ export default function EditProductPage() {
                                             />
                                             <input
                                                 type="number"
-                                                placeholder="Base Price"
+                                                placeholder="Selling Price"
                                                 value={variant.price}
                                                 onChange={(e) => handleVariantChange(variant.id, "price", e.target.value)}
                                                 className="px-3 py-2 rounded-lg border outline-none"
@@ -752,16 +849,79 @@ export default function EditProductPage() {
                                                 className="px-3 py-2 rounded-lg border outline-none"
                                                 style={inputStyle}
                                             />
-                                            <input
-                                                type="number"
-                                                placeholder="Stock"
-                                                value={variant.stock_quantity}
-                                                onChange={(e) =>
-                                                    handleVariantChange(variant.id, "stock_quantity", e.target.value)
-                                                }
-                                                className="px-3 py-2 rounded-lg border outline-none"
-                                                style={inputStyle}
-                                            />
+                                            {/* Stock Quantity with Quick Actions */}
+                                            <div className="relative">
+                                                <label className="block text-xs font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
+                                                    Stock Quantity *
+                                                </label>
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const current = parseInt(variant.stock_quantity || "0");
+                                                            handleVariantChange(variant.id, "stock_quantity", Math.max(0, current - 1).toString());
+                                                        }}
+                                                        className="px-2 py-2 rounded-l-lg border border-r-0 transition-all hover:opacity-80"
+                                                        style={{ 
+                                                            borderColor: "var(--admin-border)",
+                                                            background: "var(--admin-bg)",
+                                                            color: "var(--admin-text)"
+                                                        }}
+                                                        title="Decrease stock"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                                                        </svg>
+                                                    </button>
+                                                    <input
+                                                        type="number"
+                                                        placeholder="0"
+                                                        value={variant.stock_quantity}
+                                                        onChange={(e) =>
+                                                            handleVariantChange(variant.id, "stock_quantity", e.target.value)
+                                                        }
+                                                        min="0"
+                                                        className="flex-1 px-3 py-2 border-y outline-none text-center"
+                                                        style={inputStyle}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const current = parseInt(variant.stock_quantity || "0");
+                                                            handleVariantChange(variant.id, "stock_quantity", (current + 1).toString());
+                                                        }}
+                                                        className="px-2 py-2 rounded-r-lg border border-l-0 transition-all hover:opacity-80"
+                                                        style={{ 
+                                                            borderColor: "var(--admin-border)",
+                                                            background: "var(--admin-bg)",
+                                                            color: "var(--admin-text)"
+                                                        }}
+                                                        title="Increase stock"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                                {/* Stock Status Indicator */}
+                                                {variant.stock_quantity && (
+                                                    <div className="mt-1">
+                                                        {parseInt(variant.stock_quantity) === 0 ? (
+                                                            <span className="text-xs px-2 py-0.5 rounded" style={{ background: "var(--admin-accent-light)", color: "var(--admin-accent)" }}>
+                                                                Out of Stock
+                                                            </span>
+                                                        ) : parseInt(variant.stock_quantity) <= 5 ? (
+                                                            <span className="text-xs px-2 py-0.5 rounded" style={{ background: "#FEF3C7", color: "#D97706" }}>
+                                                                Low Stock
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-xs px-2 py-0.5 rounded" style={{ background: "#D1FAE5", color: "#059669" }}>
+                                                                In Stock
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                             <input
                                                 type="text"
                                                 placeholder="SKU"
@@ -809,7 +969,7 @@ export default function EditProductPage() {
                                     type="button"
                                     onClick={handleAddVariant}
                                     className="flex items-center gap-2 px-4 py-2 rounded-lg"
-                                    style={{ border: "1px dashed var(--admin-primary)", color: "var(--admin-primary)" }}
+                                    style={{ border: "1px dashed var(--admin-secondary)", color: "var(--admin-secondary)" }}
                                 >
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path
@@ -919,7 +1079,7 @@ export default function EditProductPage() {
                             onClick={handleSubmit}
                             disabled={isSubmitting}
                             className="px-6 py-2.5 rounded-lg font-medium text-white disabled:opacity-50 flex items-center gap-2"
-                            style={{ background: "var(--admin-primary)" }}
+                                    style={{ background: "var(--admin-secondary)" }}
                         >
                             {isSubmitting ? (
                                 <>
@@ -945,7 +1105,7 @@ export default function EditProductPage() {
                             type="button"
                             onClick={goToNextStep}
                             className="px-6 py-2.5 rounded-lg font-medium text-white flex items-center gap-2"
-                            style={{ background: "var(--admin-primary)" }}
+                                    style={{ background: "var(--admin-secondary)" }}
                         >
                             Next
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
