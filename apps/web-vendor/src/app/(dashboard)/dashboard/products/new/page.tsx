@@ -283,40 +283,41 @@ export default function NewProductPage() {
                 {/* Main Form Column */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Product Images Section */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Media
                             </h2>
                         </div>
                         <div className="p-5">
                             <ProductImageUpload images={productImages} onChange={setProductImages} maxImages={8} />
                         </div>
-                        </div>
+                    </div>
 
                     {/* Product Information Section */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Product information
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
                             {/* Product Name */}
                             <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Product name <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                required
+                                </label>
+                                <input
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    required
                                     placeholder="e.g. Silk Saree"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -326,23 +327,24 @@ export default function NewProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                            />
-                        </div>
+                                />
+                            </div>
 
-                        {/* Short Description */}
+                            {/* Short Description */}
                             <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Short description
-                            </label>
-                            <input
-                                type="text"
-                                value={shortDescription}
-                                onChange={(e) => setShortDescription(e.target.value)}
-                                placeholder="Brief product description"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                </label>
+                                <input
+                                    type="text"
+                                    value={shortDescription}
+                                    onChange={(e) => setShortDescription(e.target.value)}
+                                    placeholder="Brief product description"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -352,23 +354,24 @@ export default function NewProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                            />
-                        </div>
+                                />
+                            </div>
 
-                        {/* Description */}
+                            {/* Description */}
                             <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Description
-                            </label>
-                            <textarea
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
+                                </label>
+                                <textarea
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
                                     rows={6}
-                                placeholder="Detailed product description"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all focus:ring-1"
+                                    placeholder="Detailed product description"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -378,41 +381,42 @@ export default function NewProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                            />
+                                />
+                            </div>
                         </div>
-                        </div>
-                        </div>
+                    </div>
 
                     {/* Pricing Section */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Pricing
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 {/* Selling Price */}
-                        <div>
-                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <div>
+                                    <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                         Selling price <span className="text-red-500">*</span>
-                            </label>
+                                    </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
                                             ₹
                                         </span>
-                            <input
-                                type="number"
-                                value={basePrice}
-                                onChange={(e) => setBasePrice(e.target.value)}
-                                required
-                                min="0"
-                                step="0.01"
-                                placeholder="0.00"
-                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                        <input
+                                            type="number"
+                                            value={basePrice}
+                                            onChange={(e) => setBasePrice(e.target.value)}
+                                            required
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all"
                                             style={{
                                                 ...inputStyle,
                                                 borderColor: "var(--admin-border)",
+                                                background: "#FFFFFF",
                                             }}
                                             onFocus={(e) => {
                                                 e.target.style.borderColor = "var(--admin-secondary)";
@@ -424,28 +428,29 @@ export default function NewProductPage() {
                                             }}
                                         />
                                     </div>
-                        </div>
+                                </div>
 
-                        {/* MRP Price */}
-                        <div>
-                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                {/* MRP Price */}
+                                <div>
+                                    <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                         Compare at price
-                            </label>
+                                    </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
                                             ₹
                                         </span>
-                            <input
-                                type="number"
-                                value={compareAtPrice}
-                                onChange={(e) => setCompareAtPrice(e.target.value)}
-                                min="0"
-                                step="0.01"
+                                        <input
+                                            type="number"
+                                            value={compareAtPrice}
+                                            onChange={(e) => setCompareAtPrice(e.target.value)}
+                                            min="0"
+                                            step="0.01"
                                             placeholder="0.00"
-                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                            className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all"
                                             style={{
                                                 ...inputStyle,
                                                 borderColor: "var(--admin-border)",
+                                                background: "#FFFFFF",
                                             }}
                                             onFocus={(e) => {
                                                 e.target.style.borderColor = "var(--admin-secondary)";
@@ -456,37 +461,37 @@ export default function NewProductPage() {
                                                 e.target.style.boxShadow = "none";
                                             }}
                                         />
-                            </div>
-                                    <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                    </div>
+                                    <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                         Show customers how much they&apos;re saving
                                     </p>
+                                </div>
+                            </div>
                         </div>
-                        </div>
-                        </div>
-                        </div>
+                    </div>
 
                     {/* Variants Section */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
                             <div className="flex items-center justify-between">
-                                <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                                <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                     Variants
                                 </h2>
                                 <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={hasVariants}
-                                    onChange={(e) => {
-                                        setHasVariants(e.target.checked);
-                                        if (e.target.checked && variants.length === 0) {
-                                            addVariant();
-                                        }
-                                    }}
-                                    className="w-4 h-4 rounded"
-                                />
-                                    <span className="text-sm" style={{ color: "var(--admin-text)" }}>This product has variants</span>
-                            </label>
-                        </div>
+                                    <input
+                                        type="checkbox"
+                                        checked={hasVariants}
+                                        onChange={(e) => {
+                                            setHasVariants(e.target.checked);
+                                            if (e.target.checked && variants.length === 0) {
+                                                addVariant();
+                                            }
+                                        }}
+                                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>This product has variants</span>
+                                </label>
+                            </div>
                         </div>
                         <div className="p-5">
 
@@ -648,26 +653,27 @@ export default function NewProductPage() {
                     </div>
 
                     {/* SEO Section */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Search engine listing
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
-                        <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                            <div>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Page title
-                            </label>
-                            <input
-                                type="text"
-                                value={metaTitle}
-                                onChange={(e) => setMetaTitle(e.target.value)}
+                                </label>
+                                <input
+                                    type="text"
+                                    value={metaTitle}
+                                    onChange={(e) => setMetaTitle(e.target.value)}
                                     placeholder="Defaults to product name"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -677,25 +683,26 @@ export default function NewProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                            />
-                            <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                />
+                                <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                     {metaTitle.length}/60 characters
-                            </p>
-                        </div>
+                                </p>
+                            </div>
 
-                        <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                            <div>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Meta description
-                            </label>
-                            <textarea
-                                value={metaDescription}
-                                onChange={(e) => setMetaDescription(e.target.value)}
-                                rows={3}
+                                </label>
+                                <textarea
+                                    value={metaDescription}
+                                    onChange={(e) => setMetaDescription(e.target.value)}
+                                    rows={3}
                                     placeholder="A brief description of the product"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all focus:ring-1"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -705,11 +712,11 @@ export default function NewProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                            />
-                            <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                />
+                                <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                     {metaDescription.length}/160 characters
-                            </p>
-                        </div>
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -717,9 +724,9 @@ export default function NewProductPage() {
                 {/* Sidebar - Shopify Style */}
                 <div className="space-y-6">
                     {/* Status */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Status
                             </h2>
                         </div>
@@ -727,10 +734,11 @@ export default function NewProductPage() {
                             <select
                                 value={isActive ? "active" : "draft"}
                                 onChange={(e) => setIsActive(e.target.value === "active")}
-                                className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                 style={{
                                     ...inputStyle,
                                     borderColor: "var(--admin-border)",
+                                    background: "#FFFFFF",
                                 }}
                                 onFocus={(e) => {
                                     e.target.style.borderColor = "var(--admin-secondary)";
@@ -748,26 +756,27 @@ export default function NewProductPage() {
                     </div>
 
                     {/* Product Organization */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Product organization
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
                             {/* Category */}
                             <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Category <span className="text-red-500">*</span>
                                 </label>
                                 <select
                                     value={categoryId}
                                     onChange={(e) => setCategoryId(e.target.value)}
                                     required
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -789,7 +798,7 @@ export default function NewProductPage() {
 
                             {/* Gender */}
                             <div>
-                                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-2 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Gender
                                 </label>
                                 <div className="space-y-2">
@@ -805,9 +814,9 @@ export default function NewProductPage() {
                                                         setGender(gender.filter((x) => x !== g));
                                                     }
                                                 }}
-                                                className="w-4 h-4 rounded"
+                                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                             />
-                                            <span className="text-sm capitalize" style={{ color: "var(--admin-text)" }}>
+                                            <span className="text-sm capitalize font-medium" style={{ color: "var(--admin-text)" }}>
                                                 {g}
                                             </span>
                                         </label>
@@ -817,7 +826,7 @@ export default function NewProductPage() {
 
                             {/* Age Group */}
                             <div>
-                                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-2 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Age group
                                 </label>
                                 <div className="space-y-2">
@@ -833,9 +842,9 @@ export default function NewProductPage() {
                                                         setAgeGroup(ageGroup.filter((x) => x !== a));
                                                     }
                                                 }}
-                                                className="w-4 h-4 rounded"
+                                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                             />
-                                            <span className="text-sm capitalize" style={{ color: "var(--admin-text)" }}>
+                                            <span className="text-sm capitalize font-medium" style={{ color: "var(--admin-text)" }}>
                                                 {a}
                                             </span>
                                         </label>
@@ -845,7 +854,7 @@ export default function NewProductPage() {
 
                             {/* Tags */}
                             <div>
-                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Tags
                                 </label>
                                 <input
@@ -853,10 +862,11 @@ export default function NewProductPage() {
                                     value={tags}
                                     onChange={(e) => setTags(e.target.value)}
                                     placeholder="e.g. wedding, traditional, silk"
-                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                    className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
                                         borderColor: "var(--admin-border)",
+                                        background: "#FFFFFF",
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderColor = "var(--admin-secondary)";
@@ -867,7 +877,7 @@ export default function NewProductPage() {
                                         e.target.style.boxShadow = "none";
                                     }}
                                 />
-                                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                     Separate tags with commas
                                 </p>
                             </div>
@@ -875,9 +885,9 @@ export default function NewProductPage() {
                     </div>
 
                     {/* Inventory */}
-                    <div className="border rounded" style={{ borderColor: "var(--admin-border)" }}>
-                        <div className="p-5 border-b" style={{ borderColor: "var(--admin-border)" }}>
-                            <h2 className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
+                        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
+                            <h2 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                 Inventory
                             </h2>
                         </div>
@@ -887,7 +897,7 @@ export default function NewProductPage() {
                                     type="checkbox"
                                     checked={trackInventory}
                                     onChange={(e) => setTrackInventory(e.target.checked)}
-                                    className="w-4 h-4 rounded"
+                                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                 />
                                 <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
                                     Track quantity
@@ -895,7 +905,7 @@ export default function NewProductPage() {
                             </label>
                             {trackInventory && (
                                 <div>
-                                    <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                         Low stock alert threshold
                                     </label>
                                     <input
@@ -903,10 +913,11 @@ export default function NewProductPage() {
                                         value={lowStockThreshold}
                                         onChange={(e) => setLowStockThreshold(e.target.value)}
                                         min="0"
-                                        className="w-full px-3 py-2 text-sm rounded border outline-none transition-all focus:ring-1"
+                                        className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                         style={{
                                             ...inputStyle,
                                             borderColor: "var(--admin-border)",
+                                            background: "#FFFFFF",
                                         }}
                                         onFocus={(e) => {
                                             e.target.style.borderColor = "var(--admin-secondary)";
