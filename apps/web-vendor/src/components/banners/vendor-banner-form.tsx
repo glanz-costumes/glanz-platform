@@ -100,6 +100,17 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
             starts_at: data.starts_at ? new Date(data.starts_at).toISOString().split("T")[0] : "",
             ends_at: data.ends_at ? new Date(data.ends_at).toISOString().split("T")[0] : "",
           });
+          
+          // Set product search value if product is selected
+          if (data.product_id) {
+            // Wait for products to load, then set search value
+            setTimeout(() => {
+              const selectedProduct = products.find(p => p.id === data.product_id);
+              if (selectedProduct) {
+                setProductSearch(selectedProduct.name);
+              }
+            }, 100);
+          }
         }
       } catch (err) {
         console.error("Failed to fetch banner:", err);
