@@ -83,9 +83,10 @@ export function ProductsTable({
                             <tr
                                 key={product.id}
                                 className={`hover:bg-gray-50 transition-colors ${isSelected ? "bg-blue-50" : ""}`}
+                                style={{ height: "56px" }}
                             >
                                 {/* Checkbox */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <input
                                         type="checkbox"
                                         checked={isSelected}
@@ -95,7 +96,7 @@ export function ProductsTable({
                                 </td>
 
                                 {/* Product */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <div className="flex items-center gap-3 min-w-0">
                                         {/* Thumbnail */}
                                         <div className="relative w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
@@ -125,7 +126,7 @@ export function ProductsTable({
                                 </td>
 
                                 {/* Status */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <span
                                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
                                             product.is_active
@@ -138,7 +139,7 @@ export function ProductsTable({
                                 </td>
 
                                 {/* Inventory */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     {product.track_inventory ? (
                                         <div className="text-sm">
                                             {isOutOfStock ? (
@@ -157,28 +158,28 @@ export function ProductsTable({
                                 </td>
 
                                 {/* Category */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <span className="text-sm text-gray-900">
                                         {product.category?.name || "Uncategorized"}
                                     </span>
                                 </td>
 
                                 {/* Price */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <span className="text-sm font-medium text-gray-900">
                                         {formatCurrency(product.base_price)}
                                     </span>
                                 </td>
 
                                 {/* Updated */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <span className="text-sm text-gray-500">
                                         {product.updated_at ? formatDate(product.updated_at) : "—"}
                                     </span>
                                 </td>
 
                                 {/* Actions */}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 align-middle">
                                     <ProductActionsMenu
                                         product={product}
                                         onEdit={() => onEdit(product.id)}
@@ -211,9 +212,26 @@ function ProductActionsMenu({
     onStockManage: () => void;
 }) {
     const [isOpen, setIsOpen] = React.useState(false);
+    const menuRef = React.useRef<HTMLDivElement>(null);
+
+    React.useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [isOpen]);
 
     return (
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="p-1 rounded-md hover:bg-gray-100 transition-colors"
@@ -225,55 +243,49 @@ function ProductActionsMenu({
             </button>
 
             {isOpen && (
-                <>
-                    <div
-                        className="fixed inset-0 z-10"
-                        onClick={() => setIsOpen(false)}
-                    />
-                    <div className="absolute right-0 mt-1 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
-                        <div className="py-1">
+                <div className="absolute right-0 mt-1 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
+                    <div className="py-1">
+                        <button
+                            onClick={() => {
+                                onEdit();
+                                setIsOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                            Edit
+                        </button>
+                        {product.track_inventory && (
                             <button
                                 onClick={() => {
-                                    onEdit();
+                                    onStockManage();
                                     setIsOpen(false);
                                 }}
                                 className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                             >
-                                Edit
+                                Manage stock
                             </button>
-                            {product.track_inventory && (
-                                <button
-                                    onClick={() => {
-                                        onStockManage();
-                                        setIsOpen(false);
-                                    }}
-                                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                                >
-                                    Manage stock
-                                </button>
-                            )}
-                            <button
-                                onClick={() => {
-                                    onStatusToggle();
-                                    setIsOpen(false);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            >
-                                {product.is_active ? "Set inactive" : "Set active"}
-                            </button>
-                            <div className="border-t border-gray-100 my-1" />
-                            <button
-                                onClick={() => {
-                                    onDelete();
-                                    setIsOpen(false);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                            >
-                                Delete
-                            </button>
-                        </div>
+                        )}
+                        <button
+                            onClick={() => {
+                                onStatusToggle();
+                                setIsOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                            {product.is_active ? "Set inactive" : "Set active"}
+                        </button>
+                        <div className="border-t border-gray-100 my-1" />
+                        <button
+                            onClick={() => {
+                                onDelete();
+                                setIsOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                        >
+                            Delete
+                        </button>
                     </div>
-                </>
+                </div>
             )}
         </div>
     );
