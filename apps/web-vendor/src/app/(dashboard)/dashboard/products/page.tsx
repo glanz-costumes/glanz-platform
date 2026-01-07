@@ -170,11 +170,12 @@ export default function ProductsPage() {
 
         setUpdatingStock(stockManageProduct.id);
         try {
-            await updateProduct(stockManageProduct.id, { stock_quantity: parsedValue });
+            await updateProduct(stockManageProduct.id, { total_stock: parsedValue });
             await fetchProducts();
             handleCloseStockModal();
             toast.success("Stock updated successfully");
         } catch (error) {
+            console.error("Stock update error:", error);
             toast.error("Failed to update stock");
         } finally {
             setUpdatingStock(null);

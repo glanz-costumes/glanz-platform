@@ -124,6 +124,13 @@ export function DropdownMenuItem({ children, onClick, variant = "default" }: Dro
 }
 
 export function DropdownMenuSeparator() {
-    return <div className="my-1" style={{ borderColor: "var(--admin-border)", borderTopWidth: "1px" }} />;
+    return (
+        <div
+            className="my-1"
+            style={{
+                borderTop: "1px solid var(--admin-border)",
+            }}
+        />
+    );
 }
 

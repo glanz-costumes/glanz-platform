@@ -328,7 +328,12 @@ export default function EditProductPage() {
             <div className="flex items-center justify-center h-64">
                 <div
                     className="w-8 h-8 border-4 rounded-full animate-spin"
-                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }}
+                    style={{
+                        borderTopColor: "var(--admin-secondary)",
+                        borderRightColor: "var(--admin-border)",
+                        borderBottomColor: "var(--admin-border)",
+                        borderLeftColor: "var(--admin-border)",
+                    }}
                 />
             </div>
         );
