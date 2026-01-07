@@ -21,6 +21,7 @@ interface ProductDetailsContentProps {
     variants: ProductVariant[];
     similarProducts: ProductType[];
     vendorProducts: ProductType[];
+    categorySlug?: string;
 }
 
 export function ProductDetailsContent({
@@ -29,6 +30,7 @@ export function ProductDetailsContent({
     variants,
     similarProducts,
     vendorProducts,
+    categorySlug,
 }: ProductDetailsContentProps) {
     const router = useRouter();
     const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
@@ -279,6 +281,7 @@ export function ProductDetailsContent({
                             title={`More from ${vendor?.store_name || "Seller"}`}
                             products={vendorProducts}
                             viewAllLink={vendor ? `/products?seller=${vendor.id}` : "#"}
+                            hideActions={true}
                         />
                     )}
 
@@ -287,7 +290,14 @@ export function ProductDetailsContent({
                         <ProductCarousel
                             title="You May Also Like"
                             products={similarProducts}
-                            viewAllLink={product.category_id ? `/products?category=${product.category_id}` : "#"}
+                            viewAllLink={
+                                categorySlug
+                                    ? `/products?category=${categorySlug}`
+                                    : product.category_id
+                                      ? `/products?category=${product.category_id}`
+                                      : "#"
+                            }
+                            hideActions={true}
                         />
                     )}
                 </div>

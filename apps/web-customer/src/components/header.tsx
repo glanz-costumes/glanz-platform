@@ -6,6 +6,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
+import { useAuthStore } from "@/stores/use-auth-store";
+import { toast } from "sonner";
 
 interface ProductSuggestion {
     id: string;
@@ -25,6 +27,7 @@ interface CategorySuggestion {
 export function Header() {
     const router = useRouter();
     const cartItemCount = useCartStore((state) => state.items.length);
+    const { isAuthenticated } = useAuthStore();
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
@@ -125,6 +128,14 @@ export function Header() {
         }
     }, []);
 
+    const handleCartClick = (e: React.MouseEvent) => {
+        if (!isAuthenticated) {
+            e.preventDefault();
+            toast.error("Please login to view your cart");
+            router.push("/login");
+        }
+    };
+
     return (
         <>
             {/* Announcement Bar */}
@@ -180,6 +191,7 @@ export function Header() {
                         {/* Cart */}
                         <Link
                             href="/cart"
+                            onClick={handleCartClick}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -200,6 +212,13 @@ export function Header() {
                         {/* Account */}
                         <Link
                             href="/account"
+                            onClick={(e) => {
+                                if (!isAuthenticated) {
+                                    e.preventDefault();
+                                    toast.error("Please login to access your account");
+                                    router.push("/login");
+                                }
+                            }}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
