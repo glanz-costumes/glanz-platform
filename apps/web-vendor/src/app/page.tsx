@@ -44,7 +44,12 @@ export default function RootPage() {
             <div className="text-center">
                 <div
                     className="w-12 h-12 border-4 rounded-full animate-spin mx-auto"
-                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                    style={{
+                        borderTopColor: "var(--admin-primary)",
+                        borderRightColor: "var(--admin-border)",
+                        borderBottomColor: "var(--admin-border)",
+                        borderLeftColor: "var(--admin-border)",
+                    }}
                 />
                 <p className="mt-4 text-sm" style={{ color: "var(--admin-text-muted)" }}>
                     Loading...

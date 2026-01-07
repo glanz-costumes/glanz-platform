@@ -25,7 +25,7 @@ export default function MembersPage() {
     const getRoleBadgeColor = (role: MemberRole) => {
         switch (role) {
             case "owner":
-                return { background: "var(--admin-primary)", color: "#fff" };
+                return { background: "var(--admin-secondary)", color: "#fff" };
             case "admin":
                 return { background: "var(--admin-warning)", color: "#fff" };
             default:
@@ -57,7 +57,7 @@ export default function MembersPage() {
                     <button
                         onClick={() => setShowAddModal(true)}
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white"
-                        style={{ background: "var(--admin-primary)" }}
+                        style={{ background: "var(--admin-secondary)" }}
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -98,7 +98,12 @@ export default function MembersPage() {
                 <div className="flex items-center justify-center h-64">
                     <div
                         className="w-8 h-8 border-4 rounded-full animate-spin"
-                        style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                        style={{
+                            borderTopColor: "var(--admin-secondary)",
+                            borderRightColor: "var(--admin-border)",
+                            borderBottomColor: "var(--admin-border)",
+                            borderLeftColor: "var(--admin-border)",
+                        }}
                     />
                 </div>
             ) : members.length === 0 ? (
@@ -130,7 +135,7 @@ export default function MembersPage() {
                         <button
                             onClick={() => setShowAddModal(true)}
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -182,7 +187,7 @@ export default function MembersPage() {
                                         <div className="flex items-center gap-3">
                                             <div
                                                 className="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium"
-                                                style={{ background: "var(--admin-primary)" }}
+                                                style={{ background: "var(--admin-secondary)" }}
                                             >
                                                 {member.user?.full_name?.[0]?.toUpperCase() ||
                                                     member.user?.email?.[0]?.toUpperCase() ||
@@ -343,11 +348,33 @@ function AddMemberModal({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!email.trim()) return;
+        if (!email.trim()) {
+            return;
+        }
+
+        // Validate required fields
+        if (!fullName.trim()) {
+            alert("Full name is required");
+            return;
+        }
+        if (!password || password.trim().length < 6) {
+            alert("Password is required and must be at least 6 characters");
+            return;
+        }
 
         setIsSubmitting(true);
-        await onAdd(email.trim().toLowerCase(), role, fullName.trim() || undefined, password || undefined);
-        setIsSubmitting(false);
+        try {
+            await onAdd(
+                email.trim().toLowerCase(),
+                role,
+                fullName.trim(),
+                password.trim()
+            );
+        } catch (error) {
+            console.error("Error adding member:", error);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -404,7 +431,7 @@ function AddMemberModal({
                             className="block text-sm font-medium mb-1.5"
                             style={{ color: "var(--admin-text)" }}
                         >
-                            Full Name (for new users)
+                            Full Name *
                         </label>
                         <input
                             id="fullName"
@@ -413,12 +440,16 @@ function AddMemberModal({
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isSubmitting}
                             placeholder="Enter full name"
+                            required
                             className="w-full px-4 py-2.5 rounded-lg border outline-none transition-all focus:ring-2"
                             style={{
                                 borderColor: "var(--admin-border)",
                                 background: "var(--admin-bg)",
                             }}
                         />
+                        <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                            Required for creating the user account
+                        </p>
                     </div>
 
                     <div>
@@ -427,7 +458,7 @@ function AddMemberModal({
                             className="block text-sm font-medium mb-1.5"
                             style={{ color: "var(--admin-text)" }}
                         >
-                            Password (for new users)
+                            Password *
                         </label>
                         <input
                             id="password"
@@ -436,6 +467,8 @@ function AddMemberModal({
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isSubmitting}
                             placeholder="Min 6 characters"
+                            required
+                            minLength={6}
                             className="w-full px-4 py-2.5 rounded-lg border outline-none transition-all focus:ring-2"
                             style={{
                                 borderColor: "var(--admin-border)",
@@ -443,7 +476,7 @@ function AddMemberModal({
                             }}
                         />
                         <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                            Leave empty if user already exists
+                            Minimum 6 characters required
                         </p>
                     </div>
 
@@ -487,7 +520,7 @@ function AddMemberModal({
                             type="submit"
                             disabled={isSubmitting || !email.trim()}
                             className="px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isSubmitting ? "Adding..." : "Add Member"}
                         </button>
@@ -680,7 +713,7 @@ function EditMemberModal({
                             type="submit"
                             disabled={isSubmitting}
                             className="px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isSubmitting ? "Saving..." : "Save Changes"}
                         </button>

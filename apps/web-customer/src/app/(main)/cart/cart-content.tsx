@@ -134,10 +134,13 @@ export default function CartContent() {
                                 </div>
                             </div>
 
-                            <button className="w-full h-14 bg-[var(--primary)] text-white font-bold text-lg rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:bg-[var(--primary)]/90 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            <Link
+                                href="/checkout"
+                                className="w-full h-14 bg-[var(--primary)] text-white font-bold text-lg rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:bg-[var(--primary)]/90 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                            >
                                 Proceed to Checkout
                                 <ArrowRight className="w-5 h-5" />
-                            </button>
+                            </Link>
 
                             <div className="mt-6 flex items-center justify-center gap-2 text-sm text-gray-400">
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
