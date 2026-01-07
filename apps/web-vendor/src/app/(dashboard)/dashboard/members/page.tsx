@@ -25,7 +25,7 @@ export default function MembersPage() {
     const getRoleBadgeColor = (role: MemberRole) => {
         switch (role) {
             case "owner":
-                return { background: "var(--admin-primary)", color: "#fff" };
+                return { background: "var(--admin-secondary)", color: "#fff" };
             case "admin":
                 return { background: "var(--admin-warning)", color: "#fff" };
             default:
@@ -57,7 +57,7 @@ export default function MembersPage() {
                     <button
                         onClick={() => setShowAddModal(true)}
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white"
-                        style={{ background: "var(--admin-primary)" }}
+                        style={{ background: "var(--admin-secondary)" }}
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -98,7 +98,12 @@ export default function MembersPage() {
                 <div className="flex items-center justify-center h-64">
                     <div
                         className="w-8 h-8 border-4 rounded-full animate-spin"
-                        style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                        style={{
+                            borderTopColor: "var(--admin-secondary)",
+                            borderRightColor: "var(--admin-border)",
+                            borderBottomColor: "var(--admin-border)",
+                            borderLeftColor: "var(--admin-border)",
+                        }}
                     />
                 </div>
             ) : members.length === 0 ? (
@@ -130,7 +135,7 @@ export default function MembersPage() {
                         <button
                             onClick={() => setShowAddModal(true)}
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -182,7 +187,7 @@ export default function MembersPage() {
                                         <div className="flex items-center gap-3">
                                             <div
                                                 className="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium"
-                                                style={{ background: "var(--admin-primary)" }}
+                                                style={{ background: "var(--admin-secondary)" }}
                                             >
                                                 {member.user?.full_name?.[0]?.toUpperCase() ||
                                                     member.user?.email?.[0]?.toUpperCase() ||
@@ -487,7 +492,7 @@ function AddMemberModal({
                             type="submit"
                             disabled={isSubmitting || !email.trim()}
                             className="px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isSubmitting ? "Adding..." : "Add Member"}
                         </button>
@@ -680,7 +685,7 @@ function EditMemberModal({
                             type="submit"
                             disabled={isSubmitting}
                             className="px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isSubmitting ? "Saving..." : "Save Changes"}
                         </button>
