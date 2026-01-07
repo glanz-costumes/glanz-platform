@@ -26,6 +26,9 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
   const [uploading, setUploading] = React.useState(false);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [products, setProducts] = React.useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = React.useState<Product[]>([]);
+  const [productSearch, setProductSearch] = React.useState("");
+  const [showProductDropdown, setShowProductDropdown] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   
   const [formData, setFormData] = React.useState({
@@ -56,13 +59,15 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
         .eq("is_active", true);
       setCategories(catData || []);
 
-      // Fetch vendor's products (RLS will filter)
+      // Fetch vendor's products (RLS will filter by vendor_id)
       const { data: prodData } = await supabase
         .from("products")
         .select("id, name")
         .eq("is_active", true)
+        .eq("is_deleted", false)
         .order("name");
       setProducts(prodData || []);
+      setFilteredProducts(prodData || []);
     };
     fetchData();
   }, []);
@@ -359,27 +364,109 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
 
       {/* Product Selector (conditional) */}
       {formData.link_type === "product" && (
-        <div>
+        <div className="relative">
           <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
             Select Product
           </label>
-          <select
-            value={formData.product_id}
-            onChange={(e) => setFormData((prev) => ({ ...prev, product_id: e.target.value }))}
-            className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
-            style={{
-              borderColor: "var(--admin-border)",
-              background: "var(--admin-bg-card)",
-              color: "var(--admin-text)",
-            }}
-          >
-            <option value="">Select a product</option>
-            {products.map((prod) => (
-              <option key={prod.id} value={prod.id}>
-                {prod.name}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <input
+              type="text"
+              value={productSearch || (formData.product_id ? products.find(p => p.id === formData.product_id)?.name || "" : "")}
+              onChange={(e) => {
+                const searchValue = e.target.value;
+                setProductSearch(searchValue);
+                setShowProductDropdown(true);
+                
+                if (searchValue.trim() === "") {
+                  setFilteredProducts(products);
+                  setFormData((prev) => ({ ...prev, product_id: "" }));
+                } else {
+                  const filtered = products.filter((prod) =>
+                    prod.name.toLowerCase().includes(searchValue.toLowerCase())
+                  );
+                  setFilteredProducts(filtered);
+                  
+                  // Auto-select if exact match
+                  const exactMatch = products.find(
+                    (p) => p.name.toLowerCase() === searchValue.toLowerCase()
+                  );
+                  if (exactMatch) {
+                    setFormData((prev) => ({ ...prev, product_id: exactMatch.id }));
+                  } else {
+                    setFormData((prev) => ({ ...prev, product_id: "" }));
+                  }
+                }
+              }}
+              onFocus={() => {
+                setShowProductDropdown(true);
+                if (!productSearch) {
+                  setFilteredProducts(products);
+                }
+              }}
+              onBlur={() => {
+                // Delay to allow click on dropdown item
+                setTimeout(() => setShowProductDropdown(false), 200);
+              }}
+              placeholder="Type to search products..."
+              className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
+              style={{
+                borderColor: "var(--admin-border)",
+                background: "var(--admin-bg-card)",
+                color: "var(--admin-text)",
+              }}
+            />
+            {showProductDropdown && filteredProducts.length > 0 && (
+              <div
+                className="absolute z-10 w-full mt-1 max-h-60 overflow-auto rounded-lg border shadow-lg"
+                style={{
+                  background: "var(--admin-bg-card)",
+                  borderColor: "var(--admin-border)",
+                  boxShadow: "var(--admin-shadow-lg)",
+                }}
+              >
+                {filteredProducts.map((prod) => (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() => {
+                      setFormData((prev) => ({ ...prev, product_id: prod.id }));
+                      setProductSearch(prod.name);
+                      setShowProductDropdown(false);
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors"
+                    style={{
+                      color: "var(--admin-text)",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = "var(--admin-bg-hover)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "transparent";
+                    }}
+                  >
+                    {prod.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {showProductDropdown && filteredProducts.length === 0 && productSearch && (
+              <div
+                className="absolute z-10 w-full mt-1 rounded-lg border p-4 text-center text-sm"
+                style={{
+                  background: "var(--admin-bg-card)",
+                  borderColor: "var(--admin-border)",
+                  color: "var(--admin-text-muted)",
+                }}
+              >
+                No products found matching "{productSearch}"
+              </div>
+            )}
+          </div>
+          {formData.product_id && (
+            <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+              Selected: {products.find(p => p.id === formData.product_id)?.name}
+            </p>
+          )}
         </div>
       )}
 
