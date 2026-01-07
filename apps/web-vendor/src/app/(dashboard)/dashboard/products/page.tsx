@@ -249,7 +249,7 @@ export default function ProductsPage() {
 
             {/* Main Content Card */}
             <div
-                className="rounded-xl border"
+                className="rounded-xl border overflow-visible"
                 style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg-card)",
