@@ -1,6 +1,6 @@
 import { createServerClient, getTopCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
-import { HeroCarousel } from "@/components/hero-carousel";
+import { HeroCarousel, type Banner } from "@/components/hero-carousel";
 import { CategoryGrid } from "@/components/category-grid";
 import { ProductGrid } from "@/components/product-grid";
 
@@ -8,9 +8,11 @@ export default async function Home() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    // Fetch categories and products in parallel
+    const now = new Date().toISOString();
+
+    // Fetch categories, products, and banners in parallel
     // Products filtered by total_stock > 0 at database level for only in-stock items
-    const [categoriesResult, productsQueryResult] = await Promise.all([
+    const [categoriesResult, productsQueryResult, bannersResult] = await Promise.all([
         getTopCategories(supabase, 6),
         supabase
             .from("products")
@@ -22,10 +24,28 @@ export default async function Home() {
             .gt("total_stock", 0) // Database-level filter: only in-stock products
             .order("created_at", { ascending: false })
             .limit(8),
+        supabase
+            .from("banners")
+            .select("*")
+            .eq("is_active", true)
+            .is("vendor_id", null)
+            .or(`starts_at.is.null,starts_at.lte.${now}`)
+            .or(`ends_at.is.null,ends_at.gt.${now}`)
+            .order("position", { ascending: true }),
     ]);
 
     const categories = categoriesResult.data || [];
     const newArrivals = productsQueryResult.data || [];
+    const rawBanners = bannersResult.data || [];
+
+    // Map banners to component format
+    const banners: Banner[] = rawBanners.map((b) => ({
+        id: b.id,
+        image: b.image_url,
+        mobileImage: b.mobile_image_url,
+        title: b.title,
+        subtitle: b.subtitle,
+    }));
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -71,7 +91,7 @@ export default async function Home() {
     return (
         <main className="min-h-screen bg-[var(--background)]">
             {/* Hero Section */}
-            <HeroCarousel />
+            <HeroCarousel banners={banners} />
 
             {/* Categories Section */}
             <CategoryGrid categories={categories} />
