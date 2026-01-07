@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Product } from "@/stores/use-products-store";
+import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./dropdown-menu";
 
 interface ProductsTableProps {
     products: Product[];
@@ -227,13 +228,63 @@ export function ProductsTable({
 
                                 {/* Actions */}
                                 <td className="px-4 py-3 align-middle">
-                                    <ProductActionsMenu
-                                        product={product}
-                                        onEdit={() => onEdit(product.id)}
-                                        onDelete={() => onDelete(product.id)}
-                                        onStatusToggle={() => onStatusToggle(product)}
-                                        onStockManage={() => onStockManage(product)}
-                                    />
+                                    <DropdownMenu
+                                        align="right"
+                                        trigger={
+                                            <button
+                                                className="p-1 rounded-md transition-colors"
+                                                style={{
+                                                    color: "var(--admin-text-muted)",
+                                                }}
+                                                onMouseEnter={(e) => {
+                                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                                }}
+                                                onMouseLeave={(e) => {
+                                                    e.currentTarget.style.background = "transparent";
+                                                }}
+                                                aria-label="Actions"
+                                            >
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    >
+                                        <div className="py-1">
+                                            <DropdownMenuItem
+                                                onClick={() => {
+                                                    onEdit(product.id);
+                                                }}
+                                            >
+                                                Edit
+                                            </DropdownMenuItem>
+                                            {product.track_inventory === true && (
+                                                <DropdownMenuItem
+                                                    onClick={() => {
+                                                        onStockManage(product);
+                                                    }}
+                                                >
+                                                    Manage stock
+                                                </DropdownMenuItem>
+                                            )}
+                                            <DropdownMenuItem
+                                                onClick={() => {
+                                                    onStatusToggle(product);
+                                                }}
+                                            >
+                                                {product.is_active ? "Set inactive" : "Set active"}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                onClick={() => {
+                                                    onDelete(product.id);
+                                                }}
+                                            >
+                                                Delete
+                                            </DropdownMenuItem>
+                                        </div>
+                                    </DropdownMenu>
                                 </td>
                             </tr>
                         );
@@ -244,155 +295,4 @@ export function ProductsTable({
     );
 }
 
-// Actions Menu Component
-function ProductActionsMenu({
-    product,
-    onEdit,
-    onDelete,
-    onStatusToggle,
-    onStockManage,
-}: {
-    product: Product;
-    onEdit: () => void;
-    onDelete: () => void;
-    onStatusToggle: () => void;
-    onStockManage: () => void;
-}) {
-    const [isOpen, setIsOpen] = React.useState(false);
-    const menuRef = React.useRef<HTMLDivElement>(null);
-    const buttonRef = React.useRef<HTMLButtonElement>(null);
-    const [menuPosition, setMenuPosition] = React.useState<"bottom" | "top">("bottom");
-
-    React.useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        if (isOpen) {
-            document.addEventListener("mousedown", handleClickOutside);
-            
-            // Calculate position to prevent going off-screen
-            if (buttonRef.current) {
-                const rect = buttonRef.current.getBoundingClientRect();
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const spaceAbove = rect.top;
-                // If there's less than 200px below, show menu above
-                setMenuPosition(spaceBelow < 200 && spaceAbove > spaceBelow ? "top" : "bottom");
-            }
-        }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, [isOpen]);
-
-    return (
-        <div className="relative" ref={menuRef}>
-            <button
-                ref={buttonRef}
-                onClick={() => setIsOpen(!isOpen)}
-                className="p-1 rounded-md transition-colors"
-                style={{
-                    color: "var(--admin-text-muted)",
-                }}
-                onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "var(--admin-bg-hover)";
-                }}
-                onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "transparent";
-                }}
-                aria-label="Actions"
-            >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                </svg>
-            </button>
-
-            {isOpen && (
-                <div
-                    className={`absolute right-0 w-48 rounded-md shadow-lg z-[100] ${
-                        menuPosition === "top" ? "bottom-full mb-1" : "top-full mt-1"
-                    }`}
-                    style={{
-                        background: "var(--admin-bg-card)",
-                        boxShadow: "var(--admin-shadow-lg)",
-                        border: "1px solid var(--admin-border)",
-                    }}
-                >
-                    <div className="py-1">
-                        <button
-                            onClick={() => {
-                                onEdit();
-                                setIsOpen(false);
-                            }}
-                            className="w-full text-left px-4 py-2 text-sm transition-colors"
-                            style={{ color: "var(--admin-text)" }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "var(--admin-bg-hover)";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "transparent";
-                            }}
-                        >
-                            Edit
-                        </button>
-                        {product.track_inventory === true && (
-                            <button
-                                onClick={() => {
-                                    onStockManage();
-                                    setIsOpen(false);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm transition-colors"
-                                style={{ color: "var(--admin-text)" }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "transparent";
-                                }}
-                            >
-                                Manage stock
-                            </button>
-                        )}
-                        <button
-                            onClick={() => {
-                                onStatusToggle();
-                                setIsOpen(false);
-                            }}
-                            className="w-full text-left px-4 py-2 text-sm transition-colors"
-                            style={{ color: "var(--admin-text)" }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "var(--admin-bg-hover)";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "transparent";
-                            }}
-                        >
-                            {product.is_active ? "Set inactive" : "Set active"}
-                        </button>
-                        <div className="my-1" style={{ borderColor: "var(--admin-border)", borderTopWidth: "1px" }} />
-                        <button
-                            onClick={() => {
-                                onDelete();
-                                setIsOpen(false);
-                            }}
-                            className="w-full text-left px-4 py-2 text-sm transition-colors"
-                            style={{ color: "var(--admin-accent)" }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = "var(--admin-accent-light)";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = "transparent";
-                            }}
-                        >
-                            Delete
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-}
 
