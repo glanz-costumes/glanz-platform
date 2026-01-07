@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 interface SellerInfoProps {
+    vendorId: string;
     name: string;
     logo?: string;
     rating: number;
@@ -11,7 +12,14 @@ interface SellerInfoProps {
     location?: string;
 }
 
-export function SellerInfo({ name, logo, rating, totalSales = "1k+", location = "Kerala, India" }: SellerInfoProps) {
+export function SellerInfo({
+    vendorId,
+    name,
+    logo,
+    rating,
+    totalSales = "1k+",
+    location = "Kerala, India",
+}: SellerInfoProps) {
     return (
         <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -43,7 +51,7 @@ export function SellerInfo({ name, logo, rating, totalSales = "1k+", location = 
 
             {/* Action */}
             <Link
-                href="#"
+                href={`/sellers/${vendorId}`}
                 className="hidden sm:block px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-white hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all"
             >
                 Visit Store

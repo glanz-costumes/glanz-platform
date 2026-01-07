@@ -1,14 +1,9 @@
-import {
-    createServerClient,
-    getProductBySlug,
-    getProductVariants,
-    getVendorById,
-    type Product,
-} from "@glanz/supabase-client";
+import { createServerClient, getProductBySlug, getProductVariants, getVendorById } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProductDetailsContent } from "./product-details-content";
 import { Product as ProductType } from "@/components/product-card";
+import { formatProductWithVariants } from "@/lib/formatters";
 
 // Next.js 15: Props type for page
 type Props = {
@@ -104,30 +99,6 @@ export default async function ProductDetailsPage({ params }: Props) {
     // Calculate date threshold once
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-    // Helper function to format product with variant info
-    const formatProductWithVariants = (p: Product, categoryLabel: string) => {
-        // Note: getProducts and getVendorProducts don't include variants by default
-        // For now, we'll set variantCount to undefined to trigger redirect to product page
-        // In a full implementation, we'd need to join variants in those queries too
-        return {
-            id: p.id,
-            name: p.name,
-            price: p.base_price,
-            originalPrice: p.compare_at_price || undefined,
-            image:
-                p.primary_image_url ||
-                p.image_urls?.[0] ||
-                "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
-            slug: p.slug,
-            category: categoryLabel,
-            isNew: new Date(p.created_at) > thirtyDaysAgo,
-            inStock: p.total_stock > 0,
-            // These will cause ProductCard to redirect to product page for variant selection
-            variantCount: undefined as number | undefined,
-            singleVariant: undefined,
-        };
-    };
 
     // Filter out current product from similar lists
     const similarProducts: ProductType[] = similarProductsRaw

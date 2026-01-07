@@ -17,11 +17,12 @@ export default async function Home() {
         supabase
             .from("products")
             .select(
-                "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
             )
             .eq("is_active", true)
             .eq("is_deleted", false)
-            .gt("total_stock", 0) // Database-level filter: only in-stock products
+            .eq("product_variants.is_available", true)
+            .gt("product_variants.stock_quantity", 0)
             .order("created_at", { ascending: false })
             .limit(8),
         supabase
@@ -89,7 +90,7 @@ export default async function Home() {
     });
 
     return (
-        <main className="min-h-screen bg-[var(--background)]">
+        <main className="min-h-screen bg-background">
             {/* Hero Section */}
             <HeroCarousel banners={banners} />
 

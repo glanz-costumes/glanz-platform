@@ -261,6 +261,7 @@ export function ProductDetailsContent({
                     {vendor && (
                         <div className="max-w-4xl">
                             <SellerInfo
+                                vendorId={vendor.id}
                                 name={vendor.store_name}
                                 rating={vendor.rating_average}
                                 totalSales={`${vendor.total_orders}+`}
@@ -280,7 +281,7 @@ export function ProductDetailsContent({
                         <ProductCarousel
                             title={`More from ${vendor?.store_name || "Seller"}`}
                             products={vendorProducts}
-                            viewAllLink={vendor ? `/products?seller=${vendor.id}` : "#"}
+                            viewAllLink={vendor ? `/sellers/${vendor.id}` : "#"}
                             hideActions={true}
                         />
                     )}
