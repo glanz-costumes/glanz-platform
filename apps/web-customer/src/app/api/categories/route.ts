@@ -36,16 +36,10 @@ export async function GET(request: NextRequest) {
         // Build query - only active categories
         // Note: RLS policy "Public can view active categories" should allow this
         // Categories table doesn't have is_deleted field, only is_active
+        // Note: product count removed temporarily due to Supabase query syntax issues
         let query = supabase
             .from("categories")
-            .select(
-                includeProductCount
-                    ? `
-                    *,
-                    products:products!products_category_id_fkey(count)
-                `
-                    : "*"
-            )
+            .select("*")
             .eq("is_active", true);
 
         // Filter by parent (root categories if parent_id is null)
@@ -79,10 +73,15 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Failed to fetch categories", details: error.message }, { status: 500 });
         }
 
-        console.log(`Fetched ${categories?.length || 0} categories`);
+        // Type guard to ensure categories is an array
+        if (!categories || !Array.isArray(categories)) {
+            return NextResponse.json({ error: "Invalid categories data" }, { status: 500 });
+        }
+
+        console.log(`Fetched ${categories.length} categories`);
         
         // Debug: Log first few categories to verify they're being fetched
-        if (categories && categories.length > 0) {
+        if (categories.length > 0) {
             console.log("Sample categories:", categories.slice(0, 3).map(c => ({ 
                 id: c.id, 
                 name: c.name, 
