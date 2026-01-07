@@ -32,7 +32,7 @@ export default function EditProductPage() {
     const params = useParams();
     const productId = params.id as string;
 
-    const { categories, fetchCategories, getProduct, updateProduct, addVariant, updateVariant, deleteVariant } =
+    const { categories, fetchCategories, getProduct, updateProduct, addVariant: addVariantToStore, updateVariant: updateVariantInStore, deleteVariant } =
         useProductsStore();
 
     const [loading, setLoading] = React.useState(true);
@@ -203,7 +203,7 @@ export default function EditProductPage() {
         return true;
     };
 
-    const addVariant = () => {
+    const handleAddVariant = () => {
         setVariants([
             ...variants,
             {
@@ -224,14 +224,14 @@ export default function EditProductPage() {
         ]);
     };
 
-    const removeVariant = (id: string, isNew?: boolean) => {
+    const handleRemoveVariant = (id: string, isNew?: boolean) => {
         setVariants(variants.filter((v) => v.id !== id));
         if (!isNew) {
             setDeletedVariantIds([...deletedVariantIds, id]);
         }
     };
 
-    const updateVariant = (id: string, field: keyof VariantForm, value: string | boolean) => {
+    const handleVariantChange = (id: string, field: keyof VariantForm, value: string | boolean) => {
         setVariants(variants.map((v) => (v.id === id ? { ...v, [field]: value } : v)));
     };
 
@@ -277,7 +277,7 @@ export default function EditProductPage() {
 
             // Create new variants
             for (const variant of variants.filter((v) => v.isNew)) {
-                await addVariant(productId, {
+                await addVariantToStore(productId, {
                     sku: variant.sku || null,
                     name: variant.name || null,
                     size: variant.size || null,
@@ -294,7 +294,7 @@ export default function EditProductPage() {
 
             // Update existing variants
             for (const variant of variants.filter((v) => !v.isNew)) {
-                await updateVariant(productId, variant.id, {
+                await updateVariantInStore(productId, variant.id, {
                     sku: variant.sku || null,
                     name: variant.name || null,
                     size: variant.size || null,
@@ -340,25 +340,25 @@ export default function EditProductPage() {
             <div className="mb-6 pb-4 border-b" style={{ borderColor: "var(--admin-border)" }}>
                 <div className="flex items-center justify-between">
                     <div>
-                        <Link
-                            href="/dashboard/products"
+                <Link
+                    href="/dashboard/products"
                             className="inline-flex items-center gap-1.5 text-sm mb-2 hover:opacity-80 transition-opacity"
-                            style={{ color: "var(--admin-text-muted)" }}
-                        >
+                    style={{ color: "var(--admin-text-muted)" }}
+                >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-                            </svg>
+                    </svg>
                             Products
-                        </Link>
+                </Link>
                         <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
                             {productData?.name || "Edit product"}
-                        </h1>
-                    </div>
-                    <div className="flex items-center gap-3">
+                </h1>
+            </div>
+                                <div className="flex items-center gap-3">
                         <Link
                             href="/dashboard/products"
                             className="px-4 py-2 text-sm font-medium rounded border transition-all hover:bg-gray-50"
-                            style={{
+                                        style={{
                                 borderColor: "var(--admin-border)",
                                 color: "var(--admin-text)",
                             }}
@@ -377,14 +377,14 @@ export default function EditProductPage() {
                                     <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
+                                            </svg>
                                     Saving...
                                 </span>
-                            ) : (
+                                        ) : (
                                 "Save"
-                            )}
+                                        )}
                         </button>
-                    </div>
+                                    </div>
                 </div>
             </div>
 
@@ -402,7 +402,7 @@ export default function EditProductPage() {
                         <div className="p-5">
                             <ProductImageUpload images={productImages} onChange={setProductImages} maxImages={8} />
                         </div>
-                    </div>
+                        </div>
 
                     {/* Product Information Section */}
                     <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
@@ -416,12 +416,12 @@ export default function EditProductPage() {
                             <div>
                                 <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Product name <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    required
+                            </label>
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                required
                                     placeholder="e.g. Silk Saree"
                                     className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
@@ -437,19 +437,19 @@ export default function EditProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                                />
-                            </div>
+                            />
+                        </div>
 
-                            {/* Short Description */}
+                        {/* Short Description */}
                             <div>
                                 <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Short description
-                                </label>
-                                <input
-                                    type="text"
-                                    value={shortDescription}
-                                    onChange={(e) => setShortDescription(e.target.value)}
-                                    placeholder="Brief product description"
+                            </label>
+                            <input
+                                type="text"
+                                value={shortDescription}
+                                onChange={(e) => setShortDescription(e.target.value)}
+                                placeholder="Brief product description"
                                     className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
                                         ...inputStyle,
@@ -464,19 +464,19 @@ export default function EditProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                                />
-                            </div>
+                            />
+                        </div>
 
-                            {/* Description */}
+                        {/* Description */}
                             <div>
                                 <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Description
-                                </label>
-                                <textarea
-                                    value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
+                            </label>
+                            <textarea
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
                                     rows={6}
-                                    placeholder="Detailed product description"
+                                placeholder="Detailed product description"
                                     className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all"
                                     style={{
                                         ...inputStyle,
@@ -491,10 +491,10 @@ export default function EditProductPage() {
                                         e.target.style.borderColor = "var(--admin-border)";
                                         e.target.style.boxShadow = "none";
                                     }}
-                                />
-                            </div>
+                            />
                         </div>
-                    </div>
+                        </div>
+                        </div>
 
                     {/* Pricing Section */}
                     <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
@@ -506,22 +506,22 @@ export default function EditProductPage() {
                         <div className="p-5 space-y-5">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 {/* Selling Price */}
-                                <div>
+                        <div>
                                     <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                         Selling price <span className="text-red-500">*</span>
-                                    </label>
+                            </label>
                                     <div className="relative">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
                                             ₹
                                         </span>
-                                        <input
-                                            type="number"
-                                            value={basePrice}
-                                            onChange={(e) => setBasePrice(e.target.value)}
-                                            required
-                                            min="0"
-                                            step="0.01"
-                                            placeholder="0.00"
+                            <input
+                                type="number"
+                                value={basePrice}
+                                onChange={(e) => setBasePrice(e.target.value)}
+                                required
+                                min="0"
+                                step="0.01"
+                                placeholder="0.00"
                                             className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all"
                                             style={{
                                                 ...inputStyle,
@@ -538,23 +538,23 @@ export default function EditProductPage() {
                                             }}
                                         />
                                     </div>
-                                </div>
+                        </div>
 
-                                {/* MRP Price */}
-                                <div>
+                        {/* MRP Price */}
+                        <div>
                                     <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                         Compare at price
-                                    </label>
+                            </label>
                                     <div className="relative">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
                                             ₹
                                         </span>
-                                        <input
-                                            type="number"
-                                            value={compareAtPrice}
-                                            onChange={(e) => setCompareAtPrice(e.target.value)}
-                                            min="0"
-                                            step="0.01"
+                            <input
+                                type="number"
+                                value={compareAtPrice}
+                                onChange={(e) => setCompareAtPrice(e.target.value)}
+                                min="0"
+                                step="0.01"
                                             placeholder="0.00"
                                             className="w-full pl-8 pr-3 py-2 text-sm rounded border outline-none transition-all"
                                             style={{
@@ -571,14 +571,14 @@ export default function EditProductPage() {
                                                 e.target.style.boxShadow = "none";
                                             }}
                                         />
-                                    </div>
+                            </div>
                                     <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                         Show customers how much they&apos;re saving
                                     </p>
-                                </div>
-                            </div>
                         </div>
-                    </div>
+                        </div>
+                        </div>
+                        </div>
 
                     {/* Variants Section */}
                     <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
@@ -594,47 +594,47 @@ export default function EditProductPage() {
                                         onChange={(e) => {
                                             setHasVariants(e.target.checked);
                                             if (e.target.checked && variants.length === 0) {
-                                                addVariant();
+                                                handleAddVariant();
                                             }
                                         }}
                                         className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                     />
                                     <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>This product has variants</span>
                                 </label>
-                            </div>
+                        </div>
                         </div>
                         <div className="p-5">
                             {hasVariants ? (
                                 <div className="space-y-4">
-                                    {variants.map((variant, index) => (
-                                        <div
-                                            key={variant.id}
+                                {variants.map((variant, index) => (
+                                    <div
+                                        key={variant.id}
                                             className="p-4 rounded-lg border"
                                             style={{ borderColor: "var(--admin-border)", background: "#F9FAFB" }}
-                                        >
-                                            <div className="flex items-center justify-between mb-4">
+                                    >
+                                        <div className="flex items-center justify-between mb-4">
                                                 <h3 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                                                     Variant {index + 1}
                                                     {variant.isNew && <span className="text-xs ml-2 text-gray-500">(new)</span>}
-                                                </h3>
+                                            </h3>
                                                 <button
                                                     type="button"
-                                                    onClick={() => removeVariant(variant.id, variant.isNew)}
+                                                    onClick={() => handleRemoveVariant(variant.id, variant.isNew)}
                                                     className="text-xs px-2.5 py-1 rounded border transition-colors hover:bg-red-50"
                                                     style={{
                                                         color: "var(--admin-accent)",
                                                         borderColor: "var(--admin-border)",
                                                     }}
-                                                >
-                                                    Remove
-                                                </button>
-                                            </div>
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                                 <input
                                                     type="text"
                                                     placeholder="Size"
                                                     value={variant.size}
-                                                    onChange={(e) => updateVariant(variant.id, "size", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "size", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -649,12 +649,12 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="text"
                                                     placeholder="Color"
                                                     value={variant.color}
-                                                    onChange={(e) => updateVariant(variant.id, "color", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "color", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -669,12 +669,12 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="number"
                                                     placeholder="Selling Price"
                                                     value={variant.price}
-                                                    onChange={(e) => updateVariant(variant.id, "price", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "price", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -689,13 +689,13 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="number"
                                                     placeholder="MRP Price"
                                                     value={variant.compare_at_price}
                                                     onChange={(e) =>
-                                                        updateVariant(variant.id, "compare_at_price", e.target.value)
+                                                        handleVariantChange(variant.id, "compare_at_price", e.target.value)
                                                     }
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
@@ -711,13 +711,13 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="number"
                                                     placeholder="Stock"
                                                     value={variant.stock_quantity}
                                                     onChange={(e) =>
-                                                        updateVariant(variant.id, "stock_quantity", e.target.value)
+                                                        handleVariantChange(variant.id, "stock_quantity", e.target.value)
                                                     }
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
@@ -733,12 +733,12 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="text"
                                                     placeholder="SKU"
                                                     value={variant.sku}
-                                                    onChange={(e) => updateVariant(variant.id, "sku", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "sku", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -753,12 +753,12 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="text"
                                                     placeholder="Material"
                                                     value={variant.material}
-                                                    onChange={(e) => updateVariant(variant.id, "material", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "material", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -773,12 +773,12 @@ export default function EditProductPage() {
                                                         e.target.style.borderColor = "var(--admin-border)";
                                                         e.target.style.boxShadow = "none";
                                                     }}
-                                                />
+                                            />
                                                 <input
                                                     type="text"
                                                     placeholder="Style"
                                                     value={variant.style}
-                                                    onChange={(e) => updateVariant(variant.id, "style", e.target.value)}
+                                                    onChange={(e) => handleVariantChange(variant.id, "style", e.target.value)}
                                                     className="px-3 py-2 text-sm rounded border outline-none transition-all"
                                                     style={{
                                                         ...inputStyle,
@@ -801,20 +801,20 @@ export default function EditProductPage() {
                                                         type="checkbox"
                                                         checked={variant.is_available}
                                                         onChange={(e) =>
-                                                            updateVariant(variant.id, "is_available", e.target.checked)
+                                                            handleVariantChange(variant.id, "is_available", e.target.checked)
                                                         }
                                                         className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                     />
                                                     <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
                                                         Available for purchase
-                                                    </span>
-                                                </label>
-                                            </div>
+                                                </span>
+                                            </label>
                                         </div>
-                                    ))}
+                                    </div>
+                                ))}
                                     <button
                                         type="button"
-                                        onClick={addVariant}
+                                        onClick={handleAddVariant}
                                         className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-dashed transition-all hover:bg-gray-50 font-medium"
                                         style={{
                                             borderColor: "var(--admin-border)",
@@ -824,9 +824,9 @@ export default function EditProductPage() {
                                     >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                                        </svg>
+                                    </svg>
                                         Add variant
-                                    </button>
+                                </button>
                                 </div>
                             ) : (
                                 <div className="text-center py-12">
@@ -834,11 +834,11 @@ export default function EditProductPage() {
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                     </svg>
                                     <p className="text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
-                                        Enable variants to add size, color, and other options
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                                    Enable variants to add size, color, and other options
+                                </p>
+                            </div>
+                        )}
+                    </div>
                     </div>
 
                     {/* SEO Section */}
@@ -849,14 +849,14 @@ export default function EditProductPage() {
                             </h2>
                         </div>
                         <div className="p-5 space-y-5">
-                            <div>
+                        <div>
                                 <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Page title
-                                </label>
-                                <input
-                                    type="text"
-                                    value={metaTitle}
-                                    onChange={(e) => setMetaTitle(e.target.value)}
+                            </label>
+                            <input
+                                type="text"
+                                value={metaTitle}
+                                onChange={(e) => setMetaTitle(e.target.value)}
                                     placeholder="Defaults to product name"
                                     className="w-full px-3 py-2 text-sm rounded border outline-none transition-all"
                                     style={{
@@ -875,17 +875,17 @@ export default function EditProductPage() {
                                 />
                                 <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                     {metaTitle.length}/60 characters
-                                </p>
-                            </div>
+                            </p>
+                        </div>
 
-                            <div>
+                        <div>
                                 <label className="block text-xs font-medium mb-1.5 uppercase tracking-wide" style={{ color: "var(--admin-text-muted)" }}>
                                     Meta description
-                                </label>
-                                <textarea
-                                    value={metaDescription}
-                                    onChange={(e) => setMetaDescription(e.target.value)}
-                                    rows={3}
+                            </label>
+                            <textarea
+                                value={metaDescription}
+                                onChange={(e) => setMetaDescription(e.target.value)}
+                                rows={3}
                                     placeholder="A brief description of the product"
                                     className="w-full px-3 py-2 text-sm rounded border outline-none resize-none transition-all"
                                     style={{
@@ -904,11 +904,11 @@ export default function EditProductPage() {
                                 />
                                 <p className="text-xs mt-1.5" style={{ color: "var(--admin-text-muted)" }}>
                                     {metaDescription.length}/160 characters
-                                </p>
-                            </div>
+                            </p>
                         </div>
                     </div>
-                </div>
+                    </div>
+            </div>
 
                 {/* Sidebar - Shopify Style */}
                 <div className="space-y-6">
@@ -942,7 +942,7 @@ export default function EditProductPage() {
                                 <option value="draft">Draft</option>
                             </select>
                         </div>
-                    </div>
+                </div>
 
                     {/* Product Organization */}
                     <div className="border rounded-lg bg-white" style={{ borderColor: "var(--admin-border)", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
