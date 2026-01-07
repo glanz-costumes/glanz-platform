@@ -20,8 +20,8 @@ export function Footer() {
                                     sizes="(max-width: 768px) 40px, 48px"
                                 />
                             </div>
-                            <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">
-                                G<span className="text-[var(--primary)]">lanz</span>
+                            <span className="font-bold text-2xl tracking-tighter text-[var(--primary)] transition-colors">
+                                lanz
                             </span>
                         </Link>
                         <p className="text-sm leading-relaxed text-gray-600">

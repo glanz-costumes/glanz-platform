@@ -8,6 +8,9 @@
   ],
   "scripts": {
     "dev": "turbo dev",
+    "dev:vendor": "turbo dev --filter=web-vendor",
+    "dev:customer": "turbo dev --filter=web-customer",
+    "dev:admin": "turbo dev --filter=web-admin",
     "build": "turbo build",
     "lint": "turbo lint",
     "supabase": "supabase",

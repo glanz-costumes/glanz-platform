@@ -145,16 +145,40 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                         <img src={url} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
                         {index === 0 && (
                             <span
-                                className="absolute top-2 left-2 px-2 py-0.5 text-xs font-medium rounded"
+                                className="absolute top-2 left-2 px-2 py-0.5 text-xs font-medium rounded z-10"
                                 style={{
-                                    background: "var(--admin-primary)",
+                                    background: "var(--admin-secondary)",
                                     color: "#fff",
                                 }}
                             >
                                 Primary
                             </span>
                         )}
-                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        {/* X Button - Always visible in top right corner */}
+                        <button
+                            type="button"
+                            onClick={() => handleRemove(index)}
+                            disabled={disabled}
+                            className="absolute top-2 right-2 p-1.5 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-lg transition-all z-10 disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Remove image"
+                            style={{ 
+                                width: "28px", 
+                                height: "28px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center"
+                            }}
+                        >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                        {/* Hover overlay for set primary action */}
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             {index !== 0 && (
                                 <button
                                     type="button"
@@ -172,22 +196,6 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                                     </svg>
                                 </button>
                             )}
-                            <button
-                                type="button"
-                                onClick={() => handleRemove(index)}
-                                disabled={disabled}
-                                className="p-2 rounded-full bg-red-500/80 hover:bg-red-500 text-white"
-                                title="Remove"
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                            </button>
                         </div>
                     </div>
                 ))}
@@ -197,7 +205,7 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                     <div
                         onClick={() => !disabled && !isUploading && fileInputRef.current?.click()}
                         className={`
-                            aspect-square border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer transition-all
+                            aspect-square border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition-all relative
                             ${disabled || isUploading ? "opacity-50 cursor-not-allowed" : "hover:border-solid hover:bg-opacity-5"}
                         `}
                         style={{
@@ -211,15 +219,23 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                                 style={{ borderColor: "var(--admin-primary)" }}
                             />
                         ) : (
-                            <svg
-                                className="w-10 h-10"
-                                style={{ color: "var(--admin-text-muted)" }}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
-                            </svg>
+                            <>
+                                <svg
+                                    className="w-10 h-10 mb-2"
+                                    style={{ color: "var(--admin-text-muted)" }}
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                >
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
+                                </svg>
+                                <p className="text-xs text-center px-2" style={{ color: "var(--admin-text-muted)" }}>
+                                    Add Image
+                                </p>
+                                <p className="text-xs text-center px-2 mt-1" style={{ color: "var(--admin-secondary)", fontSize: "10px" }}>
+                                    3:4 Ratio
+                                </p>
+                            </>
                         )}
                     </div>
                 )}
@@ -241,9 +257,14 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                 </p>
             )}
 
-            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                JPEG, JPG, PNG. Max 5MB each. First image is primary.
-            </p>
+            <div className="space-y-1">
+                <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                    JPG, PNG, WebP. Max 5MB each. First image is primary.
+                </p>
+                <p className="text-xs font-medium" style={{ color: "var(--admin-secondary)" }}>
+                    📐 Recommended: 3:4 aspect ratio (e.g., 1200×1600px) for best display on customer website
+                </p>
+            </div>
         </div>
     );
 }
