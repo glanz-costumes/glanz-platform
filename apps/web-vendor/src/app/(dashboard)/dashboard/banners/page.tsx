@@ -101,8 +101,13 @@ export default function VendorBannersPage() {
       <div className="p-6">
         <div className="flex items-center justify-center h-64">
           <div
-            className="animate-spin rounded-full h-8 w-8 border-b-2"
-            style={{ borderColor: "var(--admin-secondary)" }}
+            className="animate-spin rounded-full h-8 w-8 border-4"
+            style={{
+              borderTopColor: "var(--admin-secondary)",
+              borderRightColor: "transparent",
+              borderBottomColor: "transparent",
+              borderLeftColor: "transparent",
+            }}
           ></div>
         </div>
       </div>

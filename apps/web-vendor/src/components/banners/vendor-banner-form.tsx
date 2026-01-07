@@ -196,8 +196,13 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
     return (
       <div className="flex items-center justify-center h-64">
         <div
-          className="animate-spin rounded-full h-8 w-8 border-b-2"
-          style={{ borderColor: "var(--admin-primary)" }}
+          className="animate-spin rounded-full h-8 w-8 border-4"
+          style={{
+            borderTopColor: "var(--admin-primary)",
+            borderRightColor: "transparent",
+            borderBottomColor: "transparent",
+            borderLeftColor: "transparent",
+          }}
         ></div>
       </div>
     );
@@ -247,8 +252,13 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
             >
               {uploading ? (
                 <div
-                  className="animate-spin rounded-full h-6 w-6 border-b-2"
-                  style={{ borderColor: "var(--admin-primary)" }}
+                  className="animate-spin rounded-full h-6 w-6 border-4"
+                  style={{
+                    borderTopColor: "var(--admin-primary)",
+                    borderRightColor: "transparent",
+                    borderBottomColor: "transparent",
+                    borderLeftColor: "transparent",
+                  }}
                 ></div>
               ) : (
                 <>
@@ -499,7 +509,7 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
           type="submit"
           disabled={loading}
           className="px-6 py-2 rounded-lg font-medium text-white transition-all hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           {loading ? "Saving..." : isEdit ? "Update Banner" : "Create Banner"}
         </button>
