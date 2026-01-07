@@ -96,33 +96,22 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
 
         if (error) throw error;
         if (data) {
+          // Handle both old single product_id and new product_ids array
+          const productIds = data.product_ids || (data.product_id ? [data.product_id] : []);
+          
           setFormData({
             title: data.title || "",
             subtitle: data.subtitle || "",
             image_url: data.image_url || "",
             link_type: data.link_type || "none",
             category_id: data.category_id || "",
-            product_id: data.product_id || "",
+            product_ids: productIds,
             button_text: data.button_text || "Shop Now",
             position: data.position || 0,
             is_active: data.is_active ?? true,
             starts_at: data.starts_at ? new Date(data.starts_at).toISOString().split("T")[0] : "",
             ends_at: data.ends_at ? new Date(data.ends_at).toISOString().split("T")[0] : "",
           });
-          
-          // Set product search value if product is selected
-          if (data.product_id) {
-            // Fetch product name
-            const { data: productData } = await supabase
-              .from("products")
-              .select("name")
-              .eq("id", data.product_id)
-              .single();
-            
-            if (productData) {
-              setProductSearch(productData.name);
-            }
-          }
         }
       } catch (err) {
         console.error("Failed to fetch banner:", err);
