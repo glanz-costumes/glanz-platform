@@ -131,7 +131,7 @@ export default function ProductsPage() {
     };
 
     const handleOpenStockModal = (product: Product) => {
-        if (!product.track_inventory) {
+        if (product.track_inventory !== true) {
             toast.warning("Inventory tracking is disabled for this product. It will always be available for purchase.");
             return;
         }
@@ -457,9 +457,45 @@ function ProductGridCard({
     onStatusToggle: () => void;
     onStockManage: () => void;
 }) {
+    const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+    const menuRef = React.useRef<HTMLDivElement>(null);
+    const buttonRef = React.useRef<HTMLButtonElement>(null);
+    const [menuPosition, setMenuPosition] = React.useState<"bottom" | "top">("bottom");
+
+    React.useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setIsMenuOpen(false);
+            }
+        };
+
+        if (isMenuOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+            
+            // Calculate position to prevent going off-screen
+            if (buttonRef.current) {
+                const rect = buttonRef.current.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                setMenuPosition(spaceBelow < 200 && spaceAbove > spaceBelow ? "top" : "bottom");
+            }
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [isMenuOpen]);
+
     return (
-        <div className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
-            <div className="relative h-48 bg-gray-100">
+        <div
+            className="border rounded-lg overflow-hidden transition-all hover:shadow-md"
+            style={{
+                borderColor: "var(--admin-border)",
+                background: "var(--admin-bg-card)",
+                boxShadow: "var(--admin-shadow-sm)",
+            }}
+        >
+            <div className="relative h-48" style={{ background: "var(--admin-bg)" }}>
                 {product.primary_image_url ? (
                     <img
                         src={product.primary_image_url}
@@ -467,44 +503,143 @@ function ProductGridCard({
                         className="w-full h-full object-cover"
                     />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                    <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
                         <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                     </div>
                 )}
                 <span
-                    className={`absolute top-2 right-2 px-2 py-0.5 rounded text-xs font-medium ${
-                        product.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
-                    }`}
+                    className="absolute top-2 right-2 px-2 py-0.5 rounded text-xs font-medium"
+                    style={{
+                        background: product.is_active ? "var(--admin-success-light)" : "var(--admin-bg)",
+                        color: product.is_active ? "var(--admin-success-dark)" : "var(--admin-text-muted)",
+                    }}
                 >
                     {product.is_active ? "Active" : "Draft"}
                 </span>
             </div>
             <div className="p-4">
-                <h3 className="font-medium text-sm text-gray-900 mb-1 truncate">{product.name}</h3>
-                <p className="text-xs text-gray-500 mb-2">{product.category?.name || "Uncategorized"}</p>
+                <h3 className="font-medium text-sm mb-1 truncate" style={{ color: "var(--admin-text)" }}>
+                    {product.name}
+                </h3>
+                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                    {product.category?.name || "Uncategorized"}
+                </p>
                 <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-semibold text-gray-900">{formatCurrency(product.base_price)}</span>
-                    {product.track_inventory ? (
-                        <span className="text-xs text-gray-500">{product.total_stock || 0} in stock</span>
+                    <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
+                        {formatCurrency(product.base_price)}
+                    </span>
+                    {product.track_inventory === true ? (
+                        <button
+                            onClick={() => onStockManage()}
+                            className="text-xs transition-colors hover:opacity-80 underline"
+                            style={{ color: "var(--admin-secondary)" }}
+                        >
+                            {product.total_stock || 0} in stock
+                        </button>
                     ) : (
-                        <span className="text-xs text-gray-500">Always available</span>
+                        <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                            Always available
+                        </span>
                     )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                     <button
                         onClick={onEdit}
-                        className="flex-1 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded hover:bg-blue-700"
+                        className="flex-1 px-3 py-1.5 text-xs font-medium text-white rounded transition-colors hover:opacity-90"
+                        style={{ background: "var(--admin-secondary)" }}
                     >
                         Edit
                     </button>
-                    <button
-                        onClick={onDelete}
-                        className="px-3 py-1.5 text-xs font-medium text-red-600 border border-red-300 rounded hover:bg-red-50"
-                    >
-                        Delete
-                    </button>
+                    <div className="relative" ref={menuRef}>
+                        <button
+                            ref={buttonRef}
+                            onClick={() => setIsMenuOpen(!isMenuOpen)}
+                            className="p-1.5 rounded transition-colors"
+                            style={{
+                                color: "var(--admin-text-muted)",
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "var(--admin-bg-hover)";
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "transparent";
+                            }}
+                            aria-label="More actions"
+                        >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                            </svg>
+                        </button>
+
+                        {isMenuOpen && (
+                            <div
+                                className={`absolute right-0 w-40 rounded-md shadow-lg z-[100] ${
+                                    menuPosition === "top" ? "bottom-full mb-1" : "top-full mt-1"
+                                }`}
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    boxShadow: "var(--admin-shadow-lg)",
+                                    border: "1px solid var(--admin-border)",
+                                }}
+                            >
+                                <div className="py-1">
+                                    {product.track_inventory === true && (
+                                        <button
+                                            onClick={() => {
+                                                onStockManage();
+                                                setIsMenuOpen(false);
+                                            }}
+                                            className="w-full text-left px-3 py-2 text-xs transition-colors"
+                                            style={{ color: "var(--admin-text)" }}
+                                            onMouseEnter={(e) => {
+                                                e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                e.currentTarget.style.background = "transparent";
+                                            }}
+                                        >
+                                            Manage stock
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={() => {
+                                            onStatusToggle();
+                                            setIsMenuOpen(false);
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-xs transition-colors"
+                                        style={{ color: "var(--admin-text)" }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.background = "transparent";
+                                        }}
+                                    >
+                                        {product.is_active ? "Set inactive" : "Set active"}
+                                    </button>
+                                    <div className="my-1" style={{ borderColor: "var(--admin-border)", borderTopWidth: "1px" }} />
+                                    <button
+                                        onClick={() => {
+                                            onDelete();
+                                            setIsMenuOpen(false);
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-xs transition-colors"
+                                        style={{ color: "var(--admin-accent)" }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.background = "var(--admin-accent-light)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.background = "transparent";
+                                        }}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

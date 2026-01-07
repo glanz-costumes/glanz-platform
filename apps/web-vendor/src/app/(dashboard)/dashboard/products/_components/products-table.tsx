@@ -260,6 +260,8 @@ function ProductActionsMenu({
 }) {
     const [isOpen, setIsOpen] = React.useState(false);
     const menuRef = React.useRef<HTMLDivElement>(null);
+    const buttonRef = React.useRef<HTMLButtonElement>(null);
+    const [menuPosition, setMenuPosition] = React.useState<"bottom" | "top">("bottom");
 
     React.useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -270,6 +272,15 @@ function ProductActionsMenu({
 
         if (isOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            
+            // Calculate position to prevent going off-screen
+            if (buttonRef.current) {
+                const rect = buttonRef.current.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                // If there's less than 200px below, show menu above
+                setMenuPosition(spaceBelow < 200 && spaceAbove > spaceBelow ? "top" : "bottom");
+            }
         }
 
         return () => {
@@ -280,6 +291,7 @@ function ProductActionsMenu({
     return (
         <div className="relative" ref={menuRef}>
             <button
+                ref={buttonRef}
                 onClick={() => setIsOpen(!isOpen)}
                 className="p-1 rounded-md transition-colors"
                 style={{
@@ -300,7 +312,9 @@ function ProductActionsMenu({
 
             {isOpen && (
                 <div
-                    className="absolute right-0 mt-1 w-48 rounded-md shadow-lg z-20"
+                    className={`absolute right-0 w-48 rounded-md shadow-lg z-[100] ${
+                        menuPosition === "top" ? "bottom-full mb-1" : "top-full mt-1"
+                    }`}
                     style={{
                         background: "var(--admin-bg-card)",
                         boxShadow: "var(--admin-shadow-lg)",
@@ -324,7 +338,7 @@ function ProductActionsMenu({
                         >
                             Edit
                         </button>
-                        {product.track_inventory && (
+                        {product.track_inventory === true && (
                             <button
                                 onClick={() => {
                                     onStockManage();
@@ -358,7 +372,7 @@ function ProductActionsMenu({
                         >
                             {product.is_active ? "Set inactive" : "Set active"}
                         </button>
-                        <div className="my-1" style={{ borderColor: "var(--admin-border)" }} />
+                        <div className="my-1" style={{ borderColor: "var(--admin-border)", borderTopWidth: "1px" }} />
                         <button
                             onClick={() => {
                                 onDelete();
