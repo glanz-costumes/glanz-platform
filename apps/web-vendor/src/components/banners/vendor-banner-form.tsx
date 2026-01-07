@@ -103,13 +103,16 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
           
           // Set product search value if product is selected
           if (data.product_id) {
-            // Wait for products to load, then set search value
-            setTimeout(() => {
-              const selectedProduct = products.find(p => p.id === data.product_id);
-              if (selectedProduct) {
-                setProductSearch(selectedProduct.name);
-              }
-            }, 100);
+            // Fetch product name
+            const { data: productData } = await supabase
+              .from("products")
+              .select("name")
+              .eq("id", data.product_id)
+              .single();
+            
+            if (productData) {
+              setProductSearch(productData.name);
+            }
           }
         }
       } catch (err) {
