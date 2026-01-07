@@ -5,6 +5,7 @@ import { useFilterStore, GenderOption } from "@/stores/use-filter-store";
 import { Category } from "@glanz/contracts";
 import { createBrowserClient } from "@supabase/ssr";
 import { getCategories } from "@glanz/supabase-client";
+import { formatPrice } from "@/lib/formatters";
 
 interface FilterSidebarProps {
     initialCategories?: Category[];
@@ -136,7 +137,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                     />
                     <div className="flex items-center justify-between text-sm text-gray-500">
                         <span>₹{priceRange[0]}</span>
-                        <span>₹{priceRange[1].toLocaleString()}+</span>
+                        <span>₹{formatPrice(priceRange[1])}+</span>
                     </div>
                 </div>
             </div>

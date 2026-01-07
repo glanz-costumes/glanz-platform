@@ -1,5 +1,7 @@
 "use client";
 
+import { formatPrice } from "@/lib/formatters";
+
 interface ProductInfoProps {
     name: string;
     price: number;
@@ -37,10 +39,10 @@ export function ProductInfo({ name, price, originalPrice, rating, reviewCount, d
 
             {/* Price */}
             <div className="flex items-end gap-3">
-                <span className="text-3xl font-bold text-gray-900">₹{price.toLocaleString()}</span>
+                <span className="text-3xl font-bold text-gray-900">₹{formatPrice(price)}</span>
                 {originalPrice && (
                     <>
-                        <span className="text-lg text-gray-400 line-through mb-1">₹{originalPrice.toLocaleString()}</span>
+                        <span className="text-lg text-gray-400 line-through mb-1">₹{formatPrice(originalPrice)}</span>
                         <span className="text-sm font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md mb-1">
                             {discount}% OFF
                         </span>

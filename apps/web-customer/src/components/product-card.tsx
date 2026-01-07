@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useCartStore } from "@/stores/use-cart-store";
 
+import { formatPrice } from "@/lib/formatters";
+
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
     id: string;
@@ -217,11 +219,9 @@ export function ProductCard({ product }: ProductCardProps) {
                     </h3>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-gray-900">₹{product.price.toLocaleString()}</span>
+                    <span className="font-bold text-sm md:text-base text-gray-900">₹{formatPrice(product.price)}</span>
                     {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">
-                            ₹{product.originalPrice.toLocaleString()}
-                        </span>
+                        <span className="text-sm text-gray-400 line-through">₹{formatPrice(product.originalPrice)}</span>
                     )}
                 </div>
             </div>

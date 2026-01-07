@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
+import { formatPrice } from "@/lib/formatters";
 
 interface ProductSuggestion {
     id: string;
@@ -308,7 +309,7 @@ export function Header() {
                                                     <div className="flex-1 min-w-0">
                                                         <p className="font-medium text-gray-900 truncate">{product.name}</p>
                                                         <p className="text-sm text-[var(--primary)] font-semibold">
-                                                            ₹{product.price.toLocaleString()}
+                                                            ₹{formatPrice(product.price)}
                                                         </p>
                                                     </div>
                                                 </button>

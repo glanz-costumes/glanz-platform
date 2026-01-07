@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
+import { formatPrice } from "@/lib/formatters";
 
 export default function CartContent() {
     const { items, removeItem, updateQuantity, getTotalPrice } = useCartStore();
@@ -94,11 +95,11 @@ export default function CartContent() {
                                         {/* Price */}
                                         <div className="text-right">
                                             <div className="font-bold text-lg text-gray-900">
-                                                ₹{(item.price * item.quantity).toLocaleString()}
+                                                ₹{formatPrice(item.price * item.quantity)}
                                             </div>
                                             {item.originalPrice && (
                                                 <div className="text-sm text-gray-400 line-through">
-                                                    ₹{(item.originalPrice * item.quantity).toLocaleString()}
+                                                    ₹{formatPrice(item.originalPrice * item.quantity)}
                                                 </div>
                                             )}
                                         </div>
@@ -116,7 +117,7 @@ export default function CartContent() {
                             <div className="space-y-4 mb-6">
                                 <div className="flex justify-between text-gray-600">
                                     <span>Subtotal</span>
-                                    <span className="font-medium text-gray-900">₹{subtotal.toLocaleString()}</span>
+                                    <span className="font-medium text-gray-900">₹{formatPrice(subtotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping</span>
@@ -128,9 +129,7 @@ export default function CartContent() {
                                 </div>
                                 <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
                                     <span className="font-bold text-lg text-gray-900">Total</span>
-                                    <span className="font-bold text-xl text-[var(--primary)]">
-                                        ₹{total.toLocaleString()}
-                                    </span>
+                                    <span className="font-bold text-xl text-[var(--primary)]">₹{formatPrice(total)}</span>
                                 </div>
                             </div>
 
