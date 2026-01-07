@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd ../.. && npm install && npm run build --filter=web-admin",
+  "outputDirectory": ".next",
+  "installCommand": "cd ../.. && npm install",
+  "framework": "nextjs"
+}
+
