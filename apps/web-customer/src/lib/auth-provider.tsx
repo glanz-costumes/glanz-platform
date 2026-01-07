@@ -166,7 +166,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     React.useEffect(() => {
         let isMounted = true;
-        const timeoutId: NodeJS.Timeout | null = null;
 
         const initializeAuth = async () => {
             await checkUser();
@@ -178,19 +177,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const supabase = createBrowserClient();
         const {
             data: { subscription },
-        } = supabase.auth.onAuthStateChange(async (event, session) => {
+        } = supabase.auth.onAuthStateChange((event, session) => {
             if (!isMounted) return;
 
             console.log("Auth state change:", event, session?.user?.id);
 
             if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-                // Small delay for new OAuth users (trigger needs a moment)
-                if (event === "SIGNED_IN") {
-                    await new Promise((resolve) => setTimeout(resolve, 500));
-                }
-                if (isMounted) {
-                    await checkUser();
-                }
+                // Use setTimeout to avoid blocking signInWithPassword
+                // The delay is handled inside for OAuth users
+                const delay = event === "SIGNED_IN" ? 500 : 0;
+                setTimeout(() => {
+                    if (isMounted) {
+                        checkUser();
+                    }
+                }, delay);
             } else if (event === "SIGNED_OUT") {
                 if (isMounted) {
                     setUser(null);
@@ -199,12 +199,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         });
 
+        // Cross-tab session synchronization
+        // Re-check auth when tab becomes visible (user switched from another tab)
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible" && isMounted) {
+                // Silently check if session changed in another tab
+                checkUser();
+            }
+        };
+
+        // Also check on window focus for better coverage
+        const handleFocus = () => {
+            if (isMounted) {
+                checkUser();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        window.addEventListener("focus", handleFocus);
+
         return () => {
             isMounted = false;
-            if (timeoutId) {
-                clearTimeout(timeoutId);
-            }
             subscription.unsubscribe();
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            window.removeEventListener("focus", handleFocus);
         };
     }, [checkUser]);
 

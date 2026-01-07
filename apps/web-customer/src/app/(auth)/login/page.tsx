@@ -64,33 +64,23 @@ function LoginContent() {
 
             if (signInError) {
                 toast.error(signInError.message || "Invalid email or password");
+                setIsLoading(false);
                 return;
             }
 
             if (!authData?.user) {
                 toast.error("Authentication failed");
+                setIsLoading(false);
                 return;
             }
 
-            // Check if user exists in users table
-            const { data: userData, error: userError } = await supabase
-                .from("users")
-                .select("id, email, full_name, role")
-                .eq("id", authData.user.id)
-                .single();
-
-            if (userError || !userData) {
-                await supabase.auth.signOut();
-                toast.error("Account not found. Please sign up first.");
-                return;
-            }
-
+            // Auth successful - redirect to home page
+            // AuthProvider handles user profile loading via onAuthStateChange
             toast.success("Login successful!");
-            router.push("/account");
+            window.location.href = "/";
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
-        } finally {
             setIsLoading(false);
         }
     };
