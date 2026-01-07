@@ -175,6 +175,13 @@ export function Header() {
                         {/* Wishlist */}
                         <Link
                             href="/wishlist"
+                            onClick={(e) => {
+                                if (!isAuthenticated) {
+                                    e.preventDefault();
+                                    toast.error("Please login to view your wishlist");
+                                    router.push("/login");
+                                }
+                            }}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
