@@ -218,13 +218,13 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                             className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
                             style={{ background: "var(--admin-secondary)" }}
                         >
-                            <Image
-                                src="/glanz_logo.png"
-                                alt="Glanz Logo"
-                                width={40}
-                                height={40}
-                                className="object-cover w-full h-full"
-                            />
+                                <Image
+                                    src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                    alt="Glanz Logo"
+                                    width={40}
+                                    height={40}
+                                    className="object-cover w-full h-full"
+                                />
                         </div>
                         <div>
                             <h2 className="font-semibold text-sm text-white">Glanz Vendor</h2>

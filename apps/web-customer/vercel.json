@@ -1,0 +1,13 @@
+{
+  "buildCommand": "cd ../.. && npm install && npm run build --filter=web-customer",
+  "outputDirectory": ".next",
+  "installCommand": "cd ../.. && npm install",
+  "framework": "nextjs",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/$1"
+    }
+  ]
+}
+
