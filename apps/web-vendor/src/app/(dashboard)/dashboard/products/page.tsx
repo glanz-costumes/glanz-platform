@@ -307,7 +307,11 @@ export default function ProductsPage() {
                         onSelectProduct={handleSelectProduct}
                         onSelectAll={handleSelectAll}
                         onEdit={(id) => (window.location.href = `/dashboard/products/${id}`)}
-                        onDelete={(id) => setDeleteConfirmId(id)}
+                        onDelete={(id) => {
+                            if (!deletingProduct) {
+                                setDeleteConfirmId(id);
+                            }
+                        }}
                         onStatusToggle={handleStatusToggle}
                         onStockManage={handleOpenStockModal}
                         formatCurrency={formatCurrency}
