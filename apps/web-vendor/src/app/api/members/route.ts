@@ -218,13 +218,21 @@ export async function POST(request: Request) {
                     );
                 }
 
-                // Create users record
-                const { error: userRecordError } = await adminSupabase.from("users").insert({
-                    id: authData.user.id,
-                    email: email.toLowerCase().trim(),
-                    full_name: fullName.trim(),
-                    role: "vendor", // Vendor team member
-                });
+                // Create or update users record (use upsert since trigger may have already created it)
+                // The trigger creates a record with role='customer', we need to update it to 'vendor'
+                const { error: userRecordError } = await adminSupabase
+                    .from("users")
+                    .upsert(
+                        {
+                            id: authData.user.id,
+                            email: email.toLowerCase().trim(),
+                            full_name: fullName.trim(),
+                            role: "vendor", // Vendor team member
+                        },
+                        {
+                            onConflict: "id",
+                        }
+                    );
 
                 if (userRecordError) {
                     // Rollback: delete auth user
@@ -233,10 +241,10 @@ export async function POST(request: Request) {
                     } catch (deleteError) {
                         console.error("Failed to rollback auth user:", deleteError);
                     }
-                    console.error("User record creation error:", userRecordError);
+                    console.error("User record creation/update error:", userRecordError);
                     return NextResponse.json(
                         {
-                            error: "Failed to create user record",
+                            error: "Failed to create or update user record",
                             details: userRecordError.message || userRecordError,
                         },
                         { status: 500 }
