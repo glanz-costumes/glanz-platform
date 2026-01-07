@@ -9,8 +9,26 @@
  */
 
 import { NextResponse } from "next/server";
-import { createServerClient, createAdminClient } from "@glanz/supabase-client";
+import { createServerClient } from "@glanz/supabase-client";
+import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+
+// Create admin client for server-side operations
+function createAdminClient() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+        throw new Error("Supabase configuration is missing. Please check your environment variables.");
+    }
+
+    return createClient(supabaseUrl, serviceRoleKey, {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+        },
+    });
+}
 
 // Valid member roles
 const VALID_ROLES = ["admin", "basic"] as const;
@@ -163,45 +181,79 @@ export async function POST(request: Request) {
             targetUserId = existingUser.id;
         } else {
             // User doesn't exist - create new user
-            if (!fullName) {
-                return NextResponse.json({ error: "Full name is required for new users" }, { status: 400 });
-            }
-
-            if (!password || password.length < 6) {
-                return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
-            }
-
-            // Create auth user
-            const { data: authData, error: createUserError } = await adminSupabase.auth.admin.createUser({
-                email: email.toLowerCase(),
-                password,
-                email_confirm: true,
-            });
-
-            if (createUserError || !authData.user) {
-                console.error("Auth user creation error:", createUserError);
+            // For new users, fullName and password are required
+            if (!fullName || !fullName.trim()) {
                 return NextResponse.json(
-                    { error: createUserError?.message || "Failed to create user account" },
-                    { status: 500 }
+                    { error: "Full name is required when creating a new user account" },
+                    { status: 400 }
                 );
             }
 
-            // Create users record
-            const { error: userRecordError } = await adminSupabase.from("users").insert({
-                id: authData.user.id,
-                email: email.toLowerCase(),
-                full_name: fullName,
-                role: "vendor", // Vendor team member
-            });
-
-            if (userRecordError) {
-                // Rollback: delete auth user
-                await adminSupabase.auth.admin.deleteUser(authData.user.id);
-                console.error("User record creation error:", userRecordError);
-                return NextResponse.json({ error: "Failed to create user record" }, { status: 500 });
+            if (!password || password.trim().length < 6) {
+                return NextResponse.json(
+                    { error: "Password is required and must be at least 6 characters for new users" },
+                    { status: 400 }
+                );
             }
 
-            targetUserId = authData.user.id;
+            try {
+                // Create auth user
+                const { data: authData, error: createUserError } = await adminSupabase.auth.admin.createUser({
+                    email: email.toLowerCase().trim(),
+                    password: password.trim(),
+                    email_confirm: true,
+                    user_metadata: {
+                        full_name: fullName.trim(),
+                    },
+                });
+
+                if (createUserError || !authData.user) {
+                    console.error("Auth user creation error:", createUserError);
+                    return NextResponse.json(
+                        {
+                            error: createUserError?.message || "Failed to create user account",
+                            details: createUserError,
+                        },
+                        { status: 500 }
+                    );
+                }
+
+                // Create users record
+                const { error: userRecordError } = await adminSupabase.from("users").insert({
+                    id: authData.user.id,
+                    email: email.toLowerCase().trim(),
+                    full_name: fullName.trim(),
+                    role: "vendor", // Vendor team member
+                });
+
+                if (userRecordError) {
+                    // Rollback: delete auth user
+                    try {
+                        await adminSupabase.auth.admin.deleteUser(authData.user.id);
+                    } catch (deleteError) {
+                        console.error("Failed to rollback auth user:", deleteError);
+                    }
+                    console.error("User record creation error:", userRecordError);
+                    return NextResponse.json(
+                        {
+                            error: "Failed to create user record",
+                            details: userRecordError.message || userRecordError,
+                        },
+                        { status: 500 }
+                    );
+                }
+
+                targetUserId = authData.user.id;
+            } catch (error) {
+                console.error("Error creating new user:", error);
+                return NextResponse.json(
+                    {
+                        error: error instanceof Error ? error.message : "Failed to create user",
+                        details: error,
+                    },
+                    { status: 500 }
+                );
+            }
         }
 
         // Add the member
@@ -239,6 +291,10 @@ export async function POST(request: Request) {
         });
     } catch (error) {
         console.error("Add member error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        const errorMessage = error instanceof Error ? error.message : "Internal server error";
+        return NextResponse.json({ 
+            error: errorMessage,
+            details: error instanceof Error ? error.stack : undefined
+        }, { status: 500 });
     }
 }

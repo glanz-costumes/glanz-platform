@@ -348,11 +348,33 @@ function AddMemberModal({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!email.trim()) return;
+        if (!email.trim()) {
+            return;
+        }
+
+        // Validate required fields
+        if (!fullName.trim()) {
+            alert("Full name is required");
+            return;
+        }
+        if (!password || password.trim().length < 6) {
+            alert("Password is required and must be at least 6 characters");
+            return;
+        }
 
         setIsSubmitting(true);
-        await onAdd(email.trim().toLowerCase(), role, fullName.trim() || undefined, password || undefined);
-        setIsSubmitting(false);
+        try {
+            await onAdd(
+                email.trim().toLowerCase(),
+                role,
+                fullName.trim(),
+                password.trim()
+            );
+        } catch (error) {
+            console.error("Error adding member:", error);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -409,7 +431,7 @@ function AddMemberModal({
                             className="block text-sm font-medium mb-1.5"
                             style={{ color: "var(--admin-text)" }}
                         >
-                            Full Name (for new users)
+                            Full Name *
                         </label>
                         <input
                             id="fullName"
@@ -418,12 +440,16 @@ function AddMemberModal({
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isSubmitting}
                             placeholder="Enter full name"
+                            required
                             className="w-full px-4 py-2.5 rounded-lg border outline-none transition-all focus:ring-2"
                             style={{
                                 borderColor: "var(--admin-border)",
                                 background: "var(--admin-bg)",
                             }}
                         />
+                        <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                            Required for creating the user account
+                        </p>
                     </div>
 
                     <div>
@@ -432,7 +458,7 @@ function AddMemberModal({
                             className="block text-sm font-medium mb-1.5"
                             style={{ color: "var(--admin-text)" }}
                         >
-                            Password (for new users)
+                            Password *
                         </label>
                         <input
                             id="password"
@@ -441,6 +467,8 @@ function AddMemberModal({
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isSubmitting}
                             placeholder="Min 6 characters"
+                            required
+                            minLength={6}
                             className="w-full px-4 py-2.5 rounded-lg border outline-none transition-all focus:ring-2"
                             style={{
                                 borderColor: "var(--admin-border)",
@@ -448,7 +476,7 @@ function AddMemberModal({
                             }}
                         />
                         <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                            Leave empty if user already exists
+                            Minimum 6 characters required
                         </p>
                     </div>
 
