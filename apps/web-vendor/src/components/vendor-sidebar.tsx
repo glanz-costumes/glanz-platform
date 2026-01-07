@@ -383,7 +383,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
                     style={{ background: "var(--admin-secondary)" }}
                 >
                     <Image
-                        src="/glanz_logo.png"
+                        src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"
                         width={32}
                         height={32}
