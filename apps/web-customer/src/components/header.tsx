@@ -141,7 +141,7 @@ export function Header() {
             {/* Announcement Bar */}
             <div className="bg-[var(--primary)] text-white text-xs font-bold tracking-widest uppercase text-center py-2 relative overflow-hidden">
                 <div className="relative z-10">Free Shipping on Orders Over ₹1999 </div>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
             </div>
 
             <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300 shadow-sm">

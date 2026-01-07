@@ -180,7 +180,7 @@ export function ProductDetailsContent({
                             <div className="flex items-center border border-gray-200 rounded-xl h-14">
                                 <button
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="cursor-pointer px-4 text-gray-500 hover:text-[var(--primary)] transition-colors text-xl font-medium"
+                                    className="cursor-pointer px-4 text-gray-500 hover:text-primary transition-colors text-xl font-medium"
                                 >
                                     -
                                 </button>
@@ -195,7 +195,7 @@ export function ProductDetailsContent({
                                             }
                                         }
                                     }}
-                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-[var(--primary)]"
+                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-primary"
                                 >
                                     +
                                 </button>
@@ -208,7 +208,7 @@ export function ProductDetailsContent({
                                 className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
                                     isOutOfStock
                                         ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                        : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
+                                        : "border-primary text-primary hover:bg-(--primary)/5"
                                 }`}
                             >
                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -226,7 +226,7 @@ export function ProductDetailsContent({
                             {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
-                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-(--primary)/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-(--primary)/90 hover:shadow-xl hover:-translate-y-0.5"
                                 >
                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
@@ -323,7 +323,7 @@ export function ProductDetailsContent({
                         className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
                             isOutOfStock
                                 ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                : "border-[var(--primary)] text-[var(--primary)] bg-white"
+                                : "border-primary text-primary bg-white"
                         }`}
                     >
                         {isOutOfStock ? "Out of Stock" : "Add to Cart"}
@@ -332,7 +332,7 @@ export function ProductDetailsContent({
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-[var(--primary)]/20 transition-all bg-[var(--primary)] text-white"
+                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white"
                         >
                             Buy Now
                         </button>
