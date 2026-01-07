@@ -37,7 +37,7 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
     image_url: "",
     link_type: "none" as "category" | "product" | "none",
     category_id: "",
-    product_ids: [] as string[],
+    product_id: "",
     button_text: "Shop Now",
     position: 0,
     is_active: true,
@@ -96,22 +96,32 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
 
         if (error) throw error;
         if (data) {
-          // Handle both old single product_id and new product_ids array
-          const productIds = data.product_ids || (data.product_id ? [data.product_id] : []);
-          
           setFormData({
             title: data.title || "",
             subtitle: data.subtitle || "",
             image_url: data.image_url || "",
             link_type: data.link_type || "none",
             category_id: data.category_id || "",
-            product_ids: productIds,
+            product_id: data.product_id || "",
             button_text: data.button_text || "Shop Now",
             position: data.position || 0,
             is_active: data.is_active ?? true,
             starts_at: data.starts_at ? new Date(data.starts_at).toISOString().split("T")[0] : "",
             ends_at: data.ends_at ? new Date(data.ends_at).toISOString().split("T")[0] : "",
           });
+          
+          // Set product search value if product is selected
+          if (data.product_id) {
+            const { data: productData } = await supabase
+              .from("products")
+              .select("name")
+              .eq("id", data.product_id)
+              .single();
+            
+            if (productData) {
+              setProductSearch(productData.name);
+            }
+          }
         }
       } catch (err) {
         console.error("Failed to fetch banner:", err);
@@ -178,13 +188,43 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
       setError(null);
       const supabase = createBrowserClient();
 
+      // Get vendor_id from user session
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error("User not authenticated");
+      }
+
+      // Get vendor_id from vendor_members or vendors table
+      const { data: membership } = await supabase
+        .from("vendor_members")
+        .select("vendor_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      let vendorId = membership?.vendor_id;
+
+      if (!vendorId) {
+        // Fallback: check if user is vendor owner
+        const { data: vendor } = await supabase
+          .from("vendors")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        vendorId = vendor?.id;
+      }
+
+      if (!vendorId) {
+        throw new Error("Vendor account not found. Please ensure you are associated with a vendor account.");
+      }
+
       const bannerData = {
+        vendor_id: vendorId,
         title: formData.title.trim(),
         subtitle: formData.subtitle.trim() || null,
         image_url: formData.image_url,
         link_type: formData.link_type,
         category_id: formData.link_type === "category" && formData.category_id ? formData.category_id : null,
-        product_ids: formData.link_type === "product" && formData.product_ids.length > 0 ? formData.product_ids : null,
+        product_id: formData.link_type === "product" && formData.product_id ? formData.product_id : null,
         button_text: formData.button_text.trim() || "Shop Now",
         position: formData.position,
         is_active: formData.is_active,
@@ -194,16 +234,23 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
 
       if (isEdit && bannerId) {
         const { error } = await supabase.from("vendor_banners").update(bannerData).eq("id", bannerId);
-        if (error) throw error;
+        if (error) {
+          console.error("Banner update error:", error);
+          throw new Error(error.message || "Failed to update banner");
+        }
       } else {
         const { error } = await supabase.from("vendor_banners").insert(bannerData);
-        if (error) throw error;
+        if (error) {
+          console.error("Banner insert error:", error);
+          throw new Error(error.message || "Failed to create banner");
+        }
       }
 
       router.push("/dashboard/banners");
     } catch (err) {
       console.error("Failed to save banner:", err);
-      setError("Failed to save banner. Please try again.");
+      const errorMessage = err instanceof Error ? err.message : "Failed to save banner. Please try again.";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -378,75 +425,49 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
       {formData.link_type === "product" && (
         <div className="relative">
           <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Select Products
+            Select Product
           </label>
-          
-          {/* Selected Products Chips */}
-          {formData.product_ids.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-2">
-              {formData.product_ids.map((productId) => {
-                const product = products.find((p) => p.id === productId);
-                if (!product) return null;
-                return (
-                  <span
-                    key={productId}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm"
-                    style={{
-                      background: "var(--admin-secondary-light)",
-                      color: "var(--admin-secondary)",
-                    }}
-                  >
-                    {product.name}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          product_ids: prev.product_ids.filter((id) => id !== productId),
-                        }));
-                      }}
-                      className="hover:opacity-70 transition-opacity"
-                      style={{ color: "var(--admin-secondary)" }}
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-          )}
           
           <div className="relative">
             <input
               type="text"
-              value={productSearch}
+              value={productSearch || (formData.product_id ? products.find(p => p.id === formData.product_id)?.name || "" : "")}
               onChange={(e) => {
                 const searchValue = e.target.value;
                 setProductSearch(searchValue);
                 setShowProductDropdown(true);
                 
                 if (searchValue.trim() === "") {
-                  setFilteredProducts(products.filter((p) => !formData.product_ids.includes(p.id)));
+                  setFilteredProducts(products);
+                  setFormData((prev) => ({ ...prev, product_id: "" }));
                 } else {
-                  const filtered = products.filter(
-                    (prod) =>
-                      !formData.product_ids.includes(prod.id) &&
-                      prod.name.toLowerCase().includes(searchValue.toLowerCase())
+                  const filtered = products.filter((prod) =>
+                    prod.name.toLowerCase().includes(searchValue.toLowerCase())
                   );
                   setFilteredProducts(filtered);
+                  
+                  // Auto-select if exact match
+                  const exactMatch = products.find(
+                    (p) => p.name.toLowerCase() === searchValue.toLowerCase()
+                  );
+                  if (exactMatch) {
+                    setFormData((prev) => ({ ...prev, product_id: exactMatch.id }));
+                  } else {
+                    setFormData((prev) => ({ ...prev, product_id: "" }));
+                  }
                 }
               }}
               onFocus={() => {
                 setShowProductDropdown(true);
-                setFilteredProducts(products.filter((p) => !formData.product_ids.includes(p.id)));
+                if (!productSearch) {
+                  setFilteredProducts(products);
+                }
               }}
               onBlur={() => {
                 // Delay to allow click on dropdown item
                 setTimeout(() => setShowProductDropdown(false), 200);
               }}
-              placeholder="Type to search and add products..."
+              placeholder="Type to search products..."
               className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
               style={{
                 borderColor: "var(--admin-border)",
@@ -470,14 +491,9 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      if (!formData.product_ids.includes(prod.id)) {
-                        setFormData((prev) => ({
-                          ...prev,
-                          product_ids: [...prev.product_ids, prod.id],
-                        }));
-                        setProductSearch("");
-                        setShowProductDropdown(false);
-                      }
+                      setFormData((prev) => ({ ...prev, product_id: prod.id }));
+                      setProductSearch(prod.name);
+                      setShowProductDropdown(false);
                     }}
                     className="w-full text-left px-4 py-2 text-sm transition-colors"
                     style={{
@@ -508,9 +524,11 @@ export function VendorBannerForm({ bannerId, isEdit = false }: VendorBannerFormP
               </div>
             )}
           </div>
-          <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-            {formData.product_ids.length} product{formData.product_ids.length !== 1 ? "s" : ""} selected
-          </p>
+          {formData.product_id && (
+            <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+              Selected: {products.find(p => p.id === formData.product_id)?.name}
+            </p>
+          )}
         </div>
       )}
 
