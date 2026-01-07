@@ -32,7 +32,7 @@ export function ProductsTable({
     const someSelected = products.some((p) => selectedProducts.has(p.id));
 
     return (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overflow-y-visible">
             <table className="w-full border-collapse">
                 <thead>
                     <tr
