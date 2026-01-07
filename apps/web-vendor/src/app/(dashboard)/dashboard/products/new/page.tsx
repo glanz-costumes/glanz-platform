@@ -44,7 +44,7 @@ export default function NewProductPage() {
     const [gender, setGender] = React.useState<string[]>([]);
     const [ageGroup, setAgeGroup] = React.useState<string[]>([]);
     const [tags, setTags] = React.useState("");
-    const [trackInventory, setTrackInventory] = React.useState(true);
+    const [trackInventory, setTrackInventory] = React.useState(false);
     const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
     const [isActive, setIsActive] = React.useState(true);
     const [metaTitle, setMetaTitle] = React.useState("");
