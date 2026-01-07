@@ -497,25 +497,28 @@ export default function NewProductPage() {
 
                             {hasVariants ? (
                                 <div className="space-y-4">
-                                {variants.map((variant, index) => (
-                                    <div
-                                        key={variant.id}
-                                            className="p-4 rounded border"
-                                            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                                    >
-                                        <div className="flex items-center justify-between mb-4">
-                                                <h3 className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
-                                                Variant {index + 1}
-                                            </h3>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeVariant(variant.id)}
-                                                    className="text-sm px-2 py-1 rounded hover:bg-gray-100 transition-colors"
-                                                    style={{ color: "var(--admin-accent)" }}
-                                            >
-                                                Remove
-                                            </button>
-                                        </div>
+                                    {variants.map((variant, index) => (
+                                        <div
+                                            key={variant.id}
+                                            className="p-4 rounded-lg border"
+                                            style={{ borderColor: "var(--admin-border)", background: "#F9FAFB" }}
+                                        >
+                                            <div className="flex items-center justify-between mb-4">
+                                                <h3 className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
+                                                    Variant {index + 1}
+                                                </h3>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeVariant(variant.id)}
+                                                    className="text-xs px-2.5 py-1 rounded border transition-colors hover:bg-red-50"
+                                                    style={{ 
+                                                        color: "var(--admin-accent)",
+                                                        borderColor: "var(--admin-border)"
+                                                    }}
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                             <input
                                                 type="text"
