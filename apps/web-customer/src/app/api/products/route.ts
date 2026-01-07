@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const vendorId = searchParams.get("vendor");
 
     // Create Supabase client
     const cookieStore = await cookies();
@@ -37,18 +38,25 @@ export async function GET(request: NextRequest) {
     }
 
     // Build query - filter stock at database level for correct pagination
+    // Conditionally use !inner join to enforce strict stock availability when needed
+    const selectQuery = includeOutOfStock
+        ? "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+        : "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)";
+
     let query = supabase
         .from("products")
-        .select(
-            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)",
-            { count: "exact" }
-        )
+        .select(selectQuery, { count: "exact" })
         .eq("is_active", true)
         .eq("is_deleted", false);
 
-    // Filter by stock at database level (default: only in-stock products)
+    // Filter by vendor if provided
+    if (vendorId) {
+        query = query.eq("vendor_id", vendorId);
+    }
+
+    // Filter by stock at database level (strict variant check)
     if (!includeOutOfStock) {
-        query = query.gt("total_stock", 0);
+        query = query.gt("product_variants.stock_quantity", 0).eq("product_variants.is_available", true);
     }
 
     // Apply search filter (searches name, description, short_description, and category name)
@@ -125,9 +133,32 @@ export async function GET(request: NextRequest) {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formattedProducts = products.map((p: any) => {
+    interface ProductVariant {
+        id: string;
+        stock_quantity: number;
+        is_available: boolean;
+        price: number | null;
+        compare_at_price: number | null;
+        color: string | null;
+        size: string | null;
+    }
+
+    interface ProductRow {
+        id: string;
+        name: string;
+        base_price: number;
+        compare_at_price: number | null;
+        primary_image_url: string | null;
+        image_urls: string[] | null;
+        created_at: string;
+        slug: string;
+        categories: { name: string } | null;
+        product_variants: ProductVariant[];
+    }
+
+    const formattedProducts = products.map((p: ProductRow) => {
         const variants = p.product_variants || [];
-        const availableVariants = variants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
+        const availableVariants = variants.filter((v: ProductVariant) => v.stock_quantity > 0 && v.is_available);
         const hasStock = availableVariants.length > 0;
 
         // Prepare single variant info if only one variant
