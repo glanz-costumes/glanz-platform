@@ -35,7 +35,13 @@ export function ProductsTable({
         <div className="overflow-x-auto">
             <table className="w-full border-collapse">
                 <thead>
-                    <tr className="border-b border-gray-200 bg-gray-50">
+                    <tr
+                        className="border-b"
+                        style={{
+                            borderColor: "var(--admin-border)",
+                            background: "var(--admin-bg)",
+                        }}
+                    >
                         <th className="w-12 px-4 py-3 text-left">
                             <input
                                 type="checkbox"
@@ -44,31 +50,41 @@ export function ProductsTable({
                                     if (input) input.indeterminate = someSelected && !allSelected;
                                 }}
                                 onChange={(e) => onSelectAll(e.target.checked)}
-                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                className="w-4 h-4 rounded"
+                                style={{
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-secondary)",
+                                }}
                             />
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Product
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Status
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Inventory
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Category
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Price
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
                             Updated
                         </th>
                         <th className="w-12 px-4 py-3 text-left"></th>
                     </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody
+                    className="divide-y"
+                    style={{
+                        background: "var(--admin-bg-card)",
+                        borderColor: "var(--admin-border)",
+                    }}
+                >
                     {products.map((product) => {
                         const isSelected = selectedProducts.has(product.id);
                         const isOutOfStock = product.track_inventory && (product.total_stock || 0) === 0;
@@ -82,8 +98,21 @@ export function ProductsTable({
                         return (
                             <tr
                                 key={product.id}
-                                className={`hover:bg-gray-50 transition-colors ${isSelected ? "bg-blue-50" : ""}`}
-                                style={{ height: "56px" }}
+                                className="transition-colors"
+                                style={{
+                                    height: "56px",
+                                    background: isSelected ? "var(--admin-secondary-light)" : "var(--admin-bg-card)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (!isSelected) {
+                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    if (!isSelected) {
+                                        e.currentTarget.style.background = "var(--admin-bg-card)";
+                                    }
+                                }}
                             >
                                 {/* Checkbox */}
                                 <td className="px-4 py-3 align-middle">
@@ -91,7 +120,11 @@ export function ProductsTable({
                                         type="checkbox"
                                         checked={isSelected}
                                         onChange={() => onSelectProduct(product.id)}
-                                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                        className="w-4 h-4 rounded"
+                                        style={{
+                                            borderColor: "var(--admin-border)",
+                                            color: "var(--admin-secondary)",
+                                        }}
                                     />
                                 </td>
 
@@ -99,7 +132,10 @@ export function ProductsTable({
                                 <td className="px-4 py-3 align-middle">
                                     <div className="flex items-center gap-3 min-w-0">
                                         {/* Thumbnail */}
-                                        <div className="relative w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                                        <div
+                                            className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0"
+                                            style={{ background: "var(--admin-bg)" }}
+                                        >
                                             {product.primary_image_url ? (
                                                 <img
                                                     src={product.primary_image_url}
@@ -107,7 +143,10 @@ export function ProductsTable({
                                                     className="w-full h-full object-cover"
                                                 />
                                             ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-xs font-medium text-gray-400">
+                                                <div
+                                                    className="w-full h-full flex items-center justify-center text-xs font-medium"
+                                                    style={{ color: "var(--admin-text-muted)" }}
+                                                >
                                                     {product.name.charAt(0).toUpperCase()}
                                                 </div>
                                             )}
@@ -115,9 +154,11 @@ export function ProductsTable({
 
                                         {/* Name and SKU */}
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-sm text-gray-900 truncate">{product.name}</div>
+                                            <div className="font-medium text-sm truncate" style={{ color: "var(--admin-text)" }}>
+                                                {product.name}
+                                            </div>
                                             {product.variants && product.variants.length > 0 && (
-                                                <div className="text-xs text-gray-500 mt-0.5">
+                                                <div className="text-xs mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
                                                     {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
                                                 </div>
                                             )}
@@ -128,11 +169,11 @@ export function ProductsTable({
                                 {/* Status */}
                                 <td className="px-4 py-3 align-middle">
                                     <span
-                                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                            product.is_active
-                                                ? "bg-green-100 text-green-800"
-                                                : "bg-gray-100 text-gray-800"
-                                        }`}
+                                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                        style={{
+                                            background: product.is_active ? "var(--admin-success-light)" : "var(--admin-bg)",
+                                            color: product.is_active ? "var(--admin-success-dark)" : "var(--admin-text-muted)",
+                                        }}
                                     >
                                         {product.is_active ? "Active" : "Draft"}
                                     </span>
@@ -143,37 +184,43 @@ export function ProductsTable({
                                     {product.track_inventory ? (
                                         <div className="text-sm">
                                             {isOutOfStock ? (
-                                                <span className="text-red-600 font-medium">Out of stock</span>
+                                                <span className="font-medium" style={{ color: "var(--admin-accent)" }}>
+                                                    Out of stock
+                                                </span>
                                             ) : isLowStock ? (
-                                                <span className="text-amber-600">
+                                                <span style={{ color: "var(--admin-warning)" }}>
                                                     Low stock ({product.total_stock || 0})
                                                 </span>
                                             ) : (
-                                                <span className="text-gray-900">In stock: {product.total_stock || 0}</span>
+                                                <span style={{ color: "var(--admin-text)" }}>
+                                                    In stock: {product.total_stock || 0}
+                                                </span>
                                             )}
                                         </div>
                                     ) : (
-                                        <span className="text-sm text-gray-500">Always available</span>
+                                        <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                            Always available
+                                        </span>
                                     )}
                                 </td>
 
                                 {/* Category */}
                                 <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm text-gray-900">
+                                    <span className="text-sm" style={{ color: "var(--admin-text)" }}>
                                         {product.category?.name || "Uncategorized"}
                                     </span>
                                 </td>
 
                                 {/* Price */}
                                 <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm font-medium text-gray-900">
+                                    <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
                                         {formatCurrency(product.base_price)}
                                     </span>
                                 </td>
 
                                 {/* Updated */}
                                 <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm text-gray-500">
+                                    <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
                                         {product.updated_at ? formatDate(product.updated_at) : "—"}
                                     </span>
                                 </td>
@@ -234,23 +281,46 @@ function ProductActionsMenu({
         <div className="relative" ref={menuRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-1 rounded-md hover:bg-gray-100 transition-colors"
+                className="p-1 rounded-md transition-colors"
+                style={{
+                    color: "var(--admin-text-muted)",
+                }}
+                onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                }}
+                onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "transparent";
+                }}
                 aria-label="Actions"
             >
-                <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
                 </svg>
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-1 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
+                <div
+                    className="absolute right-0 mt-1 w-48 rounded-md shadow-lg z-20"
+                    style={{
+                        background: "var(--admin-bg-card)",
+                        boxShadow: "var(--admin-shadow-lg)",
+                        border: "1px solid var(--admin-border)",
+                    }}
+                >
                     <div className="py-1">
                         <button
                             onClick={() => {
                                 onEdit();
                                 setIsOpen(false);
                             }}
-                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            className="w-full text-left px-4 py-2 text-sm transition-colors"
+                            style={{ color: "var(--admin-text)" }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "var(--admin-bg-hover)";
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "transparent";
+                            }}
                         >
                             Edit
                         </button>
@@ -260,7 +330,14 @@ function ProductActionsMenu({
                                     onStockManage();
                                     setIsOpen(false);
                                 }}
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                                className="w-full text-left px-4 py-2 text-sm transition-colors"
+                                style={{ color: "var(--admin-text)" }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "transparent";
+                                }}
                             >
                                 Manage stock
                             </button>
@@ -270,17 +347,31 @@ function ProductActionsMenu({
                                 onStatusToggle();
                                 setIsOpen(false);
                             }}
-                            className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            className="w-full text-left px-4 py-2 text-sm transition-colors"
+                            style={{ color: "var(--admin-text)" }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "var(--admin-bg-hover)";
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "transparent";
+                            }}
                         >
                             {product.is_active ? "Set inactive" : "Set active"}
                         </button>
-                        <div className="border-t border-gray-100 my-1" />
+                        <div className="my-1" style={{ borderColor: "var(--admin-border)" }} />
                         <button
                             onClick={() => {
                                 onDelete();
                                 setIsOpen(false);
                             }}
-                            className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                            className="w-full text-left px-4 py-2 text-sm transition-colors"
+                            style={{ color: "var(--admin-accent)" }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "var(--admin-accent-light)";
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "transparent";
+                            }}
                         >
                             Delete
                         </button>

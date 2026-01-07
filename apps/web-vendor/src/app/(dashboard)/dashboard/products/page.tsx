@@ -237,8 +237,10 @@ export default function ProductsPage() {
             <div className="mb-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-semibold text-gray-900">Products</h1>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                            Products
+                        </h1>
+                        <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
                             Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
                         </p>
                     </div>
@@ -246,7 +248,14 @@ export default function ProductsPage() {
             </div>
 
             {/* Main Content Card */}
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div
+                className="rounded-xl border"
+                style={{
+                    borderColor: "var(--admin-border)",
+                    background: "var(--admin-bg-card)",
+                    boxShadow: "var(--admin-shadow)",
+                }}
+            >
                 {/* Toolbar */}
                 <ProductsToolbar
                     search={search}
@@ -311,22 +320,51 @@ export default function ProductsPage() {
 
                 {/* Pagination */}
                 {!loading && products.length > 0 && totalPages > 1 && (
-                    <div className="flex items-center justify-between px-4 py-4 border-t border-gray-200">
-                        <div className="text-sm text-gray-600">
+                    <div
+                        className="flex items-center justify-between px-4 py-4 border-t"
+                        style={{ borderColor: "var(--admin-border)" }}
+                    >
+                        <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
                             Page {currentPage} of {totalPages}
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                                 disabled={currentPage === 1}
-                                className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (!e.currentTarget.disabled) {
+                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Previous
                             </button>
                             <button
                                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                                 disabled={currentPage === totalPages}
-                                className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (!e.currentTarget.disabled) {
+                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Next
                             </button>
@@ -337,25 +375,47 @@ export default function ProductsPage() {
 
             {/* Delete Confirmation Modal */}
             {deleteConfirmId && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setDeleteConfirmId(null)}>
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    style={{ background: "rgba(0, 0, 0, 0.5)" }}
+                    onClick={() => setDeleteConfirmId(null)}
+                >
                     <div
-                        className="rounded-xl p-6 w-full max-w-md bg-white"
+                        className="rounded-xl p-6 w-full max-w-md"
+                        style={{
+                            background: "var(--admin-bg-card)",
+                            boxShadow: "var(--admin-shadow-lg)",
+                        }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h3 className="text-lg font-semibold mb-2 text-gray-900">Delete Product?</h3>
-                        <p className="text-sm text-gray-600 mb-6">
+                        <h3 className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
+                            Delete Product?
+                        </h3>
+                        <p className="text-sm mb-6" style={{ color: "var(--admin-text-muted)" }}>
                             This product will be deactivated and hidden from your store. This action can be undone.
                         </p>
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setDeleteConfirmId(null)}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                                className="px-4 py-2 text-sm font-medium rounded border transition-colors"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={() => handleDelete(deleteConfirmId)}
-                                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700"
+                                className="px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90"
+                                style={{ background: "var(--admin-accent)" }}
                             >
                                 Delete
                             </button>
