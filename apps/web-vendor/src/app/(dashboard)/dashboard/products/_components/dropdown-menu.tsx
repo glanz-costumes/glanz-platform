@@ -42,19 +42,10 @@ export function DropdownMenu({ trigger, children, align = "right" }: DropdownMen
                 const shouldShowAbove = spaceBelow < menuHeight && spaceAbove > spaceBelow;
                 setMenuPosition(shouldShowAbove ? "top" : "bottom");
                 
-                // Calculate left position
-                const left = align === "right" 
-                    ? rect.right 
-                    : rect.left;
-                
-                // Calculate top position
-                const top = shouldShowAbove
-                    ? rect.top - menuHeight
-                    : rect.bottom;
-                
+                // Calculate position
                 setPosition({
                     top: shouldShowAbove ? rect.top - 4 : rect.bottom + 4,
-                    left: align === "right" ? rect.right : left,
+                    left: rect.right,
                 });
             }
         }
@@ -85,6 +76,7 @@ export function DropdownMenu({ trigger, children, align = "right" }: DropdownMen
                             left: align === "right" ? "auto" : `${position.left}px`,
                             right: align === "right" ? `${window.innerWidth - position.left}px` : "auto",
                             transform: align === "right" ? "translateX(-100%)" : "none",
+                            minWidth: "192px",
                         }}
                     >
                         <div
