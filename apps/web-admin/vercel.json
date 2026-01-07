@@ -1,7 +1,7 @@
 {
-  "buildCommand": "cd ../.. && npm install && npm run build --filter=web-admin",
+  "buildCommand": "cd ../.. && npm ci && npm run build:admin",
   "outputDirectory": ".next",
-  "installCommand": "cd ../.. && npm install",
+  "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs"
 }
 

@@ -23,25 +23,25 @@ This guide explains how to deploy the Glanz Platform web applications to Vercel.
    - **Project Name**: `glanz-customer`
    - **Root Directory**: `apps/web-customer`
    - **Framework Preset**: Next.js
-   - **Build Command**: `cd ../.. && npm install && npm run build --filter=web-customer`
+   - **Build Command**: `cd ../.. && npm ci && npm run build:customer`
    - **Output Directory**: `.next`
-   - **Install Command**: `cd ../.. && npm install`
+   - **Install Command**: `cd ../.. && npm ci --legacy-peer-deps`
 
    **Project 2: Web Vendor**
    - **Project Name**: `glanz-vendor`
    - **Root Directory**: `apps/web-vendor`
    - **Framework Preset**: Next.js
-   - **Build Command**: `cd ../.. && npm install && npm run build --filter=web-vendor`
+   - **Build Command**: `cd ../.. && npm ci && npm run build:vendor`
    - **Output Directory**: `.next`
-   - **Install Command**: `cd ../.. && npm install`
+   - **Install Command**: `cd ../.. && npm ci --legacy-peer-deps`
 
    **Project 3: Web Admin**
    - **Project Name**: `glanz-admin`
    - **Root Directory**: `apps/web-admin`
    - **Framework Preset**: Next.js
-   - **Build Command**: `cd ../.. && npm install && npm run build --filter=web-admin`
+   - **Build Command**: `cd ../.. && npm ci && npm run build:admin`
    - **Output Directory**: `.next`
-   - **Install Command**: `cd ../.. && npm install`
+   - **Install Command**: `cd ../.. && npm ci --legacy-peer-deps`
 
 #### Step 2: Configure Environment Variables
 

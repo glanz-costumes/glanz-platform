@@ -1,7 +1,7 @@
 {
-  "buildCommand": "cd ../.. && npm install && npm run build --filter=web-vendor",
+  "buildCommand": "cd ../.. && npm ci && npm run build:vendor",
   "outputDirectory": ".next",
-  "installCommand": "cd ../.. && npm install",
+  "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs"
 }
 
