@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Shield } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
-import { useAuth } from "@/lib/auth-provider";
+import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
