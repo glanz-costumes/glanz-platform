@@ -204,10 +204,21 @@ export const useAuthStore = create<AuthState>()(
         version: 1, // Schema version for migration support
         // Migrate old state format if needed
         migrate: (persistedState: unknown, version: number): PersistedAuthState => {
-          if (version === 0) {
-            // Handle migration from version 0 to 1 if needed
-            return persistedState as PersistedAuthState;
+          // If no version or version 0, return empty state (fresh start)
+          if (!version || version === 0) {
+            return {
+              userId: null,
+              userEmail: null,
+              userRole: null,
+              userFullName: null,
+              userPhone: null,
+              userAvatarUrl: null,
+              isEmailVerified: false,
+              isPhoneVerified: false,
+              lastSyncedAt: null,
+            };
           }
+          // Version 1 or higher - return as is (already in correct format)
           return persistedState as PersistedAuthState;
         },
         // Handle rehydration
