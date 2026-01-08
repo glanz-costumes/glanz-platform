@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
 
 export default function CartContent() {
-    const { items, removeItem, updateQuantity, getTotalPrice } = useCartStore();
+    const router = useRouter();
+    const { items, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
 
     // Calculations
     const subtotal = getTotalPrice();
@@ -31,7 +33,7 @@ export default function CartContent() {
                 <p className="text-gray-500 mb-8 max-w-sm">{"Looks like you haven't added anything to your cart yet."}</p>
                 <Link
                     href="/"
-                    className="px-8 py-3 bg-[var(--primary)] text-white font-bold text-lg rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:bg-[var(--primary)]/90 transition-all"
+                    className="px-8 py-3 bg-primary text-white font-bold text-lg rounded-xl shadow-lg shadow-(--primary)/20 hover:bg-(--primary)/90 transition-all"
                 >
                     Start Shopping
                 </Link>
@@ -77,7 +79,7 @@ export default function CartContent() {
                                         <div className="flex items-center border border-gray-200 rounded-lg h-9">
                                             <button
                                                 onClick={() => updateQuantity(item.id, -1)}
-                                                className="w-9 h-full flex items-center justify-center text-gray-500 hover:text-[var(--primary)] transition-colors"
+                                                className="w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
                                             >
                                                 <Minus className="w-4 h-4" />
                                             </button>
@@ -86,7 +88,7 @@ export default function CartContent() {
                                             </span>
                                             <button
                                                 onClick={() => updateQuantity(item.id, 1)}
-                                                className="w-9 h-full flex items-center justify-center text-gray-500 hover:text-[var(--primary)] transition-colors"
+                                                className="w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
                                             >
                                                 <Plus className="w-4 h-4" />
                                             </button>
@@ -129,11 +131,18 @@ export default function CartContent() {
                                 </div>
                                 <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
                                     <span className="font-bold text-lg text-gray-900">Total</span>
-                                    <span className="font-bold text-xl text-[var(--primary)]">₹{formatPrice(total)}</span>
+                                    <span className="font-bold text-xl text-primary">₹{formatPrice(total)}</span>
                                 </div>
                             </div>
 
-                            <button className="w-full h-14 bg-[var(--primary)] text-white font-bold text-lg rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:bg-[var(--primary)]/90 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            <button
+                                onClick={() => {
+                                    setCheckoutItems(items);
+                                    useCartStore.getState().setIsFullCartCheckout(true);
+                                    router.push("/checkout");
+                                }}
+                                className="w-full h-14 bg-primary text-white font-bold text-lg rounded-xl shadow-lg shadow-(--primary)/20 hover:bg-(--primary)/90 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                            >
                                 Proceed to Checkout
                                 <ArrowRight className="w-5 h-5" />
                             </button>

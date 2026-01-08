@@ -100,14 +100,13 @@ export function ProductDetailsContent({
         // Check if user is authenticated
         if (!isAuthLoading && !isAuthenticated) {
             toast.error("Please login to proceed");
-            router.push("/login");
+            router.push("/login?redirect=/products/" + product.slug); // Redirect back to product
             return;
         }
 
-        // Add to cart first
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        const success = addItem({
+        const buyNowItem = {
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
@@ -120,15 +119,12 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
-        });
+        };
 
-        if (!success) {
-            toast.error("Cart is full! Maximum 15 products allowed.");
-            return;
-        }
-
-        // Redirect to checkout
-        router.push("/cart");
+        // Set checkout items directly
+        useCartStore.getState().setCheckoutItems([buyNowItem]);
+        useCartStore.getState().setIsFullCartCheckout(false);
+        router.push("/checkout");
     };
 
     const handleVariantChange = (variant: Variant) => {

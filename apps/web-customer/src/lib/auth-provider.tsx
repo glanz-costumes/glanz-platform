@@ -106,31 +106,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
                 // Schedule a background retry after a longer delay (non-blocking)
                 // Only retry once to avoid infinite loops
-                const retryTimeout = setTimeout(async () => {
-                    try {
-                        const retryResult = await supabase
-                            .from("users")
-                            .select("id, email, role, full_name, phone, avatar_url, is_email_verified, is_phone_verified")
-                            .eq("id", userData.user?.id || "")
-                            .maybeSingle();
+                // const retryTimeout = setTimeout(async () => {
+                //     try {
+                //         const retryResult = await supabase
+                //             .from("users")
+                //             .select("id, email, role, full_name, phone, avatar_url, is_email_verified, is_phone_verified")
+                //             .eq("id", userData.user?.id || "")
+                //             .maybeSingle();
 
-                        if (retryResult.data && retryResult.data.role === UserRole.CUSTOMER) {
-                            // User record found - update state
-                            setUser({
-                                id: retryResult.data.id,
-                                email: retryResult.data.email,
-                                role: retryResult.data.role as UserRole,
-                                fullName: retryResult.data.full_name || "",
-                                phone: retryResult.data.phone,
-                                avatarUrl: retryResult.data.avatar_url,
-                                isEmailVerified: retryResult.data.is_email_verified,
-                                isPhoneVerified: retryResult.data.is_phone_verified,
-                            });
-                        }
-                    } catch (err) {
-                        console.error("Background retry error:", err);
-                    }
-                }, 2000); // Retry after 2 seconds in background
+                //         if (retryResult.data && retryResult.data.role === UserRole.CUSTOMER) {
+                //             // User record found - update state
+                //             setUser({
+                //                 id: retryResult.data.id,
+                //                 email: retryResult.data.email,
+                //                 role: retryResult.data.role as UserRole,
+                //                 fullName: retryResult.data.full_name || "",
+                //                 phone: retryResult.data.phone,
+                //                 avatarUrl: retryResult.data.avatar_url,
+                //                 isEmailVerified: retryResult.data.is_email_verified,
+                //                 isPhoneVerified: retryResult.data.is_phone_verified,
+                //             });
+                //         }
+                //     } catch (err) {
+                //         console.error("Background retry error:", err);
+                //     }
+                // }, 2000); // Retry after 2 seconds in background
 
                 // Store timeout ID for cleanup (if needed)
                 // Note: This is a one-time retry, so we don't need to track it

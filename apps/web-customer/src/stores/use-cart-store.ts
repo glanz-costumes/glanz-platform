@@ -29,6 +29,15 @@ interface CartState {
     getTotalPrice: () => number;
     getTotalItems: () => number;
     canAddMore: () => boolean;
+
+    // Checkout
+    checkoutItems: CartItem[];
+    setCheckoutItems: (items: CartItem[]) => void;
+    getCheckoutTotalPrice: () => number;
+    updateCheckoutQuantity: (id: string, delta: number) => void;
+    removeCheckoutItem: (id: string) => void;
+    isFullCartCheckout: boolean;
+    setIsFullCartCheckout: (isFull: boolean) => void;
 }
 
 const MAX_CART_ITEMS = 15;
@@ -90,9 +99,33 @@ export const useCartStore = create<CartState>()(
             canAddMore: () => {
                 return get().items.length < MAX_CART_ITEMS;
             },
+
+            // Checkout Logic
+            checkoutItems: [],
+            setCheckoutItems: (items) => set({ checkoutItems: items }),
+            getCheckoutTotalPrice: () => {
+                return get().checkoutItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+            },
+            updateCheckoutQuantity: (id, delta) =>
+                set((state) => ({
+                    checkoutItems: state.checkoutItems.map((item) => {
+                        if (item.id === id) {
+                            const newQuantity = Math.max(1, item.quantity + delta);
+                            return { ...item, quantity: newQuantity };
+                        }
+                        return item;
+                    }),
+                })),
+            removeCheckoutItem: (id) =>
+                set((state) => ({
+                    checkoutItems: state.checkoutItems.filter((item) => item.id !== id),
+                })),
+            isFullCartCheckout: false,
+            setIsFullCartCheckout: (isFull) => set({ isFullCartCheckout: isFull }),
         }),
         {
             name: "glanz-cart-storage",
+            version: 1,
         }
     )
 );
