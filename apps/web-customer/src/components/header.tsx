@@ -175,37 +175,54 @@ export function Header() {
                 }`}
             >
                 {/* Mobile Header */}
-                <div className="lg:hidden">
-                    <div className="flex items-center justify-between px-4 py-3">
+                <div className="lg:hidden bg-white border-b border-gray-100">
+                    <div className="flex items-center justify-between px-4 py-3.5">
                         {/* Left: Logo/Text */}
                         <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
-                            <div className="relative w-8 h-8 flex-shrink-0">
+                            <div className="relative w-9 h-9 flex-shrink-0">
                                 <Image
                                     src="/logo.svg"
                                     alt="Glanz"
                                     fill
                                     className="bg-transparent object-contain"
-                                    sizes="32px"
+                                    sizes="36px"
+                                    priority
                                 />
                             </div>
-                            <span className="font-bold text-lg tracking-tight text-gray-900 transition-colors whitespace-nowrap">
+                            <span className="font-bold text-xl tracking-tight text-[var(--primary)] transition-colors whitespace-nowrap">
                                 Glanz
                             </span>
                         </Link>
 
-                        {/* Right: Icons */}
-                        <div className="flex items-center gap-3">
-                            {/* Wishlist */}
+                        {/* Right: Action Icons */}
+                        <div className="flex items-center gap-2">
+                            {/* Search Icon - Opens Search Page */}
                             <Link
-                                href="/wishlist"
-                                className="p-2 text-gray-700 hover:text-[var(--primary)] transition-colors relative"
-                                aria-label="Wishlist"
+                                href="/search"
+                                className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200"
+                                aria-label="Search"
                             >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
-                                        strokeWidth={1.5}
+                                        strokeWidth={2}
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                    />
+                                </svg>
+                            </Link>
+
+                            {/* Wishlist */}
+                            <Link
+                                href="/wishlist"
+                                className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative"
+                                aria-label="Wishlist"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
                                         d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
                                     />
                                 </svg>
@@ -214,19 +231,19 @@ export function Header() {
                             {/* Cart */}
                             <Link
                                 href="/cart"
-                                className="p-2 text-gray-700 hover:text-[var(--primary)] transition-colors relative"
+                                className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative"
                                 aria-label="Shopping Cart"
                             >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
-                                        strokeWidth={1.5}
+                                        strokeWidth={2}
                                         d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                                     />
                                 </svg>
                                 {cartItemCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-[var(--primary)] text-white text-[10px] font-bold rounded-full ring-2 ring-white">
+                                    <span className="absolute top-1.5 right-1.5 w-4.5 h-4.5 flex items-center justify-center bg-[var(--primary)] text-white text-[9px] font-bold rounded-full ring-2 ring-white min-w-[18px]">
                                         {cartItemCount > 99 ? "99+" : cartItemCount}
                                     </span>
                                 )}
