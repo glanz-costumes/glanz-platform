@@ -11,25 +11,29 @@ interface ProductGridProps {
     viewAllLabel?: string;
 }
 
-export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLabel = "All Products" }: ProductGridProps) {
+export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLabel = "View All" }: ProductGridProps) {
+    if (!products || products.length === 0) {
+        return null;
+    }
+
     return (
-        <section className="py-6 md:py-24 bg-white">
+        <section className="py-12 md:py-20 bg-gray-50">
             <div className="container mx-auto px-6">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-10 md:mb-16 gap-4">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 md:mb-16 gap-4">
                     <div>
-                        <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-4 tracking-tight text-gray-900">
+                        <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 tracking-tight text-gray-900">
                             {title}
                         </h2>
-                        {subtitle && <p className="text-gray-500 text-sm md:text-lg">{subtitle}</p>}
+                        {subtitle && <p className="text-gray-600 text-base md:text-lg">{subtitle}</p>}
                     </div>
                     {viewAllHref && (
                         <Link
                             href={viewAllHref}
-                            className="group flex items-center gap-2 text-sm md:text-base text-[var(--primary)] font-semibold hover:text-blue-700 transition-all px-4 py-2 md:px-6 md:py-3 rounded-full bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 whitespace-nowrap"
+                            className="group flex items-center gap-2 text-sm md:text-base text-[var(--primary)] font-semibold hover:text-[var(--primary)]/80 transition-all px-6 py-3 rounded-full border-2 border-[var(--primary)] hover:bg-[var(--primary)]/5 whitespace-nowrap"
                         >
                             {viewAllLabel}
                             <svg
-                                className="w-4 h-4 transform group-hover:translate-x-1 transition-transform"
+                                className="w-5 h-5 transform group-hover:translate-x-1 transition-transform"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -45,7 +49,7 @@ export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLab
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
                     {products.map((product) => (
                         <ProductCard key={product.id} product={product} />
                     ))}

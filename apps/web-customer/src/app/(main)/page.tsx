@@ -3,6 +3,9 @@ import { cookies } from "next/headers";
 import { HeroCarousel, type Banner } from "@/components/hero-carousel";
 import { CategoryGrid } from "@/components/category-grid";
 import { ProductGrid } from "@/components/product-grid";
+import { TrustBadges } from "@/components/trust-badges";
+import { PromotionalBanner } from "@/components/promotional-banner";
+import { NewsletterSection } from "@/components/newsletter-section";
 
 export default async function Home() {
     const cookieStore = await cookies();
@@ -12,8 +15,19 @@ export default async function Home() {
 
     // Fetch categories, products, and banners in parallel
     // Products filtered by total_stock > 0 at database level for only in-stock items
-    const [categoriesResult, productsQueryResult, bannersResult] = await Promise.all([
-        getTopCategories(supabase, 6),
+    const [categoriesResult, newArrivalsResult, bestSellersResult, bannersResult] = await Promise.all([
+        getTopCategories(supabase, 8),
+        supabase
+            .from("products")
+            .select(
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+            )
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .eq("product_variants.is_available", true)
+            .gt("product_variants.stock_quantity", 0)
+            .order("created_at", { ascending: false })
+            .limit(8),
         supabase
             .from("products")
             .select(
@@ -36,7 +50,8 @@ export default async function Home() {
     ]);
 
     const categories = categoriesResult.data || [];
-    const newArrivals = productsQueryResult.data || [];
+    const newArrivals = newArrivalsResult.data || [];
+    const bestSellers = bestSellersResult.data || [];
     const rawBanners = bannersResult.data || [];
 
     // Map banners to component format
@@ -51,7 +66,7 @@ export default async function Home() {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formattedProducts = newArrivals.map((p) => {
+    const formatProduct = (p: any) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
             (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
@@ -87,23 +102,58 @@ export default async function Home() {
             variantCount: availableVariants.length,
             singleVariant,
         };
-    });
+    };
+
+    const formattedNewArrivals = newArrivals.map(formatProduct);
+    const formattedBestSellers = bestSellers.map(formatProduct);
 
     return (
-        <main className="min-h-screen bg-background">
+        <main className="min-h-screen bg-white">
             {/* Hero Section */}
             <HeroCarousel banners={banners} />
+
+            {/* Trust Badges */}
+            <TrustBadges />
 
             {/* Categories Section */}
             <CategoryGrid categories={categories} />
 
-            {/* Featured Section */}
+            {/* New Arrivals Section */}
             <ProductGrid
                 title="New Arrivals"
-                subtitle="Check out the fresh additions to our exclusive collection"
-                products={formattedProducts}
+                subtitle="Discover the latest additions to our exclusive costume collection"
+                products={formattedNewArrivals}
                 viewAllHref="/products"
+                viewAllLabel="View All New Arrivals"
             />
+
+            {/* Promotional Banner */}
+            {formattedNewArrivals.length > 0 && (
+                <section className="py-12 md:py-20 bg-white">
+                    <div className="container mx-auto px-6">
+                        <PromotionalBanner
+                            image={formattedNewArrivals[0]?.image || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"}
+                            title="Exclusive Costume Collection"
+                            subtitle="Premium quality costumes for every occasion"
+                            ctaText="Explore Collection"
+                            ctaLink="/products"
+                            position="left"
+                        />
+                    </div>
+                </section>
+            )}
+
+            {/* Best Sellers Section */}
+            <ProductGrid
+                title="Best Sellers"
+                subtitle="Our most loved costumes, handpicked for you"
+                products={formattedBestSellers}
+                viewAllHref="/products?sort=popular"
+                viewAllLabel="View All Best Sellers"
+            />
+
+            {/* Newsletter Section */}
+            <NewsletterSection />
         </main>
     );
 }

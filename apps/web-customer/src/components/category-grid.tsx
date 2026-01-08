@@ -14,24 +14,24 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
     }
 
     return (
-        <section className="py-6 md:py-24 bg-[var(--background)]">
+        <section className="py-12 md:py-20 bg-white">
             <div className="container mx-auto px-6">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-10 md:mb-16 gap-4">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 md:mb-16 gap-4">
                     <div>
-                        <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-3 tracking-tight text-gray-900">
+                        <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 tracking-tight text-gray-900">
                             Shop by Category
                         </h2>
-                        <p className="text-gray-500 text-sm md:text-lg font-light">
-                            Explore our curated collections for every occasion
+                        <p className="text-gray-600 text-base md:text-lg">
+                            Explore our curated costume collections for every occasion
                         </p>
                     </div>
                     <Link
                         href="/categories"
-                        className="group flex items-center gap-2 text-sm md:text-base text-[var(--primary)] font-semibold hover:text-blue-700 transition-all px-4 py-2 md:px-6 md:py-3 rounded-full bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 whitespace-nowrap"
+                        className="group flex items-center gap-2 text-sm md:text-base text-[var(--primary)] font-semibold hover:text-[var(--primary)]/80 transition-all px-6 py-3 rounded-full border-2 border-[var(--primary)] hover:bg-[var(--primary)]/5 whitespace-nowrap"
                     >
-                        View All
+                        View All Categories
                         <svg
-                            className="w-4 h-4 transform group-hover:translate-x-1 transition-transform"
+                            className="w-5 h-5 transform group-hover:translate-x-1 transition-transform"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -46,11 +46,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                     </Link>
                 </div>
 
-                <div className="flex overflow-x-auto pb-6 -mx-6 px-6 gap-4 snap-x md:grid md:grid-cols-3 lg:grid-cols-6 md:gap-8 md:pb-0 md:mx-0 md:px-0 scrollbar-hide">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">
                     {categories.map((category) => (
-                        <div key={category.id} className="snap-center">
-                            <CategoryCard category={category} />
-                        </div>
+                        <CategoryCard key={category.id} category={category} />
                     ))}
                 </div>
             </div>

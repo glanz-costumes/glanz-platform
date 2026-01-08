@@ -54,25 +54,40 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
 
     return (
         <div
-            className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden group"
+            className="relative w-full h-[60vh] md:h-[70vh] lg:h-[80vh] overflow-hidden group"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
             {/* Slides */}
             <div
-                className="flex h-full transition-transform duration-500 ease-out"
+                className="flex h-full transition-transform duration-700 ease-out"
                 style={{ transform: `translateX(-${current * 100}%)` }}
             >
                 {displayBanners.map((banner, index) => (
                     <div key={banner.id} className="w-full h-full flex-shrink-0 relative">
-                        <Image src={banner.image} alt={banner.title} fill className="object-cover" priority={index === 0} />
-                        <div className="absolute cursor-pointer inset-0 bg-black/30 flex items-center justify-center">
-                            <div className="text-center text-white px-4">
-                                <h1 className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-md">{banner.title}</h1>
-                                {banner.subtitle && <p className="text-xl md:text-2xl drop-shadow-md">{banner.subtitle}</p>}
-                                {/* <button className="mt-8 px-8 py-3 bg-[var(--primary)] text-white rounded-full font-semibold hover:bg-blue-700 transition-colors">
-                                    Shop Now
-                                </button> */}
+                        <Image 
+                            src={banner.image} 
+                            alt={banner.title} 
+                            fill 
+                            className="object-cover" 
+                            priority={index === 0}
+                            sizes="100vw"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/30 flex items-center">
+                            <div className="container mx-auto px-6 md:px-12">
+                                <div className="max-w-2xl text-white">
+                                    <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 md:mb-6 leading-tight">
+                                        {banner.title}
+                                    </h1>
+                                    {banner.subtitle && (
+                                        <p className="text-lg md:text-xl lg:text-2xl mb-8 md:mb-10 text-white/90">
+                                            {banner.subtitle}
+                                        </p>
+                                    )}
+                                    <button className="px-8 md:px-10 py-3 md:py-4 bg-white text-gray-900 font-semibold rounded-full hover:bg-gray-100 transition-all text-base md:text-lg shadow-xl">
+                                        Shop Now
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -84,20 +99,20 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
                 <>
                     <button
                         onClick={prevSlide}
-                        className="absolute cursor-pointer left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full text-white transition-all opacity-0 group-hover:opacity-100"
+                        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-3 md:p-4 rounded-full text-gray-900 transition-all opacity-0 group-hover:opacity-100 shadow-lg hover:scale-110"
                         aria-label="Previous slide"
                     >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
                         </svg>
                     </button>
                     <button
                         onClick={nextSlide}
-                        className="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full text-white transition-all opacity-0 group-hover:opacity-100"
+                        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-3 md:p-4 rounded-full text-gray-900 transition-all opacity-0 group-hover:opacity-100 shadow-lg hover:scale-110"
                         aria-label="Next slide"
                     >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
                 </>
@@ -105,13 +120,13 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
 
             {/* Indicators */}
             {displayBanners.length > 1 && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+                <div className="absolute bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-2">
                     {displayBanners.map((_, index) => (
                         <button
                             key={index}
                             onClick={() => goToSlide(index)}
-                            className={`w-3 h-3 rounded-full transition-all ${
-                                current === index ? "bg-white w-8" : "bg-white/50 hover:bg-white/80"
+                            className={`h-2 rounded-full transition-all duration-300 ${
+                                current === index ? "bg-white w-8" : "bg-white/50 hover:bg-white/80 w-2"
                             }`}
                             aria-label={`Go to slide ${index + 1}`}
                         />
