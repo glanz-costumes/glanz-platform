@@ -1,7 +1,7 @@
 {
-  "buildCommand": "cd ../.. && npm install --legacy-peer-deps && npm run build:customer",
+  "buildCommand": "cd ../.. && npm ci --legacy-peer-deps && npm run build:customer",
   "outputDirectory": ".next",
-  "installCommand": "cd ../.. && npm install --legacy-peer-deps",
+  "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs",
   "rootDirectory": "apps/web-customer",
   "rewrites": [
