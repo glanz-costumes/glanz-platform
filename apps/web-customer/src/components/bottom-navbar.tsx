@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCartStore } from "@/stores/use-cart-store";
 import { useAuth } from "@/hooks/use-auth";
 
 export function BottomNavbar() {
     const pathname = usePathname();
-    const cartItemCount = useCartStore((state) => state.items.length);
     const { user } = useAuth();
 
     const navItems = [
@@ -40,36 +38,35 @@ export function BottomNavbar() {
             ),
         },
         {
-            label: "Search",
-            href: "/search",
+            label: "Orders",
+            href: "/orders",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
             ),
             activeIcon: (
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
             ),
         },
         {
-            label: "Cart",
-            href: "/cart",
+            label: "Wishlist",
+            href: "/wishlist",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                 </svg>
             ),
             activeIcon: (
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                 </svg>
             ),
-            badge: cartItemCount > 0 ? cartItemCount : null,
         },
         {
-            label: "Account",
+            label: "Profile",
             href: user ? "/account" : "/auth/signin",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -105,11 +102,6 @@ export function BottomNavbar() {
                         >
                             <div className="relative">
                                 {isActive ? item.activeIcon : item.icon}
-                                {item.badge && (
-                                    <span className="absolute -top-2 -right-2 w-5 h-5 flex items-center justify-center bg-[var(--primary)] text-white text-[10px] font-bold rounded-full">
-                                        {item.badge > 99 ? "99+" : item.badge}
-                                    </span>
-                                )}
                             </div>
                             <span className={`text-[10px] font-medium ${isActive ? "text-[var(--primary)]" : "text-gray-600"}`}>
                                 {item.label}
