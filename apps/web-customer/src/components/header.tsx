@@ -147,10 +147,18 @@ export function Header() {
             <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300 shadow-sm">
                 <div className="container mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
                     {/* Logo */}
-                    <Link href="/" className="flex items-center gap-3 group">
-                        <Image src="/logo.svg" alt="Logo" width={50} height={50} className="bg-transparent" />
-                        <span className="font-bold text-2xl tracking-tighter text-[var(--secondary)] transition-colors">
-                            G<span className="text-[var(--primary)]">lanz</span>
+                    <Link href="/" className="flex items-center gap-2 md:gap-3 group">
+                        <div className="relative w-10 h-10 md:w-12 md:h-12 flex-shrink-0">
+                            <Image 
+                                src="/logo.svg" 
+                                alt="Logo" 
+                                fill
+                                className="bg-transparent object-contain"
+                                sizes="(max-width: 768px) 40px, 48px"
+                            />
+                        </div>
+                        <span className="font-bold text-xl md:text-2xl tracking-tighter text-[var(--primary)] transition-colors whitespace-nowrap">
+                            lanz
                         </span>
                     </Link>
 

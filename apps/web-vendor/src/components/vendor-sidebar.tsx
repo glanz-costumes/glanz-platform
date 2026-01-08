@@ -6,6 +6,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
@@ -214,14 +215,20 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                 >
                     <div className="flex items-center gap-3">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center"
-                            style={{ background: "var(--admin-primary)" }}
+                            className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+                            style={{ background: "var(--admin-secondary)" }}
                         >
-                            <span className="text-white font-bold text-lg">G</span>
+                                <Image
+                                    src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                    alt="Glanz Logo"
+                                    width={40}
+                                    height={40}
+                                    className="object-cover w-full h-full"
+                                />
                         </div>
                         <div>
-                            <h2 className="font-semibold text-white">Glanz Vendor</h2>
-                            <p className="text-xs" style={{ color: "var(--admin-text-light)" }}>
+                            <h2 className="font-semibold text-sm text-white">Glanz Vendor</h2>
+                            <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>
                                 {user?.fullName || "Store Management"}
                             </p>
                         </div>
@@ -252,8 +259,18 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                     onClick={handleNavClick}
                                     className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
                                     style={{
-                                        background: isActive ? "var(--admin-primary)" : "transparent",
-                                        color: isActive ? "#fff" : "var(--admin-text-light)",
+                                        background: isActive ? "var(--admin-secondary)" : "transparent",
+                                        color: isActive ? "#fff" : "rgba(255,255,255,0.8)",
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        if (!isActive) {
+                                            e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+                                        }
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        if (!isActive) {
+                                            e.currentTarget.style.background = "transparent";
+                                        }
                                     }}
                                 >
                                     {item.icon}
@@ -286,8 +303,18 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                                     onClick={handleNavClick}
                                                     className="block px-3 py-2 rounded-lg text-sm transition-all"
                                                     style={{
-                                                        background: isSubActive ? "rgba(255,255,255,0.1)" : "transparent",
-                                                        color: isSubActive ? "#fff" : "var(--admin-text-light)",
+                                                        background: isSubActive ? "rgba(255,255,255,0.12)" : "transparent",
+                                                        color: isSubActive ? "#fff" : "rgba(255,255,255,0.75)",
+                                                    }}
+                                                    onMouseEnter={(e) => {
+                                                        if (!isSubActive) {
+                                                            e.currentTarget.style.background = "rgba(255,255,255,0.06)";
+                                                        }
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        if (!isSubActive) {
+                                                            e.currentTarget.style.background = "transparent";
+                                                        }
                                                     }}
                                                 >
                                                     {subItem.name}
@@ -306,8 +333,18 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     <button
                         onClick={handleLogoutClick}
                         disabled={isLoggingOut}
-                        className="flex items-center gap-3 cursor-pointer w-full px-3 py-2.5 rounded-lg transition-all hover:bg-white/10"
-                        style={{ color: "var(--admin-text-light)" }}
+                        className="flex items-center gap-3 cursor-pointer w-full px-3 py-2.5 rounded-lg transition-all"
+                        style={{ color: "rgba(255,255,255,0.8)" }}
+                        onMouseEnter={(e) => {
+                            if (!isLoggingOut) {
+                                e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+                            }
+                        }}
+                        onMouseLeave={(e) => {
+                            if (!isLoggingOut) {
+                                e.currentTarget.style.background = "transparent";
+                            }
+                        }}
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
@@ -329,22 +366,31 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
 export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
     return (
         <header
-            className="lg:hidden fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 z-30"
-            style={{ background: "var(--admin-bg-sidebar)" }}
+            className="lg:hidden fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 z-30 border-b"
+            style={{ 
+                background: "var(--admin-bg-sidebar)",
+                borderColor: "rgba(255,255,255,0.1)"
+            }}
         >
-            <button onClick={onMenuClick} className="p-2 rounded" style={{ color: "var(--admin-text-light)" }}>
+            <button onClick={onMenuClick} className="p-2 rounded transition-colors hover:bg-white/10" style={{ color: "rgba(255,255,255,0.9)" }}>
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
             <div className="flex items-center gap-2">
                 <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center"
-                    style={{ background: "var(--admin-primary)" }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+                    style={{ background: "var(--admin-secondary)" }}
                 >
-                    <span className="text-white font-bold text-sm">G</span>
+                    <Image
+                        src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                        alt="Glanz Logo"
+                        width={32}
+                        height={32}
+                        className="object-cover w-full h-full"
+                    />
                 </div>
-                <span className="font-semibold text-white">Glanz Vendor</span>
+                <span className="font-semibold text-sm text-white">Glanz Vendor</span>
             </div>
             <div className="w-10" /> {/* Spacer for centering */}
         </header>

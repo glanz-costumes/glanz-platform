@@ -90,13 +90,20 @@ export const useMembersStore = create<MembersState>((set, get) => ({
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || "Failed to add member");
+                const errorMsg = data.error || data.details || "Failed to add member";
+                console.error("Add member API error:", data);
+                throw new Error(errorMsg);
             }
 
             // Add new member to state
             if (data.member) {
+                // Process member to ensure user is a single object
+                const processedMember = {
+                    ...data.member,
+                    user: Array.isArray(data.member.user) ? data.member.user[0] : data.member.user,
+                };
                 set((state) => ({
-                    members: [...state.members, data.member],
+                    members: [...state.members, processedMember],
                     isLoading: false,
                 }));
             } else {
@@ -109,6 +116,7 @@ export const useMembersStore = create<MembersState>((set, get) => ({
             return true;
         } catch (error) {
             const message = error instanceof Error ? error.message : "Failed to add member";
+            console.error("Add member error:", error);
             set({ error: message, isLoading: false });
             toast.error(message);
             return false;

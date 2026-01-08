@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getCategories } from "@glanz/supabase-client";
@@ -21,7 +22,7 @@ interface ProductsPageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     const cookieStore = await cookies();
     const resolvedSearchParams = await searchParams;
 
@@ -208,5 +209,37 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 initialCategories={categories}
             />
         </div>
+    );
+}
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+    return (
+        <Suspense
+            fallback={
+                <div className="bg-gray-50 min-h-screen pb-8">
+                    <div className="bg-white border-b border-gray-200">
+                        <div className="container mx-auto px-6 py-6">
+                            <div className="animate-pulse">
+                                <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>
+                                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="container mx-auto px-6 py-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
+                            {[...Array(6)].map((_, i) => (
+                                <div key={i} className="animate-pulse">
+                                    <div className="aspect-[3/4] bg-gray-200 rounded-2xl mb-4"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            }
+        >
+            <ProductsPageContent searchParams={searchParams} />
+        </Suspense>
     );
 }

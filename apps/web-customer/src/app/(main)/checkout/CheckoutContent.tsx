@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-provider";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
+import { PaymentGateway } from "@glanz/contracts";
 
 interface Address {
     id: string;
@@ -68,7 +69,7 @@ export default function CheckoutContent() {
     const { user, isLoading: authLoading } = useAuth();
     const isAuthenticated = !!user;
 
-    // Steps: 1=Address, 2=OrderSummary (Previously 1=Login, 2=Addr, 3=Summary)
+    // Steps: 1=Address, 2=OrderSummary, 3=Payment
     const [currentStep, setCurrentStep] = React.useState(1);
 
     // Data State
@@ -81,10 +82,16 @@ export default function CheckoutContent() {
     const [formData, setFormData] = React.useState<AddressForm>(initialFormData);
     const [isSavingAddress, setIsSavingAddress] = React.useState(false);
 
+    // Payment State
+    const [paymentMethod, setPaymentMethod] = React.useState<string>(PaymentGateway.CASH_ON_DELIVERY);
+    const [customerNotes, setCustomerNotes] = React.useState("");
+    const [processing, setProcessing] = React.useState(false);
+
     // Calculations
     const subtotal = getTotalPrice();
-    const shipping = subtotal > 1000 ? 0 : 99;
-    const total = subtotal + shipping;
+    const shipping = subtotal > 1999 ? 0 : 99;
+    const tax = Math.round(subtotal * 0.18); // 18% GST
+    const total = subtotal + shipping + tax;
     const totalDiscount = items.reduce((acc, item) => {
         const original = item.originalPrice || item.price;
         return acc + (original - item.price) * item.quantity;
@@ -208,8 +215,8 @@ export default function CheckoutContent() {
     // Loading Spinner
     if (authLoading || items.length === 0) {
         return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
+                <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
@@ -223,7 +230,7 @@ export default function CheckoutContent() {
                 <div className="bg-white mb-4 shadow-sm rounded-sm">
                     <div className="p-4 flex items-start justify-between">
                         <div className="flex gap-4">
-                            <div className="bg-gray-100 text-primary font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
+                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
                                 1
                             </div>
                             <div>
@@ -231,7 +238,7 @@ export default function CheckoutContent() {
                                     <h3 className="text-gray-500 font-bold text-base uppercase tracking-wide">
                                         Delivery Address
                                     </h3>
-                                    <Check className="w-4 h-4 text-primary" />
+                                    <Check className="w-4 h-4 text-[var(--primary)]" />
                                 </div>
                                 {selectedAddress && (
                                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm">
@@ -247,7 +254,7 @@ export default function CheckoutContent() {
                         </div>
                         <button
                             onClick={() => setCurrentStep(1)} // Changed from 2
-                            className="text-primary font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
+                            className="text-[var(--primary)] font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
                         >
                             Change
                         </button>
@@ -259,8 +266,8 @@ export default function CheckoutContent() {
         // Active View
         return (
             <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 bg-primary text-white flex items-center gap-4">
-                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">1</span>
+                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">1</span>
                     <h3 className="font-bold text-base uppercase tracking-wide">Delivery Address</h3>
                 </div>
 
@@ -283,7 +290,7 @@ export default function CheckoutContent() {
                                     name="address"
                                     checked={selectedAddressId === addr.id}
                                     onChange={() => setSelectedAddressId(addr.id)}
-                                    className="mt-1 w-4 h-4 text-primary focus:ring-primary cursor-pointer"
+                                    className="mt-1 w-4 h-4 text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
                                 />
                                 <div className="flex-1">
                                     <div className="flex items-center gap-3 mb-2">
@@ -300,15 +307,15 @@ export default function CheckoutContent() {
 
                                     {selectedAddressId === addr.id && (
                                         <button
-                                            onClick={() => setCurrentStep(2)} // Changed from 3
-                                            className="bg-secondary text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                            onClick={() => setCurrentStep(2)}
+                                            className="bg-[var(--secondary)] text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                         >
                                             Continue
                                         </button>
                                     )}
                                 </div>
                                 {selectedAddressId === addr.id && (
-                                    <button className="text-primary font-semibold text-xs uppercase tracking-wide hover:underline">
+                                    <button className="text-[var(--primary)] font-semibold text-xs uppercase tracking-wide hover:underline">
                                         Edit
                                     </button>
                                 )}
@@ -319,7 +326,7 @@ export default function CheckoutContent() {
                     {!showAddressForm && (
                         <div
                             onClick={() => setShowAddressForm(true)}
-                            className="py-4 flex items-center gap-3 cursor-pointer text-primary hover:bg-gray-50 -mx-6 px-6 mt-2 border-t border-gray-100"
+                            className="py-4 flex items-center gap-3 cursor-pointer text-[var(--primary)] hover:bg-gray-50 -mx-6 px-6 mt-2 border-t border-gray-100"
                         >
                             <Plus className="w-4 h-4" />
                             <span className="font-semibold text-sm">Add a new address</span>
@@ -339,14 +346,14 @@ export default function CheckoutContent() {
                                         placeholder="Name"
                                         value={formData.full_name}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                     <input
                                         name="phone"
                                         placeholder="10-digit mobile number"
                                         value={formData.phone}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -355,14 +362,14 @@ export default function CheckoutContent() {
                                         placeholder="Pincode"
                                         value={formData.pincode}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                     <input
                                         name="city"
                                         placeholder="City/District/Town"
                                         value={formData.city}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                 </div>
                                 <textarea
@@ -371,7 +378,7 @@ export default function CheckoutContent() {
                                     value={formData.address_line1}
                                     onChange={handleInputChange}
                                     rows={3}
-                                    className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm resize-none"
+                                    className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm resize-none"
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <input
@@ -379,14 +386,14 @@ export default function CheckoutContent() {
                                         placeholder="State"
                                         value={formData.state}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                     <input
                                         name="landmark"
                                         placeholder="Landmark (Optional)"
                                         value={formData.landmark}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-primary text-sm"
+                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
                                     />
                                 </div>
 
@@ -403,7 +410,7 @@ export default function CheckoutContent() {
                                                     value={t}
                                                     checked={formData.type === t}
                                                     onChange={handleInputChange}
-                                                    className="text-primary focus:ring-primary"
+                                                    className="text-[var(--primary)] focus:ring-[var(--primary)]"
                                                 />
                                                 <span className="text-sm capitalize text-gray-700">{t}</span>
                                             </label>
@@ -415,14 +422,14 @@ export default function CheckoutContent() {
                                     <button
                                         type="submit"
                                         disabled={isSavingAddress}
-                                        className="bg-secondary text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="bg-[var(--secondary)] text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Save and Deliver Here
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowAddressForm(false)}
-                                        className="text-primary font-semibold py-3 px-6 text-sm uppercase hover:bg-gray-50 rounded-sm"
+                                        className="text-[var(--primary)] font-semibold py-3 px-6 text-sm uppercase hover:bg-gray-50 rounded-sm"
                                     >
                                         Cancel
                                     </button>
@@ -437,10 +444,62 @@ export default function CheckoutContent() {
 
     const handleContinueToPayment = () => {
         if (selectedAddressId) {
-            router.push(`/payment?addressId=${selectedAddressId}`);
+            setCurrentStep(3);
         } else {
             toast.error("Please select a delivery address");
-            setCurrentStep(1); // Changed from 2
+            setCurrentStep(1);
+        }
+    };
+
+    const handlePlaceOrder = async () => {
+        if (!selectedAddressId) {
+            toast.error("Please select a delivery address");
+            setCurrentStep(1);
+            return;
+        }
+
+        if (items.length === 0) {
+            toast.error("Your cart is empty");
+            return;
+        }
+
+        try {
+            setProcessing(true);
+
+            const orderData = {
+                items: items.map((item) => ({
+                    product_id: item.productId,
+                    variant_id: item.variantId,
+                    quantity: item.quantity,
+                })),
+                shipping_address_id: selectedAddressId,
+                customer_notes: customerNotes || undefined,
+                payment_method: paymentMethod,
+            };
+
+            const response = await fetch("/api/orders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(orderData),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to create order");
+            }
+
+            const { order } = await response.json();
+
+            // Clear cart
+            useCartStore.getState().clearCart();
+            useCartStore.getState().setCheckoutItems([]);
+
+            // Redirect to confirmation page
+            router.push(`/orders/${order.id}/confirmation`);
+        } catch (err: any) {
+            console.error("Checkout error:", err);
+            toast.error(err.message || "Failed to process checkout");
+            setProcessing(false);
         }
     };
 
@@ -448,8 +507,8 @@ export default function CheckoutContent() {
         // Always Expanded View
         return (
             <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 bg-primary text-white flex items-center gap-4">
-                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">2</span>
+                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">2</span>
                     <h3 className="font-bold text-base uppercase tracking-wide">Order Summary ({items.length} items)</h3>
                 </div>
 
@@ -498,7 +557,7 @@ export default function CheckoutContent() {
                                         </div>
                                         <button
                                             onClick={() => removeItem(item.id)}
-                                            className="font-semibold text-gray-900 text-sm hover:text-primary uppercase"
+                                            className="font-semibold text-gray-900 text-sm hover:text-[var(--primary)] uppercase"
                                         >
                                             Remove
                                         </button>
@@ -514,13 +573,183 @@ export default function CheckoutContent() {
                                 Order confirmation email will be sent to{" "}
                                 <span className="font-semibold text-gray-900">{user?.email}</span>
                             </p>
-                            {/* <button
-                                onClick={handleContinueToPayment}
-                                className="bg-secondary text-white font-bold py-3 px-12 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
-                            >
-                                Continue to Payment
-                            </button> */}
+                            {currentStep === 2 && (
+                                <button
+                                    onClick={handleContinueToPayment}
+                                    className="bg-[var(--secondary)] text-white font-bold py-3 px-12 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                >
+                                    Continue to Payment
+                                </button>
+                            )}
                         </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderPaymentStep = () => {
+        const isActive = currentStep === 3;
+
+        if (!isActive && currentStep < 3) {
+            return null;
+        }
+
+        if (!isActive) {
+            // Compressed View
+            return (
+                <div className="bg-white mb-4 shadow-sm rounded-sm">
+                    <div className="p-4 flex items-start justify-between">
+                        <div className="flex gap-4">
+                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
+                                3
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-4 mb-1">
+                                    <h3 className="text-gray-500 font-bold text-base uppercase tracking-wide">
+                                        Payment Method
+                                    </h3>
+                                    <Check className="w-4 h-4 text-[var(--primary)]" />
+                                </div>
+                                <div className="text-sm text-gray-600">
+                                    {paymentMethod === PaymentGateway.CASH_ON_DELIVERY
+                                        ? "Cash on Delivery"
+                                        : paymentMethod === "bank_transfer"
+                                          ? "Bank Account Transfer"
+                                          : "Payment Method"}
+                                </div>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => setCurrentStep(3)}
+                            className="text-[var(--primary)] font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
+                        >
+                            Change
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Active View
+        return (
+            <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
+                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">3</span>
+                    <h3 className="font-bold text-base uppercase tracking-wide">Payment Method</h3>
+                </div>
+
+                <div className="p-6 space-y-4">
+                    {/* Cash on Delivery */}
+                    <label
+                            className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                                paymentMethod === PaymentGateway.CASH_ON_DELIVERY
+                                    ? "border-[var(--primary)] bg-blue-50"
+                                    : "border-gray-200 hover:border-gray-300"
+                            }`}
+                    >
+                        <input
+                            type="radio"
+                            name="payment"
+                            value={PaymentGateway.CASH_ON_DELIVERY}
+                            checked={paymentMethod === PaymentGateway.CASH_ON_DELIVERY}
+                            onChange={(e) => setPaymentMethod(e.target.value)}
+                            className="sr-only"
+                        />
+                        <div className="flex items-center gap-3">
+                            <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
+                                {paymentMethod === PaymentGateway.CASH_ON_DELIVERY && (
+                                    <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
+                                )}
+                            </div>
+                            <span className="font-medium text-gray-900">Cash on Delivery</span>
+                        </div>
+                    </label>
+
+                    {/* Bank Account Transfer */}
+                    <label
+                            className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                                paymentMethod === "bank_transfer"
+                                    ? "border-[var(--primary)] bg-blue-50"
+                                    : "border-gray-200 hover:border-gray-300"
+                            }`}
+                    >
+                        <input
+                            type="radio"
+                            name="payment"
+                            value="bank_transfer"
+                            checked={paymentMethod === "bank_transfer"}
+                            onChange={(e) => setPaymentMethod(e.target.value)}
+                            className="sr-only"
+                        />
+                        <div className="flex items-center gap-3">
+                            <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
+                                {paymentMethod === "bank_transfer" && (
+                                    <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
+                                )}
+                            </div>
+                            <span className="font-medium text-gray-900">Bank Account Transfer</span>
+                        </div>
+                    </label>
+
+                    {/* UPI/Online Payment - DISABLED */}
+                    <div className="block p-4 border-2 rounded-lg border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center"></div>
+                                <div>
+                                    <span className="font-medium text-gray-500">UPI / Online Payment</span>
+                                    <p className="text-xs text-gray-400 mt-1">Coming soon</p>
+                                </div>
+                            </div>
+                            <span className="px-2 py-1 text-xs font-medium bg-gray-200 text-gray-600 rounded">Soon</span>
+                        </div>
+                    </div>
+
+                    {/* Bank Details Display - Show when bank transfer is selected */}
+                    {paymentMethod === "bank_transfer" && (
+                        <div className="mt-4 bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+                            <h4 className="font-bold text-gray-900 mb-3 text-sm">Bank Account Details</h4>
+                            <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Account Name:</span>
+                                    <span className="font-medium text-gray-900">Glanz Costumes</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Account Number:</span>
+                                    <span className="font-medium text-gray-900">1234567890</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">IFSC Code:</span>
+                                    <span className="font-medium text-gray-900">BANK0001234</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Bank Name:</span>
+                                    <span className="font-medium text-gray-900">Your Bank Name</span>
+                                </div>
+                                <div className="mt-3 p-3 bg-white rounded-lg border border-blue-300">
+                                    <p className="text-xs text-gray-600">
+                                        <strong>Note:</strong> Please transfer the exact amount (₹{formatPrice(total)}) and
+                                        mention your order number in the transaction remarks. Your order will be confirmed
+                                        once payment is verified.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Order Notes */}
+                    <div className="mt-4">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wide">
+                            Order Notes (Optional)
+                        </label>
+                        <textarea
+                            value={customerNotes}
+                            onChange={(e) => setCustomerNotes(e.target.value)}
+                            placeholder="Any special instructions for your order..."
+                            className="w-full p-3 border border-gray-300 rounded-sm focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)] resize-none text-sm"
+                            rows={4}
+                        />
                     </div>
                 </div>
             </div>
@@ -535,6 +764,7 @@ export default function CheckoutContent() {
                     <div className="flex-1">
                         {renderAddressStep()}
                         {renderOrderSummaryStep()}
+                        {renderPaymentStep()}
                     </div>
 
                     {/* Right Column - Price Details */}
@@ -558,6 +788,10 @@ export default function CheckoutContent() {
                                         {shipping === 0 ? "Free" : `₹${shipping}`}
                                     </span>
                                 </div>
+                                <div className="flex justify-between items-center text-gray-900">
+                                    <span className="text-sm">Tax (GST)</span>
+                                    <span className="font-medium">₹{formatPrice(tax)}</span>
+                                </div>
 
                                 <div className="border-t border-dashed border-gray-200 my-4"></div>
 
@@ -572,15 +806,36 @@ export default function CheckoutContent() {
                                     You will save ₹{formatPrice(totalDiscount)} on this order
                                 </p>
 
-                                {((currentStep === 1 && selectedAddressId && !showAddressForm) || currentStep === 2) && (
+                                {currentStep === 1 && selectedAddressId && !showAddressForm && (
                                     <button
-                                        onClick={() => {
-                                            if (currentStep === 1) setCurrentStep(2);
-                                            else handleContinueToPayment();
-                                        }}
-                                        className="w-full bg-secondary text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        onClick={() => setCurrentStep(2)}
+                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
-                                        {currentStep === 1 ? "Continue" : "Continue to Payment"}
+                                        Continue
+                                    </button>
+                                )}
+                                {currentStep === 2 && (
+                                    <button
+                                        onClick={handleContinueToPayment}
+                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                    >
+                                        Continue to Payment
+                                    </button>
+                                )}
+                                {currentStep === 3 && (
+                                    <button
+                                        onClick={handlePlaceOrder}
+                                        disabled={processing || !selectedAddressId}
+                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    >
+                                        {processing ? (
+                                            <>
+                                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                Processing...
+                                            </>
+                                        ) : (
+                                            "Place Order"
+                                        )}
                                     </button>
                                 )}
                             </div>
@@ -589,7 +844,6 @@ export default function CheckoutContent() {
                         <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-gray-400 font-medium uppercase tracking-wide">
                             <Shield className="w-3 h-3" />
                             Safe and Secure Payments. Easy returns.
-                        </div>
                     </div>
                 </div>
             </div>
