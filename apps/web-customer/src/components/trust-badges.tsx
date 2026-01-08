@@ -1,6 +1,11 @@
 "use client";
 
-export function TrustBadges() {
+interface TrustBadgesProps {
+    title?: string;
+    showTitle?: boolean;
+}
+
+export function TrustBadges({ title = "Why Choose Us", showTitle = false }: TrustBadgesProps) {
     const badges = [
         {
             icon: (
@@ -23,7 +28,7 @@ export function TrustBadges() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={1.5}
-                        d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                     />
                 </svg>
             ),
@@ -37,38 +42,29 @@ export function TrustBadges() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={1.5}
-                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"
                     />
                 </svg>
             ),
-            title: "Free Shipping",
-            description: "On Orders Over ₹1999",
-        },
-        {
-            icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                </svg>
-            ),
-            title: "24/7 Support",
-            description: "Dedicated Customer Care",
+            title: "Fast Shipping",
+            description: "Quick Delivery Nationwide",
         },
     ];
 
     return (
-        <section className="py-8 md:py-12 bg-white border-y border-gray-100">
-            <div className="container mx-auto px-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+        <section className="py-6 md:py-12 bg-white border-y border-gray-100">
+            <div className="container mx-auto px-4 md:px-6">
+                {showTitle && (
+                    <h2 className="text-lg md:text-2xl font-bold text-gray-900 mb-6 text-center lg:text-left">
+                        {title}
+                    </h2>
+                )}
+                <div className="grid grid-cols-3 gap-4 md:gap-8">
                     {badges.map((badge, index) => (
                         <div key={index} className="flex flex-col items-center text-center">
-                            <div className="text-[var(--primary)] mb-3">{badge.icon}</div>
-                            <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1">{badge.title}</h3>
-                            <p className="text-xs md:text-sm text-gray-500">{badge.description}</p>
+                            <div className="text-[var(--primary)] mb-2 md:mb-3">{badge.icon}</div>
+                            <h3 className="font-semibold text-xs md:text-sm text-gray-900 mb-1">{badge.title}</h3>
+                            <p className="text-[10px] md:text-xs text-gray-500 leading-tight">{badge.description}</p>
                         </div>
                     ))}
                 </div>

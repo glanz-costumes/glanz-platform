@@ -7,6 +7,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { MobileSearchInput } from "@/components/home/mobile-search-input";
 
 interface ProductSuggestion {
     id: string;
@@ -163,22 +164,21 @@ export function Header() {
 
     return (
         <>
-            {/* Announcement Bar - Mobile Only */}
-            <div className="lg:hidden bg-[var(--primary)] text-white text-xs font-semibold tracking-wider uppercase text-center py-2.5 relative overflow-hidden">
-                <div className="relative z-10">Free Shipping on Orders Over ₹1999</div>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
+            {/* Top Announcement Bar - Mobile Only - Fixed */}
+            <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[var(--primary)] text-white text-xs sm:text-[13px] font-medium text-center py-2 h-[36px] flex items-center justify-center safe-area-top">
+                <p>FREE SHIPPING ON ORDERS OVER ₹1999</p>
             </div>
 
             {/* Main Header */}
             <header
-                className={`sticky top-0 z-50 w-full bg-white transition-all duration-300 ${
+                className={`sticky z-40 w-full bg-white transition-all duration-300 ${
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
-                }`}
+                } top-[36px] lg:top-0`}
             >
                 {/* Mobile Header - Hidden on search page */}
                 {!isSearchPage && (
-                    <div className="lg:hidden bg-white border-b border-gray-100">
-                    <div className="flex items-center justify-between px-4 py-3.5">
+                    <div className="lg:hidden bg-white">
+                    <div className="flex items-center justify-between px-4 py-3.5 h-14">
                         {/* Left: Logo/Text */}
                         <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
                             <div className="relative w-9 h-9 flex-shrink-0">
@@ -252,6 +252,9 @@ export function Header() {
                             </Link>
                         </div>
                     </div>
+
+                    {/* Mobile Search Bar - Below Header */}
+                    <MobileSearchInput />
                     </div>
                 )}
 
