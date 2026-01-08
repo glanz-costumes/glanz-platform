@@ -1,14 +1,21 @@
 /**
- * Vendor Products Page
- * List, filter, and manage products
+ * Vendor Products Page - Shopify-style Table Layout
+ * List, filter, and manage products with table-first design
  */
 
 "use client";
 
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useProductsStore, Product } from "@/stores/use-products-store";
+import { toast } from "@/stores/use-toast-store";
+import { ProductsToolbar } from "./_components/products-toolbar";
+import { ProductsTable } from "./_components/products-table";
+import { ProductsEmpty } from "./_components/products-empty";
+import { ProductsSkeleton } from "./_components/products-skeleton";
+import { BulkActions } from "./_components/bulk-actions";
+import { StockManagementModal } from "./_components/stock-management-modal";
+import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./_components/dropdown-menu";
 
 export default function ProductsPage() {
     const {
@@ -28,10 +35,17 @@ export default function ProductsPage() {
         fetchProducts,
         fetchCategories,
         deleteProduct,
+        updateProduct,
     } = useProductsStore();
 
+    const [viewMode, setViewMode] = React.useState<"table" | "grid">("table");
+    const [selectedProducts, setSelectedProducts] = React.useState<Set<string>>(new Set());
     const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
-    const [viewProduct, setViewProduct] = React.useState<Product | null>(null);
+    const [stockManageProduct, setStockManageProduct] = React.useState<Product | null>(null);
+    const [stockInputValue, setStockInputValue] = React.useState<string>("");
+    const [updatingStock, setUpdatingStock] = React.useState<string | null>(null);
+    const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
+    const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
 
     // Debounce search
     React.useEffect(() => {
@@ -47,670 +61,535 @@ export default function ProductsPage() {
         fetchCategories();
     }, [fetchProducts, fetchCategories]);
 
+    // Clear selection when filters change
+    React.useEffect(() => {
+        setSelectedProducts(new Set());
+    }, [search, categoryFilter, statusFilter, currentPage]);
+
     const handleDelete = async (id: string) => {
+        if (deletingProduct) return; // Prevent multiple clicks
+        
+        setDeletingProduct(id);
+        setDeleteConfirmId(null); // Close modal immediately
+        
         try {
+            // Optimistically remove from selected products
+            setSelectedProducts((prev) => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
+            
             await deleteProduct(id);
-            setDeleteConfirmId(null);
-        } catch {
-            // Error handled in store
+            // fetchProducts is called in deleteProduct store function
+        } catch (error) {
+            // Error handled in store, but we should still refresh to ensure consistency
+            await fetchProducts();
+        } finally {
+            setDeletingProduct(null);
         }
     };
 
-    const formatCurrency = (amount: number) => {
+    const handleStatusToggle = async (product: Product) => {
+        if (updatingStatus) return;
+
+        setUpdatingStatus(product.id);
+        try {
+            await updateProduct(product.id, { is_active: !product.is_active });
+            await fetchProducts();
+        } catch (error) {
+            console.error("Failed to update status:", error);
+        } finally {
+            setUpdatingStatus(null);
+        }
+    };
+
+    const handleBulkActivate = async () => {
+        const ids = Array.from(selectedProducts);
+        try {
+            await Promise.all(ids.map((id) => updateProduct(id, { is_active: true })));
+            await fetchProducts();
+            setSelectedProducts(new Set());
+            toast.success(`${ids.length} products activated`);
+        } catch (error) {
+            toast.error("Failed to activate products");
+        }
+    };
+
+    const handleBulkDeactivate = async () => {
+        const ids = Array.from(selectedProducts);
+        try {
+            await Promise.all(ids.map((id) => updateProduct(id, { is_active: false })));
+            await fetchProducts();
+            setSelectedProducts(new Set());
+            toast.success(`${ids.length} products deactivated`);
+        } catch (error) {
+            toast.error("Failed to deactivate products");
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = Array.from(selectedProducts);
+        if (!confirm(`Are you sure you want to delete ${ids.length} product(s)?`)) return;
+
+        try {
+            await Promise.all(ids.map((id) => deleteProduct(id)));
+            await fetchProducts();
+            setSelectedProducts(new Set());
+            toast.success(`${ids.length} products deleted`);
+        } catch (error) {
+            toast.error("Failed to delete products");
+        }
+    };
+
+    const handleOpenStockModal = (product: Product) => {
+        if (product.track_inventory !== true) {
+            toast.warning("Inventory tracking is disabled for this product. It will always be available for purchase.");
+            return;
+        }
+        setStockManageProduct(product);
+        setStockInputValue(product.total_stock?.toString() || "0");
+    };
+
+    const handleCloseStockModal = () => {
+        setStockManageProduct(null);
+        setStockInputValue("0");
+    };
+
+    const handleStockIncrement = () => {
+        const currentValue = parseInt(stockInputValue) || 0;
+        setStockInputValue((currentValue + 1).toString());
+    };
+
+    const handleStockDecrement = () => {
+        const currentValue = parseInt(stockInputValue) || 0;
+        setStockInputValue(Math.max(0, currentValue - 1).toString());
+    };
+
+    const handleStockInputChange = (value: string) => {
+        setStockInputValue(value);
+    };
+
+    const handleStockSave = async () => {
+        if (!stockManageProduct) return;
+
+        const parsedValue = parseInt(stockInputValue);
+        if (isNaN(parsedValue) || parsedValue < 0) {
+            toast.error("Please enter a valid stock quantity");
+            return;
+        }
+
+        setUpdatingStock(stockManageProduct.id);
+        try {
+            await updateProduct(stockManageProduct.id, { total_stock: parsedValue });
+            await fetchProducts();
+            handleCloseStockModal();
+            toast.success("Stock updated successfully");
+        } catch (error) {
+            console.error("Stock update error:", error);
+            toast.error("Failed to update stock");
+        } finally {
+            setUpdatingStock(null);
+        }
+    };
+
+    const handleSelectProduct = (id: string) => {
+        setSelectedProducts((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+    };
+
+    const handleSelectAll = (selected: boolean) => {
+        if (selected) {
+            setSelectedProducts(new Set(products.map((p) => p.id)));
+        } else {
+            setSelectedProducts(new Set());
+        }
+    };
+
+    const handleClearFilters = () => {
+        setSearch("");
+        setCategoryFilter("");
+        setStatusFilter("");
+    };
+
+    const formatCurrency = (n: number) => {
         return new Intl.NumberFormat("en-IN", {
             style: "currency",
             currency: "INR",
             maximumFractionDigits: 0,
-        }).format(amount);
+        }).format(n);
     };
 
+    const formatDate = (date: string | Date) => {
+        const d = typeof date === "string" ? new Date(date) : date;
+        const now = new Date();
+        const diffMs = now.getTime() - d.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+        if (diffDays === 0) return "Today";
+        if (diffDays === 1) return "Yesterday";
+        if (diffDays < 7) return `${diffDays} days ago`;
+        if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+        if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
+        return `${Math.floor(diffDays / 365)} years ago`;
+    };
+
+    const hasActiveFilters = Boolean(search || categoryFilter || statusFilter);
     const totalPages = Math.ceil(totalCount / 12);
 
     return (
-        <div>
+        <div className="mx-auto w-full max-w-6xl px-4 md:px-6 py-6">
             {/* Page Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
-                        Products
-                    </h1>
-                    <p style={{ color: "var(--admin-text-muted)" }}>Manage your product catalog ({totalCount} products)</p>
+            <div className="mb-6">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                            Products
+                        </h1>
+                        <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                            Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
+                        </p>
+                    </div>
                 </div>
-                <Link
-                    href="/dashboard/products/new"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white"
-                    style={{ background: "var(--admin-primary)" }}
-                >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add Product
-                </Link>
             </div>
 
-            {/* Filters */}
+            {/* Main Content Card */}
             <div
-                className="rounded-xl p-4 mb-6"
-                style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
+                className="rounded-xl border overflow-visible"
+                style={{
+                    borderColor: "var(--admin-border)",
+                    background: "var(--admin-bg-card)",
+                    boxShadow: "var(--admin-shadow)",
+                }}
             >
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    {/* Search */}
-                    <div className="md:col-span-2">
-                        <div className="relative">
-                            <svg
-                                className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5"
-                                style={{ color: "var(--admin-text-muted)" }}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                {/* Toolbar */}
+                <ProductsToolbar
+                    search={search}
+                    onSearchChange={setSearch}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={setStatusFilter}
+                    categoryFilter={categoryFilter}
+                    onCategoryFilterChange={setCategoryFilter}
+                    categories={categories}
+                    viewMode={viewMode}
+                    onViewModeChange={setViewMode}
+                    hasActiveFilters={hasActiveFilters}
+                    onClearFilters={handleClearFilters}
+                    productCount={totalCount}
+                    selectedCount={selectedProducts.size}
+                />
+
+                {/* Bulk Actions */}
+                <BulkActions
+                    selectedCount={selectedProducts.size}
+                    onActivate={handleBulkActivate}
+                    onDeactivate={handleBulkDeactivate}
+                    onDelete={handleBulkDelete}
+                    onClearSelection={() => setSelectedProducts(new Set())}
+                />
+
+                {/* Table Content */}
+                {loading ? (
+                    <ProductsSkeleton />
+                ) : products.length === 0 ? (
+                    <ProductsEmpty hasFilters={hasActiveFilters} onClearFilters={handleClearFilters} />
+                ) : viewMode === "table" ? (
+                    <ProductsTable
+                        products={products}
+                        selectedProducts={selectedProducts}
+                        onSelectProduct={handleSelectProduct}
+                        onSelectAll={handleSelectAll}
+                        onEdit={(id) => (window.location.href = `/dashboard/products/${id}`)}
+                        onDelete={(id) => {
+                            if (!deletingProduct) {
+                                setDeleteConfirmId(id);
+                            }
+                        }}
+                        onStatusToggle={handleStatusToggle}
+                        onStockManage={handleOpenStockModal}
+                        formatCurrency={formatCurrency}
+                        formatDate={formatDate}
+                    />
+                ) : (
+                    <div className="p-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {products.map((product) => (
+                                <ProductGridCard
+                                    key={product.id}
+                                    product={product}
+                                    formatCurrency={formatCurrency}
+                                    onEdit={() => (window.location.href = `/dashboard/products/${product.id}`)}
+                                    onDelete={() => {
+                                        if (!deletingProduct) {
+                                            setDeleteConfirmId(product.id);
+                                        }
+                                    }}
+                                    onStatusToggle={() => handleStatusToggle(product)}
+                                    onStockManage={() => handleOpenStockModal(product)}
                                 />
-                            </svg>
-                            <input
-                                type="text"
-                                placeholder="Search products..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-lg border outline-none transition-all focus:ring-2"
-                                style={{
-                                    borderColor: "var(--admin-border)",
-                                    background: "var(--admin-bg)",
-                                }}
-                            />
+                            ))}
                         </div>
                     </div>
+                )}
 
-                    {/* Category Filter */}
-                    <select
-                        value={categoryFilter}
-                        onChange={(e) => setCategoryFilter(e.target.value)}
-                        className="px-4 py-2.5 rounded-lg border outline-none"
-                        style={{
-                            borderColor: "var(--admin-border)",
-                            background: "var(--admin-bg)",
-                            color: "var(--admin-text)",
-                        }}
-                    >
-                        <option value="">All Categories</option>
-                        {categories.map((cat) => (
-                            <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                            </option>
-                        ))}
-                    </select>
-
-                    {/* Status Filter */}
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-4 py-2.5 rounded-lg border outline-none"
-                        style={{
-                            borderColor: "var(--admin-border)",
-                            background: "var(--admin-bg)",
-                            color: "var(--admin-text)",
-                        }}
-                    >
-                        <option value="">All Status</option>
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
-                    </select>
-                </div>
-            </div>
-
-            {/* Products Grid */}
-            {loading ? (
-                <div className="flex items-center justify-center h-64">
+                {/* Pagination */}
+                {!loading && products.length > 0 && totalPages > 1 && (
                     <div
-                        className="w-8 h-8 border-4 rounded-full animate-spin"
-                        style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
-                    />
-                </div>
-            ) : products.length === 0 ? (
-                <div
-                    className="rounded-xl p-12 text-center"
-                    style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
-                >
-                    <svg
-                        className="w-16 h-16 mx-auto mb-4"
-                        style={{ color: "var(--admin-text-muted)" }}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
+                        className="flex items-center justify-between px-4 py-4 border-t"
+                        style={{ borderColor: "var(--admin-border)" }}
                     >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                        />
-                    </svg>
-                    <h3 className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
-                        No products found
-                    </h3>
-                    <p style={{ color: "var(--admin-text-muted)" }} className="mb-6">
-                        {search || categoryFilter || statusFilter
-                            ? "Try adjusting your filters"
-                            : "Start by adding your first product"}
-                    </p>
-                    {!search && !categoryFilter && !statusFilter && (
-                        <Link
-                            href="/dashboard/products/new"
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white"
-                            style={{ background: "var(--admin-primary)" }}
-                        >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                            </svg>
-                            Add Your First Product
-                        </Link>
-                    )}
-                </div>
-            ) : (
-                <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {products.map((product) => (
-                            <ProductCard
-                                key={product.id}
-                                product={product}
-                                formatCurrency={formatCurrency}
-                                onView={() => setViewProduct(product)}
-                                onDelete={() => setDeleteConfirmId(product.id)}
-                            />
-                        ))}
-                    </div>
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-2 mt-8">
+                        <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                            Page {currentPage} of {totalPages}
+                        </div>
+                        <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                                 disabled={currentPage === 1}
-                                className="px-3 py-2 rounded-lg disabled:opacity-50"
-                                style={{ border: "1px solid var(--admin-border)" }}
+                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (!e.currentTarget.disabled) {
+                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Previous
                             </button>
-                            <span className="px-4" style={{ color: "var(--admin-text-muted)" }}>
-                                Page {currentPage} of {totalPages}
-                            </span>
                             <button
                                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                                 disabled={currentPage === totalPages}
-                                className="px-3 py-2 rounded-lg disabled:opacity-50"
-                                style={{ border: "1px solid var(--admin-border)" }}
+                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (!e.currentTarget.disabled) {
+                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                    }
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Next
                             </button>
                         </div>
-                    )}
-                </>
-            )}
+                    </div>
+                )}
+            </div>
 
             {/* Delete Confirmation Modal */}
             {deleteConfirmId && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                    <div className="rounded-xl p-6 w-full max-w-md" style={{ background: "var(--admin-bg-card)" }}>
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    style={{ background: "rgba(0, 0, 0, 0.5)" }}
+                    onClick={() => setDeleteConfirmId(null)}
+                >
+                    <div
+                        className="rounded-xl p-6 w-full max-w-md"
+                        style={{
+                            background: "var(--admin-bg-card)",
+                            boxShadow: "var(--admin-shadow-lg)",
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <h3 className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
                             Delete Product?
                         </h3>
-                        <p style={{ color: "var(--admin-text-muted)" }} className="mb-6">
+                        <p className="text-sm mb-6" style={{ color: "var(--admin-text-muted)" }}>
                             This product will be deactivated and hidden from your store. This action can be undone.
                         </p>
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setDeleteConfirmId(null)}
-                                className="px-4 py-2 rounded-lg cursor-pointer"
-                                style={{ border: "1px solid var(--admin-border)" }}
+                                className="px-4 py-2 text-sm font-medium rounded border transition-colors"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-card)";
+                                }}
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={() => handleDelete(deleteConfirmId)}
-                                className="px-4 py-2 rounded-lg text-white cursor-pointer"
-                                style={{ background: "var(--admin-danger)" }}
+                                disabled={deletingProduct === deleteConfirmId}
+                                className="px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                style={{ background: "var(--admin-accent)" }}
                             >
-                                Delete
+                                {deletingProduct === deleteConfirmId ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    "Delete"
+                                )}
                             </button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* View Product Modal */}
-            {viewProduct && (
-                <ProductViewModal
-                    product={viewProduct}
-                    formatCurrency={formatCurrency}
-                    onClose={() => setViewProduct(null)}
+            {/* Stock Management Modal */}
+            {stockManageProduct && (
+                <StockManagementModal
+                    product={stockManageProduct}
+                    stockValue={stockInputValue}
+                    onStockValueChange={handleStockInputChange}
+                    onClose={handleCloseStockModal}
+                    onIncrement={handleStockIncrement}
+                    onDecrement={handleStockDecrement}
+                    onSave={handleStockSave}
+                    updating={updatingStock === stockManageProduct.id}
                 />
             )}
         </div>
     );
 }
 
-// Product Card Component
-function ProductCard({
+// Grid Card Component (for optional grid view)
+function ProductGridCard({
     product,
     formatCurrency,
-    onView,
+    onEdit,
     onDelete,
+    onStatusToggle,
+    onStockManage,
 }: {
     product: Product;
     formatCurrency: (n: number) => string;
-    onView: () => void;
+    onEdit: () => void;
     onDelete: () => void;
+    onStatusToggle: () => void;
+    onStockManage: () => void;
 }) {
+
     return (
         <div
-            className="rounded-xl overflow-hidden cursor-pointer transition-transform hover:scale-[1.02]"
-            style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
-            onClick={onView}
+            className="border rounded-lg overflow-hidden transition-all hover:shadow-md"
+            style={{
+                borderColor: "var(--admin-border)",
+                background: "var(--admin-bg-card)",
+                boxShadow: "var(--admin-shadow-sm)",
+            }}
         >
-            {/* Image */}
-            <div className="relative h-48 bg-gray-100">
+            <div className="relative h-48" style={{ background: "var(--admin-bg)" }}>
                 {product.primary_image_url ? (
-                    <Image
+                    <img
                         src={product.primary_image_url}
                         alt={product.name}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="w-full h-full object-cover"
                     />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                        <svg
-                            className="w-12 h-12"
-                            style={{ color: "var(--admin-text-muted)" }}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
+                    <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
+                        <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                     </div>
                 )}
-                {/* Status Badge */}
                 <span
-                    className="absolute top-2 right-2 px-2 py-1 rounded-full text-xs font-medium"
+                    className="absolute top-2 right-2 px-2 py-0.5 rounded text-xs font-medium"
                     style={{
-                        background: product.is_active ? "var(--admin-success)" : "var(--admin-text-muted)",
-                        color: "#fff",
+                        background: product.is_active ? "var(--admin-success-light)" : "var(--admin-bg)",
+                        color: product.is_active ? "var(--admin-success-dark)" : "var(--admin-text-muted)",
                     }}
                 >
-                    {product.is_active ? "Active" : "Inactive"}
+                    {product.is_active ? "Active" : "Draft"}
                 </span>
             </div>
-
-            {/* Content */}
             <div className="p-4">
-                <h3 className="font-semibold truncate mb-1" style={{ color: "var(--admin-text)" }}>
+                <h3 className="font-medium text-sm mb-1 truncate" style={{ color: "var(--admin-text)" }}>
                     {product.name}
                 </h3>
-                <p className="text-sm mb-2" style={{ color: "var(--admin-text-muted)" }}>
-                    {product.category?.name || "No category"}
+                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                    {product.category?.name || "Uncategorized"}
                 </p>
                 <div className="flex items-center justify-between mb-3">
-                    <span className="text-lg font-bold" style={{ color: "var(--admin-primary)" }}>
+                    <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                         {formatCurrency(product.base_price)}
                     </span>
-                    <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                        Stock: {product.total_stock}
-                    </span>
+                    {product.track_inventory === true ? (
+                        <button
+                            onClick={() => onStockManage()}
+                            className="text-xs transition-colors hover:opacity-80 underline"
+                            style={{ color: "var(--admin-secondary)" }}
+                        >
+                            {product.total_stock || 0} in stock
+                        </button>
+                    ) : (
+                        <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                            Always available
+                        </span>
+                    )}
                 </div>
-                {product.variants && product.variants.length > 0 && (
-                    <p className="text-xs mb-3" style={{ color: "var(--admin-text-muted)" }}>
-                        {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
-                    </p>
-                )}
-                {/* Actions */}
-                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                    <Link
-                        href={`/dashboard/products/${product.id}`}
-                        className="flex-1 text-center py-2 rounded-lg text-sm font-medium"
-                        style={{ background: "var(--admin-primary)", color: "#fff" }}
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={onEdit}
+                        className="flex-1 px-3 py-1.5 text-xs font-medium text-white rounded transition-colors hover:opacity-90"
+                        style={{ background: "var(--admin-secondary)" }}
                     >
                         Edit
-                    </Link>
-                    <button
-                        onClick={onDelete}
-                        className="px-3 py-2 rounded-lg cursor-pointer"
-                        style={{ border: "1px solid var(--admin-border)", color: "var(--admin-danger)" }}
-                        title="Delete"
-                    >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                        </svg>
                     </button>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-// Product View Modal Component
-function ProductViewModal({
-    product,
-    formatCurrency,
-    onClose,
-}: {
-    product: Product;
-    formatCurrency: (n: number) => string;
-    onClose: () => void;
-}) {
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div
-                className="rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto"
-                style={{ background: "var(--admin-bg-card)" }}
-            >
-                {/* Header */}
-                <div
-                    className="sticky top-0 flex items-center justify-between p-6 border-b"
-                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}
-                >
-                    <h2 className="text-xl font-bold" style={{ color: "var(--admin-text)" }}>
-                        Product Details
-                    </h2>
-                    <button
-                        onClick={onClose}
-                        className="p-2 rounded-lg cursor-pointer hover:bg-gray-100"
-                        style={{ color: "var(--admin-text-muted)" }}
-                    >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                {/* Content */}
-                <div className="p-6 space-y-6">
-                    {/* Image Gallery */}
-                    <div className="flex gap-2 overflow-x-auto pb-2">
-                        {product.primary_image_url && (
-                            <div
-                                className="w-24 h-24 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0"
-                                style={{ border: "2px solid var(--admin-primary)" }}
-                            >
-                                <Image
-                                    src={product.primary_image_url}
-                                    alt={product.name}
-                                    width={96}
-                                    height={96}
-                                    className="w-full h-full object-cover"
-                                />
-                            </div>
-                        )}
-                        {product.image_urls?.map((url, i) => (
-                            <div key={i} className="w-24 h-24 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                                <Image
-                                    src={url}
-                                    alt={`${product.name} ${i + 2}`}
-                                    width={96}
-                                    height={96}
-                                    className="w-full h-full object-cover"
-                                />
-                            </div>
-                        ))}
-                        {!product.primary_image_url && (!product.image_urls || product.image_urls.length === 0) && (
-                            <div className="w-24 h-24 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
-                                <svg
-                                    className="w-8 h-8"
-                                    style={{ color: "var(--admin-text-muted)" }}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={1.5}
-                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                    />
-                                </svg>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Basic Info */}
-                    <div>
-                        <div className="flex items-start justify-between mb-2">
-                            <h3 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
-                                {product.name}
-                            </h3>
-                            <span
-                                className="px-2 py-1 rounded-full text-xs font-medium"
+                    <DropdownMenu
+                        align="right"
+                        trigger={
+                            <button
+                                className="p-1.5 rounded transition-colors"
                                 style={{
-                                    background: product.is_active ? "var(--admin-success)" : "var(--admin-text-muted)",
-                                    color: "#fff",
+                                    color: "var(--admin-text-muted)",
                                 }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "transparent";
+                                }}
+                                aria-label="More actions"
                             >
-                                {product.is_active ? "Active" : "Inactive"}
-                            </span>
-                        </div>
-                        <p className="text-sm mb-2" style={{ color: "var(--admin-text-muted)" }}>
-                            {product.category?.name || "No category"} • {product.slug}
-                        </p>
-                        <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                            {product.short_description || product.description || "No description"}
-                        </p>
-                    </div>
-
-                    {/* Pricing & Stock Row */}
-                    <div className="flex flex-wrap gap-6 p-4 rounded-lg" style={{ background: "var(--admin-bg)" }}>
-                        <div>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Base Price
-                            </p>
-                            <p className="text-xl font-bold" style={{ color: "var(--admin-primary)" }}>
-                                {formatCurrency(product.base_price)}
-                            </p>
-                        </div>
-                        {product.compare_at_price && (
-                            <div>
-                                <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                    MRP
-                                </p>
-                                <p className="text-xl line-through" style={{ color: "var(--admin-text-muted)" }}>
-                                    {formatCurrency(product.compare_at_price)}
-                                </p>
-                            </div>
-                        )}
-                        <div className="border-l pl-6" style={{ borderColor: "var(--admin-border)" }}>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Stock
-                            </p>
-                            <p className="text-xl font-bold" style={{ color: "var(--admin-text)" }}>
-                                {product.total_stock}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Low Alert
-                            </p>
-                            <p className="text-xl font-bold" style={{ color: "var(--admin-warning)" }}>
-                                {product.low_stock_threshold}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Variants
-                            </p>
-                            <p className="text-xl font-bold" style={{ color: "var(--admin-text)" }}>
-                                {product.variants?.length || 0}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Attributes */}
-                    {(product.gender?.length > 0 ||
-                        product.age_group?.length > 0 ||
-                        product.theme?.length > 0 ||
-                        product.tags?.length > 0) && (
-                        <div>
-                            <h4 className="font-medium mb-3" style={{ color: "var(--admin-text)" }}>
-                                Specifications
-                            </h4>
-                            <div className="space-y-2">
-                                {product.gender?.length > 0 && (
-                                    <p className="text-sm">
-                                        <span style={{ color: "var(--admin-text-muted)" }}>Gender: </span>
-                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.gender.join(", ")}</span>
-                                    </p>
-                                )}
-                                {product.age_group?.length > 0 && (
-                                    <p className="text-sm">
-                                        <span style={{ color: "var(--admin-text-muted)" }}>Age Group: </span>
-                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.age_group.join(", ")}</span>
-                                    </p>
-                                )}
-                                {product.theme?.length > 0 && (
-                                    <p className="text-sm">
-                                        <span style={{ color: "var(--admin-text-muted)" }}>Theme: </span>
-                                        <span className="capitalize" style={{ color: "var(--admin-text)" }}>{product.theme.join(", ")}</span>
-                                    </p>
-                                )}
-                                {product.tags?.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 mt-2">
-                                        {product.tags.map((tag, i) => (
-                                            <span
-                                                key={i}
-                                                className="px-2 py-1 rounded text-xs"
-                                                style={{
-                                                    background: "var(--admin-primary-light)",
-                                                    color: "var(--admin-primary)",
-                                                }}
-                                            >
-                                                {tag}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Variants */}
-                    {product.variants && product.variants.length > 0 && (
-                        <div>
-                            <h4 className="font-medium mb-3" style={{ color: "var(--admin-text)" }}>
-                                Variants ({product.variants.length})
-                            </h4>
-                            <div
-                                className="border rounded-lg overflow-hidden"
-                                style={{ borderColor: "var(--admin-border)" }}
-                            >
-                                <table className="w-full text-sm">
-                                    <thead style={{ background: "var(--admin-bg)" }}>
-                                        <tr>
-                                            <th
-                                                className="px-3 py-2 text-left font-medium"
-                                                style={{ color: "var(--admin-text-muted)" }}
-                                            >
-                                                Name
-                                            </th>
-                                            <th
-                                                className="px-3 py-2 text-left font-medium"
-                                                style={{ color: "var(--admin-text-muted)" }}
-                                            >
-                                                Size
-                                            </th>
-                                            <th
-                                                className="px-3 py-2 text-left font-medium"
-                                                style={{ color: "var(--admin-text-muted)" }}
-                                            >
-                                                Color
-                                            </th>
-                                            <th
-                                                className="px-3 py-2 text-right font-medium"
-                                                style={{ color: "var(--admin-text-muted)" }}
-                                            >
-                                                Price
-                                            </th>
-                                            <th
-                                                className="px-3 py-2 text-right font-medium"
-                                                style={{ color: "var(--admin-text-muted)" }}
-                                            >
-                                                Stock
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {product.variants.map((variant) => (
-                                            <tr key={variant.id} style={{ borderTop: "1px solid var(--admin-border)" }}>
-                                                <td className="px-3 py-2" style={{ color: "var(--admin-text)" }}>
-                                                    {variant.name || "-"}
-                                                </td>
-                                                <td className="px-3 py-2" style={{ color: "var(--admin-text)" }}>
-                                                    {variant.size || "-"}
-                                                </td>
-                                                <td className="px-3 py-2" style={{ color: "var(--admin-text)" }}>
-                                                    {variant.color || "-"}
-                                                </td>
-                                                <td className="px-3 py-2 text-right" style={{ color: "var(--admin-text)" }}>
-                                                    {formatCurrency(variant.price)}
-                                                </td>
-                                                <td className="px-3 py-2 text-right" style={{ color: "var(--admin-text)" }}>
-                                                    {variant.stock_quantity}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Metadata */}
-                    <div className="grid grid-cols-2 gap-4 pt-4 border-t" style={{ borderColor: "var(--admin-border)" }}>
-                        <div>
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                Created on:
-                            </p>
-                            <p className="text-sm" style={{ color: "var(--admin-text)" }}>
-                                {new Date(product.created_at).toLocaleDateString("en-IN", {
-                                    day: "numeric",
-                                    month: "short",
-                                    year: "numeric",
-                                })}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Footer */}
-                <div
-                    className="sticky bottom-0 flex justify-end gap-3 p-6 border-t"
-                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}
-                >
-                    <button
-                        onClick={onClose}
-                        className="px-4 py-2 rounded-lg cursor-pointer"
-                        style={{ border: "1px solid var(--admin-border)", color: "var(--admin-text)" }}
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                </svg>
+                            </button>
+                        }
                     >
-                        Close
-                    </button>
-                    <Link
-                        href={`/dashboard/products/${product.id}`}
-                        className="px-4 py-2 rounded-lg font-medium"
-                        style={{ background: "var(--admin-primary)", color: "#fff" }}
-                    >
-                        Edit Product
-                    </Link>
+                        <div className="py-1">
+                            {product.track_inventory === true && (
+                                <DropdownMenuItem onClick={() => onStockManage()}>
+                                    Manage stock
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => onStatusToggle()}>
+                                {product.is_active ? "Set inactive" : "Set active"}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onClick={() => onDelete()}>
+                                Delete
+                            </DropdownMenuItem>
+                        </div>
+                    </DropdownMenu>
                 </div>
             </div>
         </div>

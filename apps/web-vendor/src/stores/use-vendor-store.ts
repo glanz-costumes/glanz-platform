@@ -30,6 +30,7 @@ interface VendorProfile {
     bank_ifsc_code: string | null;
     bank_account_holder_name: string | null;
     bank_name: string | null;
+    bank_upi: string | null;
     status?: string;
 }
 

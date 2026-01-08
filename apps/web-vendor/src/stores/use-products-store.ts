@@ -184,7 +184,7 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             } = await supabase.auth.getSession();
 
             if (!session?.access_token) {
-                throw new Error("Session expired");
+                throw new Error("Session expired. Please sign in again.");
             }
 
             const params = new URLSearchParams();
@@ -210,7 +210,10 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || "Failed to fetch products");
+                const errorMsg = result.error || "Failed to fetch products";
+                const details = result.details ? `: ${result.details}` : "";
+                console.error("Products fetch error:", errorMsg, details);
+                throw new Error(errorMsg);
             }
 
             set({
@@ -219,7 +222,9 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Unknown error";
+            console.error("Failed to fetch products:", err);
             toast.error(`Failed to load products: ${message}`);
+            set({ products: [], totalCount: 0 });
         } finally {
             set({ loading: false });
         }
@@ -233,7 +238,7 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             } = await supabase.auth.getSession();
 
             if (!session?.access_token) {
-                throw new Error("Session expired");
+                throw new Error("Session expired. Please sign in again.");
             }
 
             const response = await fetch(`/api/products/${id}`, {
@@ -245,12 +250,21 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || "Failed to fetch product");
+                const errorMsg = result.error || "Failed to fetch product";
+                console.error("Get product error:", errorMsg, result.details || "");
+                throw new Error(errorMsg);
+            }
+
+            if (!result.product) {
+                console.error("Product not found in response");
+                return null;
             }
 
             return result.product;
-        } catch (err) {
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "Unknown error";
             console.error("Failed to fetch product:", err);
+            toast.error(`Failed to load product: ${message}`);
             return null;
         }
     },
@@ -263,7 +277,7 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             } = await supabase.auth.getSession();
 
             if (!session?.access_token) {
-                throw new Error("Session expired");
+                throw new Error("Session expired. Please sign in again.");
             }
 
             const response = await fetch("/api/products", {
@@ -278,13 +292,24 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || "Failed to create product");
+                const errorMsg = result.error || "Failed to create product";
+                const details = result.details ? `: ${result.details}` : "";
+                console.error("Create product error:", errorMsg, details);
+                throw new Error(errorMsg);
             }
+
+            if (!result.product) {
+                throw new Error("Product created but no data returned");
+            }
+
+            // Refresh products list
+            await get().fetchProducts();
 
             toast.success("Product created successfully");
             return result.product;
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Unknown error";
+            console.error("Failed to create product:", err);
             toast.error(`Failed to create product: ${message}`);
             throw err;
         }
@@ -298,7 +323,7 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             } = await supabase.auth.getSession();
 
             if (!session?.access_token) {
-                throw new Error("Session expired");
+                throw new Error("Session expired. Please sign in again.");
             }
 
             const response = await fetch(`/api/products/${id}`, {
@@ -313,18 +338,26 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || "Failed to update product");
+                const errorMsg = result.error || "Failed to update product";
+                const details = result.details ? `: ${result.details}` : "";
+                console.error("Update product error:", errorMsg, details);
+                throw new Error(errorMsg);
+            }
+
+            if (!result.product) {
+                throw new Error("Product updated but no data returned");
             }
 
             // Update local state
             set((state) => ({
-                products: state.products.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+                products: state.products.map((p) => (p.id === id ? result.product : p)),
             }));
 
-            toast.success("Product updated");
+            toast.success("Product updated successfully");
             return result.product;
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Unknown error";
+            console.error("Failed to update product:", err);
             toast.error(`Failed to update product: ${message}`);
             throw err;
         }
@@ -338,8 +371,14 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             } = await supabase.auth.getSession();
 
             if (!session?.access_token) {
-                throw new Error("Session expired");
+                throw new Error("Session expired. Please sign in again.");
             }
+
+            // Optimistically remove from local state immediately
+            set((state) => ({
+                products: state.products.filter((p) => p.id !== id),
+                totalCount: Math.max(0, state.totalCount - 1),
+            }));
 
             const response = await fetch(`/api/products/${id}`, {
                 method: "DELETE",
@@ -349,18 +388,23 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
             });
 
             if (!response.ok) {
+                // Revert optimistic update on error
+                await get().fetchProducts();
                 const result = await response.json();
-                throw new Error(result.error || "Failed to delete product");
+                const errorMsg = result.error || "Failed to delete product";
+                console.error("Delete product error:", errorMsg);
+                throw new Error(errorMsg);
             }
 
-            set((state) => ({
-                products: state.products.filter((p) => p.id !== id),
-                totalCount: state.totalCount - 1,
-            }));
+            // Refresh products list to ensure consistency
+            await get().fetchProducts();
 
-            toast.success("Product deleted");
+            toast.success("Product deleted successfully");
         } catch (err: unknown) {
+            // Ensure we have the latest data on error
+            await get().fetchProducts();
             const message = err instanceof Error ? err.message : "Unknown error";
+            console.error("Failed to delete product:", err);
             toast.error(`Failed to delete product: ${message}`);
             throw err;
         }

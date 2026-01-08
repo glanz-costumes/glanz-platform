@@ -46,7 +46,7 @@ function StatsCard({
     color?: "primary" | "success" | "warning" | "info";
 }) {
     const colors = {
-        primary: { bg: "rgba(99, 102, 241, 0.1)", icon: "var(--admin-primary)" },
+        primary: { bg: "rgba(45, 51, 148, 0.1)", icon: "var(--admin-secondary)" },
         success: { bg: "rgba(34, 197, 94, 0.1)", icon: "var(--admin-success)" },
         warning: { bg: "rgba(234, 179, 8, 0.1)", icon: "var(--admin-warning)" },
         info: { bg: "rgba(59, 130, 246, 0.1)", icon: "#3b82f6" },
@@ -233,7 +233,12 @@ export default function CustomerInsightsPage() {
             <div className="flex items-center justify-center h-64">
                 <div
                     className="w-8 h-8 border-4 rounded-full animate-spin"
-                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                    style={{
+                        borderTopColor: "var(--admin-secondary)",
+                        borderRightColor: "var(--admin-border)",
+                        borderBottomColor: "var(--admin-border)",
+                        borderLeftColor: "var(--admin-border)",
+                    }}
                 />
             </div>
         );
@@ -382,7 +387,7 @@ export default function CustomerInsightsPage() {
                                                     <div
                                                         className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium"
                                                         style={{
-                                                            background: "var(--admin-primary)",
+                                                            background: "var(--admin-secondary)",
                                                             color: "#fff",
                                                         }}
                                                     >
@@ -463,7 +468,7 @@ export default function CustomerInsightsPage() {
                                                 width: `${(city.revenue / (cityStats[0]?.revenue || 1)) * 100}%`,
                                                 background:
                                                     index === 0
-                                                        ? "var(--admin-primary)"
+                                                        ? "var(--admin-secondary)"
                                                         : index === 1
                                                           ? "var(--admin-success)"
                                                           : "var(--admin-warning)",
@@ -508,14 +513,14 @@ export default function CustomerInsightsPage() {
             {/* Customer Insights Tips */}
             <div
                 className="mt-6 rounded-xl p-6"
-                style={{ background: "rgba(99, 102, 241, 0.1)", border: "1px solid var(--admin-primary)" }}
+                style={{ background: "rgba(45, 51, 148, 0.1)", border: "1px solid var(--admin-secondary)" }}
             >
                 <div className="flex items-start gap-3">
                     <svg
                         className="w-5 h-5 mt-0.5 flex-shrink-0"
                         fill="none"
                         viewBox="0 0 24 24"
-                        stroke="var(--admin-primary)"
+                        stroke="var(--admin-secondary)"
                     >
                         <path
                             strokeLinecap="round"
@@ -525,7 +530,7 @@ export default function CustomerInsightsPage() {
                         />
                     </svg>
                     <div>
-                        <h3 className="font-medium" style={{ color: "var(--admin-primary)" }}>
+                        <h3 className="font-medium" style={{ color: "var(--admin-secondary)" }}>
                             Tips to improve customer retention
                         </h3>
                         <ul className="mt-2 text-sm space-y-1" style={{ color: "var(--admin-text-muted)" }}>

@@ -1,179 +1,169 @@
-/**
- * Products API - Public endpoint for customer-facing product listing
- * GET /api/products - List all active products with filters
- */
-
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
-// Create public client for customer-facing APIs (uses anon key)
-function createPublicClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-    
-    if (!supabaseUrl || !anonKey) {
-        throw new Error("Missing Supabase environment variables");
-    }
-    
-    return createClient(supabaseUrl, anonKey, {
-        auth: { persistSession: false },
-    });
-}
-
-/**
- * List products with filters, search, and pagination
- */
 export async function GET(request: NextRequest) {
-    try {
-        const supabase = createPublicClient();
+    const searchParams = request.nextUrl.searchParams;
 
-        // Parse query params
-        const { searchParams } = new URL(request.url);
-        const search = searchParams.get("search");
-        const categoryId = searchParams.get("category_id");
-        const categorySlug = searchParams.get("category_slug");
-        const isFeatured = searchParams.get("featured");
-        const page = parseInt(searchParams.get("page") || "1");
-        const limit = parseInt(searchParams.get("limit") || "20");
-        const sortBy = searchParams.get("sort_by") || "created_at"; // created_at, price_asc, price_desc, name
-        const sortOrder = searchParams.get("sort_order") || "desc";
+    // Parse query parameters
+    const categorySlugs = searchParams.getAll("category");
+    const genders = searchParams.getAll("gender");
+    const search = searchParams.get("search");
+    const sort = (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
+    const minPrice = searchParams.get("min_price");
+    const maxPrice = searchParams.get("max_price");
+    const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
+    const limit = parseInt(searchParams.get("limit") || "20", 10);
+    const offset = parseInt(searchParams.get("offset") || "0", 10);
 
-        // Build query - only fetch active, non-deleted products
-        // RLS policies should ensure only products from active vendors are accessible
-        let query = supabase
-            .from("products")
-            .select(
-                `
-                id,
-                name,
-                slug,
-                description,
-                short_description,
-                base_price,
-                compare_at_price,
-                primary_image_url,
-                image_urls,
-                is_featured,
-                rating_average,
-                rating_count,
-                view_count,
-                created_at,
-                category:categories(id, name, slug, image_url),
-                vendor:vendors(id, store_name, business_name, status)
-            `,
-                { count: "exact" }
-            )
+    // Create Supabase client
+    const cookieStore = await cookies();
+    const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        cookies: {
+            getAll() {
+                return cookieStore.getAll();
+            },
+        },
+    });
+
+    // Resolve category slugs to IDs
+    let categoryIds: string[] = [];
+    if (categorySlugs.length > 0) {
+        const { data: catData } = await supabase.from("categories").select("id").in("slug", categorySlugs);
+
+        if (catData && catData.length > 0) {
+            categoryIds = catData.map((c) => c.id);
+        }
+    }
+
+    // Build query - filter stock at database level for correct pagination
+    let query = supabase
+        .from("products")
+        .select(
+            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            { count: "exact" }
+        )
+        .eq("is_active", true)
+        .eq("is_deleted", false);
+
+    // Filter by stock at database level (default: only in-stock products)
+    if (!includeOutOfStock) {
+        query = query.gt("total_stock", 0);
+    }
+
+    // Apply search filter (searches name, description, short_description, and category name)
+    if (search && search.trim()) {
+        // First, find categories matching the search term
+        const { data: matchingCategories } = await supabase
+            .from("categories")
+            .select("id")
             .eq("is_active", true)
             .eq("is_deleted", false)
+            .ilike("name", `%${search}%`);
 
-        // Search filter
-        if (search) {
+        const matchingCategoryIds = (matchingCategories || []).map((c) => c.id);
+
+        // Build search filter: text search OR category match
+        if (matchingCategoryIds.length > 0) {
+            // Search in text fields OR match category
+            query = query.or(
+                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`
+            );
+        } else {
+            // Just text search
             query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%`);
         }
-
-        // Category filter (by ID or slug)
-        if (categoryId) {
-            query = query.eq("category_id", categoryId);
-        } else if (categorySlug) {
-            // Need to join categories table - using a different approach
-            const { data: category } = await supabase
-                .from("categories")
-                .select("id")
-                .eq("slug", categorySlug)
-                .eq("is_active", true)
-                .single();
-            
-            if (category) {
-                query = query.eq("category_id", category.id);
-            }
-        }
-
-        // Featured filter
-        if (isFeatured === "true") {
-            query = query.eq("is_featured", true);
-        }
-
-        // Sort
-        let sortColumn = "created_at";
-        let ascending = false;
-        
-        switch (sortBy) {
-            case "price_asc":
-                sortColumn = "base_price";
-                ascending = true;
-                break;
-            case "price_desc":
-                sortColumn = "base_price";
-                ascending = false;
-                break;
-            case "name":
-                sortColumn = "name";
-                ascending = true;
-                break;
-            case "rating":
-                sortColumn = "rating_average";
-                ascending = false;
-                break;
-            default:
-                sortColumn = "created_at";
-                ascending = sortOrder === "asc";
-        }
-        
-        query = query.order(sortColumn, { ascending });
-
-        // Pagination
-        const from = (page - 1) * limit;
-        query = query.range(from, from + limit - 1);
-
-        const { data: products, count, error } = await query;
-
-        if (error) {
-            console.error("Products fetch error:", error);
-            return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
-        }
-
-        // Transform products to match frontend format
-        // Filter out products from inactive vendors
-        const transformedProducts = products
-            ?.filter((product) => product.vendor?.status === "active")
-            .map((product) => ({
-                id: product.id,
-                name: product.name,
-                slug: product.slug,
-                description: product.description,
-                shortDescription: product.short_description,
-                price: Number(product.base_price),
-                originalPrice: product.compare_at_price ? Number(product.compare_at_price) : undefined,
-                image: product.primary_image_url || (product.image_urls && product.image_urls[0]) || "",
-                images: product.image_urls || [],
-                category: product.category ? {
-                    id: product.category.id,
-                    name: product.category.name,
-                    slug: product.category.slug,
-                } : null,
-                vendor: product.vendor ? {
-                    id: product.vendor.id,
-                    storeName: product.vendor.store_name,
-                } : null,
-                rating: product.rating_average ? Number(product.rating_average) : 0,
-                reviewCount: product.rating_count || 0,
-                isFeatured: product.is_featured || false,
-                createdAt: product.created_at,
-            })) || [];
-
-        return NextResponse.json({
-            products: transformedProducts,
-            total: count || 0,
-            page,
-            limit,
-            totalPages: Math.ceil((count || 0) / limit),
-        });
-    } catch (error: any) {
-        console.error("Products API error:", error);
-        return NextResponse.json(
-            { error: error.message || "Internal server error" },
-            { status: 500 }
-        );
     }
-}
 
+    // Apply gender filter (products with any of the selected genders)
+    if (genders.length > 0) {
+        query = query.overlaps("gender", genders);
+    }
+
+    // Apply sorting
+    switch (sort) {
+        case "price_asc":
+            query = query.order("base_price", { ascending: true });
+            break;
+        case "price_desc":
+            query = query.order("base_price", { ascending: false });
+            break;
+        case "popularity":
+        case "newest":
+        default:
+            query = query.order("created_at", { ascending: false });
+            break;
+    }
+
+    // Apply category filter
+    if (categoryIds.length === 1) {
+        query = query.eq("category_id", categoryIds[0]);
+    } else if (categoryIds.length > 1) {
+        query = query.in("category_id", categoryIds);
+    }
+
+    // Apply price filters
+    if (minPrice) {
+        query = query.gte("base_price", parseFloat(minPrice));
+    }
+    if (maxPrice) {
+        query = query.lte("base_price", parseFloat(maxPrice));
+    }
+
+    // Apply pagination at database level
+    query = query.range(offset, offset + limit - 1);
+
+    const { data: rawProducts, error, count } = await query;
+
+    if (error) {
+        return NextResponse.json({ error }, { status: 500 });
+    }
+
+    const products = rawProducts || [];
+
+    // Format products for frontend
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const formattedProducts = products.map((p: any) => {
+        const variants = p.product_variants || [];
+        const availableVariants = variants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
+        const hasStock = availableVariants.length > 0;
+
+        // Prepare single variant info if only one variant
+        let singleVariant = undefined;
+        if (availableVariants.length === 1) {
+            const v = availableVariants[0];
+            singleVariant = {
+                id: v.id,
+                price: v.price || p.base_price,
+                originalPrice: v.compare_at_price || p.compare_at_price || undefined,
+                color: v.color || undefined,
+                size: v.size || undefined,
+                stock: v.stock_quantity,
+            };
+        }
+
+        return {
+            id: p.id,
+            name: p.name,
+            price: p.base_price,
+            originalPrice: p.compare_at_price || undefined,
+            image:
+                p.primary_image_url ||
+                p.image_urls?.[0] ||
+                "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+            category: p.categories?.name || undefined,
+            slug: p.slug,
+            isNew: new Date(p.created_at) > thirtyDaysAgo,
+            inStock: hasStock,
+            variantCount: availableVariants.length,
+            singleVariant,
+        };
+    });
+
+    return NextResponse.json({
+        products: formattedProducts,
+        totalCount: count || formattedProducts.length,
+    });
+}

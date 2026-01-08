@@ -1,7 +1,16 @@
 {
+  "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "dev": { "cache": false },
-    "build": { "dependsOn": ["^build"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY"
+      ]
+    },
     "lint": {},
     "test": {}
   }

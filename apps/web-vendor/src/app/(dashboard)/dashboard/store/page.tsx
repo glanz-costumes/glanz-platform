@@ -9,14 +9,6 @@ import * as z from "zod";
 import { toast } from "sonner";
 import { Loader2, Save, Upload, User, Building, CreditCard, ImageIcon } from "lucide-react";
 import { useVendorStore } from "@/stores/use-vendor-store";
-import {
-    PHONE_REGEX,
-    PINCODE_REGEX,
-    GST_REGEX,
-    PAN_REGEX,
-    IFSC_REGEX,
-    BANK_ACCOUNT_REGEX,
-} from "@/lib/validation";
 
 // Helper components for UI consistency
 const Section = ({
@@ -60,25 +52,32 @@ const InputGroup = ({
     </div>
 );
 
-// Schema Definition using shared validation patterns
+// Schema Definition - Slug removed from validation as it's not editable
+// Regex Patterns
+const PHONE_REGEX = /^(\+91[\-\s]?)?0?[6-9]\d{9}$/;
+const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
+const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const BANK_ACCOUNT_REGEX = /^\d{9,18}$/;
+const UPI_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+
+// Schema Definition - Slug removed from validation as it's not editable
 const storeSchema = z.object({
     store_name: z.string().min(3, "Store name must be at least 3 characters"),
     description: z.string().optional(),
     business_name: z.string().optional(),
     gst_number: z
         .string()
-        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || GST_REGEX.test(val), "Invalid GST Number format")
         .optional(),
     pan_number: z
         .string()
-        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || PAN_REGEX.test(val), "Invalid PAN Number format")
         .optional(),
     email: z.string().email("Invalid email address").optional().or(z.literal("")),
     phone: z
         .string()
-        .transform((val) => val?.trim() || "")
         .refine((val) => !val || PHONE_REGEX.test(val), "Invalid phone number")
         .optional(),
     address_line1: z.string().optional(),
@@ -86,22 +85,23 @@ const storeSchema = z.object({
     state: z.string().optional(),
     pincode: z
         .string()
-        .transform((val) => val?.trim() || "")
         .refine((val) => !val || PINCODE_REGEX.test(val), "Invalid Pincode")
         .optional(),
     country: z.string().optional(),
     bank_account_number: z
         .string()
-        .transform((val) => val?.trim() || "")
         .refine((val) => !val || BANK_ACCOUNT_REGEX.test(val), "Invalid Bank Account Number")
         .optional(),
     bank_ifsc_code: z
         .string()
-        .transform((val) => val?.trim().toUpperCase() || "")
         .refine((val) => !val || IFSC_REGEX.test(val), "Invalid IFSC Code format")
         .optional(),
     bank_account_holder_name: z.string().optional(),
     bank_name: z.string().optional(),
+    bank_upi: z
+        .string()
+        .refine((val) => !val || UPI_REGEX.test(val), "Invalid UPI ID format (e.g., merchant@paytm)")
+        .optional(),
 });
 
 type StoreFormValues = z.infer<typeof storeSchema>;
@@ -133,6 +133,7 @@ export default function MyStorePage() {
             bank_ifsc_code: "",
             bank_account_holder_name: "",
             bank_name: "",
+            bank_upi: "",
         },
         values: vendor
             ? {
@@ -152,6 +153,7 @@ export default function MyStorePage() {
                   bank_ifsc_code: vendor.bank_ifsc_code || "",
                   bank_account_holder_name: vendor.bank_account_holder_name || "",
                   bank_name: vendor.bank_name || "",
+                  bank_upi: vendor.bank_upi || "",
               }
             : undefined,
     });
@@ -271,7 +273,7 @@ export default function MyStorePage() {
     if (isLoading) {
         return (
             <div className="flex h-screen items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[var(--admin-primary)]" />
+                <Loader2 className="w-8 h-8 animate-spin text-[var(--admin-secondary)]" />
             </div>
         );
     }
@@ -293,7 +295,7 @@ export default function MyStorePage() {
                 <button
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-primary)] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-secondary)] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
                     {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     Save Changes
@@ -310,7 +312,7 @@ export default function MyStorePage() {
                             onClick={() => setActiveTab(tab.id)}
                             className={`flex items-center gap-2 px-6 py-3 border-b-2 transition-colors whitespace-nowrap ${
                                 activeTab === tab.id
-                                    ? "border-[var(--admin-primary)] text-[var(--admin-primary)]"
+                                    ? "border-[var(--admin-secondary)] text-[var(--admin-secondary)]"
                                     : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
                             }`}
                         >
@@ -330,7 +332,7 @@ export default function MyStorePage() {
                                 <InputGroup label="Store Name" required error={form.formState.errors.store_name?.message}>
                                     <input
                                         {...form.register("store_name")}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                         placeholder="e.g. Glanz Costumes"
                                     />
                                 </InputGroup>
@@ -341,7 +343,7 @@ export default function MyStorePage() {
                                     <textarea
                                         {...form.register("description")}
                                         rows={4}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                         placeholder="Tell customers about your store..."
                                     />
                                 </InputGroup>
@@ -371,13 +373,13 @@ export default function MyStorePage() {
                                 <InputGroup label="City" error={form.formState.errors.city?.message}>
                                     <input
                                         {...form.register("city")}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                     />
                                 </InputGroup>
                                 <InputGroup label="State" error={form.formState.errors.state?.message}>
                                     <input
                                         {...form.register("state")}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                     />
                                 </InputGroup>
                             </div>
@@ -385,13 +387,13 @@ export default function MyStorePage() {
                                 <InputGroup label="Pincode" error={form.formState.errors.pincode?.message}>
                                     <input
                                         {...form.register("pincode")}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                     />
                                 </InputGroup>
                                 <InputGroup label="Country" error={form.formState.errors.country?.message}>
                                     <input
                                         {...form.register("country")}
-                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                     />
                                 </InputGroup>
                             </div>
@@ -413,12 +415,11 @@ export default function MyStorePage() {
                                                 src={vendor.logo_url}
                                                 alt="Store Logo"
                                                 fill
-                                                unoptimized
                                                 className="object-cover rounded-full"
                                             />
                                             <button
                                                 onClick={() => document.getElementById("logo-upload")?.click()}
-                                                className="absolute bottom-0 right-0 p-2 bg-[var(--admin-primary)] rounded-full text-white hover:opacity-90"
+                                                className="absolute bottom-0 right-0 p-2 bg-[var(--admin-secondary)] rounded-full text-white hover:opacity-90"
                                             >
                                                 <Upload className="w-4 h-4" />
                                             </button>
@@ -461,12 +462,11 @@ export default function MyStorePage() {
                                                 src={vendor.banner_url}
                                                 alt="Store Banner"
                                                 fill
-                                                unoptimized
                                                 className="object-cover rounded-lg"
                                             />
                                             <button
                                                 onClick={() => document.getElementById("banner-upload")?.click()}
-                                                className="absolute bottom-2 right-2 p-2 bg-[var(--admin-primary)] rounded-lg text-white hover:opacity-90"
+                                                className="absolute bottom-2 right-2 p-2 bg-[var(--admin-secondary)] rounded-lg text-white hover:opacity-90"
                                             >
                                                 <Upload className="w-4 h-4" />
                                             </button>
@@ -539,26 +539,36 @@ export default function MyStorePage() {
                             >
                                 <input
                                     {...form.register("bank_account_holder_name")}
-                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                 />
                             </InputGroup>
                             <InputGroup label="Bank Name" error={form.formState.errors.bank_name?.message}>
                                 <input
                                     {...form.register("bank_name")}
-                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                 />
                             </InputGroup>
                             <InputGroup label="Account Number" error={form.formState.errors.bank_account_number?.message}>
                                 <input
                                     {...form.register("bank_account_number")}
-                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                 />
                             </InputGroup>
                             <InputGroup label="IFSC Code" error={form.formState.errors.bank_ifsc_code?.message}>
                                 <input
                                     {...form.register("bank_ifsc_code")}
-                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]"
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
                                 />
+                            </InputGroup>
+                            <InputGroup label="UPI ID" error={form.formState.errors.bank_upi?.message}>
+                                <input
+                                    {...form.register("bank_upi")}
+                                    className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
+                                    placeholder="merchant@paytm or merchant@upi"
+                                />
+                                <p className="text-xs text-[var(--admin-text-muted)] mt-1">
+                                    Enter your UPI ID for receiving payments (e.g., merchant@paytm, merchant@upi)
+                                </p>
                             </InputGroup>
                         </div>
                     </Section>

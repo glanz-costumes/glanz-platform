@@ -18,12 +18,20 @@ function createAdminClient() {
 
 async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
     // First check vendor_members (for all team members including owner)
-    const { data: membership } = await supabase.from("vendor_members").select("vendor_id").eq("user_id", userId).single();
+    const { data: membership, error: membershipError } = await supabase
+        .from("vendor_members")
+        .select("vendor_id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
-    if (membership) return membership.vendor_id;
+    if (membership && !membershipError) return membership.vendor_id;
 
     // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor } = await supabase.from("vendors").select("id").eq("user_id", userId).single();
+    const { data: vendor, error: vendorError } = await supabase
+        .from("vendors")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
     return vendor?.id || null;
 }
@@ -53,13 +61,15 @@ export async function GET(request: NextRequest, context: RouteParams) {
         } = await supabase.auth.getUser(token);
 
         if (authError || !user) {
+            console.error("Auth error:", authError);
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
         // Get vendor
         const vendorId = await getVendorId(supabase, user.id);
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            console.error("Vendor not found for user:", user.id);
+            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
         }
 
         // Fetch product (exclude deleted)
@@ -77,7 +87,15 @@ export async function GET(request: NextRequest, context: RouteParams) {
             .eq("is_deleted", false)
             .single();
 
-        if (error || !product) {
+        if (error) {
+            console.error("Get product error:", error);
+            if (error.code === "PGRST116") {
+                return NextResponse.json({ error: "Product not found" }, { status: 404 });
+            }
+            return NextResponse.json({ error: "Failed to fetch product" }, { status: 500 });
+        }
+
+        if (!product) {
             return NextResponse.json({ error: "Product not found" }, { status: 404 });
         }
 
@@ -90,7 +108,14 @@ export async function GET(request: NextRequest, context: RouteParams) {
         return NextResponse.json({ product: filteredProduct });
     } catch (error) {
         console.error("Get product error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Error stack:", error.stack);
+        }
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
     }
 }
 
@@ -115,25 +140,28 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         } = await supabase.auth.getUser(token);
 
         if (authError || !user) {
+            console.error("Auth error:", authError);
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
         // Get vendor
         const vendorId = await getVendorId(supabase, user.id);
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            console.error("Vendor not found for user:", user.id);
+            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
         }
 
-        // Verify product ownership
-        const { data: existingProduct } = await supabase
+        // Verify product ownership and not deleted
+        const { data: existingProduct, error: checkError } = await supabase
             .from("products")
             .select("id, slug, name")
             .eq("id", id)
             .eq("vendor_id", vendorId)
+            .eq("is_deleted", false)
             .single();
 
-        if (!existingProduct) {
-            return NextResponse.json({ error: "Product not found" }, { status: 404 });
+        if (checkError || !existingProduct) {
+            return NextResponse.json({ error: "Product not found or access denied" }, { status: 404 });
         }
 
         // Parse body
@@ -223,11 +251,16 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         if (meta_title !== undefined) updates.meta_title = meta_title?.trim() || null;
         if (meta_description !== undefined) updates.meta_description = meta_description?.trim() || null;
 
+        // Add updated_at timestamp
+        updates.updated_at = new Date().toISOString();
+
         // Update product
         const { data: product, error: updateError } = await supabase
             .from("products")
             .update(updates)
             .eq("id", id)
+            .eq("vendor_id", vendorId)
+            .eq("is_deleted", false)
             .select(
                 `
                 *,
@@ -248,7 +281,14 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         });
     } catch (error) {
         console.error("Product update error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Error stack:", error.stack);
+        }
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
     }
 }
 
@@ -273,19 +313,34 @@ export async function DELETE(request: NextRequest, context: RouteParams) {
         } = await supabase.auth.getUser(token);
 
         if (authError || !user) {
+            console.error("Auth error:", authError);
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
         // Get vendor
         const vendorId = await getVendorId(supabase, user.id);
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            console.error("Vendor not found for user:", user.id);
+            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
         }
 
-        // Verify ownership and soft delete
+        // Verify product exists and ownership before deleting
+        const { data: existingProduct, error: checkError } = await supabase
+            .from("products")
+            .select("id, vendor_id")
+            .eq("id", id)
+            .eq("vendor_id", vendorId)
+            .eq("is_deleted", false)
+            .single();
+
+        if (checkError || !existingProduct) {
+            return NextResponse.json({ error: "Product not found or access denied" }, { status: 404 });
+        }
+
+        // Soft delete the product
         const { error: deleteError } = await supabase
             .from("products")
-            .update({ is_deleted: true })
+            .update({ is_deleted: true, updated_at: new Date().toISOString() })
             .eq("id", id)
             .eq("vendor_id", vendorId);
 
@@ -297,6 +352,13 @@ export async function DELETE(request: NextRequest, context: RouteParams) {
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error("Product delete error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Error stack:", error.stack);
+        }
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
     }
 }
