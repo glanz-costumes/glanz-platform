@@ -8,12 +8,12 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getOrderById } from "@glanz/supabase-client";
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const orderId = params.id;
+        const { id: orderId } = await params;
 
         const { data: order, error } = await getOrderById(supabase, orderId);
 

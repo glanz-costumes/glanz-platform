@@ -77,10 +77,14 @@ export function createBrowserClient(): SupabaseClient<Database> {
         cookieOptions: {
             // Ensure cookies work across the domain
             path: "/",
-            // Use secure cookies in production
+            // Use secure cookies in production only (allows localhost in dev)
             secure: process.env.NODE_ENV === "production",
             // Allow cookies to be sent with same-site requests
             sameSite: "lax",
+            // Max age for auth cookies (7 days)
+            maxAge: 60 * 60 * 24 * 7,
+            // Domain for cookies (empty for current domain)
+            domain: undefined,
         },
     });
 }

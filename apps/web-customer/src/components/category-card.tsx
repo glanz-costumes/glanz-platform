@@ -19,6 +19,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
                     src={category.image_url}
                     alt={category.name}
                     fill
+                    sizes="(max-width: 768px) 150px, 200px"
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                 />
             )}

@@ -5,17 +5,31 @@
 "use client";
 
 import * as React from "react";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
 
 export default function ProfilePage() {
-    const { user, checkUser } = useAuthStore();
+    const { user, isLoading } = useAuth();
 
     // Form state
     const [fullName, setFullName] = React.useState("");
     const [email, setEmail] = React.useState("");
     const [phone, setPhone] = React.useState("");
+
+    // Show loading if auth is still loading
+    if (isLoading || !user) {
+        return (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <div className="space-y-4">
+                    <div className="h-6 bg-gray-200 rounded w-48 animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                </div>
+            </div>
+        );
+    }
 
     // Password change state
     const [currentPassword, setCurrentPassword] = React.useState("");
@@ -58,9 +72,9 @@ export default function ProfilePage() {
                 return;
             }
 
-            // Refresh user data
-            await checkUser();
             toast.success("Profile updated successfully!");
+            // Reload page to refresh user data
+            window.location.reload();
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
