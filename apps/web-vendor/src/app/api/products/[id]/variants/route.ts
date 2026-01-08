@@ -17,12 +17,20 @@ function createAdminClient() {
 
 async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
     // First check vendor_members (for all team members including owner)
-    const { data: membership } = await supabase.from("vendor_members").select("vendor_id").eq("user_id", userId).single();
+    const { data: membership, error: membershipError } = await supabase
+        .from("vendor_members")
+        .select("vendor_id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
-    if (membership) return membership.vendor_id;
+    if (membership && !membershipError) return membership.vendor_id;
 
     // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor } = await supabase.from("vendors").select("id").eq("user_id", userId).single();
+    const { data: vendor, error: vendorError } = await supabase
+        .from("vendors")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
     return vendor?.id || null;
 }

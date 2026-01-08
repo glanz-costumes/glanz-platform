@@ -2,10 +2,19 @@
   "name": "glanz-platform",
   "private": true,
   "packageManager": "npm@10.0.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo dev",
+    "dev:vendor": "turbo dev --filter=web-vendor",
+    "dev:customer": "turbo dev --filter=web-customer",
+    "dev:admin": "turbo dev --filter=web-admin",
     "build": "turbo build",
+    "build:customer": "turbo build --filter=web-customer",
+    "build:vendor": "turbo build --filter=web-vendor",
+    "build:admin": "turbo build --filter=web-admin",
     "lint": "turbo lint",
     "supabase": "supabase",
     "supabase:start": "supabase start",
@@ -15,5 +24,8 @@
   },
   "devDependencies": {
     "turbo": "^2.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.89.0"
   }
 }

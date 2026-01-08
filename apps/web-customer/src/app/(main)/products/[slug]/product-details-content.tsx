@@ -1,0 +1,330 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
+import { ProductGallery } from "@/components/product/product-gallery";
+import { ProductInfo } from "@/components/product/product-info";
+import { ProductVariants, Variant } from "@/components/product/product-variants";
+import { SellerInfo } from "@/components/product/seller-info";
+import { ReviewsSection } from "@/components/product/reviews-section";
+import { ProductCarousel } from "@/components/product/product-carousel";
+import { Product as ProductType } from "@/components/product-card";
+import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
+import { useAuth } from "@/hooks/use-auth";
+import { useCartStore } from "@/stores/use-cart-store";
+
+interface ProductDetailsContentProps {
+    product: Product;
+    vendor: Vendor | null;
+    variants: ProductVariant[];
+    similarProducts: ProductType[];
+    vendorProducts: ProductType[];
+}
+
+export function ProductDetailsContent({
+    product,
+    vendor,
+    variants,
+    similarProducts,
+    vendorProducts,
+}: ProductDetailsContentProps) {
+    const router = useRouter();
+    const { user, isLoading: isAuthLoading } = useAuth();
+    const isAuthenticated = !!user;
+    const { addItem } = useCartStore();
+
+    // Map DB variants to UI variants
+    const uiVariants: Variant[] = variants.map((v) => ({
+        id: v.id,
+        color: v.color || "Default", // Fallback
+        colorCode: v.color === "Ocean Blue" ? "#2563EB" : v.color === "Rose Red" ? "#E11D48" : "#111827", // This needs real mapping or color code in DB
+        size: v.size || "One Size",
+        price: v.price,
+        originalPrice: v.compare_at_price || undefined,
+        stock: v.stock_quantity,
+    }));
+
+    const [selectedVariant, setSelectedVariant] = useState<Variant | null>(uiVariants[0] || null);
+    const [quantity, setQuantity] = useState(1);
+
+    // Check if out of stock: no variants OR no variant with stock, OR selected variant has no stock
+    const hasAnyStock = uiVariants.some((v) => v.stock > 0);
+    const isOutOfStock = uiVariants.length === 0 || !hasAnyStock || (selectedVariant && selectedVariant.stock === 0);
+
+    const handleAddToCart = () => {
+        if (!selectedVariant) return;
+
+        // Check if user is authenticated
+        if (!isAuthLoading && !isAuthenticated) {
+            toast.error("Please login to add items to cart");
+            router.push("/login");
+            return;
+        }
+
+        // Add to cart
+        const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
+
+        const success = addItem({
+            id: selectedVariant.id,
+            productId: product.id,
+            variantId: selectedVariant.id,
+            name: product.name,
+            price: selectedVariant.price,
+            originalPrice: selectedVariant.originalPrice,
+            image: product.primary_image_url || product.image_urls?.[0] || "",
+            variant: variantLabel,
+            color: selectedVariant.color,
+            size: selectedVariant.size,
+            quantity,
+            slug: product.slug,
+        });
+
+        if (success) {
+            toast.success(`${product.name} added to cart!`);
+        } else {
+            toast.error("Cart is full! Maximum 15 products allowed.");
+        }
+    };
+
+    const handleBuyNow = () => {
+        if (!selectedVariant) return;
+
+        // Check if user is authenticated
+        if (!isAuthLoading && !isAuthenticated) {
+            toast.error("Please login to proceed");
+            router.push("/login");
+            return;
+        }
+
+        // Add to cart first
+        const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
+
+        const success = addItem({
+            id: selectedVariant.id,
+            productId: product.id,
+            variantId: selectedVariant.id,
+            name: product.name,
+            price: selectedVariant.price,
+            originalPrice: selectedVariant.originalPrice,
+            image: product.primary_image_url || product.image_urls?.[0] || "",
+            variant: variantLabel,
+            color: selectedVariant.color,
+            size: selectedVariant.size,
+            quantity,
+            slug: product.slug,
+        });
+
+        if (!success) {
+            toast.error("Cart is full! Maximum 15 products allowed.");
+            return;
+        }
+
+        // Redirect to checkout
+        router.push("/cart");
+    };
+
+    const handleVariantChange = (variant: Variant) => {
+        setSelectedVariant(variant);
+        setQuantity(1);
+    };
+
+    // Calculate display price - logic: if variant selected use variant price, else use product base price
+    const displayPrice = selectedVariant ? selectedVariant.price : product.base_price;
+    const displayOriginalPrice = selectedVariant ? selectedVariant.originalPrice : product.compare_at_price || undefined;
+
+    return (
+        <div className="bg-white min-h-screen pb-20 md:pb-12">
+            <div className="container mx-auto px-6 py-6 md:py-12">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-16 mb-10 md:mb-16">
+                    {/* Left: Gallery */}
+                    <div className="space-y-4">
+                        <ProductGallery images={product.image_urls || []} />
+                    </div>
+
+                    {/* Right: Info & Actions */}
+                    <div className="flex flex-col h-full">
+                        {/* Info Block */}
+                        <div className="mb-6">
+                            <ProductInfo
+                                name={product.name}
+                                price={displayPrice}
+                                originalPrice={displayOriginalPrice}
+                                rating={product.rating_average || 0}
+                                reviewCount={product.rating_count || 0}
+                                description={product.description || ""}
+                            />
+                        </div>
+
+                        {/* Variants Block */}
+                        {uiVariants.length > 0 && (
+                            <div className="border-t border-b border-gray-100 py-8 mb-8 space-y-8">
+                                <ProductVariants
+                                    variants={uiVariants}
+                                    selectedVariant={selectedVariant}
+                                    onVariantChange={handleVariantChange}
+                                />
+                            </div>
+                        )}
+
+                        {/* Quantity & Actions (Desktop) */}
+                        <div className="hidden md:flex items-center gap-4">
+                            {/* Quantity */}
+                            <div className="flex items-center border border-gray-200 rounded-xl h-14">
+                                <button
+                                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                                    className="cursor-pointer px-4 text-gray-500 hover:text-[var(--primary)] transition-colors text-xl font-medium"
+                                >
+                                    -
+                                </button>
+                                <span className="w-12 text-center font-semibold text-gray-900">{quantity}</span>
+                                <button
+                                    onClick={() => {
+                                        if (selectedVariant) {
+                                            if (quantity < selectedVariant.stock) {
+                                                setQuantity(quantity + 1);
+                                            } else {
+                                                toast.error(`Only ${selectedVariant.stock} items available in stock`);
+                                            }
+                                        }
+                                    }}
+                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-[var(--primary)]"
+                                >
+                                    +
+                                </button>
+                            </div>
+
+                            {/* Add to Cart */}
+                            <button
+                                onClick={handleAddToCart}
+                                disabled={!!isOutOfStock}
+                                className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
+                                    isOutOfStock
+                                        ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                        : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
+                                }`}
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                    />
+                                </svg>
+                                {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                            </button>
+
+                            {/* Buy Now (Desktop) */}
+                            {!isOutOfStock && (
+                                <button
+                                    onClick={handleBuyNow}
+                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M13 10V3L4 14h7v7l9-11h-7z"
+                                        />
+                                    </svg>
+                                    Buy Now
+                                </button>
+                            )}
+
+                            {/* Wishlist */}
+                            <button className="h-14 w-14 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-all">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Additional Sections */}
+                <div className="space-y-10 md:space-y-16">
+                    {/* Seller Info */}
+                    {vendor && (
+                        <div className="max-w-4xl">
+                            <SellerInfo
+                                name={vendor.store_name}
+                                rating={vendor.rating_average}
+                                totalSales={`${vendor.total_orders}+`}
+                                logo={vendor.logo_url || undefined}
+                                location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
+                                storeSlug={vendor.store_slug}
+                            />
+                        </div>
+                    )}
+
+                    {/* Reviews */}
+                    <div className="max-w-4xl">
+                        <ReviewsSection />
+                    </div>
+
+                    {/* More from Seller */}
+                    {vendorProducts.length > 0 && (
+                        <ProductCarousel
+                            title={`More from ${vendor?.store_name || "Seller"}`}
+                            products={vendorProducts}
+                            viewAllLink={vendor ? `/products?seller=${vendor.id}` : "#"}
+                        />
+                    )}
+
+                    {/* Similar Products */}
+                    {similarProducts.length > 0 && (
+                        <ProductCarousel
+                            title="You May Also Like"
+                            products={similarProducts}
+                            viewAllLink={product.category_id ? `/products?category=${product.category_id}` : "#"}
+                        />
+                    )}
+                </div>
+            </div>
+
+            {/* Mobile Sticky Action Bar */}
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 md:hidden z-40 safe-area-pb">
+                <div className="flex gap-3">
+                    <button className="h-12 w-12 shrink-0 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                            />
+                        </svg>
+                    </button>
+                    <button
+                        onClick={handleAddToCart}
+                        disabled={!!isOutOfStock}
+                        className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
+                            isOutOfStock
+                                ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                : "border-[var(--primary)] text-[var(--primary)] bg-white"
+                        }`}
+                    >
+                        {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                    </button>
+
+                    {!isOutOfStock && (
+                        <button
+                            onClick={handleBuyNow}
+                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-[var(--primary)]/20 transition-all bg-[var(--primary)] text-white"
+                        >
+                            Buy Now
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

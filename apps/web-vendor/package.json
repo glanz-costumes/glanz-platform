@@ -12,12 +12,15 @@
     "@glanz/email": "*",
     "@glanz/supabase-client": "*",
     "@hookform/resolvers": "^3.10.0",
-    "next": "16.1.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "lucide-react": "^0.469.0",
+    "next": "^16.1.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
     "react-hook-form": "^7.69.0",
     "recharts": "^3.6.0",
-    "zod": "^4.3.4"
+    "sonner": "^1.7.4",
+    "zod": "^4.3.4",
+    "zustand": "^5.0.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

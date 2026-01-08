@@ -33,7 +33,22 @@ const MOCK_REVIEWS: Review[] = [
     },
 ];
 
-export function ReviewsSection() {
+interface ReviewsSectionProps {
+    reviews?: Review[];
+}
+
+export function ReviewsSection({ reviews = MOCK_REVIEWS }: ReviewsSectionProps) {
+    // Calculate average rating
+    const averageRating = reviews.length > 0 
+        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length 
+        : 0;
+    
+    // Count reviews by rating
+    const ratingCounts = [5, 4, 3, 2, 1].map(star => 
+        reviews.filter(r => r.rating === star).length
+    );
+    const maxCount = Math.max(...ratingCounts, 1);
+
     return (
         <div className="space-y-8">
             <h2 className="text-2xl font-bold text-gray-900">Ratings & Reviews</h2>
@@ -41,7 +56,7 @@ export function ReviewsSection() {
             {/* Summary */}
             <div className="flex items-center gap-8 bg-gray-50 p-6 rounded-2xl">
                 <div className="text-center">
-                    <div className="text-5xl font-bold text-gray-900">4.8</div>
+                    <div className="text-5xl font-bold text-gray-900">{averageRating.toFixed(1)}</div>
                     <div className="flex text-yellow-400 justify-center my-2">
                         {[...Array(5)].map((_, i) => (
                             <svg key={i} className="w-5 h-5 fill-current" viewBox="0 0 20 20">
@@ -49,28 +64,33 @@ export function ReviewsSection() {
                             </svg>
                         ))}
                     </div>
-                    <div className="text-sm text-gray-500">124 Reviews</div>
+                    <div className="text-sm text-gray-500">{reviews.length} Review{reviews.length !== 1 ? 's' : ''}</div>
                 </div>
 
-                {/* Bars - Mock Visual */}
+                {/* Bars - Visual */}
                 <div className="flex-1 space-y-2 hidden sm:block">
-                    {[5, 4, 3, 2, 1].map((star, idx) => (
-                        <div key={star} className="flex items-center gap-3">
-                            <div className="text-xs text-gray-500 w-3">{star}★</div>
-                            <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                <div
-                                    className="h-full bg-yellow-400 rounded-full"
-                                    style={{ width: idx === 0 ? "70%" : idx === 1 ? "20%" : "5%" }}
-                                />
+                    {[5, 4, 3, 2, 1].map((star, idx) => {
+                        const count = ratingCounts[idx];
+                        const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0;
+                        return (
+                            <div key={star} className="flex items-center gap-3">
+                                <div className="text-xs text-gray-500 w-3">{star}★</div>
+                                <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div
+                                        className="h-full bg-yellow-400 rounded-full"
+                                        style={{ width: `${percentage}%` }}
+                                    />
+                                </div>
+                                <div className="text-xs text-gray-500 w-8 text-right">{count}</div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
 
             {/* List */}
             <div className="space-y-6">
-                {MOCK_REVIEWS.map((review) => (
+                {reviews.map((review) => (
                     <div key={review.id} className="border-b border-gray-100 pb-6 last:border-0">
                         <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center gap-3">

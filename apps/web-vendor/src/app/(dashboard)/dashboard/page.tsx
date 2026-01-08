@@ -41,29 +41,33 @@ function StatsCard({
     color?: "primary" | "success" | "warning" | "info";
 }) {
     const colors = {
-        primary: { bg: "rgba(99, 102, 241, 0.1)", icon: "var(--admin-primary)" },
+        primary: { bg: "rgba(45, 51, 148, 0.1)", icon: "var(--admin-secondary)" },
         success: { bg: "rgba(34, 197, 94, 0.1)", icon: "var(--admin-success)" },
         warning: { bg: "rgba(234, 179, 8, 0.1)", icon: "var(--admin-warning)" },
-        info: { bg: "rgba(59, 130, 246, 0.1)", icon: "#3b82f6" },
+        info: { bg: "rgba(59, 130, 246, 0.1)", icon: "var(--admin-info)" },
     };
 
     return (
-        <div className="rounded-xl p-6" style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}>
+        <div className="rounded-lg p-6 border transition-all hover:shadow-md" style={{ 
+            background: "var(--admin-bg-card)", 
+            boxShadow: "var(--admin-shadow-sm)",
+            borderColor: "var(--admin-border)"
+        }}>
             <div className="flex items-start justify-between">
-                <div>
-                    <p className="text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
+                <div className="flex-1">
+                    <p className="text-sm font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
                         {title}
                     </p>
-                    <p className="mt-2 text-3xl font-bold" style={{ color: "var(--admin-text)" }}>
+                    <p className="text-3xl font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
                         {value}
                     </p>
                     {subtitle && (
-                        <p className="mt-1 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                        <p className="text-xs" style={{ color: "var(--admin-text-subdued)" }}>
                             {subtitle}
                         </p>
                     )}
                 </div>
-                <div className="p-3 rounded-xl" style={{ background: colors[color].bg }}>
+                <div className="p-3 rounded-lg ml-4" style={{ background: colors[color].bg }}>
                     <div style={{ color: colors[color].icon }}>{icon}</div>
                 </div>
             </div>
@@ -169,7 +173,12 @@ export default function DashboardPage() {
             <div className="flex items-center justify-center h-64">
                 <div
                     className="w-8 h-8 border-4 rounded-full animate-spin"
-                    style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+                    style={{
+                        borderTopColor: "var(--admin-secondary)",
+                        borderRightColor: "var(--admin-border)",
+                        borderBottomColor: "var(--admin-border)",
+                        borderLeftColor: "var(--admin-border)",
+                    }}
                 />
             </div>
         );
@@ -178,15 +187,15 @@ export default function DashboardPage() {
     return (
         <div>
             {/* Page Header */}
-            <div className="mb-8">
-                <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
+            <div className="mb-6">
+                <h1 className="text-2xl font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
                     Dashboard
                 </h1>
-                <p style={{ color: "var(--admin-text-muted)" }}>Welcome back, {user?.fullName || "Vendor"}</p>
+                <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Welcome back, {user?.fullName || "Vendor"}</p>
             </div>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <StatsCard
                     title="Total Products"
                     value={stats.totalProducts}
@@ -256,8 +265,12 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Recent Orders */}
                 <div
-                    className="rounded-xl p-6"
-                    style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
+                    className="rounded-lg p-6 border"
+                    style={{ 
+                        background: "var(--admin-bg-card)", 
+                        boxShadow: "var(--admin-shadow-sm)",
+                        borderColor: "var(--admin-border)"
+                    }}
                 >
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
@@ -265,8 +278,8 @@ export default function DashboardPage() {
                         </h2>
                         <Link
                             href="/dashboard/orders"
-                            className="text-sm font-medium"
-                            style={{ color: "var(--admin-primary)" }}
+                            className="text-sm font-medium hover:underline transition-all"
+                            style={{ color: "var(--admin-secondary)" }}
                         >
                             View All →
                         </Link>
@@ -320,8 +333,12 @@ export default function DashboardPage() {
 
                 {/* Quick Actions */}
                 <div
-                    className="rounded-xl p-6"
-                    style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
+                    className="rounded-lg p-6 border"
+                    style={{ 
+                        background: "var(--admin-bg-card)", 
+                        boxShadow: "var(--admin-shadow-sm)",
+                        borderColor: "var(--admin-border)"
+                    }}
                 >
                     <h2 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
                         Quick Actions
@@ -329,8 +346,12 @@ export default function DashboardPage() {
                     <div className="space-y-3">
                         <Link
                             href="/dashboard/products/new"
-                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:scale-[1.02]"
-                            style={{ background: "var(--admin-primary)", color: "#fff" }}
+                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:shadow-md active:scale-[0.98]"
+                            style={{ 
+                                background: "var(--admin-secondary)", 
+                                color: "#fff",
+                                boxShadow: "0 1px 3px rgba(45, 51, 148, 0.3)"
+                            }}
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -343,8 +364,11 @@ export default function DashboardPage() {
 
                         <Link
                             href="/dashboard/orders"
-                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:scale-[1.02]"
-                            style={{ background: "var(--admin-bg)", border: "1px solid var(--admin-border)" }}
+                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.98] border"
+                            style={{ 
+                                background: "var(--admin-bg-card)", 
+                                borderColor: "var(--admin-border)"
+                            }}
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text)">
                                 <path
@@ -366,8 +390,11 @@ export default function DashboardPage() {
 
                         <Link
                             href="/dashboard/store"
-                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:scale-[1.02]"
-                            style={{ background: "var(--admin-bg)", border: "1px solid var(--admin-border)" }}
+                            className="flex items-center gap-3 p-4 rounded-lg transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.98] border"
+                            style={{ 
+                                background: "var(--admin-bg-card)", 
+                                borderColor: "var(--admin-border)"
+                            }}
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text)">
                                 <path
