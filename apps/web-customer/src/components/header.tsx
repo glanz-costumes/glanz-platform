@@ -3,11 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { MobileSearchBar } from "@/components/mobile-search-bar";
 
 interface ProductSuggestion {
     id: string;
@@ -26,9 +25,11 @@ interface CategorySuggestion {
 
 export function Header() {
     const router = useRouter();
+    const pathname = usePathname();
     const { user, isLoading: authLoading } = useAuth();
     const signOutMutation = useSignOut();
     const cartItemCount = useCartStore((state) => state.items.length);
+    const isSearchPage = pathname === "/search";
     const [searchQuery, setSearchQuery] = useState("");
     const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
     const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
@@ -174,8 +175,9 @@ export function Header() {
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
-                {/* Mobile Header */}
-                <div className="lg:hidden bg-white border-b border-gray-100">
+                {/* Mobile Header - Hidden on search page */}
+                {!isSearchPage && (
+                    <div className="lg:hidden bg-white border-b border-gray-100">
                     <div className="flex items-center justify-between px-4 py-3.5">
                         {/* Left: Logo/Text */}
                         <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
@@ -250,10 +252,8 @@ export function Header() {
                             </Link>
                         </div>
                     </div>
-
-                    {/* Mobile Search Bar */}
-                    <MobileSearchBar />
-                </div>
+                    </div>
+                )}
 
                 {/* Desktop Header - Old Premium Design */}
                 <div className="hidden lg:block container mx-auto px-4 lg:px-6">

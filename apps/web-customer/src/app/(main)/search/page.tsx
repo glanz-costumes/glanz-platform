@@ -93,12 +93,12 @@ function SearchPageContent() {
 
     return (
         <div className="min-h-screen bg-white pb-20">
-            {/* Search Header */}
-            <div className="sticky top-0 z-40 bg-white border-b border-gray-200">
-                <div className="flex items-center gap-3 px-4 py-3">
+            {/* Search Header - Without duplicate */}
+            <div className="sticky top-0 z-40 bg-white border-b border-gray-200 lg:hidden">
+                <div className="flex items-center gap-3 px-4 py-3.5">
                     <button
                         onClick={handleBack}
-                        className="p-2 -ml-2 text-gray-600 hover:text-gray-900 transition-colors"
+                        className="p-2 -ml-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-full transition-all"
                         aria-label="Go back"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
