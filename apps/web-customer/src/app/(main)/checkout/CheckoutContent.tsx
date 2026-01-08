@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Check, Minus, Plus, Shield } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
-import { useAuth } from "@/lib/auth-provider";
+import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
@@ -212,11 +212,29 @@ export default function CheckoutContent() {
 
     const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
 
-    // Loading Spinner
-    if (authLoading || items.length === 0) {
+    // Show loading only if we have items but auth is still loading
+    // Don't block if items are empty - let the redirect handle it
+    if (authLoading && items.length > 0) {
         return (
             <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
                 <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+            </div>
+        );
+    }
+
+    // If no items and not loading, show empty state (will redirect)
+    if (!authLoading && items.length === 0) {
+        return (
+            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
+                <div className="text-center">
+                    <p className="text-gray-600 mb-4">Your cart is empty</p>
+                    <button
+                        onClick={() => router.push("/cart")}
+                        className="px-6 py-2 bg-[var(--primary)] text-white rounded-sm"
+                    >
+                        Go to Cart
+                    </button>
+                </div>
             </div>
         );
     }
@@ -515,10 +533,16 @@ export default function CheckoutContent() {
                 <div className="p-6">
                     <div className="space-y-6">
                         {items.map((item) => (
-                            <div key={item.id} className="flex gap-4 md:gap-6">
-                                <div className="w-20 h-20 relative shrink-0">
-                                    <Image src={item.image} alt={item.name} fill className="object-contain" />
-                                </div>
+                                   <div key={item.id} className="flex gap-4 md:gap-6">
+                                       <div className="w-20 h-20 relative shrink-0">
+                                           <Image 
+                                               src={item.image} 
+                                               alt={item.name} 
+                                               fill 
+                                               sizes="80px"
+                                               className="object-contain" 
+                                           />
+                                       </div>
                                 <div className="flex-1">
                                     <h4 className="text-gray-900 font-medium mb-1">{item.name}</h4>
                                     <p className="text-sm text-gray-500 mb-2">{item.variant}</p>
@@ -844,6 +868,7 @@ export default function CheckoutContent() {
                         <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-gray-400 font-medium uppercase tracking-wide">
                             <Shield className="w-3 h-3" />
                             Safe and Secure Payments. Easy returns.
+                        </div>
                     </div>
                 </div>
             </div>

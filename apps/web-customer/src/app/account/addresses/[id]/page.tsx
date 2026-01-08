@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
-import { useAuth } from "@/lib/auth-provider";
+import { useAuth } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/components/protected-route";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { AddressType } from "@glanz/contracts";

@@ -1,52 +1,56 @@
 /**
  * Customer Signup Page
- * Supports Google OAuth (primary) and email/password signup
+ * 
+ * MNC-level signup page with:
+ * - Email/password registration
+ * - Google OAuth registration
+ * - Password validation
+ * - Proper error handling
+ * - Loading states
+ * - Type safety
  */
 
 "use client";
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
-import { createBrowserClient, signUp, signInWithOAuth } from "@glanz/supabase-client";
-import { UserRole } from "@glanz/contracts";
+import { useSignUp, useGoogleSignIn, useAuth } from "@/hooks/use-auth";
+import { validatePassword } from "@/lib/auth-utils";
+import { toast } from "sonner";
 
 function SignupContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const redirectTo = searchParams.get("redirect") || "/account";
 
+    const { isAuthenticated, isLoading: authLoading } = useAuth();
+    const signUpMutation = useSignUp();
+    const googleSignInMutation = useGoogleSignIn();
+
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
     const [confirmPassword, setConfirmPassword] = React.useState("");
     const [fullName, setFullName] = React.useState("");
     const [acceptTerms, setAcceptTerms] = React.useState(false);
-    const [isLoading, setIsLoading] = React.useState(false);
-    const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
-    const validatePassword = (pwd: string): string | null => {
-        if (pwd.length < 8) {
-            return "Password must be at least 8 characters";
+    // Redirect if already authenticated
+    useEffect(() => {
+        if (!authLoading && isAuthenticated) {
+            router.push(redirectTo);
         }
-        if (!/[A-Z]/.test(pwd)) {
-            return "Password must contain at least one uppercase letter";
-        }
-        if (!/[a-z]/.test(pwd)) {
-            return "Password must contain at least one lowercase letter";
-        }
-        if (!/[0-9]/.test(pwd)) {
-            return "Password must contain at least one number";
-        }
-        if (!/[^A-Za-z0-9]/.test(pwd)) {
-            return "Password must contain at least one special character";
-        }
-        return null;
-    };
+    }, [authLoading, isAuthenticated, redirectTo, router]);
 
     const handleEmailSignup = async (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Prevent double submission
+        if (signUpMutation.isPending || isLoading) {
+            return;
+        }
+        
         setError(null);
 
         // Validation
@@ -60,9 +64,30 @@ function SignupContent() {
             return;
         }
 
-        const passwordError = validatePassword(password);
-        if (passwordError) {
-            setError(passwordError);
+        // Trim and normalize email
+        const trimmedEmail = email.trim().toLowerCase();
+        if (!trimmedEmail) {
+            setError("Please enter a valid email address");
+            return;
+        }
+
+        // Basic email format validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(trimmedEmail)) {
+            setError("Please enter a valid email address");
+            return;
+        }
+
+        // Trim full name
+        const trimmedFullName = fullName.trim();
+        if (!trimmedFullName || trimmedFullName.length < 2) {
+            setError("Please enter your full name (at least 2 characters)");
+            return;
+        }
+
+        const passwordValidation = validatePassword(password);
+        if (!passwordValidation.valid) {
+            setError(passwordValidation.errors[0] || "Invalid password");
             return;
         }
 
@@ -71,90 +96,72 @@ function SignupContent() {
             return;
         }
 
-        try {
-            setIsLoading(true);
+        signUpMutation.mutate(
+            { email: trimmedEmail, password, fullName: trimmedFullName },
+            {
+                onSuccess: (data) => {
+                    // Handle email confirmation requirement
+                    if (data.requiresEmailVerification || (!data.session && !data.user)) {
+                        toast.success("Account created successfully! Please check your email to verify your account before signing in.");
+                        router.push("/auth/verify-email?email=" + encodeURIComponent(trimmedEmail));
+                    } else if (data.session && data.user) {
+                        // User is immediately logged in
+                        toast.success("Account created successfully!");
+                        // Wait a moment for state to sync
+                        setTimeout(() => {
+                            router.push(redirectTo);
+                        }, 100);
+                    } else {
+                        // Fallback to verification page
+                        toast.success("Account created successfully! Please check your email to verify your account.");
+                        router.push("/auth/verify-email?email=" + encodeURIComponent(trimmedEmail));
+                    }
+                },
+                onError: (error: any) => {
+                    let errorMessage = error.message || "Failed to create account";
 
-            const supabase = createBrowserClient();
+                    // Provide more helpful error messages
+                    if (error.message?.includes("User already registered") || 
+                        error.message?.includes("already registered") ||
+                        error.message?.includes("Email already in use")) {
+                        errorMessage = "An account with this email already exists. Please sign in instead.";
+                        // Clear password fields on existing account error
+                        setPassword("");
+                        setConfirmPassword("");
+                    } else if (error.message?.includes("Password") || 
+                               error.message?.includes("password")) {
+                        errorMessage = error.message;
+                    } else if (error.message?.includes("Email rate limit") || 
+                               error.message?.includes("rate_limit")) {
+                        errorMessage = "Too many signup attempts. Please wait a few minutes and try again.";
+                    } else if (error.message?.includes("network") || 
+                               error.message?.includes("NetworkError")) {
+                        errorMessage = "Network error. Please check your internet connection and try again.";
+                    } else if (error.status === 400) {
+                        errorMessage = "Invalid input. Please check all fields and try again.";
+                    }
 
-            // Sign up with Supabase Auth
-            const { data: authData, error: signUpError } = await signUp(supabase, email.trim().toLowerCase(), password, {
-                full_name: fullName,
-            });
-
-            if (signUpError) {
-                console.error("Sign up error:", signUpError);
-                let errorMessage = signUpError.message || "Failed to create account";
-                
-                // Provide more helpful error messages
-                if (signUpError.message?.includes("User already registered")) {
-                    errorMessage = "An account with this email already exists. Please sign in instead.";
-                } else if (signUpError.message?.includes("Password")) {
-                    errorMessage = signUpError.message;
-                }
-                
-                setError(errorMessage);
-                return;
+                    setError(errorMessage);
+                    toast.error(errorMessage);
+                },
             }
-
-            if (!authData?.user) {
-                setError("Account creation failed. Please try again.");
-                return;
-            }
-
-            console.log("Auth user created:", authData.user.id, authData.user.email);
-
-            // The database trigger should automatically create the user record
-            // Don't wait - redirect immediately and let the trigger handle it
-            // The AuthProvider will retry checking for the user record on the client side
-            
-            // If email confirmation is required and no session, redirect to verification
-            if (!authData.session && !authData.user.email_confirmed_at) {
-                router.push("/auth/verify-email");
-            } else if (authData.session) {
-                // User is logged in, redirect to account
-                router.push("/account");
-            } else {
-                // Fallback to verification page
-                router.push("/auth/verify-email");
-            }
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "An error occurred";
-            setError(message);
-        } finally {
-            setIsLoading(false);
-        }
+        );
     };
 
-    const handleGoogleSignup = async () => {
-        try {
-            setIsGoogleLoading(true);
-            setError(null);
-
-            const supabase = createBrowserClient();
-            const redirectUrl = `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectTo)}`;
-
-            const { data, error } = await signInWithOAuth(supabase, "google", redirectUrl);
-
-            if (error) {
-                setIsGoogleLoading(false);
-                setError((error as { message?: string }).message || "Failed to sign in with Google");
-                return;
+    const handleGoogleSignup = () => {
+        googleSignInMutation.mutate(
+            { redirectTo },
+            {
+                onError: (error: any) => {
+                    const errorMessage = error.message || "Failed to sign in with Google";
+                    setError(errorMessage);
+                    toast.error(errorMessage);
+                },
             }
-
-            // Redirect to Google OAuth URL
-            if (data?.url) {
-                window.location.href = data.url;
-            } else {
-                setIsGoogleLoading(false);
-                setError("Failed to initiate Google sign in");
-            }
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "An error occurred";
-            setError(message);
-        } finally {
-            setIsGoogleLoading(false);
-        }
+        );
     };
+
+    const isLoading = signUpMutation.isPending || googleSignInMutation.isPending || authLoading;
 
     return (
         <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
@@ -176,10 +183,10 @@ function SignupContent() {
                 <button
                     type="button"
                     onClick={handleGoogleSignup}
-                    disabled={isLoading || isGoogleLoading}
-                    className="w-full py-3 px-4 rounded-lg font-medium border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 transition-colors flex items-center justify-center gap-3 mb-4"
+                    disabled={isLoading}
+                    className="w-full py-3 px-4 rounded-lg font-medium border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3 mb-4"
                 >
-                    {isGoogleLoading ? (
+                    {googleSignInMutation.isPending ? (
                         <div className="w-5 h-5 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
                     ) : (
                         <>
@@ -219,7 +226,10 @@ function SignupContent() {
                 {/* Email/Password Form */}
                 <form onSubmit={handleEmailSignup} className="space-y-4">
                     <div>
-                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                            htmlFor="fullName"
+                            className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                             Full Name
                         </label>
                         <input
@@ -228,14 +238,17 @@ function SignupContent() {
                             required
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
-                            disabled={isLoading || isGoogleLoading}
+                            disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                            htmlFor="email"
+                            className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                             Email
                         </label>
                         <input
@@ -244,14 +257,17 @@ function SignupContent() {
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            disabled={isLoading || isGoogleLoading}
+                            disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                            htmlFor="password"
+                            className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                             Password
                         </label>
                         <input
@@ -260,17 +276,21 @@ function SignupContent() {
                             required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            disabled={isLoading || isGoogleLoading}
+                            disabled={isLoading}
                             placeholder="Create a password"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                            Must be at least 8 characters with uppercase, lowercase, number, and special character
+                            Must be at least 8 characters with uppercase, lowercase, number, and
+                            special character
                         </p>
                     </div>
 
                     <div>
-                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                            htmlFor="confirmPassword"
+                            className="block text-sm font-medium text-gray-700 mb-1"
+                        >
                             Confirm Password
                         </label>
                         <input
@@ -279,9 +299,9 @@ function SignupContent() {
                             required
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={isLoading || isGoogleLoading}
+                            disabled={isLoading}
                             placeholder="Confirm your password"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -292,16 +312,22 @@ function SignupContent() {
                             required
                             checked={acceptTerms}
                             onChange={(e) => setAcceptTerms(e.target.checked)}
-                            disabled={isLoading || isGoogleLoading}
-                            className="mt-1 h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 rounded"
+                            disabled={isLoading}
+                            className="mt-1 h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <label htmlFor="terms" className="ml-2 text-sm text-gray-600">
                             I agree to the{" "}
-                            <Link href="/terms" className="text-[var(--primary)] hover:underline">
+                            <Link
+                                href="/terms"
+                                className="text-[var(--primary)] hover:underline"
+                            >
                                 Terms and Conditions
                             </Link>{" "}
                             and{" "}
-                            <Link href="/privacy" className="text-[var(--primary)] hover:underline">
+                            <Link
+                                href="/privacy"
+                                className="text-[var(--primary)] hover:underline"
+                            >
                                 Privacy Policy
                             </Link>
                         </label>
@@ -309,17 +335,28 @@ function SignupContent() {
 
                     <button
                         type="submit"
-                        disabled={isLoading || isGoogleLoading}
-                        className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
+                        disabled={isLoading}
+                        className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        aria-label={signUpMutation.isPending ? "Creating Account..." : "Create Account"}
                     >
-                        {isLoading ? "Creating Account..." : "Create Account"}
+                        {signUpMutation.isPending ? (
+                            <>
+                                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+                                Creating Account...
+                            </>
+                        ) : (
+                            "Create Account"
+                        )}
                     </button>
                 </form>
 
                 {/* Sign In Link */}
                 <p className="mt-6 text-center text-sm text-gray-600">
                     Already have an account?{" "}
-                    <Link href="/auth/signin" className="text-[var(--primary)] font-medium hover:underline">
+                    <Link
+                        href="/auth/signin"
+                        className="text-[var(--primary)] font-medium hover:underline"
+                    >
                         Sign in
                     </Link>
                 </p>
@@ -330,16 +367,17 @@ function SignupContent() {
 
 export default function SignupPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
-                <div className="text-center">
-                    <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading...</p>
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
+                    <div className="text-center">
+                        <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                        <p className="text-gray-600">Loading...</p>
+                    </div>
                 </div>
-            </div>
-        }>
+            }
+        >
             <SignupContent />
         </Suspense>
     );
 }
-

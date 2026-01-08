@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { ensureUserRecord, validatePassword, isValidEmail } from "@/lib/auth-utils";
 
 function SignupContent() {
     const router = useRouter();
@@ -28,14 +29,25 @@ function SignupContent() {
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Validation
+        // Professional validation
+        if (!isValidEmail(email)) {
+            toast.error("Please enter a valid email address");
+            return;
+        }
+
         if (password !== confirmPassword) {
             toast.error("Passwords do not match");
             return;
         }
 
-        if (password.length < 8) {
-            toast.error("Password must be at least 8 characters");
+        const passwordValidation = validatePassword(password);
+        if (!passwordValidation.valid) {
+            toast.error(passwordValidation.errors[0] || "Password does not meet requirements");
+            return;
+        }
+
+        if (fullName.trim().length < 2) {
+            toast.error("Full name must be at least 2 characters");
             return;
         }
 
@@ -68,10 +80,31 @@ function SignupContent() {
             // Check if email confirmation is required
             if (authData.user.identities?.length === 0) {
                 toast.error("An account with this email already exists");
+                setIsLoading(false);
+                return;
+            }
+
+            // Ensure user record exists (polls first, creates if needed)
+            // This is professional - handles both trigger delay and manual creation
+            const userRecord = await ensureUserRecord(supabase, {
+                id: authData.user.id,
+                email: authData.user.email || email,
+                user_metadata: { full_name: fullName },
+                email_confirmed_at: authData.user.email_confirmed_at,
+            });
+
+            // Verify user record was created before redirecting
+            if (!userRecord) {
+                toast.error("Account creation failed. Please try again or contact support.");
+                setIsLoading(false);
                 return;
             }
 
             toast.success("Account created successfully! Please check your email to verify your account.");
+            
+            // Small delay to ensure state is synced
+            await new Promise(resolve => setTimeout(resolve, 300));
+            
             router.push("/login");
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";

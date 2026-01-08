@@ -10,7 +10,6 @@ import { formatPrice } from "@/lib/formatters";
 export default function CartContent() {
     const router = useRouter();
     const { items, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
-    const router = useRouter();
 
     // Calculations
     const subtotal = getTotalPrice();
@@ -57,7 +56,13 @@ export default function CartContent() {
                             >
                                 {/* Image */}
                                 <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0 rounded-xl overflow-hidden bg-gray-100">
-                                    <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                    <Image 
+                                        src={item.image} 
+                                        alt={item.name} 
+                                        fill 
+                                        sizes="(max-width: 768px) 96px, 128px"
+                                        className="object-cover" 
+                                    />
                                 </div>
 
                                 {/* Details */}

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useAuth } from "@/lib/auth-provider";
+import { useAuth } from "@/hooks/use-auth";
 
 interface OrderItem {
     id: string;

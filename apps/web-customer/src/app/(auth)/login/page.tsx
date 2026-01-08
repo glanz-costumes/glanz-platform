@@ -12,11 +12,15 @@ import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-provider";
+import { pollForUserRecord } from "@/lib/auth-utils";
 
 type View = "login" | "forgot-email" | "forgot-otp" | "forgot-reset";
 
 function LoginContent() {
     const router = useRouter();
+    const { user: authUser, isLoading: authLoading } = useAuth();
+    
     // View state
     const [currentView, setCurrentView] = React.useState<View>("login");
 
@@ -35,8 +39,16 @@ function LoginContent() {
     const [isLoading, setIsLoading] = React.useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
-    // URL params (for OAuth error messages)
+    // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
+    const redirectUrl = searchParams.get("redirect") || "/account";
+
+    // Redirect if already authenticated
+    React.useEffect(() => {
+        if (!authLoading && authUser) {
+            router.push(redirectUrl);
+        }
+    }, [authLoading, authUser, redirectUrl, router]);
 
     // Show error from URL params (OAuth callback errors)
     React.useEffect(() => {
@@ -64,33 +76,44 @@ function LoginContent() {
 
             if (signInError) {
                 toast.error(signInError.message || "Invalid email or password");
+                setIsLoading(false);
                 return;
             }
 
             if (!authData?.user) {
                 toast.error("Authentication failed");
+                setIsLoading(false);
                 return;
             }
 
-            // Check if user exists in users table
-            const { data: userData, error: userError } = await supabase
-                .from("users")
-                .select("id, email, full_name, role")
-                .eq("id", authData.user.id)
-                .single();
+            // Check if user exists in users table (login should NOT create users)
+            // Use professional polling utility to wait for database trigger
+            const userData = await pollForUserRecord(supabase, authData.user.id, {
+                maxWait: 3000, // Wait up to 3 seconds for trigger
+                interval: 200,
+                exponentialBackoff: true,
+            });
 
-            if (userError || !userData) {
+            if (!userData) {
+                // User record doesn't exist - this is a signup issue, not a login issue
                 await supabase.auth.signOut();
                 toast.error("Account not found. Please sign up first.");
+                setIsLoading(false);
                 return;
             }
 
             toast.success("Login successful!");
-            router.push("/account");
+            
+            // Wait a moment for auth provider to process SIGNED_IN event
+            // The auth provider will handle user record polling and state updates
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // Use window.location for a full page reload to ensure auth state is synced
+            // This ensures the auth provider has time to update before navigation
+            window.location.href = redirectUrl;
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
-        } finally {
             setIsLoading(false);
         }
     };

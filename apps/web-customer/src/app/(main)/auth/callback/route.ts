@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
         console.error("OAuth error:", error, error_description);
         return NextResponse.redirect(
             new URL(
-                `/login?error=${encodeURIComponent(error_description || "Authentication cancelled")}`,
+                `/auth/signin?error=${encodeURIComponent(error_description || "Authentication cancelled")}`,
                 requestUrl.origin
             )
         );
@@ -27,11 +27,13 @@ export async function GET(request: NextRequest) {
 
     // No code provided
     if (!code) {
-        return NextResponse.redirect(new URL("/login?error=No+authorization+code+provided", requestUrl.origin));
+        return NextResponse.redirect(new URL("/auth/signin?error=No+authorization+code+provided", requestUrl.origin));
     }
 
     // Create a response first so we can modify its cookies
-    const response = NextResponse.redirect(new URL("/account", requestUrl.origin));
+    const redirectParam = requestUrl.searchParams.get("redirect");
+    const redirectUrl = redirectParam ? decodeURIComponent(redirectParam) : "/account";
+    const response = NextResponse.redirect(new URL(redirectUrl, requestUrl.origin));
 
     try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -57,7 +59,7 @@ export async function GET(request: NextRequest) {
         if (exchangeError) {
             console.error("Code exchange error:", exchangeError);
             return NextResponse.redirect(
-                new URL(`/login?error=${encodeURIComponent(exchangeError.message)}`, requestUrl.origin)
+                new URL(`/auth/signin?error=${encodeURIComponent(exchangeError.message)}`, requestUrl.origin)
             );
         }
 
@@ -67,39 +69,79 @@ export async function GET(request: NextRequest) {
         } = await supabase.auth.getUser();
 
         if (!authUser) {
-            return NextResponse.redirect(new URL("/login?error=Authentication+failed", requestUrl.origin));
+            return NextResponse.redirect(new URL("/auth/signin?error=Authentication+failed", requestUrl.origin));
         }
 
-        // Check if user exists in users table
-        const { data: userData, error: userError } = await supabase
-            .from("users")
-            .select("id, email, full_name")
-            .eq("id", authUser.id)
-            .single();
+        // Check if user exists in users table (with professional polling)
+        // For new OAuth users, the trigger should create the user record
+        let userData = null;
+        let attempts = 0;
+        const maxAttempts = 10; // 10 attempts * 300ms = 3 seconds max
+        let currentInterval = 200;
 
-        if (userError || !userData) {
-            // For new OAuth users, the trigger should create the user record
-            // Wait a moment and try again
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-
-            const { data: retryData, error: retryError } = await supabase
+        while (attempts < maxAttempts && !userData) {
+            const { data, error } = await supabase
                 .from("users")
-                .select("id, email, full_name")
+                .select("id, email, full_name, role")
                 .eq("id", authUser.id)
+                .maybeSingle();
+
+            if (data && !error) {
+                userData = data;
+                break;
+            }
+
+            // Exponential backoff
+            if (attempts < maxAttempts - 1) {
+                currentInterval = Math.min(200 * Math.pow(2, attempts), 1000);
+                await new Promise((resolve) => setTimeout(resolve, currentInterval));
+            }
+            attempts++;
+        }
+
+        // If user record still doesn't exist, try to create it
+        if (!userData) {
+            const { data: createdUser, error: createError } = await supabase
+                .from("users")
+                .insert({
+                    id: authUser.id,
+                    email: authUser.email || "",
+                    role: "customer",
+                    full_name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || "",
+                    is_email_verified: authUser.email_confirmed_at ? true : false,
+                    is_phone_verified: false,
+                })
+                .select()
                 .single();
 
-            if (retryError || !retryData) {
-                await supabase.auth.signOut();
-                return NextResponse.redirect(
-                    new URL("/login?error=Account+setup+failed.+Please+try+again.", requestUrl.origin)
-                );
+            if (createError || !createdUser) {
+                // Check if it's a duplicate (user already exists)
+                if (createError?.code === "23505") {
+                    // User exists, fetch it
+                    const { data: existingUser } = await supabase
+                        .from("users")
+                        .select("id, email, full_name, role")
+                        .eq("id", authUser.id)
+                        .single();
+                    userData = existingUser;
+                } else {
+                    console.error("[Auth] OAuth callback: Failed to create user record:", createError);
+                    await supabase.auth.signOut();
+                    return NextResponse.redirect(
+                        new URL("/auth/signin?error=Account+setup+failed.+Please+try+again.", requestUrl.origin)
+                    );
+                }
+            } else {
+                userData = createdUser;
             }
         }
 
-        // Success! User is authenticated
+        // Success! User is authenticated and has a user record
+        // Response already has the redirect URL and cookies set
         return response;
+
     } catch (err) {
         console.error("Callback error:", err);
-        return NextResponse.redirect(new URL("/login?error=Authentication+failed", requestUrl.origin));
+        return NextResponse.redirect(new URL("/auth/signin?error=Authentication+failed", requestUrl.origin));
     }
 }

@@ -5,7 +5,7 @@
 "use client";
 
 import * as React from "react";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
 
@@ -39,7 +39,7 @@ const initialFormData = {
 };
 
 export default function AddressesPage() {
-    const { user } = useAuthStore();
+    const { user } = useAuth();
 
     // Addresses state
     const [addresses, setAddresses] = React.useState<Address[]>([]);

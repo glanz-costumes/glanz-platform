@@ -1,12 +1,20 @@
 /**
- * Auth Provider - Client-side authentication state management for Customer App
+ * Auth Provider - Professional, MNC-level authentication state management
+ * 
+ * Features:
+ * - Robust error handling
+ * - Exponential backoff retry logic
+ * - Proper state synchronization
+ * - Support for all user roles (customer, vendor, admin)
  */
 
 "use client";
 
 import * as React from "react";
-import { createBrowserClient, getUser } from "@glanz/supabase-client";
+import { createBrowserClient } from "@glanz/supabase-client";
 import { UserRole } from "@glanz/contracts";
+import { pollForUserRecord, ensureUserRecord, refreshSessionIfNeeded } from "./auth-utils";
+import { toast } from "sonner";
 
 interface AuthUser {
   id: string;
@@ -44,107 +52,88 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(true);
       const supabase = createBrowserClient();
 
-      // Set a maximum timeout to prevent infinite loading
-      timeoutId = setTimeout(() => {
-        console.warn("Auth check taking too long, setting loading to false");
+      // Check session first (faster than getUser)
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        console.error("[Auth] Session check error:", sessionError);
+        setUser(null);
         setIsLoading(false);
-      }, 5000); // Max 5 seconds
+        return;
+      }
+      
+      if (!session) {
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
 
-      const { data: userData, error: userError } = await getUser(supabase);
+      // Set timeout for better UX (10 seconds for slow networks)
+      timeoutId = setTimeout(() => {
+        console.warn("[Auth] Auth check taking too long, setting loading to false");
+        setIsLoading(false);
+      }, 10000);
+
+      // Use professional polling utility with exponential backoff
+      let profileData = await pollForUserRecord(supabase, session.user.id, {
+        maxWait: 5000, // Wait up to 5 seconds for database trigger
+        interval: 200,
+        exponentialBackoff: true,
+      });
+
+      // If user record not found, try to ensure it exists (for OAuth users)
+      if (!profileData && session.user) {
+        console.log("[Auth] User record not found, attempting to ensure it exists...");
+        profileData = await ensureUserRecord(supabase, {
+          id: session.user.id,
+          email: session.user.email,
+          user_metadata: session.user.user_metadata,
+          email_confirmed_at: session.user.email_confirmed_at,
+        });
+      }
 
       if (timeoutId) clearTimeout(timeoutId);
 
-      if (userError || !userData?.user) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-
-      // Check for user record (trigger should create it quickly)
-      // Use shorter retries with exponential backoff for better UX
-      let profileData = null;
-      let profileError = null;
-      let attempts = 0;
-      const maxAttempts = 3; // Reduced from 5 to 3
-      const delays = [300, 700, 1000]; // Shorter delays: 300ms, 700ms, 1000ms
-
-      while (attempts < maxAttempts && !profileData) {
-        const result = await supabase
-          .from("users")
-          .select("id, email, role, full_name, phone, avatar_url, is_email_verified, is_phone_verified")
-          .eq("id", userData.user.id)
-          .maybeSingle();
-
-        profileData = result.data;
-        profileError = result.error;
-
-        if (profileData) {
-          break;
-        }
-
-        // Wait before retrying with exponential backoff (only if not the last attempt)
-        if (attempts < maxAttempts - 1) {
-          await new Promise(resolve => setTimeout(resolve, delays[attempts]));
-        }
-        attempts++;
-      }
-
-      if (profileError || !profileData) {
-        // User record doesn't exist - this could be:
-        // 1. New OAuth user and trigger hasn't created record yet
-        // 2. User record was deleted
-        // 3. RLS policy issue
-        console.warn("User profile not found. Auth user exists but profile doesn't:", {
-          authUserId: userData.user.id,
-          error: profileError,
+      if (!profileData) {
+        // User record doesn't exist and couldn't be created
+        console.warn("[Auth] User profile not found after all attempts:", {
+          authUserId: session.user.id,
+          email: session.user.email,
         });
         
-        // Set user to null and stop loading - don't block UI
-        // The trigger should create it, and user can refresh if needed
         setUser(null);
         setIsLoading(false);
         
-        // Schedule a background retry after a longer delay (non-blocking)
-        // Only retry once to avoid infinite loops
-        const retryTimeout = setTimeout(async () => {
+        // Final background retry after 3 seconds (non-blocking)
+        setTimeout(async () => {
           try {
-            const retryResult = await supabase
-              .from("users")
-              .select("id, email, role, full_name, phone, avatar_url, is_email_verified, is_phone_verified")
-              .eq("id", userData.user?.id || "")
-              .maybeSingle();
+            const retryData = await pollForUserRecord(supabase, session.user.id, {
+              maxWait: 2000,
+              interval: 300,
+            });
             
-            if (retryResult.data && retryResult.data.role === UserRole.CUSTOMER) {
-              // User record found - update state
+            if (retryData) {
               setUser({
-                id: retryResult.data.id,
-                email: retryResult.data.email,
-                role: retryResult.data.role as UserRole,
-                fullName: retryResult.data.full_name || "",
-                phone: retryResult.data.phone,
-                avatarUrl: retryResult.data.avatar_url,
-                isEmailVerified: retryResult.data.is_email_verified,
-                isPhoneVerified: retryResult.data.is_phone_verified,
+                id: retryData.id,
+                email: retryData.email,
+                role: retryData.role as UserRole,
+                fullName: retryData.full_name || "",
+                phone: retryData.phone,
+                avatarUrl: retryData.avatar_url,
+                isEmailVerified: retryData.is_email_verified,
+                isPhoneVerified: retryData.is_phone_verified,
               });
             }
           } catch (err) {
-            console.error("Background retry error:", err);
+            console.error("[Auth] Background retry failed:", err);
           }
-        }, 2000); // Retry after 2 seconds in background
-        
-        // Store timeout ID for cleanup (if needed)
-        // Note: This is a one-time retry, so we don't need to track it
+        }, 3000);
         
         return;
       }
 
-      // Verify user is a customer (not vendor or admin)
-      if (profileData.role !== UserRole.CUSTOMER) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-
+      // Successfully found user record
+      // Allow any authenticated user (customer, vendor, admin) to use customer website
       setUser({
         id: profileData.id,
         email: profileData.email,
@@ -157,7 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       setIsLoading(false);
     } catch (error) {
-      console.error("Auth check error:", error);
+      console.error("[Auth] Auth check error:", error);
       if (timeoutId) clearTimeout(timeoutId);
       setUser(null);
       setIsLoading(false);
@@ -181,13 +170,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
       
-      console.log("Auth state change:", event, session?.user?.id);
+      console.log("[Auth] Auth state change:", event, session?.user?.id);
       
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        // Small delay for new OAuth users (trigger needs a moment)
-        if (event === "SIGNED_IN") {
-          await new Promise(resolve => setTimeout(resolve, 500));
+      if (event === "SIGNED_IN") {
+        // For SIGNED_IN, use polling to wait for user record (handles trigger delay)
+        // This is especially important for new OAuth users
+        if (isMounted && session?.user) {
+          // Small delay to allow trigger to start
+          await new Promise(resolve => setTimeout(resolve, 300));
+          if (isMounted) {
+            await checkUser();
+          }
         }
+      } else if (event === "TOKEN_REFRESHED") {
+        // For token refresh, check immediately
         if (isMounted) {
           await checkUser();
         }
@@ -208,14 +204,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [checkUser]);
 
+  // Proactive session refresh monitoring
+  // Checks every 2 minutes and refreshes session 5 minutes before expiration
+  React.useEffect(() => {
+    let intervalId: NodeJS.Timeout | null = null;
+    let isMounted = true;
+
+    const monitorSession = async () => {
+      if (!isMounted) return;
+
+      try {
+        const supabase = createBrowserClient();
+        const { refreshed, expiresAt, isExpired } = await refreshSessionIfNeeded(supabase);
+
+        if (isExpired) {
+          // Session has expired - clear user state and notify
+          console.warn("[Auth] Session expired, clearing user state");
+          setUser(null);
+          setIsLoading(false);
+          
+          // Show notification to user
+          toast.error("Your session has expired. Please log in again.", {
+            duration: 5000,
+          });
+
+          // If we're on a protected page, redirect to login
+          if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login") && !window.location.pathname.startsWith("/signup")) {
+            // Small delay to allow toast to show
+            setTimeout(() => {
+              window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+            }, 1000);
+          }
+        } else if (refreshed) {
+          // Session was refreshed - update user state to ensure consistency
+          // The TOKEN_REFRESHED event will trigger checkUser, but we can also call it here
+          // to ensure immediate state update
+          if (isMounted) {
+            await checkUser();
+          }
+        }
+      } catch (error) {
+        console.error("[Auth] Session monitoring error:", error);
+      }
+    };
+
+    // Start monitoring immediately, then every 2 minutes
+    monitorSession();
+    intervalId = setInterval(monitorSession, 2 * 60 * 1000); // 2 minutes
+
+    return () => {
+      isMounted = false;
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [checkUser]);
+
   const signOut = async () => {
     try {
       const supabase = createBrowserClient();
       await supabase.auth.signOut();
       setUser(null);
-      window.location.href = "/auth/signin";
+      setIsLoading(false);
+      // Use window.location for full page reload to clear all state
+      window.location.href = "/login";
     } catch (error) {
-      console.error("Sign out error:", error);
+      console.error("[Auth] Sign out error:", error);
+      // Still clear local state even if sign out fails
+      setUser(null);
+      setIsLoading(false);
     }
   };
 
@@ -224,7 +281,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isLoading,
-        isCustomer: user?.role === UserRole.CUSTOMER,
+        isCustomer: !!user, // All authenticated users (customer, vendor, admin) can use customer features
         signOut,
       }}
     >

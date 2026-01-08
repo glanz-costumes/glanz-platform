@@ -40,7 +40,14 @@ export async function middleware(request: NextRequest) {
                     },
                 });
                 cookiesToSet.forEach(({ name, value, options }) => {
-                    response.cookies.set(name, value, options as Parameters<typeof response.cookies.set>[2]);
+                    // Ensure secure is false in development (allows localhost)
+                    const cookieOptions = {
+                        ...options,
+                        secure: process.env.NODE_ENV === "production",
+                        sameSite: "lax" as const,
+                        path: "/",
+                    };
+                    response.cookies.set(name, value, cookieOptions as Parameters<typeof response.cookies.set>[2]);
                 });
             },
         },
@@ -61,8 +68,10 @@ export const config = {
          * - _next/image (image optimization files)
          * - favicon.ico (favicon file)
          * - Public files (images, etc.)
+         * - API routes are handled by their own auth checks
          */
         "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
     ],
+    // Don't block public routes - let components handle redirects
 };
 
