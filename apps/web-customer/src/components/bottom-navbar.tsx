@@ -90,15 +90,17 @@ export function BottomNavbar() {
     return (
         <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 lg:hidden safe-area-bottom">
             <div className="flex items-center justify-around h-16">
-                {navItems.map((item) => {
+                {navItems.map((item, index) => {
                     const isActive = 
                         pathname === item.href || 
                         (item.href === "/" && pathname === "/") || 
                         (item.href === "/vendors" && pathname?.startsWith("/vendors")) ||
-                        (item.href === "/categories" && pathname?.startsWith("/categories"));
+                        (item.href === "/categories" && pathname?.startsWith("/categories")) ||
+                        (item.href === "/orders" && pathname?.startsWith("/orders")) ||
+                        (item.href === "/account" && pathname?.startsWith("/account"));
                     return (
                         <Link
-                            key={item.href}
+                            key={`${item.label}-${index}`}
                             href={item.href}
                             className={`flex flex-col items-center justify-center gap-1 flex-1 h-full relative ${
                                 isActive ? "text-[var(--primary)]" : "text-gray-600"

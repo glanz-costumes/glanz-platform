@@ -23,7 +23,7 @@ interface HeroBannerProps {
 
 /**
  * Premium, sales-optimized hero banner component (mobile-first)
- * - 4:5 aspect ratio on mobile, 21:9 on tablet, 21:8 on desktop for optimal sizing
+ * - 16:9 aspect ratio on all screen sizes for consistent, professional appearance
  * - Clear image focus with subtle gradient overlay (10-25% darkness)
  * - Readable heading (2-4 words) and optional subtext (1 line)
  * - Single strong CTA button (44-48px height, pill shape)
@@ -64,7 +64,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
 
     return (
         <section className="relative w-full bg-black">
-            <div className="relative w-full aspect-[4/5] md:aspect-[21/9] lg:aspect-[21/8] md:h-auto overflow-hidden md:rounded-xl md:mx-auto md:max-w-6xl md:shadow-lg group">
+            <div className="relative w-full aspect-video overflow-hidden md:rounded-xl md:mx-auto md:max-w-6xl md:shadow-lg group">
                 {/* Banner Image Container with Fade Effect */}
                 <div className="relative w-full h-full">
                     {displayBanners.map((banner, index) => (
