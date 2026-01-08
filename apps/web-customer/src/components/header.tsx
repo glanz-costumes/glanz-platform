@@ -161,9 +161,9 @@ export function Header() {
                 }`}
             >
                 <div className="container mx-auto px-4 lg:px-6">
-                    {/* Top Bar - Logo, Search, Actions */}
-                    <div className="flex items-center gap-4 lg:gap-6 py-4">
-                        {/* Logo */}
+                    {/* Top Bar - Logo on Left, Search & Actions on Right */}
+                    <div className="flex items-center justify-between gap-4 lg:gap-6 py-4">
+                        {/* Logo - Left Side */}
                         <Link href="/" className="flex items-center gap-2 lg:gap-3 group flex-shrink-0">
                             <div className="relative w-10 h-10 lg:w-12 lg:h-12 flex-shrink-0">
                                 <Image
@@ -180,8 +180,10 @@ export function Header() {
                             </span>
                         </Link>
 
-                        {/* Search Bar - Always Visible */}
-                        <div ref={searchContainerRef} className="flex-1 max-w-2xl relative">
+                        {/* Right Side - Search & Actions */}
+                        <div className="flex items-center gap-3 lg:gap-4 flex-1 justify-end max-w-4xl">
+                            {/* Search Bar - Always Visible */}
+                            <div ref={searchContainerRef} className="hidden md:block flex-1 max-w-md relative">
                             <form onSubmit={handleSearch} className="relative">
                                 <input
                                     ref={searchInputRef}
@@ -336,10 +338,34 @@ export function Header() {
                                         </button>
                                     </div>
                                 )}
-                        </div>
+                            </div>
 
-                        {/* Right Actions */}
-                        <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
+                            {/* Mobile Search Toggle */}
+                            <button
+                                onClick={() => {
+                                    const mobileSearch = document.querySelector('.mobile-search-bar');
+                                    if (mobileSearch) {
+                                        (mobileSearch as HTMLElement).classList.toggle('hidden');
+                                        if (!(mobileSearch as HTMLElement).classList.contains('hidden')) {
+                                            setTimeout(() => searchInputRef.current?.focus(), 100);
+                                        }
+                                    }
+                                }}
+                                className="md:hidden p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200"
+                                aria-label="Search"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                                    />
+                                </svg>
+                            </button>
+
+                            {/* Right Actions */}
+                            <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
                             {/* Wishlist */}
                             <Link
                                 href="/wishlist"
@@ -459,7 +485,59 @@ export function Header() {
                                     </div>
                                 )}
                             </div>
+                            </div>
                         </div>
+                    </div>
+
+                    {/* Mobile Search Bar - Full Width Below Header */}
+                    <div className="md:hidden mobile-search-bar hidden border-t border-gray-100 px-4 py-3 bg-white">
+                        <form onSubmit={handleSearch} className="relative">
+                            <input
+                                ref={searchInputRef}
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                onFocus={() =>
+                                    (productSuggestions.length > 0 || categorySuggestions.length > 0) &&
+                                    setShowSuggestions(true)
+                                }
+                                placeholder="Search for costumes..."
+                                className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all placeholder:text-gray-400"
+                            />
+                            <svg
+                                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                                />
+                            </svg>
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchQuery("");
+                                        setShowSuggestions(false);
+                                    }}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                >
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                </button>
+                            )}
+                        </form>
                     </div>
                 </div>
             </header>

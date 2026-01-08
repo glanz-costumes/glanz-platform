@@ -16,10 +16,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-    title: "Glanz Platform | Premium Fashion Store | Fashion E-commerce",
-    description: "Premium Fashion Store",
+    title: "Glanz Costumes | Premium Costume Collections | Fashion E-commerce",
+    description: "Premium Costume Collections - Discover exclusive costumes for every occasion",
     icons: {
-        icon: "/logo.svg",
+        icon: [
+            { url: "/logo.svg", type: "image/svg+xml" },
+            { url: "/favicon.ico", sizes: "any" },
+        ],
+        apple: "/logo.svg",
+        shortcut: "/favicon.ico",
     },
 };
 
