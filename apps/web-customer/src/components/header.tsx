@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
+import { toast } from "sonner";
 
 interface ProductSuggestion {
     id: string;
@@ -25,6 +26,7 @@ interface CategorySuggestion {
 export function Header() {
     const router = useRouter();
     const { user, isLoading: authLoading } = useAuth();
+    const signOutMutation = useSignOut();
     const cartItemCount = useCartStore((state) => state.items.length);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -32,8 +34,10 @@ export function Header() {
     const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
+    const [showAccountMenu, setShowAccountMenu] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
+    const accountMenuRef = useRef<HTMLDivElement>(null);
 
     // Focus input when search opens
     useEffect(() => {
@@ -49,10 +53,27 @@ export function Header() {
                 setShowSuggestions(false);
                 setIsSearchOpen(false);
             }
+            if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+                setShowAccountMenu(false);
+            }
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+    // Handle sign out
+    const handleSignOut = useCallback(() => {
+        signOutMutation.mutate(undefined, {
+            onSuccess: () => {
+                toast.success("Signed out successfully");
+                setShowAccountMenu(false);
+                router.push("/");
+            },
+            onError: (error: any) => {
+                toast.error(error.message || "Failed to sign out");
+            },
+        });
+    }, [signOutMutation, router]);
 
     // Debounced fetch for suggestions
     useEffect(() => {
@@ -207,25 +228,86 @@ export function Header() {
                         </Link>
 
                         {/* Account */}
-                        <button
-                            onClick={() => {
-                                if (!authLoading && !user) {
-                                    router.push("/auth/signin?redirect=/account");
-                                } else {
-                                    router.push("/account");
-                                }
-                            }}
-                            className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                                />
-                            </svg>
-                        </button>
+                        <div ref={accountMenuRef} className="relative">
+                            <button
+                                onClick={() => {
+                                    if (!authLoading && !user) {
+                                        router.push("/auth/signin?redirect=/account");
+                                    } else {
+                                        setShowAccountMenu(!showAccountMenu);
+                                    }
+                                }}
+                                className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={1.5}
+                                        d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                                    />
+                                </svg>
+                            </button>
+
+                            {/* Account Dropdown Menu */}
+                            {user && showAccountMenu && (
+                                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50">
+                                    <div className="p-2">
+                                        <div className="px-3 py-2 border-b border-gray-100">
+                                            <p className="text-sm font-semibold text-gray-900 truncate">
+                                                {user.fullName || user.email}
+                                            </p>
+                                            <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                                        </div>
+                                        <Link
+                                            href="/account"
+                                            onClick={() => setShowAccountMenu(false)}
+                                            className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={1.5}
+                                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                                                />
+                                            </svg>
+                                            My Account
+                                        </Link>
+                                        <Link
+                                            href="/orders"
+                                            onClick={() => setShowAccountMenu(false)}
+                                            className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={1.5}
+                                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                                                />
+                                            </svg>
+                                            My Orders
+                                        </Link>
+                                        <button
+                                            onClick={handleSignOut}
+                                            disabled={signOutMutation.isPending}
+                                            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={1.5}
+                                                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                                                />
+                                            </svg>
+                                            {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 

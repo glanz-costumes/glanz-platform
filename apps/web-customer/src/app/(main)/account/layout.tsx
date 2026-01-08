@@ -197,24 +197,44 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                     </aside>
 
                     {/* Mobile Navigation */}
-                    <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 -mx-6 px-6">
-                        {menuItems.map((item) => {
-                            const isActive = pathname === item.href;
-                            return (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
-                                        isActive
-                                            ? "bg-[var(--primary)] text-white"
-                                            : "bg-white text-gray-700 border border-gray-200"
-                                    }`}
-                                >
-                                    {item.icon}
-                                    {item.title}
-                                </Link>
-                            );
-                        })}
+                    <div className="lg:hidden">
+                        <div className="flex gap-2 overflow-x-auto pb-2 -mx-6 px-6">
+                            {menuItems.map((item) => {
+                                const isActive = pathname === item.href;
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
+                                            isActive
+                                                ? "bg-[var(--primary)] text-white"
+                                                : "bg-white text-gray-700 border border-gray-200"
+                                        }`}
+                                    >
+                                        {item.icon}
+                                        {item.title}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                        {/* Mobile Logout Button */}
+                        <div className="mt-4 -mx-6 px-6">
+                            <button
+                                onClick={handleSignOut}
+                                disabled={signOutMutation.isPending}
+                                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium text-red-600 bg-white border border-red-200 hover:bg-red-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={1.5}
+                                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                                    />
+                                </svg>
+                                {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
+                            </button>
+                        </div>
                     </div>
 
                     {/* Main Content */}
