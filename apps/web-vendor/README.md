@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vendor Website
 
-## Getting Started
+Vendor dashboard for managing products, orders, and store settings.
 
-First, run the development server:
+## ⚠️ Important: Package Manager
 
+**This project uses `npm` workspaces, NOT `pnpm`!**
+
+Always use `npm` commands, not `pnpm`.
+
+## Quick Start
+
+### Option 1: From Root Directory (Recommended)
 ```bash
+# Run only vendor website
+npm run dev:vendor
+
+# Or run all apps
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Option 2: From Vendor Directory
+```bash
+cd apps/web-vendor
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**⚠️ DO NOT use `pnpm` - use `npm` instead!**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Server Details
 
-## Learn More
+- **Port**: 3001
+- **URL**: http://localhost:3001
+- **Framework**: Next.js 16.1.1
+- **Package Manager**: npm (workspace setup)
 
-To learn more about Next.js, take a look at the following resources:
+## Available Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment Variables
 
-## Deploy on Vercel
+Make sure you have a `.env.local` file in `apps/web-vendor/` with:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Troubleshooting
+
+### Error: 'next' is not recognized
+**Cause**: Using `pnpm` instead of `npm`  
+**Solution**: Use `npm run dev` instead of `pnpm run dev`
+
+### Dependencies not found
+**Solution**: Run `npm install` from the root directory to install all workspace dependencies
+
+## Features
+
+- ✅ Product Management (Create, Edit, Delete)
+- ✅ Order Management
+- ✅ Store Settings (Profile, Branding, Business Info, Bank Details)
+- ✅ Team Member Management
+- ✅ Analytics Dashboard
+- ✅ Banner Management

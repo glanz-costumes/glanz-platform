@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd ../.. && npm ci && npm run build:admin",
+  "outputDirectory": ".next",
+  "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
+  "framework": "nextjs"
+}
+
