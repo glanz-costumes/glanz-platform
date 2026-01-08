@@ -1,11 +1,9 @@
 import { createServerClient, getTopCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { HeroBanner, type HeroBannerData } from "@/components/home/hero-banner";
-import { MobileCategorySection } from "@/components/home/mobile-category-section";
-import { MobileTopSellersSection } from "@/components/home/mobile-top-sellers-section";
-import { TrustBadges } from "@/components/trust-badges";
 import { CategoryGrid } from "@/components/category-grid";
 import { ProductGrid } from "@/components/product-grid";
+import { TrustBadges } from "@/components/trust-badges";
 import { PromotionalBanner } from "@/components/promotional-banner";
 import { NewsletterSection } from "@/components/newsletter-section";
 
@@ -133,79 +131,52 @@ export default async function Home() {
     const formattedBestSellers = bestSellers.map(formatProduct);
 
     return (
-        <main className="min-h-screen bg-white pb-20 lg:pb-0 pt-[36px] lg:pt-0">
+        <main className="min-h-screen bg-white">
             {/* Hero Section - Premium Sales-Optimized Banner */}
             <HeroBanner banners={banners} />
 
-            {/* Mobile: Category Section - Horizontal Scroll */}
-            <div className="lg:hidden">
-                <MobileCategorySection categories={categories} />
-            </div>
+            {/* Trust Badges */}
+            <TrustBadges />
 
-            {/* Mobile: Top Sellers Section */}
-            <div className="lg:hidden">
-                <MobileTopSellersSection title="Top Sellers" products={formattedBestSellers} location="Kerala" />
-            </div>
+            {/* Categories Section */}
+            <CategoryGrid categories={categories} />
 
-            {/* Mobile: Trust Section - "Why Choose Us" */}
-            <div className="lg:hidden">
-                <TrustBadges title="Why Choose Us" showTitle={true} />
-            </div>
+            {/* New Arrivals Section */}
+            <ProductGrid
+                title="New Arrivals"
+                subtitle="Discover the latest additions to our exclusive costume collection"
+                products={formattedNewArrivals}
+                viewAllHref="/products"
+                viewAllLabel="View All New Arrivals"
+            />
 
-            {/* Desktop: Trust Badges (without title) */}
-            <div className="hidden lg:block">
-                <TrustBadges />
-            </div>
-
-            {/* Desktop: Categories Section */}
-            <div className="hidden lg:block">
-                <CategoryGrid categories={categories} />
-            </div>
-
-            {/* Desktop: New Arrivals Section */}
-            <div className="hidden lg:block">
-                <ProductGrid
-                    title="New Arrivals"
-                    subtitle="Discover the latest additions to our exclusive costume collection"
-                    products={formattedNewArrivals}
-                    viewAllHref="/products"
-                    viewAllLabel="View All New Arrivals"
-                />
-            </div>
-
-            {/* Desktop: Promotional Banner */}
+            {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
-                <div className="hidden lg:block">
-                    <section className="py-12 md:py-20 bg-white">
-                        <div className="container mx-auto px-6">
-                            <PromotionalBanner
-                                image={formattedNewArrivals[0]?.image || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"}
-                                title="Exclusive Costume Collection"
-                                subtitle="Premium quality costumes for every occasion"
-                                ctaText="Explore Collection"
-                                ctaLink="/products"
-                                position="left"
-                            />
-                        </div>
-                    </section>
-                </div>
+                <section className="py-12 md:py-20 bg-white">
+                    <div className="container mx-auto px-6">
+                        <PromotionalBanner
+                            image={formattedNewArrivals[0]?.image || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"}
+                            title="Exclusive Costume Collection"
+                            subtitle="Premium quality costumes for every occasion"
+                            ctaText="Explore Collection"
+                            ctaLink="/products"
+                            position="left"
+                        />
+                    </div>
+                </section>
             )}
 
-            {/* Desktop: Best Sellers Section */}
-            <div className="hidden lg:block">
-                <ProductGrid
-                    title="Best Sellers"
-                    subtitle="Our most loved costumes, handpicked for you"
-                    products={formattedBestSellers}
-                    viewAllHref="/products?sort=popular"
-                    viewAllLabel="View All Best Sellers"
-                />
-            </div>
+            {/* Best Sellers Section */}
+            <ProductGrid
+                title="Best Sellers"
+                subtitle="Our most loved costumes, handpicked for you"
+                products={formattedBestSellers}
+                viewAllHref="/products?sort=popular"
+                viewAllLabel="View All Best Sellers"
+            />
 
-            {/* Desktop: Newsletter Section */}
-            <div className="hidden lg:block">
-                <NewsletterSection />
-            </div>
+            {/* Newsletter Section */}
+            <NewsletterSection />
         </main>
     );
 }
