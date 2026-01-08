@@ -106,8 +106,14 @@ export default async function VendorStorePage({ params }: Props) {
         id: cat.id,
         name: cat.name,
         slug: cat.slug,
-        image: cat.image_url || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+        image_url: cat.image_url || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
         description: cat.description || undefined,
+        parent_id: cat.parent_id || undefined,
+        event_type: cat.event_type || undefined,
+        is_active: cat.is_active ?? true,
+        is_deleted: cat.is_deleted ?? false,
+        created_at: cat.created_at || new Date().toISOString(),
+        updated_at: cat.updated_at || new Date().toISOString(),
     }));
 
     return (

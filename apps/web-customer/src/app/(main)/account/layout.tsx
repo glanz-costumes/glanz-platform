@@ -7,7 +7,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
 interface AccountLayoutProps {
@@ -91,24 +91,26 @@ const menuItems = [
 export default function AccountLayout({ children }: AccountLayoutProps) {
     const pathname = usePathname();
     const router = useRouter();
-    const { user, isLoading, isAuthenticated, checkUser, signOut } = useAuthStore();
-
-    // Check auth on mount
-    React.useEffect(() => {
-        checkUser();
-    }, [checkUser]);
+    const { user, isLoading, isAuthenticated, isInitialized } = useAuth();
+    const signOutMutation = useSignOut();
 
     // Redirect to login if not authenticated
     React.useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
-            router.push("/login");
+        if (isInitialized && !isLoading && !isAuthenticated) {
+            router.push("/auth/signin?redirect=/account");
         }
-    }, [isLoading, isAuthenticated, router]);
+    }, [isLoading, isAuthenticated, isInitialized, router]);
 
-    const handleSignOut = async () => {
-        await signOut();
-        toast.success("Signed out successfully");
-        router.push("/");
+    const handleSignOut = () => {
+        signOutMutation.mutate(undefined, {
+            onSuccess: () => {
+                toast.success("Signed out successfully");
+                router.push("/");
+            },
+            onError: (error: any) => {
+                toast.error(error.message || "Failed to sign out");
+            },
+        });
     };
 
     // Loading state
@@ -134,9 +136,9 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
         );
     }
 
-    // Not authenticated
+    // Not authenticated - show nothing (redirect will happen)
     if (!isAuthenticated || !user) {
-        return null;
+        return null; // Return null to prevent flash, redirect will happen
     }
 
     return (

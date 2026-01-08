@@ -12,7 +12,7 @@ import { ReviewsSection } from "@/components/product/reviews-section";
 import { ProductCarousel } from "@/components/product/product-carousel";
 import { Product as ProductType } from "@/components/product-card";
 import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 
 interface ProductDetailsContentProps {
@@ -33,13 +33,9 @@ export function ProductDetailsContent({
     categorySlug,
 }: ProductDetailsContentProps) {
     const router = useRouter();
-    const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
+    const { user, isLoading: isAuthLoading } = useAuth();
+    const isAuthenticated = !!user;
     const { addItem } = useCartStore();
-
-    // Check auth on mount
-    useEffect(() => {
-        checkUser();
-    }, [checkUser]);
 
     // Map DB variants to UI variants
     const uiVariants: Variant[] = variants.map((v) => ({

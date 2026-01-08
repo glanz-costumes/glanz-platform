@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {
@@ -159,21 +159,25 @@ export async function POST(request: NextRequest) {
 
         // Create order
         const orderNumber = generateOrderNumber();
-        const { data: order, error: orderError } = await createOrder(supabase, {
-            order_number: orderNumber,
-            customer_id: authUser.id,
-            vendor_id: vendorId,
-            status: OrderStatus.PENDING,
-            total_amount: totalAmount,
-            subtotal: subtotal,
-            tax_amount: taxAmount,
-            shipping_amount: shippingAmount,
-            discount_amount: discountAmount,
-            commission_amount: commissionAmount,
-            shipping_address_id: shipping_address_id,
-            shipping_address: shippingAddressSnapshot,
-            customer_notes: customer_notes || null,
-        });
+        const { data: order, error: orderError } = await supabase
+            .from("orders")
+            .insert({
+                order_number: orderNumber,
+                customer_id: authUser.id,
+                vendor_id: vendorId,
+                status: OrderStatus.PENDING,
+                total_amount: totalAmount,
+                subtotal: subtotal,
+                tax_amount: taxAmount,
+                shipping_amount: shippingAmount,
+                discount_amount: discountAmount,
+                commission_amount: commissionAmount,
+                shipping_address_id: shipping_address_id,
+                shipping_address: shippingAddressSnapshot,
+                customer_notes: customer_notes || null,
+            })
+            .select()
+            .single();
 
         if (orderError || !order) {
             console.error("Order creation error:", orderError);
@@ -240,7 +244,7 @@ export async function GET(request: NextRequest) {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-        const cookieStore = cookies();
+        const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
             cookies: {
                 getAll() {

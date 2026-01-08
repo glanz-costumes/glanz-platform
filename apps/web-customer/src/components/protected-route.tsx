@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuth } from "@/lib/auth-provider";
+import { useAuth } from "@/hooks/use-auth";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -16,16 +16,18 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, isCustomer } = useAuth();
+  const { isLoading, isCustomer, isInitialized } = useAuth();
 
   React.useEffect(() => {
-    if (!isLoading && !isCustomer) {
+    // Only redirect after initialization is complete
+    if (isInitialized && !isLoading && !isCustomer) {
       const redirectUrl = encodeURIComponent(pathname);
       router.push(`/auth/signin?redirect=${redirectUrl}`);
     }
-  }, [isLoading, isCustomer, router, pathname]);
+  }, [isLoading, isCustomer, isInitialized, router, pathname]);
 
-  if (isLoading) {
+  // Show loading state while checking auth
+  if (isLoading || !isInitialized) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
         <div className="text-center">
@@ -36,6 +38,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
+  // Don't render children if not authenticated (redirect is happening)
   if (!isCustomer) {
     return null;
   }

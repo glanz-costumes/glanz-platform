@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 
 import { formatPrice } from "@/lib/formatters";
@@ -46,13 +46,9 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const [isAdding, setIsAdding] = useState(false);
     const isOutOfStock = product.inStock === false;
 
-    const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
+    const { user, isLoading: isAuthLoading } = useAuth();
+    const isAuthenticated = !!user;
     const { addItem } = useCartStore();
-
-    // Check auth on mount
-    useEffect(() => {
-        checkUser();
-    }, [checkUser]);
 
     // Smart Add to Cart handler
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -109,11 +105,12 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             onMouseLeave={() => setIsHovered(false)}
         >
             <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
-                <Link href={`/products/${product.slug}`}>
+                <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}
                         alt={product.name}
                         fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         className={`object-cover transition-all duration-700 ease-out ${
                             isHovered ? "scale-110" : "scale-100"
                         } ${isOutOfStock ? "opacity-60" : ""}`}

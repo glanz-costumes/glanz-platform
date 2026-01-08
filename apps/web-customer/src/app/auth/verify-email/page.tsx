@@ -6,20 +6,44 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
+import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { toast } from "sonner";
 
-export default function VerifyEmailPage() {
+function VerifyEmailContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const { user, session, isLoading } = useAuth();
+    
+    const emailFromUrl = searchParams.get("email");
     const [isVerified, setIsVerified] = React.useState(false);
     const [isChecking, setIsChecking] = React.useState(true);
     const [isResending, setIsResending] = React.useState(false);
-    const [email, setEmail] = React.useState<string | null>(null);
+    const [email, setEmail] = React.useState<string | null>(emailFromUrl || null);
+
+    // Get email from auth or URL
+    React.useEffect(() => {
+        if (!isLoading) {
+            if (user?.email) {
+                setEmail(user.email);
+            } else if (session?.user?.email) {
+                setEmail(session.user.email);
+            } else if (!email && !emailFromUrl) {
+                // No email available, redirect to signin
+                router.push("/auth/signin");
+                return;
+            }
+        }
+    }, [user, session, isLoading, emailFromUrl, router, email]);
 
     React.useEffect(() => {
-        checkVerificationStatus();
-    }, []);
+        if (!isLoading && (user || session)) {
+            checkVerificationStatus();
+        }
+    }, [isLoading, user, session]);
 
     const checkVerificationStatus = async () => {
         try {
@@ -27,25 +51,30 @@ export default function VerifyEmailPage() {
             const supabase = createBrowserClient();
 
             const {
-                data: { user },
+                data: { user: authUser },
             } = await supabase.auth.getUser();
 
-            if (!user) {
+            if (!authUser) {
                 router.push("/auth/signin");
                 return;
             }
 
-            setEmail(user.email || null);
+            setEmail(authUser.email || email || null);
 
             // Check if email is verified
-            if (user.email_confirmed_at) {
+            if (authUser.email_confirmed_at) {
                 setIsVerified(true);
                 // Update users table
-                await supabase
+                const { error: updateError } = await supabase
                     .from("users")
                     .update({ is_email_verified: true })
-                    .eq("id", user.id);
+                    .eq("id", authUser.id);
 
+                if (updateError) {
+                    console.warn("Failed to update email verification status:", updateError);
+                }
+
+                toast.success("Email verified successfully!");
                 // Redirect to account after 2 seconds
                 setTimeout(() => {
                     router.push("/account");
@@ -55,6 +84,7 @@ export default function VerifyEmailPage() {
             }
         } catch (error) {
             console.error("Error checking verification status:", error);
+            toast.error("Failed to check verification status. Please try again.");
         } finally {
             setIsChecking(false);
         }
@@ -66,33 +96,41 @@ export default function VerifyEmailPage() {
             const supabase = createBrowserClient();
 
             const {
-                data: { user },
+                data: { user: authUser },
             } = await supabase.auth.getUser();
 
-            if (!user || !user.email) {
+            const emailToUse = authUser?.email || email;
+
+            if (!emailToUse) {
+                toast.error("Email address not found. Please sign in again.");
+                router.push("/auth/signin");
                 return;
             }
 
             const { error } = await supabase.auth.resend({
                 type: "signup",
-                email: user.email,
+                email: emailToUse,
             });
 
             if (error) {
-                alert("Failed to resend email. Please try again.");
+                if (error.message?.includes("rate limit")) {
+                    toast.error("Too many requests. Please wait a few minutes before resending.");
+                } else {
+                    toast.error("Failed to resend email. Please try again.");
+                }
                 return;
             }
 
-            alert("Verification email sent! Please check your inbox.");
+            toast.success("Verification email sent! Please check your inbox.");
         } catch (error) {
             console.error("Error resending email:", error);
-            alert("Failed to resend email. Please try again.");
+            toast.error("Failed to resend email. Please try again.");
         } finally {
             setIsResending(false);
         }
     };
 
-    if (isChecking) {
+    if (isLoading || isChecking) {
         return (
             <div className="min-h-screen flex items-center justify-center px-4 bg-[var(--background)]">
                 <div className="text-center">
@@ -145,9 +183,16 @@ export default function VerifyEmailPage() {
                             </svg>
                         </div>
                         <h1 className="text-2xl font-bold text-[var(--foreground)] mb-2">Verify Your Email</h1>
-                        <p className="text-gray-600 mb-4">
-                            We've sent a verification email to <strong>{email}</strong>
-                        </p>
+                        {email && (
+                            <p className="text-gray-600 mb-4">
+                                We've sent a verification email to <strong>{email}</strong>
+                            </p>
+                        )}
+                        {!email && (
+                            <p className="text-gray-600 mb-4">
+                                Please check your email inbox for the verification link.
+                            </p>
+                        )}
                         <p className="text-sm text-gray-500 mb-6">
                             Please check your inbox and click the verification link to activate your account.
                         </p>
@@ -163,9 +208,10 @@ export default function VerifyEmailPage() {
 
                             <button
                                 onClick={checkVerificationStatus}
-                                className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] transition-colors"
+                                disabled={isChecking}
+                                className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                             >
-                                Check Verification Status
+                                {isChecking ? "Checking..." : "Check Verification Status"}
                             </button>
 
                             <Link
@@ -182,3 +228,19 @@ export default function VerifyEmailPage() {
     );
 }
 
+export default function VerifyEmailPage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center px-4 bg-[var(--background)]">
+                    <div className="text-center">
+                        <div className="w-12 h-12 border-4 border-gray-200 border-t-[var(--primary)] rounded-full animate-spin mx-auto"></div>
+                        <p className="mt-4 text-sm text-gray-600">Loading...</p>
+                    </div>
+                </div>
+            }
+        >
+            <VerifyEmailContent />
+        </Suspense>
+    );
+}
