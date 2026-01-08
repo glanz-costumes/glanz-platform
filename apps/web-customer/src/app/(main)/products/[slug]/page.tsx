@@ -1,15 +1,9 @@
-import {
-    createServerClient,
-    getProductBySlug,
-    getProducts,
-    getProductVariants,
-    getVendorById,
-    getVendorProducts,
-} from "@glanz/supabase-client";
+import { createServerClient, getProductBySlug, getProductVariants, getVendorById } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProductDetailsContent } from "./product-details-content";
 import { Product as ProductType } from "@/components/product-card";
+import { formatProductWithVariants } from "@/lib/formatters";
 
 // Next.js 15: Props type for page
 type Props = {
@@ -48,20 +42,42 @@ export default async function ProductDetailsPage({ params }: Props) {
     //   I'll assume no variants for MVP or if I can't fetch them easily.
     //   Actually, let's fetch products and vendor.
 
-    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult] = await Promise.all([
+    const results = await Promise.all([
         getVendorById(supabase, product.vendor_id),
         product.category_id
-            ? getProducts(supabase, { categoryId: product.category_id, isActive: true }, 5)
+            ? supabase
+                  .from("products")
+                  .select("*, categories(id, name, slug)")
+                  .eq("category_id", product.category_id)
+                  .eq("is_active", true)
+                  .eq("is_deleted", false)
+                  .gt("total_stock", 0)
+                  .neq("id", product.id)
+                  .limit(5)
             : Promise.resolve({ data: [] }),
-        getVendorProducts(supabase, product.vendor_id, 5),
+        supabase
+            .from("products")
+            .select("*, categories(id, name, slug)")
+            .eq("vendor_id", product.vendor_id)
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .gt("total_stock", 0)
+            .neq("id", product.id)
+            .limit(5),
         getProductVariants(supabase, product.id),
+        product.category_id
+            ? supabase.from("categories").select("slug").eq("id", product.category_id).single()
+            : Promise.resolve({ data: null }),
     ]);
+
+    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult] = results;
 
     const vendor = vendorResult.data;
     const similarProductsRaw = similarProductsResult.data || [];
     const vendorProductsRaw = vendorProductsResult.data || [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const variants = (variantsResult.data || []) as any[];
+    const categorySlug = categoryResult.data?.slug;
 
     // Combine images: Primary image first, then image_urls
     const allImages = [...(product.primary_image_url ? [product.primary_image_url] : []), ...(product.image_urls || [])];
@@ -84,30 +100,6 @@ export default async function ProductDetailsPage({ params }: Props) {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    // Helper function to format product with variant info
-    const formatProductWithVariants = (p: any, categoryLabel: string) => {
-        // Note: getProducts and getVendorProducts don't include variants by default
-        // For now, we'll set variantCount to undefined to trigger redirect to product page
-        // In a full implementation, we'd need to join variants in those queries too
-        return {
-            id: p.id,
-            name: p.name,
-            price: p.base_price,
-            originalPrice: p.compare_at_price || undefined,
-            image:
-                p.primary_image_url ||
-                p.image_urls?.[0] ||
-                "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
-            slug: p.slug,
-            category: categoryLabel,
-            isNew: new Date(p.created_at) > thirtyDaysAgo,
-            inStock: p.total_stock > 0,
-            // These will cause ProductCard to redirect to product page for variant selection
-            variantCount: undefined as number | undefined,
-            singleVariant: undefined,
-        };
-    };
-
     // Filter out current product from similar lists
     const similarProducts: ProductType[] = similarProductsRaw
         .filter((p) => p.id !== product.id)
@@ -126,6 +118,7 @@ export default async function ProductDetailsPage({ params }: Props) {
             variants={variants}
             similarProducts={similarProducts}
             vendorProducts={vendorProducts}
+            categorySlug={categorySlug}
         />
     );
 }

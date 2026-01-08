@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useCartStore } from "@/stores/use-cart-store";
 
+import { formatPrice } from "@/lib/formatters";
+
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
     id: string;
@@ -35,9 +37,10 @@ export interface Product {
 
 interface ProductCardProps {
     product: Product;
+    hideActions?: boolean;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, hideActions = false }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
     const [isAdding, setIsAdding] = useState(false);
@@ -52,7 +55,7 @@ export function ProductCard({ product }: ProductCardProps) {
     }, [checkUser]);
 
     // Smart Add to Cart handler
-    const handleAddToCart = (e: React.MouseEvent) => {
+    const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
@@ -75,7 +78,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         setIsAdding(true);
 
-        const success = addItem({
+        const success = await addItem({
             id: variant.id,
             productId: String(product.id),
             variantId: variant.id,
@@ -96,7 +99,7 @@ export function ProductCard({ product }: ProductCardProps) {
             toast.error("Cart is full! Maximum 15 products allowed.");
         }
 
-        setTimeout(() => setIsAdding(false), 500);
+        setIsAdding(false); // Removed timeout for snappier feel, or keep it if desired
     };
 
     return (
@@ -137,75 +140,77 @@ export function ProductCard({ product }: ProductCardProps) {
                 </div>
 
                 {/* Quick Actions */}
-                <div
-                    className={`absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
-                        isHovered ? "md:opacity-100 md:translate-y-0" : ""
-                    }`}
-                >
-                    {isOutOfStock ? (
-                        <button
-                            disabled
-                            className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed flex items-center justify-center gap-2"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                                />
-                            </svg>
-                            <span className="hidden md:inline">Out of Stock</span>
-                        </button>
-                    ) : (
-                        <button
-                            onClick={handleAddToCart}
-                            disabled={isAdding}
-                            className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-                        >
-                            {isAdding ? (
-                                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle
-                                        className="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        strokeWidth="4"
-                                    />
-                                    <path
-                                        className="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    />
-                                </svg>
-                            ) : (
+                {!hideActions && (
+                    <div
+                        className={`absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
+                            isHovered ? "md:opacity-100 md:translate-y-0" : ""
+                        }`}
+                    >
+                        {isOutOfStock ? (
+                            <button
+                                disabled
+                                className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed flex items-center justify-center gap-2"
+                            >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
                                         strokeWidth={2}
-                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
                                     />
                                 </svg>
-                            )}
-                            <span className="hidden md:inline">{isAdding ? "Adding..." : "Add to Cart"}</span>
+                                <span className="hidden md:inline">Out of Stock</span>
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleAddToCart}
+                                disabled={isAdding}
+                                className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                            >
+                                {isAdding ? (
+                                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        />
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        />
+                                    </svg>
+                                ) : (
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                        />
+                                    </svg>
+                                )}
+                                <span className="hidden md:inline">{isAdding ? "Adding..." : "Add to Cart"}</span>
+                            </button>
+                        )}
+                        <button
+                            className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
+                            aria-label="Add to Wishlist"
+                        >
+                            <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                                />
+                            </svg>
                         </button>
-                    )}
-                    <button
-                        className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
-                        aria-label="Add to Wishlist"
-                    >
-                        <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                            />
-                        </svg>
-                    </button>
-                </div>
+                    </div>
+                )}
             </div>
 
             {/* Product Info */}
@@ -217,11 +222,9 @@ export function ProductCard({ product }: ProductCardProps) {
                     </h3>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-gray-900">₹{product.price.toLocaleString()}</span>
+                    <span className="font-bold text-sm md:text-base text-gray-900">₹{formatPrice(product.price)}</span>
                     {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">
-                            ₹{product.originalPrice.toLocaleString()}
-                        </span>
+                        <span className="text-sm text-gray-400 line-through">₹{formatPrice(product.originalPrice)}</span>
                     )}
                 </div>
             </div>

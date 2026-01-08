@@ -50,7 +50,15 @@ export {
 } from "./queries/products";
 
 // Query helpers - Orders
-export { getOrders, getOrderById, getOrderItems, createOrder, updateOrderStatus, getVendorOrders } from "./queries/orders";
+export {
+    getOrders,
+    getOrderById,
+    getOrderItems,
+    createOrder,
+    updateOrderStatus,
+    getVendorOrders,
+    getUserOrderItems,
+} from "./queries/orders";
 
 // Query helpers - Vendors
 export { getVendors, getVendorById, getVendorBySlug, getVendorByUserId, getVendorProducts } from "./queries/vendors";

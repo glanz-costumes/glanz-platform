@@ -3,6 +3,20 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getCategories } from "@glanz/supabase-client";
 import { ProductListing } from "./product-listing";
+import { Product } from "@glanz/contracts";
+
+type ProductWithRelations = Product & {
+    categories: { name: string } | null;
+    product_variants: {
+        id: string;
+        stock_quantity: number;
+        is_available: boolean;
+        price: number;
+        compare_at_price: number | null;
+        color: string | null;
+        size: string | null;
+    }[];
+};
 
 interface ProductsPageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -51,7 +65,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     let productsQuery = supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`,
             { count: "exact" }
         )
         .eq("is_active", true)
@@ -59,7 +73,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {
-        productsQuery = productsQuery.gt("total_stock", 0);
+        productsQuery = productsQuery.eq("product_variants.is_available", true).gt("product_variants.stock_quantity", 0);
     }
 
     // Apply search filter (searches name, description, short_description, and category name)
@@ -138,7 +152,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formattedProducts = products.map((p: any) => {
+    const formattedProducts = products.map((p: ProductWithRelations) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
             (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available

@@ -1,0 +1,137 @@
+import Link from "next/link";
+import Image from "next/image";
+import { Star, ChevronRight } from "lucide-react";
+import { formatPrice } from "@/lib/formatters";
+import { format } from "date-fns";
+
+interface OrderItemCardProps {
+    orderId: string;
+    item: {
+        product_id: string;
+        product_name: string;
+        product_image_url: string;
+        variant_name?: string;
+        quantity: number;
+        unit_price: number;
+        status: string;
+        delivered_at?: string;
+    };
+}
+
+export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
+    const isDelivered = item.status === "delivered";
+    const statusColor = isDelivered ? "bg-green-500" : "bg-primary";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const deliveryDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd, yyyy") : "Tomorrow, by 9pm";
+
+    // For mobile short date
+    const mobileDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd") : "tomorrow by 11 pm";
+
+    return (
+        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+            {/* Desktop Layout - Preserved */}
+            <div className="hidden sm:flex flex-row gap-6">
+                {/* Image */}
+                <div className="relative w-24 h-24 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                    <Image
+                        src={item.product_image_url || "/placeholder.png"}
+                        alt={item.product_name}
+                        fill
+                        className="object-contain p-2"
+                    />
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 flex flex-row gap-6">
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between mb-2">
+                            <Link
+                                href={`/products/${item.product_id}`}
+                                className="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-2"
+                            >
+                                {item.product_name}
+                            </Link>
+                        </div>
+                        <p className="text-sm text-gray-500 mb-4 flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-gray-100 font-medium text-xs text-gray-700">
+                                {item.variant_name || "Standard"}
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-gray-300" />
+                            <span>Qty: {item.quantity}</span>
+                        </p>
+                        <div className="font-bold text-lg text-gray-900">{formatPrice(item.unit_price)}</div>
+                    </div>
+
+                    {/* Status & Actions */}
+                    <div className="w-64 border-l border-gray-100 pl-6 flex flex-col">
+                        <div className="flex items-start gap-3 mb-auto">
+                            <div className="relative mt-1">
+                                <div className={`w-2.5 h-2.5 rounded-full ${statusColor}`} />
+                            </div>
+                            <div>
+                                <p className="font-semibold text-gray-900">
+                                    {isDelivered ? `Delivered on ${deliveryDate}` : `Arriving ${deliveryDate}`}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                                    {isDelivered
+                                        ? "Your item has been delivered successfully"
+                                        : "Your order is on the way to the delivery hub"}
+                                </p>
+                            </div>
+                        </div>
+
+                        {isDelivered && (
+                            <button className="flex items-center gap-2 text-primary font-medium text-sm mt-4 hover:underline transition-all w-fit -ml-2 p-2">
+                                <Star className="w-4 h-4 fill-current" />
+                                Rate Product
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Mobile Layout - New (Flipkart Style) */}
+            <Link href={`/orders/${orderId}`} className="sm:hidden flex gap-4 items-start relative">
+                <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                    <Image
+                        src={item.product_image_url || "/placeholder.png"}
+                        alt={item.product_name}
+                        fill
+                        className="object-contain p-1"
+                    />
+                </div>
+
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    {/* Status - Highlighted */}
+                    <p className={`text-sm font-medium ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
+                        {isDelivered ? `Delivered on ${mobileDate}` : `Arriving ${mobileDate}`}
+                    </p>
+
+                    {/* Product Name */}
+                    <p className="text-sm text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
+
+                    {/* Rating / Action Prompts */}
+                    {isDelivered ? (
+                        <div className="mt-1">
+                            <div className="flex items-center gap-0.5 mb-1">
+                                {[1, 2, 3, 4, 5].map((i) => (
+                                    <Star key={i} className="w-4 h-4 text-gray-200 fill-gray-200" />
+                                ))}
+                            </div>
+                            <p className="text-xs text-gray-400">Rate this product now</p>
+                        </div>
+                    ) : (
+                        <div className="mt-auto pt-1 flex items-center gap-2">
+                            <div className={`w-1.5 h-1.5 rounded-full ${statusColor}`} />
+                            <p className="text-xs text-gray-400">Tap for details</p>
+                        </div>
+                    )}
+                </div>
+
+                <div className="shrink-0 self-center">
+                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                </div>
+            </Link>
+        </div>
+    );
+}

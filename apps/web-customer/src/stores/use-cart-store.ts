@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { createBrowserClient } from "@glanz/supabase-client";
 
 export interface CartItem {
     id: string; // Unique ID for cart (typically variantId)
@@ -14,16 +15,21 @@ export interface CartItem {
     size?: string;
     quantity: number;
     slug: string; // For linking back to product
+    synced?: boolean; // True if item is confirmed to be in DB
 }
 
 interface CartState {
     items: CartItem[];
 
     // Actions
-    addItem: (item: CartItem) => boolean; // Returns false if cart is full
-    removeItem: (id: string) => void;
-    updateQuantity: (id: string, delta: number) => void;
-    clearCart: () => void;
+    addItem: (item: CartItem) => Promise<boolean>; // Returns false if cart is full
+    removeItem: (id: string) => Promise<void>;
+    updateQuantity: (id: string, delta: number) => Promise<void>;
+    clearCart: () => Promise<void>;
+
+    // DB Sync
+    fetchCart: () => Promise<void>;
+    mergeLocalWithRemote: () => Promise<void>;
 
     // Computed (via function helpers or derived state in component)
     getTotalPrice: () => number;
@@ -40,24 +46,37 @@ interface CartState {
     setIsFullCartCheckout: (isFull: boolean) => void;
 }
 
-const MAX_CART_ITEMS = 15;
+const MAX_CART_ITEMS = parseInt(process.env.MAX_CART_ITEMS || "15");
 
 export const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
             items: [],
 
-            addItem: (newItem) => {
+            addItem: async (newItem) => {
                 const state = get();
                 const existingItem = state.items.find((item) => item.id === newItem.id);
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
 
                 // If item already exists, just update quantity
                 if (existingItem) {
+                    const newQuantity = existingItem.quantity + newItem.quantity;
                     set({
                         items: state.items.map((item) =>
-                            item.id === newItem.id ? { ...item, quantity: item.quantity + newItem.quantity } : item
+                            item.id === newItem.id ? { ...item, quantity: newQuantity, synced: !!user } : item
                         ),
                     });
+
+                    if (user) {
+                        await supabase
+                            .from("cart_items")
+                            .update({ quantity: newQuantity })
+                            .eq("user_id", user.id)
+                            .eq("variant_id", newItem.variantId);
+                    }
                     return true;
                 }
 
@@ -66,27 +85,152 @@ export const useCartStore = create<CartState>()(
                     return false; // Cart is full
                 }
 
-                set({ items: [...state.items, newItem] });
+                set({ items: [...state.items, { ...newItem, synced: !!user }] });
+
+                if (user) {
+                    await supabase.from("cart_items").insert({
+                        user_id: user.id,
+                        product_id: newItem.productId,
+                        variant_id: newItem.variantId,
+                        quantity: newItem.quantity,
+                    });
+                }
+
                 return true;
             },
 
-            removeItem: (id) =>
+            removeItem: async (id) => {
+                const state = get();
+                const itemToRemove = state.items.find((item) => item.id === id);
                 set((state) => ({
                     items: state.items.filter((item) => item.id !== id),
-                })),
+                }));
 
-            updateQuantity: (id, delta) =>
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+                if (user && itemToRemove) {
+                    await supabase
+                        .from("cart_items")
+                        .delete()
+                        .eq("user_id", user.id)
+                        .eq("variant_id", itemToRemove.variantId || itemToRemove.id);
+                }
+            },
+
+            updateQuantity: async (id, delta) => {
+                const state = get();
+                const item = state.items.find((i) => i.id === id);
+                if (!item) return;
+
+                const newQuantity = Math.max(1, item.quantity + delta);
+
                 set((state) => ({
                     items: state.items.map((item) => {
                         if (item.id === id) {
-                            const newQuantity = Math.max(1, item.quantity + delta);
                             return { ...item, quantity: newQuantity };
                         }
                         return item;
                     }),
-                })),
+                }));
 
-            clearCart: () => set({ items: [] }),
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+                if (user) {
+                    await supabase
+                        .from("cart_items")
+                        .update({ quantity: newQuantity })
+                        .eq("user_id", user.id)
+                        .eq("variant_id", item.variantId || item.id);
+                }
+            },
+
+            clearCart: async () => {
+                set({ items: [] });
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+                if (user) {
+                    await supabase.from("cart_items").delete().eq("user_id", user.id);
+                }
+            },
+
+            fetchCart: async () => {
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+                if (!user) return;
+
+                const { data: cartItems, error } = await supabase
+                    .from("cart_items")
+                    .select("*, product:products(*), variant:product_variants(*)")
+                    .eq("user_id", user.id);
+
+                if (error || !cartItems) return;
+
+                // Transform to local CartItem format
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const items: CartItem[] = cartItems.map((dbItem: any) => ({
+                    id: dbItem.variant_id,
+                    productId: dbItem.product_id,
+                    variantId: dbItem.variant_id,
+                    name: dbItem.product.name,
+                    price: dbItem.variant ? dbItem.variant.price : dbItem.product.base_price,
+                    originalPrice: dbItem.variant?.compare_at_price,
+                    image: dbItem.variant?.image_url || dbItem.product.primary_image_url || dbItem.product.image_urls?.[0],
+                    variant: dbItem.variant?.name,
+                    color: dbItem.variant?.color,
+                    size: dbItem.variant?.size,
+                    quantity: dbItem.quantity,
+                    slug: dbItem.product.slug,
+                    synced: true,
+                }));
+
+                set({ items });
+            },
+
+            mergeLocalWithRemote: async () => {
+                const state = get();
+                const localItems = state.items.filter((i) => !i.synced);
+                const supabase = createBrowserClient();
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+
+                if (!user) return;
+
+                // Push all local items to DB (upsert-ish)
+                for (const item of localItems) {
+                    // Check if exists
+                    const { data: existing } = await supabase
+                        .from("cart_items")
+                        .select("*")
+                        .eq("user_id", user.id)
+                        .eq("variant_id", item.variantId)
+                        .single();
+
+                    if (existing) {
+                        // Update quantity? Or keep max? Let's add them
+                        const newQty = existing.quantity + item.quantity;
+                        await supabase.from("cart_items").update({ quantity: newQty }).eq("id", existing.id);
+                    } else {
+                        await supabase.from("cart_items").insert({
+                            user_id: user.id,
+                            product_id: item.productId,
+                            variant_id: item.variantId,
+                            quantity: item.quantity,
+                        });
+                    }
+                }
+
+                // After merge, re-fetch authoritative source
+                get().fetchCart();
+            },
 
             getTotalPrice: () => {
                 return get().items.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -125,6 +269,7 @@ export const useCartStore = create<CartState>()(
         }),
         {
             name: "glanz-cart-storage",
+            version: 1,
         }
     )
 );

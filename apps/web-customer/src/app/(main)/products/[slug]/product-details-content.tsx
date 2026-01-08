@@ -21,6 +21,7 @@ interface ProductDetailsContentProps {
     variants: ProductVariant[];
     similarProducts: ProductType[];
     vendorProducts: ProductType[];
+    categorySlug?: string;
 }
 
 export function ProductDetailsContent({
@@ -29,6 +30,7 @@ export function ProductDetailsContent({
     variants,
     similarProducts,
     vendorProducts,
+    categorySlug,
 }: ProductDetailsContentProps) {
     const router = useRouter();
     const { isAuthenticated, checkUser, isLoading: isAuthLoading } = useAuthStore();
@@ -57,7 +59,7 @@ export function ProductDetailsContent({
     const hasAnyStock = uiVariants.some((v) => v.stock > 0);
     const isOutOfStock = uiVariants.length === 0 || !hasAnyStock || (selectedVariant && selectedVariant.stock === 0);
 
-    const handleAddToCart = () => {
+    const handleAddToCart = async () => {
         if (!selectedVariant) return;
 
         // Check if user is authenticated
@@ -70,7 +72,7 @@ export function ProductDetailsContent({
         // Add to cart
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        const success = addItem({
+        const success = await addItem({
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
@@ -98,14 +100,13 @@ export function ProductDetailsContent({
         // Check if user is authenticated
         if (!isAuthLoading && !isAuthenticated) {
             toast.error("Please login to proceed");
-            router.push("/login");
+            router.push("/login?redirect=/products/" + product.slug); // Redirect back to product
             return;
         }
 
-        // Add to cart first
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        const success = addItem({
+        const buyNowItem = {
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
@@ -118,15 +119,12 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
-        });
+        };
 
-        if (!success) {
-            toast.error("Cart is full! Maximum 15 products allowed.");
-            return;
-        }
-
-        // Redirect to checkout
-        router.push("/cart");
+        // Set checkout items directly
+        useCartStore.getState().setCheckoutItems([buyNowItem]);
+        useCartStore.getState().setIsFullCartCheckout(false);
+        router.push("/checkout");
     };
 
     const handleVariantChange = (variant: Variant) => {
@@ -178,7 +176,7 @@ export function ProductDetailsContent({
                             <div className="flex items-center border border-gray-200 rounded-xl h-14">
                                 <button
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="cursor-pointer px-4 text-gray-500 hover:text-[var(--primary)] transition-colors text-xl font-medium"
+                                    className="cursor-pointer px-4 text-gray-500 hover:text-primary transition-colors text-xl font-medium"
                                 >
                                     -
                                 </button>
@@ -193,7 +191,7 @@ export function ProductDetailsContent({
                                             }
                                         }
                                     }}
-                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-[var(--primary)]"
+                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-primary"
                                 >
                                     +
                                 </button>
@@ -206,7 +204,7 @@ export function ProductDetailsContent({
                                 className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
                                     isOutOfStock
                                         ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                        : "border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5"
+                                        : "border-primary text-primary hover:bg-(--primary)/5"
                                 }`}
                             >
                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -224,7 +222,7 @@ export function ProductDetailsContent({
                             {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
-                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-[var(--primary)]/20 transition-all flex items-center justify-center gap-2 bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90 hover:shadow-xl hover:-translate-y-0.5"
+                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-(--primary)/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-(--primary)/90 hover:shadow-xl hover:-translate-y-0.5"
                                 >
                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
@@ -259,6 +257,7 @@ export function ProductDetailsContent({
                     {vendor && (
                         <div className="max-w-4xl">
                             <SellerInfo
+                                vendorId={vendor.id}
                                 name={vendor.store_name}
                                 rating={vendor.rating_average}
                                 totalSales={`${vendor.total_orders}+`}
@@ -279,7 +278,8 @@ export function ProductDetailsContent({
                         <ProductCarousel
                             title={`More from ${vendor?.store_name || "Seller"}`}
                             products={vendorProducts}
-                            viewAllLink={vendor ? `/products?seller=${vendor.id}` : "#"}
+                            viewAllLink={vendor ? `/sellers/${vendor.id}` : "#"}
+                            hideActions={true}
                         />
                     )}
 
@@ -288,7 +288,14 @@ export function ProductDetailsContent({
                         <ProductCarousel
                             title="You May Also Like"
                             products={similarProducts}
-                            viewAllLink={product.category_id ? `/products?category=${product.category_id}` : "#"}
+                            viewAllLink={
+                                categorySlug
+                                    ? `/products?category=${categorySlug}`
+                                    : product.category_id
+                                      ? `/products?category=${product.category_id}`
+                                      : "#"
+                            }
+                            hideActions={true}
                         />
                     )}
                 </div>
@@ -313,7 +320,7 @@ export function ProductDetailsContent({
                         className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
                             isOutOfStock
                                 ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                : "border-[var(--primary)] text-[var(--primary)] bg-white"
+                                : "border-primary text-primary bg-white"
                         }`}
                     >
                         {isOutOfStock ? "Out of Stock" : "Add to Cart"}
@@ -322,7 +329,7 @@ export function ProductDetailsContent({
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-[var(--primary)]/20 transition-all bg-[var(--primary)] text-white"
+                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white"
                         >
                             Buy Now
                         </button>

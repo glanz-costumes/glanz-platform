@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/stores/use-cart-store";
+import { formatPrice } from "@/lib/formatters";
+import { useAuthStore } from "@/stores/use-auth-store";
+import { toast } from "sonner";
 
 interface ProductSuggestion {
     id: string;
@@ -24,6 +27,7 @@ interface CategorySuggestion {
 export function Header() {
     const router = useRouter();
     const cartItemCount = useCartStore((state) => state.items.length);
+    const { isAuthenticated } = useAuthStore();
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
@@ -124,12 +128,20 @@ export function Header() {
         }
     }, []);
 
+    const handleCartClick = (e: React.MouseEvent) => {
+        if (!isAuthenticated) {
+            e.preventDefault();
+            toast.error("Please login to view your cart");
+            router.push("/login");
+        }
+    };
+
     return (
         <>
             {/* Announcement Bar */}
             <div className="bg-[var(--primary)] text-white text-xs font-bold tracking-widest uppercase text-center py-2 relative overflow-hidden">
                 <div className="relative z-10">Free Shipping on Orders Over ₹1999 </div>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
             </div>
 
             <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all duration-300 shadow-sm">
@@ -171,6 +183,13 @@ export function Header() {
                         {/* Wishlist */}
                         <Link
                             href="/wishlist"
+                            onClick={(e) => {
+                                if (!isAuthenticated) {
+                                    e.preventDefault();
+                                    toast.error("Please login to view your wishlist");
+                                    router.push("/login");
+                                }
+                            }}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -187,6 +206,7 @@ export function Header() {
                         {/* Cart */}
                         <Link
                             href="/cart"
+                            onClick={handleCartClick}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200 relative group"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -207,6 +227,13 @@ export function Header() {
                         {/* Account */}
                         <Link
                             href="/account"
+                            onClick={(e) => {
+                                if (!isAuthenticated) {
+                                    e.preventDefault();
+                                    toast.error("Please login to access your account");
+                                    router.push("/login");
+                                }
+                            }}
                             className="p-2.5 sm:p-3 text-gray-500 hover:bg-gray-50 hover:text-[var(--primary)] rounded-full transition-all duration-200"
                         >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -316,7 +343,7 @@ export function Header() {
                                                     <div className="flex-1 min-w-0">
                                                         <p className="font-medium text-gray-900 truncate">{product.name}</p>
                                                         <p className="text-sm text-[var(--primary)] font-semibold">
-                                                            ₹{product.price.toLocaleString()}
+                                                            ₹{formatPrice(product.price)}
                                                         </p>
                                                     </div>
                                                 </button>
