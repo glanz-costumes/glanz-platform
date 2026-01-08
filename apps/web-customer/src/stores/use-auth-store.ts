@@ -73,7 +73,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   devtools(
     persist(
-      (set, get) => ({
+      (set) => ({
         // Initial state - will be hydrated from persisted storage if available
         user: null,
         session: null,
@@ -83,7 +83,7 @@ export const useAuthStore = create<AuthState>()(
         // Actions
         setUser: (user) =>
           set(
-            (state) => ({
+            () => ({
               user,
               isLoading: false,
               isInitialized: true,
@@ -106,14 +106,14 @@ export const useAuthStore = create<AuthState>()(
 
         setLoading: (isLoading) =>
           set(
-            (state) => ({ isLoading }),
+            () => ({ isLoading }),
             false,
             "auth/setLoading"
           ),
 
         setInitialized: (isInitialized) =>
           set(
-            (state) => ({ isInitialized, isLoading: !isInitialized }),
+            () => ({ isInitialized, isLoading: !isInitialized }),
             false,
             "auth/setInitialized"
           ),
@@ -203,7 +203,7 @@ export const useAuthStore = create<AuthState>()(
         skipHydration: false,
         version: 1, // Schema version for migration support
         // Migrate old state format if needed
-        migrate: (persistedState: any, version: number): PersistedAuthState => {
+        migrate: (persistedState: unknown, version: number): PersistedAuthState => {
           if (version === 0) {
             // Handle migration from version 0 to 1 if needed
             return persistedState as PersistedAuthState;
@@ -218,7 +218,7 @@ export const useAuthStore = create<AuthState>()(
             if (typeof window !== "undefined") {
               try {
                 localStorage.removeItem("glanz-auth-storage");
-              } catch (e) {
+              } catch {
                 // Ignore storage errors
               }
             }
@@ -246,7 +246,7 @@ export const useAuthStore = create<AuthState>()(
                     }
                   }
                 }
-              } catch (e) {
+              } catch {
                 // If validation fails, clear state
                 state.clearAuth();
                 if (typeof window !== "undefined") {

@@ -70,8 +70,9 @@ export function Header() {
                 setShowAccountMenu(false);
                 router.push("/");
             },
-            onError: (error: any) => {
-                toast.error(error.message || "Failed to sign out");
+            onError: (error: unknown) => {
+                const errorMessage = error instanceof Error ? error.message : "Failed to sign out";
+                toast.error(errorMessage);
             },
         });
     }, [signOutMutation, router]);

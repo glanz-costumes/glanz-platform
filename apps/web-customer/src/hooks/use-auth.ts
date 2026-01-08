@@ -32,7 +32,18 @@ export const authKeys = {
 /**
  * Transform database user to AuthUser type
  */
-function transformUser(userData: any): AuthUser | null {
+interface UserData {
+  id: string;
+  email: string;
+  role: string;
+  full_name: string | null;
+  phone?: string | null;
+  avatar_url?: string | null;
+  is_email_verified: boolean;
+  is_phone_verified: boolean;
+}
+
+function transformUser(userData: UserData | null): AuthUser | null {
   if (!userData) return null;
 
   return {
@@ -78,9 +89,10 @@ export function useAuthSession() {
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
-    retry: (failureCount, error: any) => {
+    retry: (failureCount, error: unknown) => {
       // Don't retry on auth errors (401, 403) - session is invalid
-      if (error?.status === 401 || error?.status === 403) {
+      const errorStatus = (error as { status?: number })?.status;
+      if (errorStatus === 401 || errorStatus === 403) {
         return false;
       }
       // Retry once for other errors
@@ -149,9 +161,10 @@ export function useAuthUser() {
     enabled: !!sessionQuery.data?.user && !sessionQuery.isLoading,
     staleTime: 1000 * 60 * 5, // 5 minutes
     gcTime: 1000 * 60 * 10, // 10 minutes
-    retry: (failureCount, error: any) => {
+    retry: (failureCount, error: unknown) => {
       // Don't retry on auth errors (401, 403) - session is invalid
-      if (error?.status === 401 || error?.status === 403) {
+      const errorStatus = (error as { status?: number })?.status;
+      if (errorStatus === 401 || errorStatus === 403) {
         return false;
       }
       // Retry up to 2 times for other errors
@@ -219,7 +232,7 @@ export function useSignIn() {
 
       return { user: authUser, session: authData.session! };
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error("[Auth] Sign in error:", error);
       setLoading(false);
     },
@@ -306,7 +319,7 @@ export function useSignUp() {
         requiresEmailVerification,
       };
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error("[Auth] Sign up error:", error);
       setLoading(false);
     },
@@ -343,7 +356,7 @@ export function useGoogleSignIn() {
       // Redirect to Google OAuth URL
       window.location.href = data.url;
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error("[Auth] Google sign in error:", error);
       setLoading(false);
     },
@@ -370,7 +383,7 @@ export function useSignOut() {
       clearAuth();
       queryClient.clear(); // Clear all queries
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error("[Auth] Sign out error:", error);
       // Still clear local state even if sign out fails
       clearAuth();

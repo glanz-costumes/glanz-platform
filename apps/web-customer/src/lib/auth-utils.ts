@@ -15,11 +15,22 @@ export interface PollOptions {
  * Polls for user record existence with exponential backoff
  * Returns the user record if found, null if timeout
  */
+interface UserRecord {
+    id: string;
+    email: string;
+    role: string;
+    full_name: string | null;
+    phone: string | null;
+    avatar_url: string | null;
+    is_email_verified: boolean;
+    is_phone_verified: boolean;
+}
+
 export async function pollForUserRecord(
     supabase: SupabaseClient,
     userId: string,
     options: PollOptions = {}
-): Promise<any | null> {
+): Promise<UserRecord | null> {
     const {
         maxWait = 5000, // 5 seconds default
         interval = 200, // 200ms default interval
@@ -67,10 +78,22 @@ export async function pollForUserRecord(
  * Creates a user record in the database
  * Returns the created user record or null if failed
  */
+interface AuthUserMetadata {
+    full_name?: string;
+    [key: string]: unknown;
+}
+
+interface AuthUserInput {
+    id: string;
+    email?: string;
+    user_metadata?: AuthUserMetadata;
+    email_confirmed_at?: string | null;
+}
+
 export async function createUserRecord(
     supabase: SupabaseClient,
-    authUser: { id: string; email?: string; user_metadata?: any; email_confirmed_at?: string | null }
-): Promise<any | null> {
+    authUser: AuthUserInput
+): Promise<UserRecord | null> {
     try {
         const { data, error } = await supabase
             .from("users")
@@ -114,8 +137,8 @@ export async function createUserRecord(
  */
 export async function ensureUserRecord(
     supabase: SupabaseClient,
-    authUser: { id: string; email?: string; user_metadata?: any; email_confirmed_at?: string | null }
-): Promise<any | null> {
+    authUser: AuthUserInput
+): Promise<UserRecord | null> {
     // First, try polling for existing record (database trigger might have created it)
     const existingRecord = await pollForUserRecord(supabase, authUser.id, {
         maxWait: 3000, // Wait 3 seconds for trigger

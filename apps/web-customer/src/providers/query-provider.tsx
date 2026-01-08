@@ -31,11 +31,12 @@ function createQueryClient() {
         gcTime: 5 * 60 * 1000, // 5 minutes (formerly cacheTime)
         
         // Retry configuration
-        retry: (failureCount, error: any) => {
+        retry: (failureCount, error: unknown) => {
           // Don't retry on 4xx errors (client errors) - especially auth errors
-          if (error?.status >= 400 && error?.status < 500) {
+          const errorStatus = (error as { status?: number })?.status;
+          if (errorStatus && errorStatus >= 400 && errorStatus < 500) {
             // Specifically don't retry on auth failures (401, 403)
-            if (error?.status === 401 || error?.status === 403) {
+            if (errorStatus === 401 || errorStatus === 403) {
               return false;
             }
             // Don't retry other 4xx errors
