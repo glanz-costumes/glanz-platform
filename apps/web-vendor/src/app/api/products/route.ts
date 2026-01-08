@@ -21,12 +21,20 @@ function createAdminClient() {
  */
 async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
     // First check vendor_members (for all team members including owner)
-    const { data: membership } = await supabase.from("vendor_members").select("vendor_id").eq("user_id", userId).single();
+    const { data: membership, error: membershipError } = await supabase
+        .from("vendor_members")
+        .select("vendor_id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
-    if (membership) return membership.vendor_id;
+    if (membership && !membershipError) return membership.vendor_id;
 
     // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor } = await supabase.from("vendors").select("id").eq("user_id", userId).single();
+    const { data: vendor, error: vendorError } = await supabase
+        .from("vendors")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
 
     return vendor?.id || null;
 }
@@ -51,13 +59,15 @@ export async function GET(request: NextRequest) {
         } = await supabase.auth.getUser(token);
 
         if (authError || !user) {
+            console.error("Auth error:", authError);
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
         // Get vendor
         const vendorId = await getVendorId(supabase, user.id);
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            console.error("Vendor not found for user:", user.id);
+            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
         }
 
         // Parse query params
@@ -103,7 +113,10 @@ export async function GET(request: NextRequest) {
 
         if (error) {
             console.error("Products fetch error:", error);
-            return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
+            return NextResponse.json({ 
+                error: "Failed to fetch products",
+                details: error.message 
+            }, { status: 500 });
         }
 
         // Filter out soft-deleted variants from each product
@@ -121,7 +134,15 @@ export async function GET(request: NextRequest) {
         });
     } catch (error) {
         console.error("Products API error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        // Log the full error details for debugging
+        if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Error stack:", error.stack);
+        }
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
     }
 }
 
@@ -145,13 +166,15 @@ export async function POST(request: NextRequest) {
         } = await supabase.auth.getUser(token);
 
         if (authError || !user) {
+            console.error("Auth error:", authError);
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
         // Get vendor
         const vendorId = await getVendorId(supabase, user.id);
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            console.error("Vendor not found for user:", user.id);
+            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
         }
 
         // Parse body
@@ -248,7 +271,10 @@ export async function POST(request: NextRequest) {
 
         if (productError) {
             console.error("Product creation error:", productError);
-            return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
+            return NextResponse.json({ 
+                error: "Failed to create product",
+                details: productError.message 
+            }, { status: 500 });
         }
 
         // Create variants if provided
@@ -272,7 +298,8 @@ export async function POST(request: NextRequest) {
 
             if (variantsError) {
                 console.error("Variants creation error:", variantsError);
-                // Product was created, but variants failed - still return product
+                // Product was created, but variants failed - log and continue
+                // We'll return the product without variants, user can add them later
             }
         }
 
@@ -295,6 +322,14 @@ export async function POST(request: NextRequest) {
         });
     } catch (error) {
         console.error("Product creation error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        // Log the full error details for debugging
+        if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Error stack:", error.stack);
+        }
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : "Unknown error"
+        }, { status: 500 });
     }
 }

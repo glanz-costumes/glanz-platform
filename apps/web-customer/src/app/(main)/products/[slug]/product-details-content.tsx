@@ -264,6 +264,7 @@ export function ProductDetailsContent({
                                 totalSales={`${vendor.total_orders}+`}
                                 logo={vendor.logo_url || undefined}
                                 location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
+                                storeSlug={vendor.store_slug}
                             />
                         </div>
                     )}

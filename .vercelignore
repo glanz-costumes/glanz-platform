@@ -1,0 +1,13 @@
+node_modules
+.next
+.turbo
+.env.local
+.env*.local
+dist
+build
+.DS_Store
+*.log
+apps/mobile-*
+packages/*/dist
+packages/*/build
+
