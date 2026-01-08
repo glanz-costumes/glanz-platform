@@ -100,11 +100,11 @@ export function MobileSearchBar() {
                     onFocus={() =>
                         (productSuggestions.length > 0 || categorySuggestions.length > 0) && setShowSuggestions(true)
                     }
-                    placeholder="What are you looking for?"
-                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all placeholder:text-gray-400"
+                    placeholder="Search for costumes, categories, and more..."
+                    className="w-full pl-12 pr-12 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-full text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all placeholder:text-gray-400 shadow-sm"
                 />
                 <svg
-                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -116,6 +116,32 @@ export function MobileSearchBar() {
                         d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
                     />
                 </svg>
+                {searchQuery && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSearchQuery("");
+                            setShowSuggestions(false);
+                            searchInputRef.current?.focus();
+                        }}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100"
+                        aria-label="Clear search"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                            />
+                        </svg>
+                    </button>
+                )}
+                {isLoadingSuggestions && (
+                    <div className="absolute right-12 top-1/2 -translate-y-1/2">
+                        <div className="w-4 h-4 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
+                    </div>
+                )}
             </form>
 
             {/* Search Suggestions Dropdown */}
