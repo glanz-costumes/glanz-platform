@@ -63,27 +63,29 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
     const currentBanner = displayBanners[current];
 
     return (
-        <section className="relative w-full bg-black">
-            <div className="relative w-full aspect-video overflow-hidden md:rounded-xl md:mx-auto md:max-w-6xl md:shadow-lg group">
+        <section className="relative w-full bg-gradient-to-b from-gray-900 via-black to-gray-900">
+            <div className="relative w-full aspect-video overflow-hidden md:rounded-2xl md:mx-auto md:max-w-7xl md:shadow-2xl md:border md:border-white/10 group">
                 {/* Banner Image Container with Fade Effect */}
                 <div className="relative w-full h-full">
                     {displayBanners.map((banner, index) => (
                         <div
                             key={banner.id}
-                            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
                                 index === current ? "opacity-100 z-0" : "opacity-0 z-0"
                             }`}
                         >
-                            {/* Desktop Image */}
-                            <Image
-                                src={banner.image}
-                                alt={banner.title}
-                                fill
-                                className="hidden md:block object-cover object-center"
-                                priority={index === 0}
-                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 1200px"
-                                quality={90}
-                            />
+                            {/* Desktop Image with subtle scale effect */}
+                            <div className="hidden md:block absolute inset-0 scale-105 group-hover:scale-100 transition-transform duration-[8000ms] ease-out">
+                                <Image
+                                    src={banner.image}
+                                    alt={banner.title}
+                                    fill
+                                    className="object-cover object-center"
+                                    priority={index === 0}
+                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 1280px"
+                                    quality={95}
+                                />
+                            </div>
                             {/* Mobile Image */}
                             <Image
                                 src={banner.mobileImage || banner.image}
@@ -97,92 +99,106 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                         </div>
                     ))}
 
-                    {/* Subtle Gradient Overlay (10-25% effective darkness) */}
-                    {/* Bottom-to-top gradient for text legibility */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none z-10" />
+                    {/* Premium Multi-Layer Gradient Overlay - Desktop Enhanced */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 via-black/30 to-transparent md:from-black/75 md:via-black/50 md:via-black/35 md:to-black/10 pointer-events-none z-10" />
+                    {/* Subtle radial gradient for depth */}
+                    <div className="absolute inset-0 pointer-events-none z-10 hidden md:block" style={{ background: 'radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.2) 100%)' }} />
+                    {/* Shimmer effect overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-1000 hidden md:block" />
 
-                    {/* Content Block - Bottom Left */}
+                    {/* Content Block - Enhanced for Desktop */}
                     <div
-                        className="absolute inset-0 flex items-end pointer-events-none z-20"
+                        className="absolute inset-0 flex items-end md:items-center md:justify-start pointer-events-none z-20"
                         onMouseEnter={() => setIsPaused(true)}
                         onMouseLeave={() => setIsPaused(false)}
                     >
-                        <div className="p-4 md:p-6 lg:p-8 max-w-[220px] sm:max-w-[280px] md:max-w-[320px] pointer-events-auto">
-                            {/* Optional Badge */}
+                        <div className="p-4 md:p-8 lg:p-12 max-w-[220px] sm:max-w-[280px] md:max-w-[500px] lg:max-w-[600px] pointer-events-auto animate-[slide-up_0.8s_ease-out]">
+                            {/* Optional Badge - Enhanced */}
                             {currentBanner.badge && (
-                                <Badge
-                                    variant="secondary"
-                                    className="mb-2 text-xs font-medium bg-white/90 text-gray-900 hover:bg-white/95 border-0"
-                                >
-                                    {currentBanner.badge}
-                                </Badge>
+                                <div className="mb-4 md:mb-5 animate-[fade-in_0.6s_ease-out_0.2s_backwards]">
+                                    <Badge
+                                        variant="secondary"
+                                        className="text-xs md:text-sm font-semibold bg-white/95 text-gray-900 hover:bg-white border-0 shadow-lg backdrop-blur-sm px-3 py-1.5"
+                                    >
+                                        {currentBanner.badge}
+                                    </Badge>
+                                </div>
                             )}
 
-                            {/* Heading - 2-4 words, Title Case */}
-                            <h1 className="text-white font-semibold text-[26px] md:text-4xl leading-tight mb-2 md:mb-3 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
-                                {currentBanner.title}
+                            {/* Heading - Premium Typography for Desktop */}
+                            <h1 className="text-white font-bold text-[28px] leading-[1.2] md:text-5xl lg:text-6xl md:leading-[1.15] mb-3 md:mb-4 lg:mb-5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] md:drop-shadow-[0_6px_20px_rgba(0,0,0,0.9)] tracking-tight animate-[fade-in_0.8s_ease-out_0.3s_backwards]">
+                                <span className="block">{currentBanner.title}</span>
                             </h1>
 
-                            {/* Optional Subtext - 1 line only */}
+                            {/* Optional Subtext - Enhanced */}
                             {currentBanner.subtitle && (
-                                <p className="text-white/75 text-sm md:text-base mb-3 md:mb-4 line-clamp-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                                <p className="text-white/90 text-sm md:text-lg lg:text-xl mb-4 md:mb-6 lg:mb-8 line-clamp-2 md:line-clamp-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] font-medium animate-[fade-in_0.8s_ease-out_0.5s_backwards]">
                                     {currentBanner.subtitle}
                                 </p>
                             )}
 
-                            {/* Single CTA Button - Pill shape, 44-48px height */}
-                            <Link href={currentBanner.ctaLink || "/products"}>
-                                <Button
-                                    className="!rounded-full !h-11 md:!h-12 !px-5 md:!px-6 !bg-white !text-gray-900 hover:!bg-gray-50 !font-semibold !text-sm md:!text-base !shadow-lg hover:!shadow-xl !transition-all !duration-200 !border-0"
-                                    variant="default"
-                                >
-                                    {currentBanner.ctaText || "Shop now"}
-                                </Button>
-                            </Link>
+                            {/* Premium CTA Button - Enhanced */}
+                            <div className="animate-[fade-in_0.8s_ease-out_0.7s_backwards]">
+                                <Link href={currentBanner.ctaLink || "/products"}>
+                                    <Button
+                                        className="!rounded-full !h-12 md:!h-14 lg:!h-16 !px-6 md:!px-8 lg:!px-10 !bg-white !text-gray-900 hover:!bg-gray-50 !font-bold !text-sm md:!text-base lg:!text-lg !shadow-2xl hover:!shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:!scale-105 !transition-all !duration-300 !border-0 relative overflow-hidden group/btn"
+                                        variant="default"
+                                    >
+                                        <span className="relative z-10 flex items-center gap-2">
+                                            {currentBanner.ctaText || "Shop now"}
+                                            <svg className="w-4 h-4 md:w-5 md:h-5 transition-transform group-hover/btn:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                            </svg>
+                                        </span>
+                                        {/* Shine effect on hover */}
+                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover/btn:translate-x-[200%] transition-transform duration-1000 ease-in-out" />
+                                    </Button>
+                                </Link>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Carousel Navigation (only for multiple banners) */}
+                    {/* Carousel Navigation - Premium Enhanced for Desktop */}
                     {displayBanners.length > 1 && (
                         <>
-                            {/* Previous/Next buttons - hidden on mobile, subtle on desktop */}
+                            {/* Previous/Next buttons - Premium styling */}
                             <button
                                 onClick={() => {
                                     setCurrent((prev) => (prev === 0 ? displayBanners.length - 1 : prev - 1));
                                 }}
-                                className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 backdrop-blur-sm p-2 rounded-full text-white transition-all opacity-0 group-hover:opacity-100 z-30"
+                                className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/25 backdrop-blur-md p-3 rounded-full text-white transition-all duration-300 opacity-0 group-hover:opacity-100 z-30 border border-white/20 hover:border-white/40 hover:scale-110 shadow-lg hover:shadow-xl"
                                 aria-label="Previous slide"
                                 onMouseEnter={() => setIsPaused(true)}
                                 onMouseLeave={() => setIsPaused(false)}
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
                                 </svg>
                             </button>
                             <button
                                 onClick={() => {
                                     setCurrent((prev) => (prev === displayBanners.length - 1 ? 0 : prev + 1));
                                 }}
-                                className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 backdrop-blur-sm p-2 rounded-full text-white transition-all opacity-0 group-hover:opacity-100 z-30"
+                                className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/25 backdrop-blur-md p-3 rounded-full text-white transition-all duration-300 opacity-0 group-hover:opacity-100 z-30 border border-white/20 hover:border-white/40 hover:scale-110 shadow-lg hover:shadow-xl"
                                 aria-label="Next slide"
                                 onMouseEnter={() => setIsPaused(true)}
                                 onMouseLeave={() => setIsPaused(false)}
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                                 </svg>
                             </button>
 
-                            {/* Indicators - subtle dots at bottom */}
-                            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-30">
+                            {/* Premium Indicators - Enhanced design */}
+                            <div className="absolute bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-3 z-30">
                                 {displayBanners.map((_, index) => (
                                     <button
                                         key={index}
                                         onClick={() => setCurrent(index)}
-                                        className={`rounded-full transition-all duration-500 ${
+                                        className={`rounded-full transition-all duration-500 backdrop-blur-sm ${
                                             current === index
-                                                ? "bg-white w-8 h-1.5 shadow-sm"
-                                                : "bg-white/40 hover:bg-white/60 w-1.5 h-1.5"
+                                                ? "bg-white w-10 h-2 shadow-lg border border-white/30"
+                                                : "bg-white/40 hover:bg-white/60 w-2 h-2 border border-white/20"
                                         }`}
                                         aria-label={`Go to slide ${index + 1}`}
                                     />
