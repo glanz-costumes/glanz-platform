@@ -4,6 +4,7 @@
 
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { BottomNavbar } from "@/components/bottom-navbar";
 
 export default function MainLayout({
     children,
@@ -13,8 +14,9 @@ export default function MainLayout({
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1 pb-16 lg:pb-0">{children}</main>
             <Footer />
+            <BottomNavbar />
         </div>
     );
 }
