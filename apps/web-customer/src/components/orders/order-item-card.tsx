@@ -21,7 +21,6 @@ interface OrderItemCardProps {
 export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const isDelivered = item.status === "delivered";
     const statusColor = isDelivered ? "bg-green-500" : "bg-primary";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const deliveryDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd, yyyy") : "Tomorrow, by 9pm";
 
     // For mobile short date

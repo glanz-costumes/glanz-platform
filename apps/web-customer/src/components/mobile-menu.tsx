@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
@@ -79,8 +80,8 @@ export function MobileMenu() {
                     {/* Header */}
                     <div className="flex items-center justify-between p-4 border-b border-gray-200">
                         <Link href="/" onClick={() => setIsOpen(false)} className="flex items-center gap-2">
-                            <div className="relative w-8 h-8">
-                                <img src="/logo.svg" alt="Glanz" className="w-full h-full object-contain" />
+                            <div className="relative w-8 h-8 flex-shrink-0">
+                                <Image src="/logo.svg" alt="Glanz" fill className="object-contain" sizes="32px" />
                             </div>
                             <span className="font-bold text-lg text-[var(--primary)]">Glanz</span>
                         </Link>

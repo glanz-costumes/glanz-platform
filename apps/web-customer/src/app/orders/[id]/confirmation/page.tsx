@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -32,7 +32,16 @@ interface Order {
     tax_amount: number;
     shipping_amount: number;
     discount_amount: number;
-    shipping_address: any;
+    shipping_address: {
+        full_name?: string;
+        phone?: string;
+        address_line1?: string;
+        address_line2?: string;
+        city?: string;
+        state?: string;
+        pincode?: string;
+        country?: string;
+    } | null;
     created_at: string;
     order_items: OrderItem[];
     payments: Payment[];
@@ -40,7 +49,6 @@ interface Order {
 
 export default function OrderConfirmationPage() {
     const params = useParams();
-    const router = useRouter();
     const orderId = params.id as string;
 
     const [order, setOrder] = useState<Order | null>(null);
@@ -59,9 +67,10 @@ export default function OrderConfirmationPage() {
 
                 const data = await response.json();
                 setOrder(data.order);
-            } catch (err: any) {
+            } catch (err: unknown) {
+                const error = err as { message?: string };
                 console.error("Error fetching order:", err);
-                setError(err.message || "Failed to load order");
+                setError(error.message || "Failed to load order");
             } finally {
                 setLoading(false);
             }
@@ -124,7 +133,7 @@ export default function OrderConfirmationPage() {
                     </div>
                     <h1 className="text-3xl font-bold text-gray-900 mb-2">Order Confirmed!</h1>
                     <p className="text-gray-600">
-                        Thank you for your order. We've received your order and will begin processing it right away.
+                        Thank you for your order. We&apos;ve received your order and will begin processing it right away.
                     </p>
                 </div>
 

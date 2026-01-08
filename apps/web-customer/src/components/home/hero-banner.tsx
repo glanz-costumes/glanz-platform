@@ -32,7 +32,6 @@ interface HeroBannerProps {
 export function HeroBanner({ banners = [] }: HeroBannerProps) {
     const [current, setCurrent] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
-    const [isTransitioning, setIsTransitioning] = useState(false);
 
     // Use default banner if none provided
     const displayBanners =
@@ -54,11 +53,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
         if (isPaused || displayBanners.length <= 1) return;
         // Slow fade: 8 seconds per slide
         const interval = setInterval(() => {
-            setIsTransitioning(true);
-            setTimeout(() => {
-                setCurrent((prev) => (prev === displayBanners.length - 1 ? 0 : prev + 1));
-                setIsTransitioning(false);
-            }, 300); // Fade transition duration
+            setCurrent((prev) => (prev === displayBanners.length - 1 ? 0 : prev + 1));
         }, 8000);
         return () => clearInterval(interval);
     }, [isPaused, displayBanners.length]);

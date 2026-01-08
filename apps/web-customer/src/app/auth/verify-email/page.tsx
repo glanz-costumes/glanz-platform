@@ -43,6 +43,7 @@ function VerifyEmailContent() {
         if (!isLoading && (user || session)) {
             checkVerificationStatus();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoading, user, session]);
 
     const checkVerificationStatus = async () => {
@@ -185,7 +186,7 @@ function VerifyEmailContent() {
                         <h1 className="text-2xl font-bold text-[var(--foreground)] mb-2">Verify Your Email</h1>
                         {email && (
                             <p className="text-gray-600 mb-4">
-                                We've sent a verification email to <strong>{email}</strong>
+                                We&apos;ve sent a verification email to <strong>{email}</strong>
                             </p>
                         )}
                         {!email && (

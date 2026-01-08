@@ -27,9 +27,9 @@ interface AuthSyncProps {
  */
 export function AuthSync({ children }: AuthSyncProps) {
   const queryClient = useQueryClient();
-  const { setSession, clearAuth, setInitialized, hydrateUser } = useAuthStore();
+  const { setSession, clearAuth, setInitialized } = useAuthStore();
   const initializedRef = useRef(false);
-  const subscriptionRef = useRef<any>(null);
+  const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
   /**
    * Handle auth state changes from Supabase
@@ -125,7 +125,7 @@ export function AuthSync({ children }: AuthSyncProps) {
           if (typeof window !== "undefined") {
             try {
               localStorage.removeItem("glanz-auth-storage");
-            } catch (e) {
+            } catch {
               // Ignore storage errors
             }
           }

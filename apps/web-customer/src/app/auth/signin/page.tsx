@@ -82,27 +82,28 @@ function SigninContent() {
                         router.push(redirectTo);
                     }, 100);
                 },
-                onError: (error: any) => {
-                    let errorMessage = error.message || "Invalid email or password";
+                onError: (error: unknown) => {
+                    const err = error as { message?: string; status?: number };
+                    let errorMessage = err.message || "Invalid email or password";
 
                     // Provide more specific error messages
-                    if (error.message?.includes("Invalid login credentials") || 
-                        error.message?.includes("Invalid email or password")) {
+                    if (err.message?.includes("Invalid login credentials") || 
+                        err.message?.includes("Invalid email or password")) {
                         errorMessage =
                             "Invalid email or password. Please check your credentials. If you don't have an account, please sign up first.";
-                    } else if (error.message?.includes("Email not confirmed") || 
-                               error.message?.includes("email_not_confirmed")) {
+                    } else if (err.message?.includes("Email not confirmed") ||
+                               err.message?.includes("email_not_confirmed")) {
                         errorMessage =
                             "Please verify your email address before signing in. Check your inbox for the verification email.";
-                    } else if (error.message?.includes("Too many requests") || 
-                               error.message?.includes("rate_limit")) {
+                    } else if (err.message?.includes("Too many requests") ||
+                               err.message?.includes("rate_limit")) {
                         errorMessage =
                             "Too many login attempts. Please wait a few minutes and try again.";
-                    } else if (error.message?.includes("network") || 
-                               error.message?.includes("NetworkError")) {
+                    } else if (err.message?.includes("network") ||
+                               err.message?.includes("NetworkError")) {
                         errorMessage =
                             "Network error. Please check your internet connection and try again.";
-                    } else if (error.status === 401 || error.status === 403) {
+                    } else if (err.status === 401 || err.status === 403) {
                         errorMessage = "Invalid email or password. Please check your credentials.";
                     }
 
@@ -117,9 +118,10 @@ function SigninContent() {
         googleSignInMutation.mutate(
             { redirectTo },
             {
-                onError: (error: any) => {
+                onError: (error: unknown) => {
+                    const err = error as { message?: string };
                     const errorMessage =
-                        error.message || "Failed to sign in with Google";
+                        err.message || "Failed to sign in with Google";
                     setError(errorMessage);
                     toast.error(errorMessage);
                 },
@@ -272,7 +274,7 @@ function SigninContent() {
 
                 {/* Sign Up Link */}
                 <p className="mt-6 text-center text-sm text-gray-600">
-                    Don't have an account?{" "}
+                    Don&apos;t have an account?{" "}
                     <Link
                         href="/auth/signup"
                         className="text-[var(--primary)] font-medium hover:underline"
@@ -283,7 +285,7 @@ function SigninContent() {
 
                 {/* Help Text */}
                 <p className="mt-4 text-center text-xs text-gray-500">
-                    Having trouble signing in? Make sure you've signed up first, or try{" "}
+                    Having trouble signing in? Make sure you&apos;ve signed up first, or try{" "}
                     <Link
                         href="/auth/forgot-password"
                         className="text-[var(--primary)] hover:underline"

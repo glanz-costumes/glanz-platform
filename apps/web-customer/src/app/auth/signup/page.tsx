@@ -117,27 +117,28 @@ function SignupContent() {
                         router.push("/auth/verify-email?email=" + encodeURIComponent(trimmedEmail));
                     }
                 },
-                onError: (error: any) => {
-                    let errorMessage = error.message || "Failed to create account";
+                onError: (error: unknown) => {
+                    const err = error as { message?: string; status?: number };
+                    let errorMessage = err.message || "Failed to create account";
 
                     // Provide more helpful error messages
-                    if (error.message?.includes("User already registered") || 
-                        error.message?.includes("already registered") ||
-                        error.message?.includes("Email already in use")) {
+                    if (err.message?.includes("User already registered") || 
+                        err.message?.includes("already registered") ||
+                        err.message?.includes("Email already in use")) {
                         errorMessage = "An account with this email already exists. Please sign in instead.";
                         // Clear password fields on existing account error
                         setPassword("");
                         setConfirmPassword("");
-                    } else if (error.message?.includes("Password") || 
-                               error.message?.includes("password")) {
-                        errorMessage = error.message;
-                    } else if (error.message?.includes("Email rate limit") || 
-                               error.message?.includes("rate_limit")) {
+                    } else if (err.message?.includes("Password") || 
+                               err.message?.includes("password")) {
+                        errorMessage = err.message;
+                    } else if (err.message?.includes("Email rate limit") || 
+                               err.message?.includes("rate_limit")) {
                         errorMessage = "Too many signup attempts. Please wait a few minutes and try again.";
-                    } else if (error.message?.includes("network") || 
-                               error.message?.includes("NetworkError")) {
+                    } else if (err.message?.includes("network") || 
+                               err.message?.includes("NetworkError")) {
                         errorMessage = "Network error. Please check your internet connection and try again.";
-                    } else if (error.status === 400) {
+                    } else if (err.status === 400) {
                         errorMessage = "Invalid input. Please check all fields and try again.";
                     }
 
@@ -152,8 +153,9 @@ function SignupContent() {
         googleSignInMutation.mutate(
             { redirectTo },
             {
-                onError: (error: any) => {
-                    const errorMessage = error.message || "Failed to sign in with Google";
+                onError: (error: unknown) => {
+                    const err = error as { message?: string };
+                    const errorMessage = err.message || "Failed to sign in with Google";
                     setError(errorMessage);
                     toast.error(errorMessage);
                 },

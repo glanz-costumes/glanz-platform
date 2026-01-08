@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
                     </div>
                     <h1 className="text-2xl font-bold text-[var(--foreground)] mb-2">Check Your Email</h1>
                     <p className="text-gray-600 mb-4">
-                        We've sent a password reset link to <strong>{email}</strong>
+                        We&apos;ve sent a password reset link to <strong>{email}</strong>
                     </p>
                     <p className="text-sm text-gray-500 mb-6">
                         Please check your inbox and click the link to reset your password. The link will expire in 1

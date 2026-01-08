@@ -254,8 +254,6 @@ export function ProductDetailsContent({
                         <div className="max-w-4xl">
                             <SellerInfo
                                 name={vendor.store_name}
-                                rating={vendor.rating_average}
-                                totalSales={`${vendor.total_orders}+`}
                                 logo={vendor.logo_url || undefined}
                                 location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
                                 storeSlug={vendor.store_slug}

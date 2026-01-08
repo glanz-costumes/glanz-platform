@@ -6,13 +6,11 @@ import Link from "next/link";
 interface SellerInfoProps {
     name: string;
     logo?: string;
-    rating: number;
-    totalSales?: string;
     location?: string;
     storeSlug?: string;
 }
 
-export function SellerInfo({ name, logo, rating, totalSales = "1k+", location = "Kerala, India", storeSlug }: SellerInfoProps) {
+export function SellerInfo({ name, logo, location = "Kerala, India", storeSlug }: SellerInfoProps) {
     return (
         <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 flex items-center justify-between">
             <div className="flex items-center gap-4">
