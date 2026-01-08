@@ -3,9 +3,9 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Check, Minus, Plus, Shield } from "lucide-react"; // Removed unused imports
+import { Check, Minus, Plus, Shield } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/lib/auth-provider";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
@@ -23,7 +23,7 @@ interface Address {
     country: string;
     pincode: string;
     is_default: boolean;
-    user_id?: string; // Added user_id
+    user_id?: string;
 }
 
 interface AddressForm {
@@ -57,15 +57,19 @@ const initialFormData: AddressForm = {
 export default function CheckoutContent() {
     const router = useRouter();
     const {
+        items: cartItems,
         checkoutItems: items, // Alias to items to minimize changes
         getCheckoutTotalPrice: getTotalPrice,
         updateCheckoutQuantity: updateQuantity,
         removeCheckoutItem: removeItem,
+        setCheckoutItems,
+        setIsFullCartCheckout,
     } = useCartStore();
-    const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
+    const { user, isLoading: authLoading } = useAuth();
+    const isAuthenticated = !!user;
 
-    // Steps: 1=Login (Done), 2=Address, 3=OrderSummary
-    const [currentStep, setCurrentStep] = React.useState(2);
+    // Steps: 1=Address, 2=OrderSummary (Previously 1=Login, 2=Addr, 3=Summary)
+    const [currentStep, setCurrentStep] = React.useState(1);
 
     // Data State
     const [addresses, setAddresses] = React.useState<Address[]>([]);
@@ -94,11 +98,27 @@ export default function CheckoutContent() {
     }, [authLoading, isAuthenticated, router]);
 
     React.useEffect(() => {
-        // If no checkout items, redirect to cart (or home if easier, but cart makes sense)
+        // If no checkout items, try to load from main cart
         if (!authLoading && items.length === 0) {
-            router.push("/cart");
+            if (cartItems.length > 0) {
+                setCheckoutItems(cartItems);
+                setIsFullCartCheckout(true);
+            } else {
+                // Wait a moment for potential async cart fetch to complete
+                const timer = setTimeout(() => {
+                    // Check directly from store state to get latest value
+                    const currentItems = useCartStore.getState().items;
+                    if (currentItems.length === 0) {
+                        router.push("/cart");
+                    } else {
+                        setCheckoutItems(currentItems);
+                        setIsFullCartCheckout(true);
+                    }
+                }, 1000); // 1 second grace period
+                return () => clearTimeout(timer);
+            }
         }
-    }, [authLoading, items.length, router]);
+    }, [authLoading, items.length, cartItems, router, setCheckoutItems, setIsFullCartCheckout]);
 
     // Fetch addresses
     const fetchAddresses = React.useCallback(async () => {
@@ -194,34 +214,8 @@ export default function CheckoutContent() {
         );
     }
 
-    // Step Renderers
-    const renderLoginStep = () => (
-        <div className="bg-white mb-4 shadow-sm rounded-sm">
-            <div className="p-4 flex items-start justify-between">
-                <div className="flex gap-4">
-                    <div className="bg-gray-100 text-primary font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
-                        1
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-4 mb-1">
-                            <h3 className="text-gray-500 font-bold text-base uppercase tracking-wide">Login</h3>
-                            <Check className="w-4 h-4 text-primary" />
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold text-gray-900">{user?.fullName || user?.email}</span>
-                            <span className="text-gray-500 text-sm">+91 {user?.phone || "9999999999"}</span>
-                        </div>
-                    </div>
-                </div>
-                <button className="text-primary font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm">
-                    Change
-                </button>
-            </div>
-        </div>
-    );
-
     const renderAddressStep = () => {
-        const isActive = currentStep === 2;
+        const isActive = currentStep === 1; // Changed from 2
 
         if (!isActive) {
             // Compressed View
@@ -230,7 +224,7 @@ export default function CheckoutContent() {
                     <div className="p-4 flex items-start justify-between">
                         <div className="flex gap-4">
                             <div className="bg-gray-100 text-primary font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
-                                2
+                                1
                             </div>
                             <div>
                                 <div className="flex items-center gap-4 mb-1">
@@ -252,7 +246,7 @@ export default function CheckoutContent() {
                             </div>
                         </div>
                         <button
-                            onClick={() => setCurrentStep(2)}
+                            onClick={() => setCurrentStep(1)} // Changed from 2
                             className="text-primary font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
                         >
                             Change
@@ -266,7 +260,7 @@ export default function CheckoutContent() {
         return (
             <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
                 <div className="p-4 bg-primary text-white flex items-center gap-4">
-                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">2</span>
+                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">1</span>
                     <h3 className="font-bold text-base uppercase tracking-wide">Delivery Address</h3>
                 </div>
 
@@ -306,7 +300,7 @@ export default function CheckoutContent() {
 
                                     {selectedAddressId === addr.id && (
                                         <button
-                                            onClick={() => setCurrentStep(3)}
+                                            onClick={() => setCurrentStep(2)} // Changed from 3
                                             className="bg-secondary text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                         >
                                             Continue
@@ -446,7 +440,7 @@ export default function CheckoutContent() {
             router.push(`/payment?addressId=${selectedAddressId}`);
         } else {
             toast.error("Please select a delivery address");
-            setCurrentStep(2);
+            setCurrentStep(1); // Changed from 2
         }
     };
 
@@ -455,7 +449,7 @@ export default function CheckoutContent() {
         return (
             <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
                 <div className="p-4 bg-primary text-white flex items-center gap-4">
-                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">3</span>
+                    <span className="bg-white text-primary font-bold px-2 py-0.5 text-xs rounded-[2px]">2</span>
                     <h3 className="font-bold text-base uppercase tracking-wide">Order Summary ({items.length} items)</h3>
                 </div>
 
@@ -520,12 +514,12 @@ export default function CheckoutContent() {
                                 Order confirmation email will be sent to{" "}
                                 <span className="font-semibold text-gray-900">{user?.email}</span>
                             </p>
-                            <button
+                            {/* <button
                                 onClick={handleContinueToPayment}
                                 className="bg-secondary text-white font-bold py-3 px-12 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                             >
                                 Continue to Payment
-                            </button>
+                            </button> */}
                         </div>
                     </div>
                 </div>
@@ -539,7 +533,6 @@ export default function CheckoutContent() {
                 <div className="flex flex-col lg:flex-row gap-6">
                     {/* Left Column - Steps */}
                     <div className="flex-1">
-                        {renderLoginStep()}
                         {renderAddressStep()}
                         {renderOrderSummaryStep()}
                     </div>
@@ -579,15 +572,15 @@ export default function CheckoutContent() {
                                     You will save ₹{formatPrice(totalDiscount)} on this order
                                 </p>
 
-                                {((currentStep === 2 && selectedAddressId && !showAddressForm) || currentStep === 3) && (
+                                {((currentStep === 1 && selectedAddressId && !showAddressForm) || currentStep === 2) && (
                                     <button
                                         onClick={() => {
-                                            if (currentStep === 2) setCurrentStep(3);
+                                            if (currentStep === 1) setCurrentStep(2);
                                             else handleContinueToPayment();
                                         }}
                                         className="w-full bg-secondary text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
-                                        {currentStep === 2 ? "Continue" : "Continue to Payment"}
+                                        {currentStep === 1 ? "Continue" : "Continue to Payment"}
                                     </button>
                                 )}
                             </div>

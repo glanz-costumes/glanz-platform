@@ -7,6 +7,7 @@
 import * as React from "react";
 import { createBrowserClient, getUser } from "@glanz/supabase-client";
 import { UserRole } from "@glanz/contracts";
+import { useCartStore } from "@/stores/use-cart-store";
 
 interface AuthUser {
     id: string;
@@ -180,8 +181,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } = supabase.auth.onAuthStateChange((event, session) => {
             if (!isMounted) return;
 
-            console.log("Auth state change:", event, session?.user?.id);
-
             if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
                 // Use setTimeout to avoid blocking signInWithPassword
                 // The delay is handled inside for OAuth users
@@ -236,6 +235,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             console.error("Sign out error:", error);
         }
     };
+
+    // Sync Cart on User Change
+    React.useEffect(() => {
+        if (user?.id) {
+            useCartStore.getState().mergeLocalWithRemote();
+        } else {
+            // Clear cart on logout to remove previous user's items
+            useCartStore.setState({ items: [] });
+        }
+    }, [user?.id]);
 
     return (
         <AuthContext.Provider

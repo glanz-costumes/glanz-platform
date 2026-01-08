@@ -59,7 +59,7 @@ export function ProductDetailsContent({
     const hasAnyStock = uiVariants.some((v) => v.stock > 0);
     const isOutOfStock = uiVariants.length === 0 || !hasAnyStock || (selectedVariant && selectedVariant.stock === 0);
 
-    const handleAddToCart = () => {
+    const handleAddToCart = async () => {
         if (!selectedVariant) return;
 
         // Check if user is authenticated
@@ -72,7 +72,7 @@ export function ProductDetailsContent({
         // Add to cart
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        const success = addItem({
+        const success = await addItem({
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,

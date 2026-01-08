@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Shield } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
-import { useAuthStore } from "@/stores/use-auth-store";
+import { useAuth } from "@/lib/auth-provider";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
@@ -38,9 +38,10 @@ export default function PaymentContent() {
         setCheckoutItems,
         isFullCartCheckout,
     } = useCartStore();
-    const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
+    const { user, isLoading: authLoading } = useAuth();
+    const isAuthenticated = !!user;
 
-    const [selectedPayment, setSelectedPayment] = React.useState<PaymentMethod | null>(null);
+    const [selectedPayment, setSelectedPayment] = React.useState<PaymentMethod | null>("cod");
     const [selectedAddress, setSelectedAddress] = React.useState<Address | null>(null);
     const [isLoading, setIsLoading] = React.useState(true);
     const [isPlacingOrder, setIsPlacingOrder] = React.useState(false);
@@ -104,48 +105,46 @@ export default function PaymentContent() {
             setIsPlacingOrder(true);
             const supabase = createBrowserClient();
 
-            // Create Order
-            const orderData = {
-                user_id: user.id,
-                address_id: selectedAddress.id,
-                total_amount: total,
-                status: "pending",
-                payment_method: selectedPayment,
-                payment_status: "pending",
-                shipping_amount: shipping,
-                subtotal_amount: subtotal,
-            };
+            // Get current session for token
+            const {
+                data: { session },
+            } = await supabase.auth.getSession();
+            if (!session) {
+                toast.error("Please log in again");
+                router.push("/login?redirect=/checkout");
+                return;
+            }
 
-            const { data: order, error: orderError } = await supabase.from("orders").insert(orderData).select().single();
+            const response = await fetch("/api/orders", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify({
+                    items,
+                    addressId: selectedAddress.id,
+                    paymentMethod: selectedPayment,
+                }),
+            });
 
-            if (orderError) throw orderError;
+            const result = await response.json();
 
-            // Create Order Items
-            const orderItems = items.map((item) => ({
-                order_id: order.id,
-                product_id: item.productId,
-                variant_id: item.variantId, // Assumes variantId stored in cart item
-                quantity: item.quantity,
-                price: item.price,
-                name: item.name,
-                image: item.image,
-            }));
-
-            const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
-
-            if (itemsError) throw itemsError;
+            if (!response.ok) {
+                throw new Error(result.error || "Failed to place order");
+            }
 
             // Success
             toast.success("Order placed successfully!");
 
             if (isFullCartCheckout) {
-                clearCart();
+                await clearCart();
                 setCheckoutItems([]);
             } else {
                 setCheckoutItems([]);
             }
 
-            router.push(`/orders/${order.id}`); // Or success page
+            router.push(`/orders/${result.orderId}`); // Or success page
         } catch (error) {
             console.error(error);
             toast.error("Failed to place order. Please try again.");
@@ -206,8 +205,7 @@ export default function PaymentContent() {
                             <div className="p-6">
                                 <div className="space-y-4">
                                     {[
-                                        { id: "upi", label: "UPI", sub: "Pay by any UPI app" },
-                                        { id: "card", label: "Credit / Debit / ATM Card", sub: "Add Card to pay" },
+                                        // { id: "upi", label: "UPI", sub: "Pay by any UPI app" },
                                         { id: "cod", label: "Cash on Delivery", sub: "Pay cash at time of delivery" },
                                     ].map((method) => (
                                         <label

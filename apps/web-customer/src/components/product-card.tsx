@@ -55,7 +55,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     }, [checkUser]);
 
     // Smart Add to Cart handler
-    const handleAddToCart = (e: React.MouseEvent) => {
+    const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
@@ -78,7 +78,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
 
         setIsAdding(true);
 
-        const success = addItem({
+        const success = await addItem({
             id: variant.id,
             productId: String(product.id),
             variantId: variant.id,
@@ -99,7 +99,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             toast.error("Cart is full! Maximum 15 products allowed.");
         }
 
-        setTimeout(() => setIsAdding(false), 500);
+        setIsAdding(false); // Removed timeout for snappier feel, or keep it if desired
     };
 
     return (

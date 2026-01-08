@@ -1,15 +1,27 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
-import { useCartStore } from "@/stores/use-cart-store";
+import { useCartStore, CartItem } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
 
-export default function CartContent() {
+interface CartContentProps {
+    initialItems?: CartItem[];
+}
+
+export default function CartContent({ initialItems }: CartContentProps) {
     const router = useRouter();
     const { items, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
+
+    // Hydrate store from server data
+    useEffect(() => {
+        if (initialItems) {
+            useCartStore.setState({ items: initialItems });
+        }
+    }, [initialItems]);
 
     // Calculations
     const subtotal = getTotalPrice();
