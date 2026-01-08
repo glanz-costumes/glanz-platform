@@ -1,11 +1,10 @@
 import { createServerClient, getTopCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { HeroCarousel, type Banner } from "@/components/hero-carousel";
-import { CategoryGrid } from "@/components/category-grid";
+import { CategoryIconsRow } from "@/components/category-icons-row";
+import { LifestylePromotionalBanner } from "@/components/lifestyle-promotional-banner";
+import { TopDealsSection } from "@/components/top-deals-section";
 import { ProductGrid } from "@/components/product-grid";
-import { TrustBadges } from "@/components/trust-badges";
-import { PromotionalBanner } from "@/components/promotional-banner";
-import { NewsletterSection } from "@/components/newsletter-section";
 
 export default async function Home() {
     const cookieStore = await cookies();
@@ -109,14 +108,17 @@ export default async function Home() {
 
     return (
         <main className="min-h-screen bg-white">
-            {/* Hero Section */}
+            {/* Category Icons Row - Mobile First (Lifestyle Style) */}
+            <CategoryIconsRow categories={categories} />
+
+            {/* Promotional Banner - Lifestyle Style */}
+            <LifestylePromotionalBanner text="Costumes Min. 30% Off + Extra 5% Off" href="/products?discount=true" />
+
+            {/* Hero Carousel */}
             <HeroCarousel banners={banners} />
 
-            {/* Trust Badges */}
-            <TrustBadges />
-
-            {/* Categories Section */}
-            <CategoryGrid categories={categories} />
+            {/* Top Deals Section - Lifestyle Style */}
+            <TopDealsSection products={formattedBestSellers.slice(0, 10)} title="Top Deals" />
 
             {/* New Arrivals Section */}
             <ProductGrid
@@ -127,22 +129,6 @@ export default async function Home() {
                 viewAllLabel="View All New Arrivals"
             />
 
-            {/* Promotional Banner */}
-            {formattedNewArrivals.length > 0 && (
-                <section className="py-12 md:py-20 bg-white">
-                    <div className="container mx-auto px-6">
-                        <PromotionalBanner
-                            image={formattedNewArrivals[0]?.image || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"}
-                            title="Exclusive Costume Collection"
-                            subtitle="Premium quality costumes for every occasion"
-                            ctaText="Explore Collection"
-                            ctaLink="/products"
-                            position="left"
-                        />
-                    </div>
-                </section>
-            )}
-
             {/* Best Sellers Section */}
             <ProductGrid
                 title="Best Sellers"
@@ -151,9 +137,6 @@ export default async function Home() {
                 viewAllHref="/products?sort=popular"
                 viewAllLabel="View All Best Sellers"
             />
-
-            {/* Newsletter Section */}
-            <NewsletterSection />
         </main>
     );
 }
