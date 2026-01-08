@@ -37,9 +37,12 @@ export function Header() {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [showAccountMenu, setShowAccountMenu] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
+    const [couponCode, setCouponCode] = useState("");
+    const [showCouponInput, setShowCouponInput] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const accountMenuRef = useRef<HTMLDivElement>(null);
+    const couponInputRef = useRef<HTMLInputElement>(null);
 
     // Handle scroll for header shadow
     useEffect(() => {
@@ -59,10 +62,14 @@ export function Header() {
             if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
                 setShowAccountMenu(false);
             }
+            // Close coupon input if clicking outside
+            if (showCouponInput && !(event.target as HTMLElement).closest('[data-coupon-section]')) {
+                setShowCouponInput(false);
+            }
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    }, [showCouponInput]);
 
     // Handle sign out
     const handleSignOut = useCallback(() => {
@@ -78,6 +85,18 @@ export function Header() {
             },
         });
     }, [signOutMutation, router]);
+
+    // Handle coupon code
+    const handleCouponSubmit = useCallback((e: React.FormEvent) => {
+        e.preventDefault();
+        if (couponCode.trim()) {
+            // Store coupon in localStorage or state management
+            localStorage.setItem("appliedCoupon", couponCode.trim().toUpperCase());
+            toast.success(`Coupon code "${couponCode.trim().toUpperCase()}" applied!`);
+            setCouponCode("");
+            setShowCouponInput(false);
+        }
+    }, [couponCode]);
 
     // Debounced fetch for suggestions
     useEffect(() => {
@@ -263,96 +282,136 @@ export function Header() {
                             </span>
                         </Link>
 
-                        {/* Right Side - Search & Actions */}
-                        <div className="flex items-center gap-3 lg:gap-4 flex-1 justify-end max-w-4xl">
-                            {/* Search Bar - Shopify Style */}
-                            <div ref={searchContainerRef} className="flex-1 max-w-xl relative">
-                                <form onSubmit={handleSearch} className="relative">
-                                    <div className="relative">
+                        {/* Right Side - Search, Coupon & Actions */}
+                        <div className="flex items-center gap-3 lg:gap-4 flex-1 justify-end max-w-5xl">
+                            {/* Coupon Code Input - Desktop Only */}
+                            <div className="hidden lg:block relative" data-coupon-section>
+                                {showCouponInput ? (
+                                    <form onSubmit={handleCouponSubmit} className="flex items-center gap-2">
                                         <input
-                                            ref={searchInputRef}
+                                            ref={couponInputRef}
                                             type="text"
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            onKeyDown={handleKeyDown}
-                                            onFocus={() =>
-                                                (productSuggestions.length > 0 || categorySuggestions.length > 0) &&
-                                                setShowSuggestions(true)
-                                            }
-                                            placeholder="Search products..."
-                                            className="w-full pl-14 pr-14 py-3.5 bg-white border-2 border-gray-200 rounded-lg text-base outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400 shadow-sm hover:border-gray-300"
+                                            value={couponCode}
+                                            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                                            placeholder="Enter code"
+                                            maxLength={20}
+                                            className="w-32 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)] transition-all"
+                                            autoFocus
                                         />
-                                        <svg
-                                            className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
+                                        <button
+                                            type="submit"
+                                            className="px-3 py-2 text-sm font-medium text-white bg-[var(--primary)] rounded-md hover:bg-[var(--primary)]/90 transition-colors"
                                         >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                                            />
+                                            Apply
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowCouponInput(false);
+                                                setCouponCode("");
+                                            }}
+                                            className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+                                            aria-label="Close coupon input"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <button
+                                        onClick={() => {
+                                            setShowCouponInput(true);
+                                            setTimeout(() => couponInputRef.current?.focus(), 100);
+                                        }}
+                                        className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-[var(--primary)] transition-colors group"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        {isLoadingSuggestions && (
-                                            <div className="absolute right-12 top-1/2 -translate-y-1/2">
-                                                <div className="w-5 h-5 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
-                                            </div>
-                                        )}
-                                        {searchQuery && !isLoadingSuggestions && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setSearchQuery("");
-                                                    setShowSuggestions(false);
-                                                    searchInputRef.current?.focus();
-                                                }}
-                                                className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-all"
-                                                aria-label="Clear search"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M6 18L18 6M6 6l12 12"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        )}
-                                        {/* Keyboard Shortcut Hint */}
-                                        <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1.5 pointer-events-none">
-                                            {!searchQuery && !isLoadingSuggestions && (
-                                                <kbd className="px-2 py-1 text-xs font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded">
-                                                    ⌘K
-                                                </kbd>
-                                            )}
+                                        <span className="font-medium">Coupon</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Search Bar - Professional & Simple */}
+                            <div ref={searchContainerRef} className="flex-1 max-w-md relative">
+                                <form onSubmit={handleSearch} className="relative">
+                                    <input
+                                        ref={searchInputRef}
+                                        type="text"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        onKeyDown={handleKeyDown}
+                                        onFocus={() =>
+                                            (productSuggestions.length > 0 || categorySuggestions.length > 0) &&
+                                            setShowSuggestions(true)
+                                        }
+                                        placeholder="Search..."
+                                        className="w-full pl-11 pr-10 py-2.5 bg-gray-50 border border-gray-300 rounded-md text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all placeholder:text-gray-400"
+                                    />
+                                    <svg
+                                        className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                                        />
+                                    </svg>
+                                    {isLoadingSuggestions && (
+                                        <div className="absolute right-10 top-1/2 -translate-y-1/2">
+                                            <div className="w-4 h-4 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
                                         </div>
-                                    </div>
+                                    )}
+                                    {searchQuery && !isLoadingSuggestions && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearchQuery("");
+                                                setShowSuggestions(false);
+                                                searchInputRef.current?.focus();
+                                            }}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors"
+                                            aria-label="Clear search"
+                                        >
+                                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M6 18L18 6M6 6l12 12"
+                                                />
+                                            </svg>
+                                        </button>
+                                    )}
                                 </form>
-                                {/* Search Suggestions Dropdown - Shopify Style */}
+                                {/* Search Suggestions Dropdown - Clean & Professional */}
                                 {showSuggestions && (productSuggestions.length > 0 || categorySuggestions.length > 0) && (
-                                    <div className="absolute left-0 right-0 top-full mt-3 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 max-h-[600px] overflow-y-auto">
+                                    <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50 max-h-[500px] overflow-y-auto">
                                         {categorySuggestions.length > 0 && (
-                                            <div className="p-4 border-b border-gray-100">
-                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 py-2 mb-2">
+                                            <div className="p-3 border-b border-gray-100">
+                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 py-1.5 mb-1">
                                                     Categories
                                                 </p>
-                                                <div className="space-y-0.5">
+                                                <div className="space-y-0">
                                                     {categorySuggestions.map((category) => (
                                                         <button
                                                             key={category.id}
                                                             onClick={() => handleCategoryClick(category.slug)}
-                                                            className="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-lg transition-colors cursor-pointer text-left group"
+                                                            className="w-full flex items-center gap-2.5 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-10 h-10 relative rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                                                            <div className="w-8 h-8 relative rounded overflow-hidden bg-gray-100 flex-shrink-0">
                                                                 <Image
                                                                     src={category.image}
                                                                     alt={category.name}
                                                                     fill
-                                                                    sizes="40px"
-                                                                    className="object-cover group-hover:scale-110 transition-transform"
+                                                                    sizes="32px"
+                                                                    className="object-cover"
                                                                 />
                                                             </div>
                                                             <p className="font-medium text-gray-900 text-sm">{category.name}</p>
@@ -362,35 +421,32 @@ export function Header() {
                                             </div>
                                         )}
                                         {productSuggestions.length > 0 && (
-                                            <div className="p-4">
-                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 py-2 mb-2">
+                                            <div className="p-3">
+                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 py-1.5 mb-1">
                                                     Products
                                                 </p>
-                                                <div className="space-y-0.5">
+                                                <div className="space-y-0">
                                                     {productSuggestions.map((product) => (
                                                         <button
                                                             key={product.id}
                                                             onClick={() => handleSuggestionClick(product.slug)}
-                                                            className="w-full flex items-center gap-4 px-3 py-3 hover:bg-gray-50 rounded-lg transition-colors cursor-pointer text-left group"
+                                                            className="w-full flex items-center gap-3 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-14 h-14 relative rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                                                            <div className="w-12 h-12 relative rounded overflow-hidden bg-gray-100 flex-shrink-0">
                                                                 <Image
                                                                     src={product.image}
                                                                     alt={product.name}
                                                                     fill
-                                                                    sizes="56px"
-                                                                    className="object-cover group-hover:scale-110 transition-transform"
+                                                                    sizes="48px"
+                                                                    className="object-cover"
                                                                 />
                                                             </div>
                                                             <div className="flex-1 min-w-0">
-                                                                <p className="font-medium text-gray-900 text-sm truncate mb-1">{product.name}</p>
-                                                                <p className="text-sm text-[var(--primary)] font-semibold">
+                                                                <p className="font-medium text-gray-900 text-sm truncate">{product.name}</p>
+                                                                <p className="text-xs text-[var(--primary)] font-semibold mt-0.5">
                                                                     ₹{product.price.toLocaleString()}
                                                                 </p>
                                                             </div>
-                                                            <svg className="w-5 h-5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                                            </svg>
                                                         </button>
                                                     ))}
                                                 </div>
