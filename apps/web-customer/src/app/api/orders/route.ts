@@ -195,7 +195,14 @@ export async function POST(request: NextRequest) {
         }
 
         // Create payment record
-        const paymentGateway = (payment_method as PaymentGateway) || PaymentGateway.RAZORPAY;
+        // Handle bank_transfer as string, otherwise use PaymentGateway enum
+        const paymentGateway = 
+            payment_method === "bank_transfer" 
+                ? "bank_transfer"
+                : payment_method === PaymentGateway.CASH_ON_DELIVERY
+                ? PaymentGateway.CASH_ON_DELIVERY
+                : PaymentGateway.CASH_ON_DELIVERY; // Default to COD
+
         const { data: payment, error: paymentError } = await supabase
             .from("payments")
             .insert({

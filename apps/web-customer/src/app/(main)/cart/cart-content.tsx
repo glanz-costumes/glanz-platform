@@ -2,15 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
+import { formatPrice } from "@/lib/formatters";
 
 export default function CartContent() {
-    const { items, removeItem, updateQuantity, getTotalPrice } = useCartStore();
+    const router = useRouter();
+    const { items, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
+    const router = useRouter();
 
     // Calculations
     const subtotal = getTotalPrice();
-    const shipping = subtotal > 1000 ? 0 : 99;
+    const shipping = subtotal > 1999 ? 0 : 99;
     const total = subtotal + shipping;
 
     if (items.length === 0) {
@@ -94,11 +98,11 @@ export default function CartContent() {
                                         {/* Price */}
                                         <div className="text-right">
                                             <div className="font-bold text-lg text-gray-900">
-                                                ₹{(item.price * item.quantity).toLocaleString()}
+                                                ₹{formatPrice(item.price * item.quantity)}
                                             </div>
                                             {item.originalPrice && (
                                                 <div className="text-sm text-gray-400 line-through">
-                                                    ₹{(item.originalPrice * item.quantity).toLocaleString()}
+                                                    ₹{formatPrice(item.originalPrice * item.quantity)}
                                                 </div>
                                             )}
                                         </div>
@@ -116,7 +120,7 @@ export default function CartContent() {
                             <div className="space-y-4 mb-6">
                                 <div className="flex justify-between text-gray-600">
                                     <span>Subtotal</span>
-                                    <span className="font-medium text-gray-900">₹{subtotal.toLocaleString()}</span>
+                                    <span className="font-medium text-gray-900">₹{formatPrice(subtotal)}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping</span>
@@ -129,18 +133,22 @@ export default function CartContent() {
                                 <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
                                     <span className="font-bold text-lg text-gray-900">Total</span>
                                     <span className="font-bold text-xl text-[var(--primary)]">
-                                        ₹{total.toLocaleString()}
+                                        ₹{formatPrice(total)}
                                     </span>
                                 </div>
                             </div>
 
-                            <Link
-                                href="/checkout"
+                            <button
+                                onClick={() => {
+                                    setCheckoutItems(items);
+                                    useCartStore.getState().setIsFullCartCheckout(true);
+                                    router.push("/checkout");
+                                }}
                                 className="w-full h-14 bg-[var(--primary)] text-white font-bold text-lg rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:bg-[var(--primary)]/90 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                             >
                                 Proceed to Checkout
                                 <ArrowRight className="w-5 h-5" />
-                            </Link>
+                            </button>
 
                             <div className="mt-6 flex items-center justify-center gap-2 text-sm text-gray-400">
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
