@@ -1,6 +1,6 @@
 import { createServerClient, getTopCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
-import { HeroCarousel, type Banner } from "@/components/hero-carousel";
+import { HeroBanner, type HeroBannerData } from "@/components/home/hero-banner";
 import { CategoryGrid } from "@/components/category-grid";
 import { ProductGrid } from "@/components/product-grid";
 import { TrustBadges } from "@/components/trust-badges";
@@ -55,13 +55,36 @@ export default async function Home() {
     const rawBanners = bannersResult.data || [];
 
     // Map banners to component format
-    const banners: Banner[] = rawBanners.map((b) => ({
-        id: b.id,
-        image: b.image_url,
-        mobileImage: b.mobile_image_url,
-        title: b.title,
-        subtitle: b.subtitle,
-    }));
+    const banners: HeroBannerData[] = rawBanners.map((b: any) => {
+        // Build CTA link based on link_type
+        let ctaLink = "/products"; // default
+        if (b.link_type === "category" && b.category_id) {
+            // Link to category - using ID for now (can be enhanced with slug lookup)
+            ctaLink = `/categories?category=${b.category_id}`;
+        } else if (b.link_type === "product" && b.product_id) {
+            // Link to product - using ID for now (can be enhanced with slug lookup)
+            ctaLink = `/products?id=${b.product_id}`;
+        } else if (b.link_type === "vendor" && b.vendor_id) {
+            // Link to vendor - using ID for now (can be enhanced with slug lookup)
+            ctaLink = `/vendors?id=${b.vendor_id}`;
+        } else if (b.link_type === "external" && b.link_url) {
+            ctaLink = b.link_url;
+        } else {
+            // 'none' or default
+            ctaLink = "/products";
+        }
+
+        return {
+            id: b.id,
+            image: b.image_url,
+            mobileImage: b.mobile_image_url || undefined,
+            title: b.title || "Premium Costumes",
+            subtitle: b.subtitle || undefined,
+            ctaText: b.button_text || "Shop now",
+            ctaLink,
+            badge: undefined, // Badge field not in database schema yet
+        };
+    });
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -109,8 +132,8 @@ export default async function Home() {
 
     return (
         <main className="min-h-screen bg-white">
-            {/* Hero Section */}
-            <HeroCarousel banners={banners} />
+            {/* Hero Section - Premium Sales-Optimized Banner */}
+            <HeroBanner banners={banners} />
 
             {/* Trust Badges */}
             <TrustBadges />
