@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+export function UtilityBar() {
+    const [showClickCollect, setShowClickCollect] = useState(false);
+
+    return (
+        <div className="hidden lg:block bg-black text-white text-xs">
+            <div className="container mx-auto px-4 lg:px-6">
+                <div className="flex items-center justify-between py-2.5">
+                    {/* Left Side */}
+                    <div className="flex items-center gap-6">
+                        <Link href="/shipping" className="flex items-center gap-1.5 hover:text-gray-300 transition-colors">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+                                />
+                            </svg>
+                            <span>Free Shipping</span>
+                        </Link>
+                        <div className="relative">
+                            <button
+                                onClick={() => setShowClickCollect(!showClickCollect)}
+                                className="flex items-center gap-1.5 hover:text-gray-300 transition-colors"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                    />
+                                </svg>
+                                <span>Click & Collect</span>
+                            </button>
+                            {showClickCollect && (
+                                <div className="absolute top-full left-0 mt-2 w-80 bg-white text-gray-900 p-4 rounded-lg shadow-xl z-50 border border-gray-200">
+                                    <p className="text-sm mb-2">Order Online And Collect at a Store Of Your Choice For Free.</p>
+                                    <Link href="/click-collect" className="text-sm text-[var(--primary)] hover:underline font-medium">
+                                        Learn more
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+                        <Link href="/return" className="flex items-center gap-1.5 hover:text-gray-300 transition-colors">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                />
+                            </svg>
+                            <span>Return To Store</span>
+                        </Link>
+                    </div>
+
+                    {/* Right Side */}
+                    <div className="flex items-center gap-6">
+                        <Link href="/delivery" className="flex items-center gap-1.5 hover:text-gray-300 transition-colors">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Delivering To</span>
+                        </Link>
+                        <Link href="/apps" className="hover:text-gray-300 transition-colors">
+                            Download Our Apps
+                        </Link>
+                        <Link href="/store-locator" className="hover:text-gray-300 transition-colors">
+                            Store Locator
+                        </Link>
+                        <div className="h-4 w-px bg-white/30"></div>
+                        <Link href="/help" className="hover:text-gray-300 transition-colors">
+                            Help
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

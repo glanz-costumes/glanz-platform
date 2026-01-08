@@ -9,7 +9,7 @@ import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { MobileMenu } from "@/components/mobile-menu";
 import { MobileSearchBar } from "@/components/mobile-search-bar";
-import { LocationPrompt } from "@/components/location-prompt";
+import { UtilityBar } from "@/components/utility-bar";
 
 interface ProductSuggestion {
     id: string;
@@ -151,11 +151,8 @@ export function Header() {
 
     return (
         <>
-            {/* Announcement Bar */}
-            <div className="bg-[var(--primary)] text-white text-xs font-semibold tracking-wider uppercase text-center py-2.5 relative overflow-hidden">
-                <div className="relative z-10">Free Shipping on Orders Over ₹1999</div>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
-            </div>
+            {/* Top Utility Bar - Desktop Only */}
+            <UtilityBar />
 
             {/* Main Header - Mobile First (Lifestyle Style) */}
             <header
@@ -171,6 +168,15 @@ export function Header() {
 
                         {/* Center: Logo/Text */}
                         <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
+                            <div className="relative w-8 h-8 flex-shrink-0">
+                                <Image
+                                    src="/logo.svg"
+                                    alt="Glanz"
+                                    fill
+                                    className="bg-transparent object-contain"
+                                    sizes="32px"
+                                />
+                            </div>
                             <span className="font-bold text-lg tracking-tight text-gray-900 transition-colors whitespace-nowrap">
                                 Glanz
                             </span>
@@ -217,38 +223,32 @@ export function Header() {
                         </div>
                     </div>
 
-                    {/* Location Prompt */}
-                    <LocationPrompt />
-
                     {/* Mobile Search Bar */}
                     <MobileSearchBar />
                 </div>
 
-                {/* Desktop Header */}
+                {/* Desktop Header - Lifestyle Style */}
                 <div className="hidden lg:block container mx-auto px-4 lg:px-6">
-                    {/* Top Bar - Logo on Left, Search & Actions on Right */}
-                    <div className="flex items-center justify-between gap-4 lg:gap-6 py-4">
+                    <div className="flex items-center gap-6 py-4">
                         {/* Logo - Left Side */}
-                        <Link href="/" className="flex items-center gap-2 lg:gap-3 group flex-shrink-0">
-                            <div className="relative w-10 h-10 lg:w-12 lg:h-12 flex-shrink-0">
+                        <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
+                            <div className="relative w-12 h-12 flex-shrink-0">
                                 <Image
                                     src="/logo.svg"
                                     alt="Glanz Costumes"
                                     fill
                                     className="bg-transparent object-contain"
-                                    sizes="(max-width: 1024px) 40px, 48px"
+                                    sizes="48px"
                                     priority
                                 />
                             </div>
-                            <span className="font-bold text-xl lg:text-2xl tracking-tight text-[var(--primary)] transition-colors whitespace-nowrap">
+                            <span className="font-bold text-2xl tracking-tight text-gray-900 uppercase transition-colors whitespace-nowrap">
                                 Glanz
                             </span>
                         </Link>
 
-                        {/* Right Side - Search & Actions */}
-                        <div className="flex items-center gap-3 lg:gap-4 flex-1 justify-end max-w-4xl">
-                            {/* Search Bar - Desktop Only */}
-                            <div ref={searchContainerRef} className="hidden lg:block flex-1 max-w-md relative">
+                        {/* Search Bar - Center */}
+                        <div ref={searchContainerRef} className="flex-1 max-w-2xl relative">
                                 <form onSubmit={handleSearch} className="relative">
                                     <input
                                         ref={searchInputRef}
@@ -364,129 +364,118 @@ export function Header() {
                                         )}
                                     </div>
                                 )}
-                            </div>
+                        </div>
 
-                            {/* Right Actions */}
-                            <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
-                                {/* Wishlist */}
+                        {/* Right Actions - Lifestyle Style */}
+                        <div className="flex items-center gap-4 flex-shrink-0">
+                            {/* Sign Up / Sign In Button */}
+                            {!user ? (
                                 <Link
-                                    href="/wishlist"
-                                    className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
-                                    aria-label="Wishlist"
+                                    href="/auth/signin"
+                                    className="px-6 py-2.5 bg-orange-500 text-white font-semibold text-sm hover:bg-orange-600 transition-colors whitespace-nowrap"
                                 >
-                                <svg className="w-5 h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={1.5}
-                                        d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
-                                    />
-                                    </svg>
+                                    SIGN UP / SIGN IN
                                 </Link>
-
-                                {/* Cart */}
-                                <Link
-                                    href="/cart"
-                                    className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
-                                    aria-label="Shopping Cart"
-                                >
-                                <svg className="w-5 h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={1.5}
-                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                    />
-                                </svg>
-                                {cartItemCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-[var(--primary)] text-white text-[10px] font-bold rounded-full ring-2 ring-white">
-                                        {cartItemCount > 99 ? "99+" : cartItemCount}
-                                    </span>
-                                )}
-                                </Link>
-
-                                {/* Account */}
+                            ) : (
                                 <div ref={accountMenuRef} className="relative">
                                     <button
-                                    onClick={() => {
-                                        if (!authLoading && !user) {
-                                            router.push("/auth/signin?redirect=/account");
-                                        } else {
-                                            setShowAccountMenu(!showAccountMenu);
-                                        }
-                                    }}
-                                    className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200"
-                                    aria-label="Account"
+                                        onClick={() => setShowAccountMenu(!showAccountMenu)}
+                                        className="px-6 py-2.5 bg-orange-500 text-white font-semibold text-sm hover:bg-orange-600 transition-colors whitespace-nowrap"
+                                    >
+                                        {user.fullName || "ACCOUNT"}
+                                    </button>
+                                    {showAccountMenu && (
+                                        <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-50">
+                                            <div className="p-2">
+                                                <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                                                    <p className="text-sm font-semibold text-gray-900 truncate">
+                                                        {user.fullName || user.email}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
+                                                </div>
+                                                <Link
+                                                    href="/account"
+                                                    onClick={() => setShowAccountMenu(false)}
+                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                                >
+                                                    My Account
+                                                </Link>
+                                                <Link
+                                                    href="/orders"
+                                                    onClick={() => setShowAccountMenu(false)}
+                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                                >
+                                                    My Orders
+                                                </Link>
+                                                <button
+                                                    onClick={handleSignOut}
+                                                    disabled={signOutMutation.isPending}
+                                                    className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1"
+                                                >
+                                                    {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Icons with Labels */}
+                            <div className="flex items-center gap-6">
+                                {/* Favourites */}
+                                <Link
+                                    href="/wishlist"
+                                    className="flex flex-col items-center gap-1 hover:text-[var(--primary)] transition-colors group"
+                                    aria-label="Favourites"
                                 >
-                                    <svg className="w-5 h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
                                             strokeWidth={1.5}
-                                            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                                            d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
                                         />
                                     </svg>
-                                    </button>
+                                    <span className="text-xs text-gray-700 group-hover:text-[var(--primary)]">Favourites</span>
+                                </Link>
 
-                                    {/* Account Dropdown Menu */}
-                                    {user && showAccountMenu && (
-                                    <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50">
-                                        <div className="p-2">
-                                            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                                                <p className="text-sm font-semibold text-gray-900 truncate">
-                                                    {user.fullName || user.email}
-                                                </p>
-                                                <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
-                                            </div>
-                                            <Link
-                                                href="/account"
-                                                onClick={() => setShowAccountMenu(false)}
-                                                className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={1.5}
-                                                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                                    />
-                                                </svg>
-                                                My Account
-                                            </Link>
-                                            <Link
-                                                href="/orders"
-                                                onClick={() => setShowAccountMenu(false)}
-                                                className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={1.5}
-                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                                                    />
-                                                </svg>
-                                                My Orders
-                                            </Link>
-                                            <button
-                                                onClick={handleSignOut}
-                                                disabled={signOutMutation.isPending}
-                                                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={1.5}
-                                                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                                                    />
-                                                </svg>
-                                                {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
-                                            </button>
-                                        </div>
-                                    </div>
+                                {/* Basket */}
+                                <Link
+                                    href="/cart"
+                                    className="flex flex-col items-center gap-1 hover:text-[var(--primary)] transition-colors group relative"
+                                    aria-label="Basket"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={1.5}
+                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                        />
+                                    </svg>
+                                    {cartItemCount > 0 && (
+                                        <span className="absolute -top-1 right-0 w-5 h-5 flex items-center justify-center bg-[var(--primary)] text-white text-[10px] font-bold rounded-full">
+                                            {cartItemCount > 99 ? "99+" : cartItemCount}
+                                        </span>
                                     )}
-                                </div>
+                                    <span className="text-xs text-gray-700 group-hover:text-[var(--primary)]">Basket</span>
+                                </Link>
+
+                                {/* More */}
+                                <button
+                                    className="flex flex-col items-center gap-1 hover:text-[var(--primary)] transition-colors group"
+                                    aria-label="More"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={1.5}
+                                            d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
+                                        />
+                                    </svg>
+                                    <span className="text-xs text-gray-700 group-hover:text-[var(--primary)]">More</span>
+                                </button>
                             </div>
                         </div>
                     </div>
