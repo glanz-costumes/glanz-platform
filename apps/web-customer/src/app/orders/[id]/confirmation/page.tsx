@@ -294,7 +294,7 @@ export default function OrderConfirmationPage() {
                 {/* Actions */}
                 <div className="flex flex-col sm:flex-row gap-4">
                     <Link
-                        href="/account/orders"
+                        href="/orders"
                         className="flex-1 px-6 py-3 bg-white border-2 border-gray-300 text-gray-900 font-semibold rounded-lg hover:bg-gray-50 transition-colors text-center"
                     >
                         View All Orders

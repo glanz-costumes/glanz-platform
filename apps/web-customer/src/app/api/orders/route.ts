@@ -5,8 +5,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { createOrder, getOrders } from "@glanz/supabase-client";
+import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 
 // Generate order number
@@ -16,10 +17,35 @@ function generateOrderNumber(): string {
     return `GLZ-${timestamp}-${random}`;
 }
 
+interface OrderItemInsert {
+    product_id: string;
+    variant_id: string | null;
+    product_name: string;
+    variant_name: string | null;
+    product_image_url: string | null;
+    unit_price: number;
+    quantity: number;
+    total_price: number;
+}
+
 export async function POST(request: NextRequest) {
     try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+        if (!serviceRoleKey) {
+            console.error("SUPABASE_SERVICE_ROLE_KEY is missing");
+            return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+        }
+
+        // Admin client for bypassing RLS on inserts
+        const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false,
+            },
+        });
 
         const cookieStore = await cookies();
         const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -44,11 +70,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Get user profile
-        const { data: userProfile } = await supabase
-            .from("users")
-            .select("id")
-            .eq("id", authUser.id)
-            .single();
+        const { data: userProfile } = await supabase.from("users").select("id").eq("id", authUser.id).single();
 
         if (!userProfile) {
             return NextResponse.json({ error: "User profile not found" }, { status: 404 });
@@ -80,7 +102,7 @@ export async function POST(request: NextRequest) {
         // Fetch product details and calculate totals
         let subtotal = 0;
         let vendorId: string | null = null;
-        const orderItemsData: any[] = [];
+        const orderItemsData: OrderItemInsert[] = [];
 
         for (const item of items) {
             const { data: product, error: productError } = await supabase
@@ -111,11 +133,16 @@ export async function POST(request: NextRequest) {
                     .eq("product_id", item.product_id)
                     .single();
 
-                if (!variantError && variant) {
-                    variantPrice = variant.price;
-                    variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
-                    variantImage = variant.image_url || variantImage;
+                if (variantError || !variant) {
+                    return NextResponse.json(
+                        { error: `Variant ${item.variant_id} not found for product ${item.product_id}` },
+                        { status: 400 }
+                    );
                 }
+
+                variantPrice = variant.price;
+                variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
+                variantImage = variant.image_url || variantImage;
             }
 
             const itemTotal = variantPrice * item.quantity;
@@ -181,7 +208,10 @@ export async function POST(request: NextRequest) {
 
         if (orderError || !order) {
             console.error("Order creation error:", orderError);
-            return NextResponse.json({ error: "Failed to create order" }, { status: 500 });
+            return NextResponse.json(
+                { error: `Failed to create order: ${orderError?.message || "Unknown error"}` },
+                { status: 500 }
+            );
         }
 
         // Create order items
@@ -190,24 +220,26 @@ export async function POST(request: NextRequest) {
             order_id: order.id,
         }));
 
-        const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
+        // Use admin client to bypass RLS for order items insertion
+        const { error: itemsError } = await supabaseAdmin.from("order_items").insert(orderItems);
 
         if (itemsError) {
             console.error("Order items creation error:", itemsError);
             // Rollback order (optional - depends on your requirements)
-            return NextResponse.json({ error: "Failed to create order items" }, { status: 500 });
+            // Attempt to delete the created order since items failed
+            await supabase.from("orders").delete().eq("id", order.id);
+            return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
         }
 
         // Create payment record
         // Handle bank_transfer as string, otherwise use PaymentGateway enum
-        const paymentGateway = 
-            payment_method === "bank_transfer" 
-                ? "bank_transfer"
-                : payment_method === PaymentGateway.CASH_ON_DELIVERY
-                ? PaymentGateway.CASH_ON_DELIVERY
-                : PaymentGateway.CASH_ON_DELIVERY; // Default to COD
+        const paymentGateway =
+            payment_method === PaymentGateway.BANK_TRANSFER ||
+            Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
+                ? payment_method
+                : PaymentGateway.CASH_ON_DELIVERY;
 
-        const { data: payment, error: paymentError } = await supabase
+        const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
             .insert({
                 order_id: order.id,
@@ -220,8 +252,7 @@ export async function POST(request: NextRequest) {
 
         if (paymentError || !payment) {
             console.error("Payment creation error:", paymentError);
-            // Order is created but payment record failed - this is a problem
-            // In production, you might want to handle this differently
+            throw new Error(`Failed to create payment record: ${paymentError?.message || "Unknown error"}`);
         }
 
         // For Razorpay, you would generate payment URL here
@@ -233,9 +264,9 @@ export async function POST(request: NextRequest) {
             payment: payment || null,
             payment_url: null, // Will be set when payment gateway is integrated
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Order creation error:", error);
-        return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+        return NextResponse.json({ error: (error as Error).message || "Internal server error" }, { status: 500 });
     }
 }
 
@@ -274,7 +305,7 @@ export async function GET(request: NextRequest) {
         const { data: orders, error } = await getOrders(
             supabase,
             authUser.id,
-            status ? { status: status as any } : {},
+            status ? { status: status as OrderStatus } : {},
             limit,
             (page - 1) * limit
         );
@@ -305,9 +336,8 @@ export async function GET(request: NextRequest) {
             limit,
             total: ordersWithDetails.length, // In production, get total count from query
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Orders GET error:", error);
-        return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+        return NextResponse.json({ error: (error as Error).message || "Internal server error" }, { status: 500 });
     }
 }
-
