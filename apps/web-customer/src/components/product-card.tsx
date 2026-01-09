@@ -58,6 +58,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
         // If multiple variants or no variant info, redirect to product page
         if (!product.singleVariant || (product.variantCount && product.variantCount > 1)) {
             router.push(`/products/${product.slug}`);
+            toast.error("Please select a variant");
             return;
         }
 
@@ -104,7 +105,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
+            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
                 <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}
@@ -130,7 +131,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                         </span>
                     )}
                     {product.originalPrice && (
-                        <span className="px-3 py-1 bg-[var(--secondary)] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
+                        <span className="px-3 py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
                             {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                         </span>
                     )}
@@ -162,7 +163,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                             <button
                                 onClick={handleAddToCart}
                                 disabled={isAdding}
-                                className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                                className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-primary hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
                             >
                                 {isAdding ? (
                                     <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -214,7 +215,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             <div className="mt-2">
                 <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">{product.category}</p>
                 <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-[var(--primary)] transition-colors line-clamp-2">
+                    <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-primary transition-colors line-clamp-2">
                         {product.name}
                     </h3>
                 </Link>

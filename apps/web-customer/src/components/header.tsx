@@ -114,7 +114,8 @@ export function Header() {
             e?.preventDefault();
             if (searchQuery.trim()) {
                 setShowSuggestions(false);
-                router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+                router.push(`/products?include_out_of_stock=true&search=${encodeURIComponent(searchQuery.trim())}`);
+                setSearchQuery("");
             }
         },
         [searchQuery, router]
