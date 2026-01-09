@@ -24,7 +24,6 @@ import {
   storeCSRFToken,
   getCSRFToken,
   verifyCSRFToken,
-  getClientIP,
 } from "@/lib/auth-utils";
 
 export default function LoginPage() {
@@ -46,11 +45,38 @@ export default function LoginPage() {
   
   // CSRF token
   const [csrfToken, setCsrfToken] = React.useState<string>("");
+  const [csrfLoading, setCsrfLoading] = React.useState(true);
 
-  // Initialize CSRF token
+  // Initialize CSRF token from server
   React.useEffect(() => {
-    const token = storeCSRFToken();
-    setCsrfToken(token);
+    const fetchCSRFToken = async () => {
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "GET",
+          credentials: "include",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCsrfToken(data.csrfToken);
+          // Also store in sessionStorage for client-side validation
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("csrf_token", data.csrfToken);
+          }
+        } else {
+          // Fallback to client-side generation
+          const token = storeCSRFToken();
+          setCsrfToken(token);
+        }
+      } catch (error) {
+        console.error("Failed to fetch CSRF token:", error);
+        // Fallback to client-side generation
+        const token = storeCSRFToken();
+        setCsrfToken(token);
+      } finally {
+        setCsrfLoading(false);
+      }
+    };
+    fetchCSRFToken();
   }, []);
 
   // Check for lockout on email change
@@ -102,59 +128,17 @@ export default function LoginPage() {
     }
   };
 
-  // Log audit event
-  const logAuditEvent = async (
-    status: "success" | "failed",
-    errorMessage?: string,
-    userId?: string
-  ) => {
-    try {
-      const supabase = createBrowserClient();
-      await supabase.from("audit_logs").insert({
-        user_id: userId || null,
-        action: "login_attempt",
-        resource_type: "authentication",
-        resource_id: userId || null,
-        changes: {
-          email: email,
-          status: status,
-          error: errorMessage || null,
-        },
-        ip_address: getClientIP(),
-        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
-        metadata: {
-          timestamp: new Date().toISOString(),
-          csrf_token_used: csrfToken ? "yes" : "no",
-        },
-      });
-    } catch (err) {
-      console.error("Failed to log audit event:", err);
-      // Don't block login if audit logging fails
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate CSRF token
-    const storedToken = getCSRFToken();
-    if (!storedToken || !verifyCSRFToken(csrfToken)) {
-      setError("Security validation failed. Please refresh the page and try again.");
-      await logAuditEvent("failed", "CSRF token validation failed");
+    // Wait for CSRF token if still loading
+    if (csrfLoading || !csrfToken) {
+      setError("Security token not ready. Please wait...");
       return;
     }
 
-    // Check for lockout
-    if (lockoutInfo?.locked && lockoutInfo.lockoutUntil) {
-      const now = new Date();
-      if (lockoutInfo.lockoutUntil > now) {
-        const minutesRemaining = Math.ceil((lockoutInfo.lockoutUntil.getTime() - now.getTime()) / 60000);
-        setError(`Account locked due to too many failed attempts. Please try again in ${minutesRemaining} minute(s).`);
-        return;
-      }
-    }
-
-    // Validate email
+    // Client-side validation (server will also validate)
     const emailValidation = validateEmail(email);
     if (!emailValidation.valid) {
       setError(emailValidation.error || "Please enter a valid email address");
@@ -167,88 +151,65 @@ export default function LoginPage() {
       setError(null);
       setEmailError(null);
 
-      const supabase = createBrowserClient();
-
-      // Sign in
-      const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      // Call server-side login API
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include", // Include cookies for CSRF
+        body: JSON.stringify({
+          email,
+          password,
+          csrfToken,
+        }),
       });
 
-      if (signInError) {
-        // Record failed attempt
-        const attemptResult = recordFailedAttempt(email);
-        setLockoutInfo({
-          locked: attemptResult.locked,
-          lockoutUntil: attemptResult.lockoutUntil,
-          attemptsRemaining: attemptResult.attemptsRemaining,
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Handle rate limiting / lockout
+        if (response.status === 429) {
+          setLockoutInfo({
+            locked: !!data.lockoutUntil,
+            lockoutUntil: data.lockoutUntil ? new Date(data.lockoutUntil) : null,
+            attemptsRemaining: data.attemptsRemaining || 0,
+          });
+          setError(data.error || "Too many attempts. Please try again later.");
+        } else if (response.status === 401) {
+          // Failed login
+          setLockoutInfo({
+            locked: !!data.lockoutUntil,
+            lockoutUntil: data.lockoutUntil ? new Date(data.lockoutUntil) : null,
+            attemptsRemaining: data.attemptsRemaining || 0,
+          });
+          setError(data.error || "Invalid email or password");
+        } else {
+          setError(data.error || "An error occurred. Please try again.");
+        }
+        return;
+      }
+
+      // Success - set session and redirect
+      if (data.success && data.session) {
+        // Set session in Supabase client
+        const supabase = createBrowserClient();
+        await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
         });
 
-        // Log failed attempt
-        await logAuditEvent("failed", signInError.message);
+        // Clear client-side failed attempts
+        clearFailedAttempts(email);
+        setLockoutInfo(null);
 
-        if (attemptResult.locked) {
-          const minutesRemaining = attemptResult.lockoutUntil
-            ? Math.ceil((attemptResult.lockoutUntil.getTime() - new Date().getTime()) / 60000)
-            : 15;
-          setError(`Too many failed attempts. Account locked for ${minutesRemaining} minute(s).`);
-        } else {
-          setError(
-            attemptResult.attemptsRemaining > 0
-              ? `Invalid email or password. ${attemptResult.attemptsRemaining} attempt(s) remaining.`
-              : signInError.message || "Invalid email or password"
-          );
-        }
-        return;
-      }
-
-      if (!authData?.user) {
-        const attemptResult = recordFailedAttempt(email);
-        await logAuditEvent("failed", "Authentication failed - no user data");
+        // Redirect to dashboard
+        window.location.href = "/dashboard";
+      } else {
         setError("Authentication failed. Please try again.");
-        return;
       }
-
-      // Check user role
-      const { data: userData, error: userError } = await supabase
-        .from("users")
-        .select("id, role")
-        .eq("id", authData.user.id)
-        .single();
-
-      if (userError || !userData) {
-        // First-time admin - create user record
-        if (email === "info@glanzcostumes.com") {
-          await supabase.from("users").insert({
-            id: authData.user.id,
-            email: email,
-            role: "admin",
-            full_name: "Super Admin",
-          });
-        } else {
-          await supabase.auth.signOut();
-          const attemptResult = recordFailedAttempt(email);
-          await logAuditEvent("failed", "Access denied - user not found");
-          setError("Access denied. Contact administrator.");
-          return;
-        }
-      } else if (userData.role !== "admin") {
-        await supabase.auth.signOut();
-        const attemptResult = recordFailedAttempt(email);
-        await logAuditEvent("failed", "Access denied - insufficient role", authData.user.id);
-        setError("Access denied. Super Admin only.");
-        return;
-      }
-
-      // Success - clear failed attempts and log
-      clearFailedAttempts(email);
-      await logAuditEvent("success", undefined, authData.user.id);
-
-      // Redirect to dashboard
-      window.location.href = "/dashboard";
     } catch (err: any) {
-      const attemptResult = recordFailedAttempt(email);
-      await logAuditEvent("failed", err.message || "Unknown error");
+      console.error("Login error:", err);
       setError(err.message || "An error occurred. Please try again.");
     } finally {
       setIsLoading(false);
@@ -471,11 +432,11 @@ export default function LoginPage() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading || (lockoutInfo?.locked ?? false) || !!emailError}
+            disabled={isLoading || csrfLoading || (lockoutInfo?.locked ?? false) || !!emailError}
             className="w-full py-3 rounded-lg font-medium text-white disabled:opacity-60 disabled:cursor-not-allowed transition-all"
             style={{ background: "var(--admin-secondary)" }}
           >
-            {isLoading ? "Signing in..." : "Sign In"}
+            {csrfLoading ? "Loading..." : isLoading ? "Signing in..." : "Sign In"}
           </button>
         </form>
       </div>

@@ -1,0 +1,265 @@
+/**
+ * Server-Side Authentication Utilities
+ * Rate limiting, CSRF validation, and IP handling
+ */
+
+import { NextRequest } from "next/server";
+import { createAdminClient } from "@glanz/supabase-client";
+
+// Constants
+export const MAX_LOGIN_ATTEMPTS = 5;
+export const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+export const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+export const MAX_ATTEMPTS_PER_WINDOW = 3;
+
+/**
+ * Get client IP address from request
+ */
+export function getClientIP(request: NextRequest): string {
+  // Check various headers for real IP (handles proxies/load balancers)
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  
+  const realIP = request.headers.get("x-real-ip");
+  if (realIP) {
+    return realIP;
+  }
+  
+  // Fallback
+  return "unknown";
+}
+
+/**
+ * Check rate limit for email and IP
+ */
+export async function checkRateLimit(
+  email: string,
+  ip: string
+): Promise<{
+  allowed: boolean;
+  attemptsRemaining: number;
+  lockoutUntil: Date | null;
+  isLocked: boolean;
+}> {
+  const supabase = createAdminClient();
+  const now = new Date();
+  const lockoutThreshold = new Date(now.getTime() - LOCKOUT_DURATION_MS);
+  const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
+
+  try {
+    // Check for existing lockout
+    const { data: lockoutCheck } = await supabase
+      .from("login_attempts")
+      .select("lockout_until, attempt_count")
+      .eq("email", email.toLowerCase())
+      .or(`ip_address.eq.${ip},email.eq.${email.toLowerCase()}`)
+      .order("last_attempt_at", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (lockoutCheck?.lockout_until) {
+      const lockoutUntil = new Date(lockoutCheck.lockout_until);
+      if (lockoutUntil > now) {
+        return {
+          allowed: false,
+          attemptsRemaining: 0,
+          lockoutUntil,
+          isLocked: true,
+        };
+      }
+    }
+
+    // Count recent attempts
+    const { data: recentAttempts, count } = await supabase
+      .from("login_attempts")
+      .select("id", { count: "exact" })
+      .eq("email", email.toLowerCase())
+      .gte("last_attempt_at", windowStart.toISOString());
+
+    const attemptCount = count || 0;
+
+    // Check window-based rate limit
+    if (attemptCount >= MAX_ATTEMPTS_PER_WINDOW) {
+      return {
+        allowed: false,
+        attemptsRemaining: 0,
+        lockoutUntil: new Date(now.getTime() + RATE_LIMIT_WINDOW_MS),
+        isLocked: false,
+      };
+    }
+
+    // Count total failed attempts in lockout window
+    const { count: totalAttempts } = await supabase
+      .from("login_attempts")
+      .select("id", { count: "exact" })
+      .eq("email", email.toLowerCase())
+      .eq("success", false)
+      .gte("last_attempt_at", lockoutThreshold.toISOString());
+
+    const remaining = MAX_LOGIN_ATTEMPTS - (totalAttempts || 0);
+
+    return {
+      allowed: remaining > 0,
+      attemptsRemaining: Math.max(0, remaining),
+      lockoutUntil: null,
+      isLocked: false,
+    };
+  } catch (error) {
+    console.error("Rate limit check error:", error);
+    // On error, allow the request (fail open for availability)
+    return {
+      allowed: true,
+      attemptsRemaining: MAX_LOGIN_ATTEMPTS,
+      lockoutUntil: null,
+      isLocked: false,
+    };
+  }
+}
+
+/**
+ * Record login attempt
+ */
+export async function recordLoginAttempt(
+  email: string,
+  ip: string,
+  success: boolean,
+  errorMessage?: string
+): Promise<void> {
+  const supabase = createAdminClient();
+  const now = new Date();
+
+  try {
+    // Get or create attempt record
+    const { data: existing } = await supabase
+      .from("login_attempts")
+      .select("id, attempt_count")
+      .eq("email", email.toLowerCase())
+      .eq("ip_address", ip)
+      .single();
+
+    if (existing) {
+      // Update existing record
+      const newCount = existing.attempt_count + 1;
+      const lockoutUntil =
+        !success && newCount >= MAX_LOGIN_ATTEMPTS
+          ? new Date(now.getTime() + LOCKOUT_DURATION_MS)
+          : null;
+
+      await supabase
+        .from("login_attempts")
+        .update({
+          attempt_count: newCount,
+          lockout_until: lockoutUntil,
+          last_attempt_at: now.toISOString(),
+          success,
+          error_message: errorMessage || null,
+        })
+        .eq("id", existing.id);
+    } else {
+      // Create new record
+      const lockoutUntil =
+        !success && 1 >= MAX_LOGIN_ATTEMPTS
+          ? new Date(now.getTime() + LOCKOUT_DURATION_MS)
+          : null;
+
+      await supabase.from("login_attempts").insert({
+        email: email.toLowerCase(),
+        ip_address: ip,
+        attempt_count: 1,
+        lockout_until: lockoutUntil,
+        last_attempt_at: now.toISOString(),
+        success,
+        error_message: errorMessage || null,
+      });
+    }
+
+    // If successful, clear old failed attempts
+    if (success) {
+      await supabase
+        .from("login_attempts")
+        .delete()
+        .eq("email", email.toLowerCase())
+        .eq("success", false);
+    }
+  } catch (error) {
+    console.error("Failed to record login attempt:", error);
+    // Don't throw - audit logging shouldn't block login
+  }
+}
+
+/**
+ * Validate CSRF token (server-side)
+ */
+export function validateCSRF(
+  request: NextRequest,
+  bodyToken: string
+): { valid: boolean; error?: string } {
+  // Get token from cookie
+  const cookieToken = request.cookies.get("csrf_token")?.value;
+
+  if (!cookieToken) {
+    return { valid: false, error: "CSRF token cookie not found" };
+  }
+
+  if (!bodyToken) {
+    return { valid: false, error: "CSRF token not provided in request" };
+  }
+
+  // Verify tokens match (double-submit pattern)
+  if (cookieToken !== bodyToken) {
+    return { valid: false, error: "CSRF token mismatch" };
+  }
+
+  // Verify Origin header
+  const origin = request.headers.get("origin");
+  const referer = request.headers.get("referer");
+  const expectedOrigin = process.env.NEXT_PUBLIC_APP_URL || "";
+
+  if (origin && expectedOrigin && !origin.startsWith(expectedOrigin)) {
+    return { valid: false, error: "Invalid origin" };
+  }
+
+  if (!origin && referer && expectedOrigin && !referer.startsWith(expectedOrigin)) {
+    return { valid: false, error: "Invalid referer" };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Generate CSRF token
+ */
+export function generateCSRFToken(): string {
+  const array = new Uint8Array(32);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(array);
+  } else {
+    // Fallback
+    for (let i = 0; i < array.length; i++) {
+      array[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Validate email format
+ */
+export function validateEmail(email: string): { valid: boolean; error?: string } {
+  if (!email) {
+    return { valid: false, error: "Email is required" };
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return { valid: false, error: "Please enter a valid email address" };
+  }
+
+  if (email.length > 254) {
+    return { valid: false, error: "Email is too long" };
+  }
+
+  return { valid: true };
+}
