@@ -107,8 +107,8 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                 toast.success("Signed out successfully");
                 router.push("/");
             },
-            onError: (error: any) => {
-                toast.error(error.message || "Failed to sign out");
+            onError: (error: unknown) => {
+                toast.error((error as Error).message || "Failed to sign out");
             },
         });
     };
@@ -156,7 +156,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
             <div className="container mx-auto px-6 py-6">
                 <div className="flex flex-col lg:flex-row gap-6">
                     {/* Desktop Sidebar */}
-                    <aside className="hidden lg:block w-64 flex-shrink-0">
+                    <aside className="hidden lg:block w-64 shrink-0">
                         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
                             <nav className="p-2">
                                 {menuItems.map((item) => {
@@ -167,8 +167,8 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                             href={item.href}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
                                                 isActive
-                                                    ? "bg-[var(--primary)] text-white"
-                                                    : "text-gray-700 hover:bg-gray-50 hover:text-[var(--primary)]"
+                                                    ? "bg-primary text-white"
+                                                    : "text-gray-700 hover:bg-gray-50 hover:text-primary"
                                             }`}
                                         >
                                             {item.icon}
@@ -207,7 +207,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                         href={item.href}
                                         className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
                                             isActive
-                                                ? "bg-[var(--primary)] text-white"
+                                                ? "bg-primary text-white"
                                                 : "bg-white text-gray-700 border border-gray-200"
                                         }`}
                                     >

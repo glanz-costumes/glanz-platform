@@ -370,3 +370,88 @@ export async function getUserOrderItems(
         };
     }
 }
+
+/**
+ * Get full order details by ID
+ * Includes items, their products, and shipping address
+ *
+ * @param supabase - Supabase client instance
+ * @param id - Order ID
+ * @returns Order with items and address
+ */
+export async function getOrderDetails(
+    supabase: SupabaseClient,
+    id: string
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Promise<{ data: any | null; error: unknown }> {
+    try {
+        console.log("Fetching order details (via joined filter):", id);
+
+        // 1. Fetch Order Base
+        const { data: orderData, error: orderError } = await supabase.from("orders").select("*").eq("id", id).single();
+
+        if (orderError || !orderData) {
+            console.error("Error fetching order base:", orderError);
+            return {
+                data: null,
+                error: {
+                    message: orderError ? handleSupabaseError(orderError) : "Order not found",
+                },
+            };
+        }
+
+        // 2. Fetch Items
+        // RELIABLE FALLBACK STRATEGY:
+        // Instead of trying to construct a custom query that fights RLS,
+        // we reuse the EXACT function that powers the working List View: getUserOrderItems.
+        // We fetch the user's items and filtering for this order ID.
+        let itemsData: any[] = [];
+
+        // We need the user ID to call getUserOrderItems
+        const userId = orderData.customer_id || (await supabase.auth.getUser()).data.user?.id;
+
+        if (userId) {
+            const { data: allUserItems, error: userItemsError } = await getUserOrderItems(supabase, userId);
+
+            if (userItemsError) {
+                console.error("Error fetching user items for detail:", userItemsError);
+            } else if (allUserItems) {
+                // Filter for items belonging to this order
+                // Handle both direct order_id and nested order structure just in case
+                itemsData = allUserItems.filter(
+                    (item: any) => item.order_id === id || (item.order && item.order.id === id)
+                );
+                console.log(
+                    `[getOrderDetails] Found ${itemsData.length} items for order ${id} via getUserOrderItems fallback.`
+                );
+            }
+        } else {
+            console.error("Could not determine user ID for order items fetch");
+        }
+        // 3. Fetch Shipping Address separately
+        let shippingAddress = null;
+        const addressId = orderData.shipping_address_id || orderData.address_id;
+
+        if (addressId) {
+            const { data: addressData } = await supabase.from("addresses").select("*").eq("id", addressId).single();
+            shippingAddress = addressData;
+        }
+
+        return {
+            data: {
+                ...orderData,
+                items: itemsData || [],
+                shipping_address: shippingAddress,
+            },
+            error: null,
+        };
+    } catch (error) {
+        console.error("Unexpected error in getOrderDetails:", error);
+        return {
+            data: null,
+            error: {
+                message: handleSupabaseError(error),
+            },
+        };
+    }
+}

@@ -58,6 +58,7 @@ export {
     updateOrderStatus,
     getVendorOrders,
     getUserOrderItems,
+    getOrderDetails,
 } from "./queries/orders";
 
 // Query helpers - Vendors
