@@ -64,7 +64,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
 
     return (
         <section className="relative w-full bg-gradient-to-b from-gray-900 via-black to-gray-900">
-            <div className="relative w-full aspect-video overflow-hidden md:rounded-2xl md:mx-auto md:max-w-7xl md:shadow-2xl md:border md:border-white/10 group">
+            <div className="relative w-full aspect-video overflow-hidden rounded-xl md:rounded-2xl md:mx-auto md:max-w-7xl shadow-xl md:shadow-2xl border border-white/5 md:border-white/10 group">
                 {/* Banner Image Container with Fade Effect */}
                 <div className="relative w-full h-full">
                     {displayBanners.map((banner, index) => (
@@ -74,7 +74,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 index === current ? "opacity-100 z-0" : "opacity-0 z-0"
                             }`}
                         >
-                            {/* Desktop Image with subtle scale effect */}
+                            {/* Desktop Image with subtle scale effect - Fill container properly */}
                             <div className="hidden md:block absolute inset-0 scale-105 group-hover:scale-100 transition-transform duration-[8000ms] ease-out">
                                 <Image
                                     src={banner.image}
@@ -84,27 +84,31 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                     priority={index === 0}
                                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 1280px"
                                     quality={95}
+                                    style={{ objectPosition: 'center center' }}
                                 />
                             </div>
-                            {/* Mobile Image */}
-                            <Image
-                                src={banner.mobileImage || banner.image}
-                                alt={banner.title}
-                                fill
-                                className="md:hidden object-cover object-center"
-                                priority={index === 0}
-                                sizes="100vw"
-                                quality={85}
-                            />
+                            {/* Mobile Image - Fill container properly */}
+                            <div className="md:hidden absolute inset-0">
+                                <Image
+                                    src={banner.mobileImage || banner.image}
+                                    alt={banner.title}
+                                    fill
+                                    className="object-cover object-center"
+                                    priority={index === 0}
+                                    sizes="100vw"
+                                    quality={90}
+                                    style={{ objectPosition: 'center center' }}
+                                />
+                            </div>
                         </div>
                     ))}
 
-                    {/* Premium Multi-Layer Gradient Overlay - Desktop Enhanced */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 via-black/30 to-transparent md:from-black/75 md:via-black/50 md:via-black/35 md:to-black/10 pointer-events-none z-10" />
+                    {/* Premium Multi-Layer Gradient Overlay - Enhanced for both Mobile and Desktop */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 via-black/35 to-transparent md:from-black/75 md:via-black/50 md:via-black/35 md:to-black/10 pointer-events-none z-10" />
                     {/* Subtle radial gradient for depth */}
-                    <div className="absolute inset-0 pointer-events-none z-10 hidden md:block" style={{ background: 'radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.2) 100%)' }} />
+                    <div className="absolute inset-0 pointer-events-none z-10" style={{ background: 'radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.15) 100%)' }} />
                     {/* Shimmer effect overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-1000 hidden md:block" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
 
                     {/* Content Block - Enhanced for Desktop */}
                     <div
@@ -112,41 +116,41 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                         onMouseEnter={() => setIsPaused(true)}
                         onMouseLeave={() => setIsPaused(false)}
                     >
-                        <div className="p-4 md:p-8 lg:p-12 max-w-[220px] sm:max-w-[280px] md:max-w-[500px] lg:max-w-[600px] pointer-events-auto animate-[slide-up_0.8s_ease-out]">
-                            {/* Optional Badge - Enhanced */}
+                        <div className="p-5 sm:p-6 md:p-8 lg:p-12 max-w-[280px] sm:max-w-[320px] md:max-w-[500px] lg:max-w-[600px] pointer-events-auto animate-[slide-up_0.8s_ease-out]">
+                            {/* Optional Badge - Premium Enhanced for Mobile & Desktop */}
                             {currentBanner.badge && (
                                 <div className="mb-4 md:mb-5 animate-[fade-in_0.6s_ease-out_0.2s_backwards]">
                                     <Badge
                                         variant="secondary"
-                                        className="text-xs md:text-sm font-semibold bg-white/95 text-gray-900 hover:bg-white border-0 shadow-lg backdrop-blur-sm px-3 py-1.5"
+                                        className="text-xs sm:text-sm font-semibold bg-white/95 text-gray-900 hover:bg-white border-0 shadow-xl backdrop-blur-sm px-3 py-1.5 sm:px-4 sm:py-2"
                                     >
                                         {currentBanner.badge}
                                     </Badge>
                                 </div>
                             )}
 
-                            {/* Heading - Premium Typography for Desktop */}
-                            <h1 className="text-white font-bold text-[28px] leading-[1.2] md:text-5xl lg:text-6xl md:leading-[1.15] mb-3 md:mb-4 lg:mb-5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] md:drop-shadow-[0_6px_20px_rgba(0,0,0,0.9)] tracking-tight animate-[fade-in_0.8s_ease-out_0.3s_backwards]">
+                            {/* Heading - Premium Typography for Mobile & Desktop */}
+                            <h1 className="text-white font-bold text-3xl sm:text-4xl leading-[1.15] md:text-5xl lg:text-6xl md:leading-[1.15] mb-3 sm:mb-4 md:mb-4 lg:mb-5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)] md:drop-shadow-[0_6px_20px_rgba(0,0,0,0.9)] tracking-tight animate-[fade-in_0.8s_ease-out_0.3s_backwards]">
                                 <span className="block">{currentBanner.title}</span>
                             </h1>
 
-                            {/* Optional Subtext - Enhanced */}
+                            {/* Optional Subtext - Premium Enhanced */}
                             {currentBanner.subtitle && (
-                                <p className="text-white/90 text-sm md:text-lg lg:text-xl mb-4 md:mb-6 lg:mb-8 line-clamp-2 md:line-clamp-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] font-medium animate-[fade-in_0.8s_ease-out_0.5s_backwards]">
+                                <p className="text-white/95 text-base sm:text-lg md:text-lg lg:text-xl mb-5 sm:mb-6 md:mb-6 lg:mb-8 line-clamp-2 md:line-clamp-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] font-semibold sm:font-medium animate-[fade-in_0.8s_ease-out_0.5s_backwards]">
                                     {currentBanner.subtitle}
                                 </p>
                             )}
 
-                            {/* Premium CTA Button - Enhanced */}
+                            {/* Premium CTA Button - Enhanced for Mobile & Desktop */}
                             <div className="animate-[fade-in_0.8s_ease-out_0.7s_backwards]">
                                 <Link href={currentBanner.ctaLink || "/products"}>
                                     <Button
-                                        className="!rounded-full !h-12 md:!h-14 lg:!h-16 !px-6 md:!px-8 lg:!px-10 !bg-white !text-gray-900 hover:!bg-gray-50 !font-bold !text-sm md:!text-base lg:!text-lg !shadow-2xl hover:!shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:!scale-105 !transition-all !duration-300 !border-0 relative overflow-hidden group/btn"
+                                        className="!rounded-full !h-12 sm:!h-13 md:!h-14 lg:!h-16 !px-6 sm:!px-7 md:!px-8 lg:!px-10 !bg-white !text-gray-900 hover:!bg-gray-50 !font-bold !text-sm sm:!text-base md:!text-base lg:!text-lg !shadow-2xl hover:!shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:!scale-105 active:!scale-95 !transition-all !duration-300 !border-0 relative overflow-hidden group/btn"
                                         variant="default"
                                     >
                                         <span className="relative z-10 flex items-center gap-2">
                                             {currentBanner.ctaText || "Shop now"}
-                                            <svg className="w-4 h-4 md:w-5 md:h-5 transition-transform group-hover/btn:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg className="w-4 h-4 sm:w-5 sm:h-5 md:w-5 md:h-5 transition-transform group-hover/btn:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                                             </svg>
                                         </span>
@@ -189,16 +193,16 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 </svg>
                             </button>
 
-                            {/* Premium Indicators - Enhanced design */}
-                            <div className="absolute bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-3 z-30">
+                            {/* Premium Indicators - Enhanced design for Mobile & Desktop */}
+                            <div className="absolute bottom-5 sm:bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-3 z-30">
                                 {displayBanners.map((_, index) => (
                                     <button
                                         key={index}
                                         onClick={() => setCurrent(index)}
                                         className={`rounded-full transition-all duration-500 backdrop-blur-sm ${
                                             current === index
-                                                ? "bg-white w-10 h-2 shadow-lg border border-white/30"
-                                                : "bg-white/40 hover:bg-white/60 w-2 h-2 border border-white/20"
+                                                ? "bg-white w-8 sm:w-10 h-2 shadow-xl border border-white/40"
+                                                : "bg-white/50 hover:bg-white/70 w-2 h-2 border border-white/30"
                                         }`}
                                         aria-label={`Go to slide ${index + 1}`}
                                     />
