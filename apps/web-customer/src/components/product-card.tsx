@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
+import { useWishlistStore } from "@/stores/use-wishlist-store";
 
 import { formatPrice } from "@/lib/formatters";
 
@@ -49,6 +50,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
+    const { toggleWishlist, isInWishlist } = useWishlistStore();
 
     // Smart Add to Cart handler
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -195,10 +197,32 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                             </button>
                         )}
                         <button
-                            className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
-                            aria-label="Add to Wishlist"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                toggleWishlist({
+                                    id: String(product.id),
+                                    productId: String(product.id),
+                                    name: product.name,
+                                    price: product.price,
+                                    originalPrice: product.originalPrice,
+                                    image: product.image,
+                                    slug: product.slug,
+                                    inStock: product.inStock !== false,
+                                });
+                            }}
+                            className={`p-1.5 md:p-3 bg-white rounded-xl shadow-lg transition-colors cursor-pointer ${
+                                isInWishlist(String(product.id))
+                                    ? "text-red-500 hover:text-red-600"
+                                    : "text-gray-900 hover:text-red-500"
+                            }`}
+                            aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
                         >
-                            <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg
+                                className="w-4 h-4 md:w-5 md:h-5"
+                                fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
                                 <path
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
