@@ -64,7 +64,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
 
     return (
         <section className="relative w-full bg-white">
-            <div className="relative w-full aspect-video overflow-hidden md:mx-auto md:max-w-7xl md:rounded-lg md:shadow-md group">
+            <div className="relative w-full aspect-video overflow-hidden group">
                 {/* Banner Image Container */}
                 <div className="relative w-full h-full bg-gray-100">
                     {displayBanners.map((banner, index) => (
@@ -147,47 +147,44 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             </div>
                         </div>
 
-                        {/* Desktop Content - Simple & Clean */}
-                        <div className="hidden md:block p-10 lg:p-14 xl:p-16 max-w-[550px] lg:max-w-[650px] xl:max-w-[700px] pointer-events-auto">
-                            {/* Optional Badge */}
-                            {currentBanner.badge && (
-                                <div className="mb-5 lg:mb-6">
-                                    <Badge
-                                        variant="secondary"
-                                        className="text-sm font-semibold bg-white/95 text-gray-900 border-0 shadow-md px-4 py-1.5"
-                                    >
-                                        {currentBanner.badge}
-                                    </Badge>
-                                </div>
-                            )}
+                        {/* Desktop Content - Meesho Style Layout (Content on Right) */}
+                        <div className="hidden md:flex absolute inset-0 items-center justify-end pointer-events-auto z-20">
+                            <div className="p-8 lg:p-12 xl:p-16 max-w-[500px] lg:max-w-[600px] text-right">
+                                {/* Promotional Text */}
+                                {currentBanner.badge && (
+                                    <div className="mb-4">
+                                        <p className="text-white text-lg lg:text-xl xl:text-2xl font-semibold drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
+                                            {currentBanner.badge}
+                                        </p>
+                                        <p className="text-white/90 text-sm lg:text-base mt-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
+                                            *Only on App
+                                        </p>
+                                    </div>
+                                )}
 
-                            {/* Heading - Clean Typography */}
-                            <h1 className="text-white font-bold text-4xl lg:text-5xl xl:text-6xl leading-tight mb-4 lg:mb-5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                                {currentBanner.title}
-                            </h1>
+                                {/* Main Heading */}
+                                <h1 className="text-white font-bold text-3xl lg:text-4xl xl:text-5xl leading-tight mb-4 lg:mb-5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+                                    {currentBanner.title}
+                                </h1>
 
-                            {/* Optional Subtext */}
-                            {currentBanner.subtitle && (
-                                <p className="text-white/95 text-lg lg:text-xl xl:text-2xl mb-6 lg:mb-8 font-medium drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
-                                    {currentBanner.subtitle}
-                                </p>
-                            )}
+                                {/* Subtext */}
+                                {currentBanner.subtitle && (
+                                    <p className="text-white/95 text-base lg:text-lg xl:text-xl mb-6 lg:mb-8 font-medium drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">
+                                        {currentBanner.subtitle}
+                                    </p>
+                                )}
 
-                            {/* CTA Button - Simple Design */}
-                            <div>
-                                <Link href={currentBanner.ctaLink || "/products"}>
-                                    <Button
-                                        className="!rounded-full !h-12 lg:!h-14 !px-8 lg:!px-10 !bg-white !text-gray-900 hover:!bg-gray-50 !font-semibold !text-base lg:!text-lg !shadow-lg hover:!shadow-xl !transition-all !duration-200 !border-0"
-                                        variant="default"
-                                    >
-                                        <span className="flex items-center gap-2">
+                                {/* CTA Button */}
+                                <div className="flex justify-end">
+                                    <Link href={currentBanner.ctaLink || "/products"}>
+                                        <Button
+                                            className="!rounded-lg !h-12 lg:!h-14 !px-8 lg:!px-10 !bg-white !text-gray-900 hover:!bg-gray-50 !font-semibold !text-base lg:!text-lg !shadow-lg hover:!shadow-xl !transition-all !duration-200 !border-0"
+                                            variant="default"
+                                        >
                                             {currentBanner.ctaText || "Shop now"}
-                                            <svg className="w-5 h-5 lg:w-6 lg:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                            </svg>
-                                        </span>
-                                    </Button>
-                                </Link>
+                                        </Button>
+                                    </Link>
+                                </div>
                             </div>
                         </div>
                     </div>

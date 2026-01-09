@@ -61,14 +61,16 @@ export function TrustBadges() {
     ];
 
     return (
-        <section className="py-8 md:py-12 bg-white border-y border-gray-100">
+        <section className="py-4 md:py-6 bg-pink-50 border-y border-gray-100">
             <div className="container mx-auto px-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8">
                     {badges.map((badge, index) => (
-                        <div key={index} className="flex flex-col items-center text-center">
-                            <div className="text-[var(--primary)] mb-3">{badge.icon}</div>
-                            <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1">{badge.title}</h3>
-                            <p className="text-xs md:text-sm text-gray-500">{badge.description}</p>
+                        <div key={index} className="flex items-center gap-3 md:justify-center">
+                            <div className="text-[var(--primary)] flex-shrink-0">{badge.icon}</div>
+                            <div>
+                                <h3 className="font-semibold text-sm md:text-base text-gray-900">{badge.title}</h3>
+                                <p className="text-xs md:text-sm text-gray-600 hidden md:block">{badge.description}</p>
+                            </div>
                         </div>
                     ))}
                 </div>
