@@ -122,7 +122,7 @@ export default function EditVendorPage() {
         <div className="text-center">
           <div 
             className="w-8 h-8 border-4 rounded-full animate-spin mx-auto"
-            style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }}
+            style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }}
           />
           <p className="mt-2 text-sm" style={{ color: "var(--admin-text-muted)" }}>Loading...</p>
         </div>
@@ -134,7 +134,7 @@ export default function EditVendorPage() {
     return (
       <div className="text-center py-12">
         <p style={{ color: "var(--admin-error)" }}>Vendor not found</p>
-        <Link href="/dashboard/vendors" className="text-sm mt-2 inline-block" style={{ color: "var(--admin-primary)" }}>
+        <Link href="/dashboard/vendors" className="text-sm mt-2 inline-block" style={{ color: "var(--admin-secondary)" }}>
           Back to Vendors
         </Link>
       </div>
@@ -148,7 +148,7 @@ export default function EditVendorPage() {
         <Link
           href="/dashboard/vendors"
           className="text-sm flex items-center gap-1"
-          style={{ color: "var(--admin-primary)" }}
+          style={{ color: "var(--admin-secondary)" }}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -317,7 +317,7 @@ export default function EditVendorPage() {
               type="submit"
               disabled={saving}
               className="px-6 py-2.5 rounded-lg font-medium text-white disabled:opacity-60"
-              style={{ background: "var(--admin-primary)" }}
+              style={{ background: "var(--admin-secondary)" }}
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>

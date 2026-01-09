@@ -33,7 +33,7 @@ export function ConfirmDialog({
   const confirmColors = {
     danger: "var(--admin-error)",
     warning: "var(--admin-warning)",
-    default: "var(--admin-primary)",
+    default: "var(--admin-secondary)",
   };
 
   return (

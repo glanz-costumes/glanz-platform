@@ -135,7 +135,7 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
           <div className="flex items-center gap-3">
             <div 
               className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: "var(--admin-primary)" }}
+              style={{ background: "var(--admin-secondary)" }}
             >
               <span className="text-white font-bold text-lg">G</span>
             </div>
@@ -171,8 +171,18 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
                 onClick={handleNavClick}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
                 style={{
-                  background: isActive ? "var(--admin-primary)" : "transparent",
+                  background: isActive ? "var(--admin-secondary)" : "transparent",
                   color: isActive ? "#fff" : "var(--admin-text-light)",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "var(--admin-bg-sidebar-hover)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "transparent";
+                  }
                 }}
               >
                 {item.icon}
@@ -222,7 +232,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="flex items-center gap-2">
         <div 
           className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           <span className="text-white font-bold text-sm">G</span>
         </div>

@@ -108,7 +108,7 @@ export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
                         {isUploading ? (
                             <div
                                 className="animate-spin rounded-full h-8 w-8 border-b-2"
-                                style={{ borderColor: "var(--admin-primary)" }}
+                                style={{ borderColor: "var(--admin-secondary)" }}
                             ></div>
                         ) : (
                             <>

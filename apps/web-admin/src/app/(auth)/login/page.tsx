@@ -92,7 +92,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div 
             className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"
-            style={{ background: "var(--admin-primary)" }}
+            style={{ background: "var(--admin-secondary)" }}
           >
             <span className="text-white font-bold text-2xl">G</span>
           </div>
@@ -167,7 +167,7 @@ export default function LoginPage() {
             type="submit"
             disabled={isLoading}
             className="w-full py-3 rounded-lg font-medium text-white disabled:opacity-60"
-            style={{ background: "var(--admin-primary)" }}
+            style={{ background: "var(--admin-secondary)" }}
           >
             {isLoading ? "Signing in..." : "Sign In"}
           </button>
