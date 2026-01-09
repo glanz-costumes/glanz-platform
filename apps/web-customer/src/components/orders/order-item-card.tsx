@@ -27,7 +27,14 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const mobileDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd") : "tomorrow by 11 pm";
 
     return (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow relative group">
+            {/* Desktop Overlay Link (covers entire card including padding) */}
+            <Link
+                href={`/orders/${orderId}?itemId=${item.product_id}`}
+                className="hidden sm:block absolute inset-0 z-10"
+                aria-label="View Order Details"
+            />
+
             {/* Desktop Layout - Preserved */}
             <div className="hidden sm:flex flex-row gap-6">
                 {/* Image */}
@@ -46,7 +53,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         <div className="flex items-start justify-between mb-2">
                             <Link
                                 href={`/products/${item.product_id}`}
-                                className="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-2"
+                                className="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-2 relative z-20"
                             >
                                 {item.product_name}
                             </Link>
@@ -62,7 +69,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                     </div>
 
                     {/* Status & Actions */}
-                    <div className="w-64 border-l border-gray-100 pl-6 flex flex-col">
+                    <div className="w-64 border-l border-gray-100 pl-6 flex flex-col pointer-events-none">
                         <div className="flex items-start gap-3 mb-auto">
                             <div className="relative mt-1">
                                 <div className={`w-2.5 h-2.5 rounded-full ${statusColor}`} />
@@ -80,7 +87,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         </div>
 
                         {isDelivered && (
-                            <button className="flex items-center gap-2 text-primary font-medium text-sm mt-4 hover:underline transition-all w-fit -ml-2 p-2">
+                            <button className="flex items-center gap-2 text-primary font-medium text-sm mt-4 hover:underline transition-all w-fit -ml-2 p-2 relative z-20 pointer-events-auto">
                                 <Star className="w-4 h-4 fill-current" />
                                 Rate Product
                             </button>
@@ -90,7 +97,10 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
             </div>
 
             {/* Mobile Layout - New (Flipkart Style) */}
-            <Link href={`/orders/${orderId}`} className="sm:hidden flex gap-4 items-start relative">
+            <Link
+                href={`/orders/${orderId}?itemId=${item.product_id}`}
+                className="sm:hidden flex gap-4 items-start relative z-20"
+            >
                 <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
                     <Image
                         src={item.product_image_url || "/placeholder.png"}
@@ -119,12 +129,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             </div>
                             <p className="text-xs text-gray-400">Rate this product now</p>
                         </div>
-                    ) : (
-                        <div className="mt-auto pt-1 flex items-center gap-2">
-                            <div className={`w-1.5 h-1.5 rounded-full ${statusColor}`} />
-                            <p className="text-xs text-gray-400">Tap for details</p>
-                        </div>
-                    )}
+                    ) : null}
                 </div>
 
                 <div className="shrink-0 self-center">
