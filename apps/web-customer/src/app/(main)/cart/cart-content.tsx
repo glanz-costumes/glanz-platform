@@ -191,35 +191,48 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                     <div className="flex flex-wrap items-end justify-between gap-4 mt-4">
                                         {/* Quantity Control */}
                                         <div className="flex flex-col gap-1">
-                                            <div className="flex items-center border border-gray-200 rounded-lg h-9">
-                                                {item.quantity === 1 ? (
+                                            {(item.stock ?? 0) === 0 ? (
+                                                <div className="h-9 flex items-center">
+                                                    <span className="text-red-600 font-semibold text-sm">NO STOCK</span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center border border-gray-200 rounded-lg h-9">
+                                                    {item.quantity === 1 ? (
+                                                        <button
+                                                            onClick={() => confirmDelete(item.id)}
+                                                            className="cursor-pointer w-9 h-full flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => updateQuantity(item.id, -1)}
+                                                            className="cursor-pointer w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
+                                                        >
+                                                            <Minus className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                    <span className="w-8 text-center text-sm font-semibold text-gray-900">
+                                                        {item.quantity}
+                                                    </span>
                                                     <button
-                                                        onClick={() => confirmDelete(item.id)}
-                                                        className="cursor-pointer w-9 h-full flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        onClick={() => updateQuantity(item.id, -1)}
+                                                        onClick={() => updateQuantity(item.id, 1)}
                                                         className="cursor-pointer w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
                                                     >
-                                                        <Minus className="w-4 h-4" />
+                                                        <Plus className="w-4 h-4" />
                                                     </button>
-                                                )}
-                                                <span className="w-8 text-center text-sm font-semibold text-gray-900">
-                                                    {item.quantity}
-                                                </span>
-                                                <button
-                                                    onClick={() => updateQuantity(item.id, 1)}
-                                                    className="cursor-pointer w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
-                                                >
-                                                    <Plus className="w-4 h-4" />
-                                                </button>
-                                            </div>
+                                                </div>
+                                            )}
 
                                             {!item.isAvailable && (
-                                                <p className="text-[10px] text-red-500 font-medium">Unavailable</p>
+                                                <p className="text-[10px] text-red-500 font-medium">
+                                                    Product not available
+                                                </p>
+                                            )}
+                                            {item.quantity > (item.stock || 0) && (
+                                                <p className="text-[10px] text-red-500 font-medium">
+                                                    Only {item.stock ?? 0} left
+                                                </p>
                                             )}
                                         </div>
 
