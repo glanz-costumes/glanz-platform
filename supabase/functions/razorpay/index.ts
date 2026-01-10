@@ -87,10 +87,7 @@ serve(async (req) => {
 
                 if (paymentError) throw paymentError;
 
-                const { error: orderError } = await supabase
-                    .from("orders")
-                    .update({ status: "confirmed" })
-                    .eq("id", order_id);
+                const { error: orderError } = await supabase.from("orders").update({ status: "placed" }).eq("id", order_id);
 
                 if (orderError) throw orderError;
 

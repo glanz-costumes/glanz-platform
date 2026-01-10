@@ -24,8 +24,33 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const statusColor = isDelivered ? "bg-green-500" : "bg-primary";
     const deliveryDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd, yyyy") : "Tomorrow, by 9pm";
 
-    // For mobile short date
-    const mobileDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd") : "tomorrow by 11 pm";
+    const getStatusDetails = (status: string) => {
+        switch (status) {
+            case "placed":
+                return { title: "Order Placed", description: "Your order has been placed" };
+            case "confirmed":
+                return { title: "Order Confirmed", description: "Your order has been confirmed" };
+            case "packed":
+                return { title: "Packed", description: "Your order is being packed" };
+            case "shipped":
+                return { title: "Shipped", description: "Your order is on the way" };
+            case "out_for_delivery":
+                return { title: "Out for Delivery", description: "Your order is out for delivery" };
+            case "delivered":
+                return {
+                    title: `Delivered on ${deliveryDate}`,
+                    description: "Your item has been delivered successfully",
+                };
+            case "cancelled":
+                return { title: "Cancelled", description: "Your order was cancelled" };
+            case "returned":
+                return { title: "Returned", description: "Your order was returned" };
+            default:
+                return { title: status, description: "Your order status is updated" };
+        }
+    };
+
+    const statusDetails = getStatusDetails(item.status);
 
     return (
         <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow relative group">
@@ -76,14 +101,8 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                                 <div className={`w-2.5 h-2.5 rounded-full ${statusColor}`} />
                             </div>
                             <div>
-                                <p className="font-semibold text-gray-900">
-                                    {isDelivered ? `Delivered on ${deliveryDate}` : `Arriving ${deliveryDate}`}
-                                </p>
-                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                                    {isDelivered
-                                        ? "Your item has been delivered successfully"
-                                        : "Your order is on the way to the delivery hub"}
-                                </p>
+                                <p className="font-semibold text-gray-900">{statusDetails.title}</p>
+                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{statusDetails.description}</p>
                             </div>
                         </div>
 
@@ -114,7 +133,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                     {/* Status - Highlighted */}
                     <p className={`text-sm font-medium ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
-                        {isDelivered ? `Delivered on ${mobileDate}` : `Arriving ${mobileDate}`}
+                        {statusDetails.title}
                     </p>
 
                     {/* Product Name */}

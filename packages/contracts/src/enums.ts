@@ -37,6 +37,7 @@ export enum SubscriptionPlan {
  * Order status lifecycle
  */
 export enum OrderStatus {
+    PLACED = "placed",
     PENDING = "pending",
     CONFIRMED = "confirmed",
     PROCESSING = "processing",

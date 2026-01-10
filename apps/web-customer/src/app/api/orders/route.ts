@@ -164,6 +164,11 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Vendor ID not found" }, { status: 400 });
         }
 
+        // Determine payment gateway early for status and payment record
+        const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
+            ? payment_method
+            : PaymentGateway.CASH_ON_DELIVERY;
+
         // Calculate totals
         const shippingAmount = subtotal > 1999 ? 0 : 99;
         const taxAmount = subtotal * 0.18; // 18% GST
@@ -192,7 +197,7 @@ export async function POST(request: NextRequest) {
                 order_number: orderNumber,
                 customer_id: authUser.id,
                 vendor_id: vendorId,
-                status: OrderStatus.PENDING,
+                status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
                 total_amount: totalAmount,
                 subtotal: subtotal,
                 tax_amount: taxAmount,
@@ -232,10 +237,6 @@ export async function POST(request: NextRequest) {
         }
 
         // Create payment record
-        const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
-            ? payment_method
-            : PaymentGateway.CASH_ON_DELIVERY;
-
         const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
             .insert({

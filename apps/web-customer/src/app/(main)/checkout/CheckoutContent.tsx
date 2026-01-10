@@ -540,7 +540,9 @@ export default function CheckoutContent() {
                 // Redirect to confirmation page
                 router.push(`/orders/${orderId}/confirmation`);
             } else {
-                throw new Error("Payment verification failed");
+                const errorData = await verifyResponse.json();
+                console.error("Verification failed:", errorData);
+                throw new Error(errorData.error || "Payment verification failed");
             }
         } catch (err: unknown) {
             console.error("Verification error:", err);
