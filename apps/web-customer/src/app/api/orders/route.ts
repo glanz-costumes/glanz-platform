@@ -283,7 +283,7 @@ export async function POST(request: NextRequest) {
                     // We could return this to the frontend if we want to be more specific
                     // For security, we'll keep it as a generic logged error for now but ensure we don't proceed
                 }
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error("Failed to create Razorpay order:", err);
             }
         }

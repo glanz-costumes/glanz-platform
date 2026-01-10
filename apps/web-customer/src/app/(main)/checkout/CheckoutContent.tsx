@@ -27,6 +27,37 @@ interface Address {
     user_id?: string;
 }
 
+interface RazorpayPaymentResponse {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
+}
+
+interface RazorpayOptions {
+    key: string | undefined;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    order_id: string;
+    handler: (response: RazorpayPaymentResponse) => void;
+    prefill: {
+        name: string;
+        email: string;
+        contact: string;
+    };
+    theme: {
+        color: string;
+    };
+    modal: {
+        ondismiss: () => void;
+    };
+}
+
+interface RazorpayInstance {
+    open: () => void;
+}
+
 interface AddressForm {
     type: "home" | "work" | "other";
     full_name: string;
@@ -65,6 +96,7 @@ export default function CheckoutContent() {
         removeCheckoutItem: removeItem,
         setCheckoutItems,
         setIsFullCartCheckout,
+        isFullCartCheckout,
     } = useCartStore();
     const { user, isLoading: authLoading } = useAuth();
     const isAuthenticated = !!user;
@@ -479,7 +511,7 @@ export default function CheckoutContent() {
         }
     };
 
-    const verifyPayment = async (response: any, orderId: string) => {
+    const verifyPayment = async (response: RazorpayPaymentResponse, orderId: string) => {
         try {
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
             const verifyResponse = await fetch(edgeFunctionUrl, {
@@ -500,7 +532,9 @@ export default function CheckoutContent() {
             if (verifyResponse.ok) {
                 toast.success("Payment successful!");
                 // Clear cart
-                useCartStore.getState().clearCart();
+                if (isFullCartCheckout) {
+                    useCartStore.getState().clearCart();
+                }
                 useCartStore.getState().setCheckoutItems([]);
 
                 // Redirect to confirmation page
@@ -508,9 +542,9 @@ export default function CheckoutContent() {
             } else {
                 throw new Error("Payment verification failed");
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Verification error:", err);
-            toast.error(err.message || "Failed to verify payment");
+            toast.error(err instanceof Error ? err.message : "Failed to verify payment");
             setProcessing(false);
         }
     };
@@ -567,7 +601,7 @@ export default function CheckoutContent() {
                     name: "Glanz Platform",
                     description: `Order ${order.order_number}`,
                     order_id: razorpay_order_id,
-                    handler: function (response: any) {
+                    handler: function (response: RazorpayPaymentResponse) {
                         verifyPayment(response, order.id);
                     },
                     prefill: {
@@ -585,20 +619,24 @@ export default function CheckoutContent() {
                     },
                 };
 
-                const rzp = new (window as any).Razorpay(options);
+                const rzp = new (
+                    window as unknown as Window & { Razorpay: new (options: RazorpayOptions) => RazorpayInstance }
+                ).Razorpay(options);
                 rzp.open();
                 return;
             }
 
             // Clear cart for non-online payments
-            useCartStore.getState().clearCart();
+            if (isFullCartCheckout) {
+                useCartStore.getState().clearCart();
+            }
             useCartStore.getState().setCheckoutItems([]);
 
             // Redirect to confirmation page
             router.push(`/orders/${order.id}/confirmation`);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Checkout error:", err);
-            toast.error(err.message || "Failed to process checkout");
+            toast.error(err instanceof Error ? err.message : "Failed to process checkout");
             setProcessing(false);
         }
     };
