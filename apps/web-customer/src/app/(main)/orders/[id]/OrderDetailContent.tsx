@@ -45,22 +45,23 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
 
     // const isDelivered = order.status === "delivered";
     const statusSteps = [
+        { key: "placed", label: "Order Placed", date: order.created_at },
         { key: "confirmed", label: "Order Confirmed", date: order.created_at },
-        { key: "shipped", label: "Shipped", date: undefined }, // In a real app, these dates would come from DB
-        { key: "out_for_delivery", label: "Out For Delivery", date: undefined },
+        { key: "packed", label: "Packed", date: undefined }, // In a real app, these dates would come from DB
+        { key: "shipped", label: "Shipped", date: undefined },
         { key: "delivered", label: "Delivered", date: order.delivered_at },
     ];
 
     // Calculate current step index based on status
     const getCurrentStepIndex = (status: string) => {
         switch (status) {
-            case "pending":
+            case "placed":
             case "confirmed":
                 return 0;
             case "processing":
-            case "shipped":
+            case "packed":
                 return 1;
-            case "out_for_delivery":
+            case "shipped":
                 return 2;
             case "delivered":
                 return 3;
@@ -136,11 +137,9 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <Link href={`/products/${mainItem.product.slug}`} className="block">
-                                        <h3 className="font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2 mb-1 text-lg">
-                                            {mainItem.product_name}
-                                        </h3>
-                                    </Link>
+                                    <h3 className="font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2 mb-1 text-lg">
+                                        {mainItem.product_name}
+                                    </h3>
                                     <div className="text-sm text-gray-500 mb-2">
                                         {/* Description removed as it relies on joined product data */}
                                         {mainItem.variant_name && (
