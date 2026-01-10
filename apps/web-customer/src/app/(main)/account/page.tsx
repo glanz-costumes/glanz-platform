@@ -17,20 +17,6 @@ export default function ProfilePage() {
     const [email, setEmail] = React.useState("");
     const [phone, setPhone] = React.useState("");
 
-    // Show loading if auth is still loading
-    if (isLoading || !user) {
-        return (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <div className="space-y-4">
-                    <div className="h-6 bg-gray-200 rounded w-48 animate-pulse" />
-                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
-                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
-                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
-                </div>
-            </div>
-        );
-    }
-
     // Password change state
     const [currentPassword, setCurrentPassword] = React.useState("");
     const [newPassword, setNewPassword] = React.useState("");
@@ -48,6 +34,20 @@ export default function ProfilePage() {
             setPhone(user.phone || "");
         }
     }, [user]);
+
+    // Show loading if auth is still loading
+    if (isLoading || !user) {
+        return (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <div className="space-y-4">
+                    <div className="h-6 bg-gray-200 rounded w-48 animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-10 bg-gray-200 rounded animate-pulse" />
+                </div>
+            </div>
+        );
+    }
 
     // Save profile handler
     const handleSaveProfile = async (e: React.FormEvent) => {

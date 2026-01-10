@@ -31,10 +31,16 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         finalStatus = statusParam as string[];
     }
 
-    const { data: items } = await getUserOrderItems(supabase, user.id, {
-        search: query,
-        status: finalStatus,
-    });
+    const { data: items } = await getUserOrderItems(
+        supabase,
+        user.id,
+        {
+            search: query,
+            status: finalStatus,
+        },
+        8, // limit
+        0 // offset
+    );
 
     return <OrdersContent items={items || []} />;
 }

@@ -123,7 +123,10 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         {/* Main Item Section */}
                         <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                             {/* Product Info Header */}
-                            <div className="p-6 border-b border-gray-100 flex gap-4 sm:gap-6">
+                            <Link
+                                href={`/products/${mainItem.product.slug}`}
+                                className="p-6 border-b border-gray-100 flex gap-4 sm:gap-6"
+                            >
                                 <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
                                     <Image
                                         src={mainItem.product_image_url || "/placeholder.png"}
@@ -133,7 +136,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <Link href={`/products/${mainItem.product_id}`} className="block">
+                                    <Link href={`/products/${mainItem.product.slug}`} className="block">
                                         <h3 className="font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2 mb-1 text-lg">
                                             {mainItem.product_name}
                                         </h3>
@@ -155,7 +158,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                         )}
                                     </div>
                                 </div>
-                            </div>
+                            </Link>
 
                             {/* Tracking Timeline */}
                             {order.status !== "cancelled" && order.status !== "returned" && (

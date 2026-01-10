@@ -21,7 +21,7 @@ export function Footer() {
                                 />
                             </div>
                             <span className="font-bold text-2xl tracking-tighter text-[var(--primary)] transition-colors">
-                                lanz
+                                Glanz
                             </span>
                         </Link>
                         <p className="text-sm leading-relaxed text-gray-600">

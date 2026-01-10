@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -14,6 +14,7 @@ import { Product as ProductType } from "@/components/product-card";
 import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
+import { useWishlistStore } from "@/stores/use-wishlist-store";
 
 interface ProductDetailsContentProps {
     product: Product;
@@ -36,6 +37,7 @@ export function ProductDetailsContent({
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
+    const { toggleWishlist, isInWishlist } = useWishlistStore();
 
     // Map DB variants to UI variants
     const uiVariants: Variant[] = variants.map((v) => ({
@@ -81,6 +83,9 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
+            stock: selectedVariant.stock,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            isAvailable: (product as any).is_active !== false,
         });
 
         if (success) {
@@ -115,6 +120,9 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
+            stock: selectedVariant.stock,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            isAvailable: (product as any).is_active !== false,
         };
 
         // Set checkout items directly
@@ -233,8 +241,32 @@ export function ProductDetailsContent({
                             )}
 
                             {/* Wishlist */}
-                            <button className="h-14 w-14 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-all">
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button
+                                onClick={() =>
+                                    toggleWishlist({
+                                        id: String(product.id),
+                                        productId: String(product.id),
+                                        name: product.name,
+                                        price: product.base_price, // Fixed: usage of base_price
+                                        originalPrice: product.compare_at_price || undefined,
+                                        image: product.primary_image_url || product.image_urls?.[0] || "",
+                                        slug: product.slug,
+                                        inStock: product.total_stock > 0,
+                                    })
+                                }
+                                className={`h-14 w-14 rounded-xl border flex items-center justify-center transition-all ${
+                                    isInWishlist(String(product.id))
+                                        ? "border-red-200 bg-red-50 text-red-500 hover:bg-red-100"
+                                        : "border-gray-200 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100"
+                                }`}
+                                aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
+                            >
+                                <svg
+                                    className="w-6 h-6"
+                                    fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
@@ -295,10 +327,34 @@ export function ProductDetailsContent({
             </div>
 
             {/* Mobile Sticky Action Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 md:hidden z-40 safe-area-pb">
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                 <div className="flex gap-3">
-                    <button className="h-12 w-12 shrink-0 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button
+                        onClick={() =>
+                            toggleWishlist({
+                                id: String(product.id),
+                                productId: String(product.id),
+                                name: product.name,
+                                price: product.base_price,
+                                originalPrice: product.compare_at_price || undefined,
+                                image: product.primary_image_url || product.image_urls?.[0] || "",
+                                slug: product.slug,
+                                inStock: product.total_stock > 0,
+                            })
+                        }
+                        className={`h-12 w-12 shrink-0 rounded-xl border flex items-center justify-center transition-all ${
+                            isInWishlist(String(product.id))
+                                ? "border-red-200 bg-red-50 text-red-500"
+                                : "border-gray-200 text-gray-400"
+                        }`}
+                        aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
+                    >
+                        <svg
+                            className="w-6 h-6"
+                            fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
