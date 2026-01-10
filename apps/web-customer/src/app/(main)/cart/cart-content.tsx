@@ -3,20 +3,75 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2, Minus, Plus, ArrowRight } from "lucide-react";
-import { useCartStore } from "@/stores/use-cart-store";
+import { Trash2, Minus, Plus, ArrowRight, Loader2 } from "lucide-react";
+import { useCartStore, CartItem } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
+import { useState, useRef, useEffect, useCallback } from "react";
 
-export default function CartContent() {
+interface CartContentProps {
+    initialItems?: CartItem[];
+}
+
+const ITEMS_PER_PAGE = 8;
+
+export default function CartContent({ initialItems }: CartContentProps) {
     const router = useRouter();
-    const { items, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
+    const { items: storeItems, removeItem, updateQuantity, getTotalPrice, setCheckoutItems } = useCartStore();
+
+    // Hydrate store from server data if available and not handled by persist logic effectively
+    const hydratedRef = useRef(false);
+    useEffect(() => {
+        if (initialItems && !hydratedRef.current) {
+            useCartStore.setState({ items: initialItems });
+            hydratedRef.current = true;
+        }
+    }, [initialItems]);
+
+    // Pagination state (Visual only)
+    const [page, setPage] = useState(1);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+
+    // Derived state for display
+    const visibleCount = page * ITEMS_PER_PAGE;
+    const visibleItems = storeItems.slice(0, visibleCount);
+    const hasMore = storeItems.length > visibleCount;
+
+    // Load more handler
+    const loadMore = useCallback(() => {
+        if (isLoadingMore || !hasMore) return;
+        setIsLoadingMore(true);
+        // Simulate network delay for better UX feel or just set immediately
+        setTimeout(() => {
+            setPage((p) => p + 1);
+            setIsLoadingMore(false);
+        }, 300);
+    }, [hasMore, isLoadingMore]);
+
+    // Intersection Observer
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    loadMore();
+                }
+            },
+            { rootMargin: "100px" }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loadMore, hasMore, isLoadingMore]);
 
     // Calculations
     const subtotal = getTotalPrice();
     const shipping = subtotal > 1999 ? 0 : 99;
     const total = subtotal + shipping;
 
-    if (items.length === 0) {
+    if (storeItems.length === 0) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
@@ -49,19 +104,19 @@ export default function CartContent() {
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Cart Items List */}
                     <div className="flex-1 space-y-4">
-                        {items.map((item) => (
+                        {visibleItems.map((item) => (
                             <div
                                 key={item.id}
                                 className="bg-white rounded-2xl p-4 md:p-6 border border-gray-100 shadow-sm flex gap-4 md:gap-6"
                             >
                                 {/* Image */}
                                 <div className="relative w-24 h-24 md:w-32 md:h-32 shrink-0 rounded-xl overflow-hidden bg-gray-100">
-                                    <Image 
-                                        src={item.image} 
-                                        alt={item.name} 
-                                        fill 
+                                    <Image
+                                        src={item.image}
+                                        alt={item.name}
+                                        fill
                                         sizes="(max-width: 768px) 96px, 128px"
-                                        className="object-cover" 
+                                        className="object-cover"
                                     />
                                 </div>
 
@@ -115,6 +170,11 @@ export default function CartContent() {
                                 </div>
                             </div>
                         ))}
+
+                        {/* Sentinel */}
+                        <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4">
+                            {isLoadingMore && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+                        </div>
                     </div>
 
                     {/* Order Summary */}
@@ -137,15 +197,13 @@ export default function CartContent() {
                                 </div>
                                 <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
                                     <span className="font-bold text-lg text-gray-900">Total</span>
-                                    <span className="font-bold text-xl text-[var(--primary)]">
-                                        ₹{formatPrice(total)}
-                                    </span>
+                                    <span className="font-bold text-xl text-[var(--primary)]">₹{formatPrice(total)}</span>
                                 </div>
                             </div>
 
                             <button
                                 onClick={() => {
-                                    setCheckoutItems(items);
+                                    setCheckoutItems(storeItems); // Checkout ALL items, not just visible
                                     useCartStore.getState().setIsFullCartCheckout(true);
                                     router.push("/checkout");
                                 }}

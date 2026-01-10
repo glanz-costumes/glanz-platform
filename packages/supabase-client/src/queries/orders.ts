@@ -320,7 +320,9 @@ export async function getUserOrderItems(
     filters: {
         search?: string;
         status?: string[];
-    } = {}
+    } = {},
+    limit?: number,
+    offset?: number
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<{ data: any[] | null; error: unknown }> {
     try {
@@ -347,6 +349,10 @@ export async function getUserOrderItems(
 
         if (filters.status && filters.status.length > 0) {
             query = query.in("order.status", filters.status);
+        }
+
+        if (typeof limit === "number" && typeof offset === "number") {
+            query = query.range(offset, offset + limit - 1);
         }
 
         const { data, error } = await query;

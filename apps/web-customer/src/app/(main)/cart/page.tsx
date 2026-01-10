@@ -20,5 +20,24 @@ export default async function CartPage() {
         .select("*, product:products(*), variant:product_variants(*)")
         .eq("user_id", user.id);
 
-    return <CartContent />;
+    // Transform to CartItem format
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const initialItems = (cartItems || []).map((dbItem: any) => ({
+        id: dbItem.variant_id,
+        productId: dbItem.product_id,
+        variantId: dbItem.variant_id,
+        name: dbItem.product.name,
+        price: dbItem.variant ? dbItem.variant.price : dbItem.product.base_price,
+        originalPrice: dbItem.variant?.compare_at_price,
+        image: dbItem.variant?.image_url || dbItem.product.primary_image_url || dbItem.product.image_urls?.[0],
+        variant: dbItem.variant?.name,
+        color: dbItem.variant?.color,
+        size: dbItem.variant?.size,
+        quantity: dbItem.quantity,
+        slug: dbItem.product.slug,
+        synced: true,
+    }));
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return <CartContent initialItems={initialItems as any} />;
 }

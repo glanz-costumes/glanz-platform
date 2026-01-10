@@ -1,7 +1,6 @@
 "use client";
-
-import { useState, useEffect, useCallback } from "react";
-import { Search, X, Filter } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Search, X, Filter, Loader2 } from "lucide-react";
 import { OrderItemCard } from "@/components/orders/order-item-card";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 
@@ -9,16 +8,15 @@ import type { Order, OrderItem } from "@glanz/contracts";
 
 export type UserOrderItem = OrderItem & {
     order: Pick<Order, "id" | "status" | "delivered_at"> | null;
-    // We need to allow for any because of how supabase returns joined data sometimes,
-    // or we can be strict. The query returns order_items with nested order object.
-    // The previous code accesses item.order_id (from OrderItem) and item.order?.id.
 };
 
 interface OrdersContentProps {
     items: UserOrderItem[];
 }
 
-export default function OrdersContent({ items }: OrdersContentProps) {
+const ITEMS_PER_PAGE = 8;
+
+export default function OrdersContent({ items: initialItems }: OrdersContentProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -29,6 +27,20 @@ export default function OrdersContent({ items }: OrdersContentProps) {
         searchParams.get("status")?.split(",").filter(Boolean) || []
     );
     const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+    // Infinite scroll state
+    const [items, setItems] = useState<UserOrderItem[]>(initialItems);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(initialItems.length >= ITEMS_PER_PAGE);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+
+    // Sync with server-side props when filters change
+    useEffect(() => {
+        setItems(initialItems);
+        setPage(1);
+        setHasMore(initialItems.length >= ITEMS_PER_PAGE);
+    }, [initialItems]);
 
     // Debounced Search Update
     const updateSearch = useCallback(
@@ -78,17 +90,64 @@ export default function OrdersContent({ items }: OrdersContentProps) {
         router.push(`${pathname}?${params.toString()}`);
     };
 
+    const loadMore = useCallback(async () => {
+        if (isLoadingMore || !hasMore) return;
+
+        setIsLoadingMore(true);
+        const nextPage = page + 1;
+
+        try {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("page", nextPage.toString());
+            params.set("limit", ITEMS_PER_PAGE.toString());
+
+            // Explicitly ensure filters are passed if not in searchParams (though searchParams should be up to date)
+            if (searchQuery) params.set("search", searchQuery);
+            if (selectedStatus.length > 0) params.set("status", selectedStatus.join(","));
+
+            const response = await fetch(`/api/order-items?${params.toString()}`);
+            const data = await response.json();
+
+            if (data.items && data.items.length > 0) {
+                setItems((prev) => {
+                    // Filter out duplicates based on ID just in case
+                    const existingIds = new Set(prev.map((i) => i.id));
+                    const newItems = data.items.filter((i: UserOrderItem) => !existingIds.has(i.id));
+                    return [...prev, ...newItems];
+                });
+                setPage(nextPage);
+                setHasMore(data.items.length === ITEMS_PER_PAGE);
+            } else {
+                setHasMore(false);
+            }
+        } catch (error) {
+            console.error("Error loading more orders:", error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    }, [page, hasMore, isLoadingMore, searchParams, searchQuery, selectedStatus]);
+
+    // Intersection Observer
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    loadMore();
+                }
+            },
+            { rootMargin: "100px" }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loadMore, hasMore, isLoadingMore]);
+
     return (
         <div className="min-h-screen bg-gray-50 py-4 lg:py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Mobile Header
-                <div className="lg:hidden flex items-center gap-3 mb-4">
-                    <Link href="/account" className="p-1 -ml-1">
-                        <ArrowLeft className="w-6 h-6 text-gray-700" />
-                    </Link>
-                    <h1 className="text-lg font-medium text-gray-900">My Orders</h1>
-                </div> */}
-
                 <div className="flex gap-8">
                     {/* Left Sidebar - Filters */}
                     <div
@@ -205,19 +264,26 @@ export default function OrdersContent({ items }: OrdersContentProps) {
                         {/* Orders List */}
                         <div className="space-y-4">
                             {items.length > 0 ? (
-                                items.map((item, idx) => (
-                                    <OrderItemCard
-                                        key={item.id + idx}
-                                        orderId={item.order?.id || item.order_id}
-                                        item={{
-                                            ...item,
-                                            status: item.order?.status || "pending",
-                                            delivered_at: item.order?.delivered_at || undefined,
-                                            product_image_url: item.product_image_url || "",
-                                            variant_name: item.variant_name || undefined,
-                                        }}
-                                    />
-                                ))
+                                <>
+                                    {items.map((item, idx) => (
+                                        <OrderItemCard
+                                            key={item.id + "-" + idx}
+                                            orderId={item.order?.id || item.order_id}
+                                            item={{
+                                                ...item,
+                                                status: item.order?.status || "pending",
+                                                delivered_at: item.order?.delivered_at || undefined,
+                                                product_image_url: item.product_image_url || "",
+                                                variant_name: item.variant_name || undefined,
+                                            }}
+                                        />
+                                    ))}
+
+                                    {/* Sentinel for infinite scroll */}
+                                    <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4">
+                                        {isLoadingMore && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+                                    </div>
+                                </>
                             ) : (
                                 <div className="bg-white rounded-lg border border-gray-200 p-12 text-center shadow-sm">
                                     <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
