@@ -83,6 +83,9 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
+            stock: selectedVariant.stock,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            isAvailable: (product as any).is_active !== false,
         });
 
         if (success) {
@@ -117,6 +120,9 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
+            stock: selectedVariant.stock,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            isAvailable: (product as any).is_active !== false,
         };
 
         // Set checkout items directly

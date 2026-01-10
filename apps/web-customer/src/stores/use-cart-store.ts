@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { toast } from "sonner";
 
 export interface CartItem {
     id: string; // Unique ID for cart (typically variantId)
@@ -16,6 +17,8 @@ export interface CartItem {
     quantity: number;
     slug: string; // For linking back to product
     synced?: boolean; // True if item is confirmed to be in DB
+    stock: number;
+    isAvailable: boolean;
 }
 
 interface CartState {
@@ -124,7 +127,18 @@ export const useCartStore = create<CartState>()(
                 const item = state.items.find((i) => i.id === id);
                 if (!item) return;
 
-                const newQuantity = Math.max(1, item.quantity + delta);
+                let newQuantity = item.quantity + delta;
+
+                // Validate lower bound
+                if (newQuantity < 1) newQuantity = 1;
+
+                // Validate upper bound (stock)
+                // Use default 0 if stock is missing to be safe (prevent infinite add)
+                const maxStock = item.stock ?? 0;
+                if (delta > 0 && newQuantity > maxStock) {
+                    toast.error(`Only ${maxStock} items available in stock`);
+                    return; // Do not update
+                }
 
                 set((state) => ({
                     items: state.items.map((item) => {
@@ -189,6 +203,11 @@ export const useCartStore = create<CartState>()(
                     quantity: dbItem.quantity,
                     slug: dbItem.product.slug,
                     synced: true,
+                    stock: dbItem.variant
+                        ? (dbItem.variant.stock_quantity ?? dbItem.variant.inventory_quantity)
+                        : dbItem.product.total_stock,
+                    // Product must be active. If variant exists, it must be available.
+                    isAvailable: dbItem.product.is_active && (!dbItem.variant || dbItem.variant.is_available),
                 }));
 
                 set({ items });

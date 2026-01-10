@@ -36,6 +36,11 @@ export default async function CartPage() {
         quantity: dbItem.quantity,
         slug: dbItem.product.slug,
         synced: true,
+        stock: dbItem.variant
+            ? (dbItem.variant.stock_quantity ?? dbItem.variant.inventory_quantity ?? 0)
+            : dbItem.product.total_stock,
+        // Product must be active. If variant exists, it must be available.
+        isAvailable: dbItem.product.is_active && (!dbItem.variant || dbItem.variant.is_available),
     }));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

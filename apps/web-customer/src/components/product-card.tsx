@@ -31,6 +31,7 @@ export interface Product {
     slug: string;
     isNew?: boolean;
     inStock?: boolean;
+    isActive?: boolean;
     // Variant info for smart add-to-cart
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
@@ -90,6 +91,8 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             size: variant.size,
             quantity: 1,
             slug: product.slug,
+            stock: variant.stock,
+            isAvailable: product.isActive !== false,
         });
 
         if (success) {
