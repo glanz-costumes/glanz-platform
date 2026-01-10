@@ -1701,11 +1701,10 @@ export default function VendorDetailPage() {
                         key={order.id}
                         className={`p-5 rounded-xl border-2 transition-all ${canSettle ? "cursor-pointer" : ""} ${isSelected ? "ring-2 ring-offset-2" : ""}`}
                         style={{
-                          borderColor: isSelected ? "var(--admin-secondary)" : "var(--admin-border)",
-                          background: isSelected ? "var(--admin-secondary-light)" : "var(--admin-bg-card)",
-                          boxShadow: isSelected ? "var(--admin-shadow-md)" : "var(--admin-shadow-sm)",
-                          ringColor: isSelected ? "var(--admin-secondary)" : "transparent",
-                        }}
+                        borderColor: isSelected ? "var(--admin-secondary)" : "var(--admin-border)",
+                        background: isSelected ? "var(--admin-secondary-light)" : "var(--admin-bg-card)",
+                        boxShadow: isSelected ? "var(--admin-shadow-md)" : "var(--admin-shadow-sm)",
+                      }}
                         onClick={canSettle ? () => toggleAllOrderSelection(order.id) : undefined}
                       >
                         <div className="flex items-start gap-4 mb-3">
@@ -1833,8 +1832,9 @@ export default function VendorDetailPage() {
                             </svg>
                           </Link>
                         </div>
-                          </div>
                         </div>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -1891,6 +1891,7 @@ export default function VendorDetailPage() {
             )}
           </div>
         )}
+      </div>
 
       {/* Settlement Creation Modal for All Orders */}
       {showAllOrdersSettlementModal && (
@@ -2056,6 +2057,11 @@ export default function VendorDetailPage() {
                       boxShadow: "var(--admin-shadow-sm)"
                     }}
                   />
+                  {allOrdersSettlementPaymentMethod === "upi" && !allOrdersSettlementReferenceId && (
+                    <p className="text-xs mt-1" style={{ color: "var(--admin-error)" }}>
+                      Reference ID is required for UPI payments
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -2465,7 +2471,7 @@ export default function VendorDetailPage() {
       )}
 
       {/* Collection Modal - For COD Collections (Vendor Owes Admin) */}
-      {showCollectionModal && financialSummary && (financialSummary.totals?.vendor_owes_total || 0) > 0 && (
+      {(showCollectionModal && financialSummary && (financialSummary.totals?.vendor_owes_total || 0) > 0) ? (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
           <div 
             className="rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200"
@@ -2809,7 +2815,7 @@ export default function VendorDetailPage() {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
