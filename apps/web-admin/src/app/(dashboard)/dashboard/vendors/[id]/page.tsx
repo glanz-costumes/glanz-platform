@@ -1723,11 +1723,7 @@ export default function VendorDetailPage() {
                               />
                             </div>
                           )}
-                          <Link
-                            href={`/dashboard/orders/${order.id}`}
-                            className="flex-1 min-w-0"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -1837,7 +1833,7 @@ export default function VendorDetailPage() {
                             </svg>
                           </Link>
                         </div>
-                          </Link>
+                          </div>
                         </div>
                     );
                   })}
