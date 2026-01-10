@@ -15,23 +15,22 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
 
     useEffect(() => {
         if (isOpen) {
-            setIsVisible(true);
+            // Small delay to allow mounting before transition
+            const timer = setTimeout(() => setIsVisible(true), 10);
             document.body.style.overflow = "hidden";
+            return () => clearTimeout(timer);
         } else {
             const timer = setTimeout(() => setIsVisible(false), 200);
             document.body.style.overflow = "";
             return () => clearTimeout(timer);
         }
-        return () => {
-            document.body.style.overflow = "";
-        };
     }, [isOpen]);
 
     if (!isVisible && !isOpen) return null;
 
     return (
         <div
-            className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300 ${
+            className={`fixed inset-0 z-100 flex items-center justify-center p-4 transition-all duration-300 ${
                 isOpen ? "bg-black/40 backdrop-blur-sm opacity-100" : "bg-black/0 backdrop-blur-none opacity-0"
             }`}
             onClick={onClose}
@@ -60,7 +59,7 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
                     <h3 className="text-xl font-bold text-gray-900 mb-2">Sign Out</h3>
                     <p className="text-gray-500 text-sm leading-relaxed mb-8">
                         Are you sure you want to leave? <br />
-                        You'll need to sign back in to shop.
+                        You&apos;ll need to sign back in to shop.
                     </p>
 
                     <div className="flex flex-col gap-3 w-full">

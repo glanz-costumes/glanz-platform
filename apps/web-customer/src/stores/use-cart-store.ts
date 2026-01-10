@@ -14,6 +14,8 @@ export interface CartItem {
     variant?: string; // e.g., "Ocean Blue / M"
     color?: string;
     size?: string;
+    material?: string;
+    style?: string;
     quantity: number;
     slug: string; // For linking back to product
     synced?: boolean; // True if item is confirmed to be in DB
@@ -200,6 +202,8 @@ export const useCartStore = create<CartState>()(
                     variant: dbItem.variant?.name,
                     color: dbItem.variant?.color,
                     size: dbItem.variant?.size,
+                    material: dbItem.variant?.material,
+                    style: dbItem.variant?.style,
                     quantity: dbItem.quantity,
                     slug: dbItem.product.slug,
                     synced: true,

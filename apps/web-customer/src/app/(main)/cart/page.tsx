@@ -33,6 +33,8 @@ export default async function CartPage() {
         variant: dbItem.variant?.name,
         color: dbItem.variant?.color,
         size: dbItem.variant?.size,
+        material: dbItem.variant?.material,
+        style: dbItem.variant?.style,
         quantity: dbItem.quantity,
         slug: dbItem.product.slug,
         synced: true,

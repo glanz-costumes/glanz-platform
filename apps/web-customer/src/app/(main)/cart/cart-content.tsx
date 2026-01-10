@@ -191,7 +191,39 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                 <Trash2 className="w-5 h-5" />
                                             </button>
                                         </div>
-                                        <p className="text-sm text-gray-500 mt-1">{item.variant}</p>
+                                        <div className="flex flex-wrap gap-2 mt-1.5">
+                                            {[
+                                                item.size && `Size: ${item.size}`,
+                                                item.color && `Color: ${item.color}`,
+                                                item.material && `Material: ${item.material}`,
+                                                item.style && `Style: ${item.style}`,
+                                                !item.size &&
+                                                    !item.color &&
+                                                    !item.material &&
+                                                    !item.style &&
+                                                    item.variant &&
+                                                    item.variant,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(" | ") && (
+                                                <p className="text-sm text-gray-500">
+                                                    {[
+                                                        item.size && `Size: ${item.size}`,
+                                                        item.color && `Color: ${item.color}`,
+                                                        item.material && `Material: ${item.material}`,
+                                                        item.style && `Style: ${item.style}`,
+                                                        !item.size &&
+                                                            !item.color &&
+                                                            !item.material &&
+                                                            !item.style &&
+                                                            item.variant &&
+                                                            item.variant,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(" | ")}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="flex flex-wrap items-end justify-between gap-4 mt-4">
