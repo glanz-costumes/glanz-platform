@@ -1833,8 +1833,9 @@ export default function VendorDetailPage() {
                             </svg>
                           </Link>
                         </div>
-                          </div>
                         </div>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
