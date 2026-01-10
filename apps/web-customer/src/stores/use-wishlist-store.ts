@@ -24,6 +24,7 @@ interface WishlistState {
     isInWishlist: (productId: string) => boolean;
     toggleWishlist: (item: WishlistItem) => Promise<void>;
     clearWishlist: () => Promise<void>;
+    reset: () => void;
 
     // DB Sync
     fetchWishlist: () => Promise<void>;
@@ -123,6 +124,10 @@ export const useWishlistStore = create<WishlistState>()(
             },
 
             clearWishlist: async () => {
+                set({ items: [] });
+            },
+
+            reset: () => {
                 set({ items: [] });
             },
 

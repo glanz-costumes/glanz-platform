@@ -16,6 +16,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { signIn, signUp, signInWithOAuth, signOut as supabaseSignOut } from "@glanz/supabase-client";
 import { useAuthStore, type AuthUser } from "@/stores/use-auth-store";
+import { useCartStore } from "@/stores/use-cart-store";
+import { useWishlistStore } from "@/stores/use-wishlist-store";
 import { pollForUserRecord, ensureUserRecord } from "@/lib/auth-utils";
 import { UserRole } from "@glanz/contracts";
 import type { Session } from "@supabase/supabase-js";
@@ -75,13 +77,21 @@ export function useAuthSession() {
                 if (error) {
                     console.error("[Auth] Session check error:", error);
                     setSession(null);
+                    useCartStore.getState().reset();
+                    useWishlistStore.getState().reset();
                     throw error;
                 }
 
                 setSession(data.session);
+                if (!data.session) {
+                    useCartStore.getState().reset();
+                    useWishlistStore.getState().reset();
+                }
                 return data.session;
             } catch (error) {
                 setSession(null);
+                useCartStore.getState().reset();
+                useWishlistStore.getState().reset();
                 throw error;
             } finally {
                 setLoading(false);
@@ -392,12 +402,16 @@ export function useSignOut() {
         },
         onSuccess: () => {
             clearAuth();
+            useCartStore.getState().reset();
+            useWishlistStore.getState().reset();
             queryClient.clear(); // Clear all queries
         },
         onError: (error: unknown) => {
             console.error("[Auth] Sign out error:", error);
             // Still clear local state even if sign out fails
             clearAuth();
+            useCartStore.getState().reset();
+            useWishlistStore.getState().reset();
             queryClient.clear();
         },
     });

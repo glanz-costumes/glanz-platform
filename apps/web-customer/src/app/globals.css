@@ -19,12 +19,7 @@
   /* Additional semantic overrides if needed */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+
 
 /* Custom Utilities */
 .hide-scrollbar::-webkit-scrollbar {

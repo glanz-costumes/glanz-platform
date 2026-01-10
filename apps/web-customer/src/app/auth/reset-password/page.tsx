@@ -6,14 +6,13 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createBrowserClient } from "@glanz/supabase-client";
 
 function ResetPasswordContent() {
     const router = useRouter();
-    const searchParams = useSearchParams();
     const [newPassword, setNewPassword] = React.useState("");
     const [confirmPassword, setConfirmPassword] = React.useState("");
     const [isLoading, setIsLoading] = React.useState(false);
@@ -171,7 +170,7 @@ function ResetPasswordContent() {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
+                        className="cursor-pointer w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
                     >
                         {isLoading ? "Resetting..." : "Reset Password"}
                     </button>

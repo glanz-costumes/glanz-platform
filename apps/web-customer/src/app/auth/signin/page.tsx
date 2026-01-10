@@ -1,6 +1,6 @@
 /**
  * Customer Signin Page
- * 
+ *
  * MNC-level signin page with:
  * - Email/password authentication
  * - Google OAuth authentication
@@ -30,10 +30,8 @@ function SigninContent() {
 
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
-    const [rememberMe, setRememberMe] = React.useState(false);
-    const [error, setError] = React.useState<string | null>(
-        errorParam ? decodeURIComponent(errorParam) : null
-    );
+
+    const [error, setError] = React.useState<string | null>(errorParam ? decodeURIComponent(errorParam) : null);
 
     // Clear error from URL
     useEffect(() => {
@@ -51,12 +49,12 @@ function SigninContent() {
 
     const handleEmailSignin = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Prevent double submission
         if (signInMutation.isPending || isLoading) {
             return;
         }
-        
+
         setError(null);
 
         // Validation
@@ -87,22 +85,22 @@ function SigninContent() {
                     let errorMessage = err.message || "Invalid email or password";
 
                     // Provide more specific error messages
-                    if (err.message?.includes("Invalid login credentials") || 
-                        err.message?.includes("Invalid email or password")) {
+                    if (
+                        err.message?.includes("Invalid login credentials") ||
+                        err.message?.includes("Invalid email or password")
+                    ) {
                         errorMessage =
                             "Invalid email or password. Please check your credentials. If you don't have an account, please sign up first.";
-                    } else if (err.message?.includes("Email not confirmed") ||
-                               err.message?.includes("email_not_confirmed")) {
+                    } else if (
+                        err.message?.includes("Email not confirmed") ||
+                        err.message?.includes("email_not_confirmed")
+                    ) {
                         errorMessage =
                             "Please verify your email address before signing in. Check your inbox for the verification email.";
-                    } else if (err.message?.includes("Too many requests") ||
-                               err.message?.includes("rate_limit")) {
-                        errorMessage =
-                            "Too many login attempts. Please wait a few minutes and try again.";
-                    } else if (err.message?.includes("network") ||
-                               err.message?.includes("NetworkError")) {
-                        errorMessage =
-                            "Network error. Please check your internet connection and try again.";
+                    } else if (err.message?.includes("Too many requests") || err.message?.includes("rate_limit")) {
+                        errorMessage = "Too many login attempts. Please wait a few minutes and try again.";
+                    } else if (err.message?.includes("network") || err.message?.includes("NetworkError")) {
+                        errorMessage = "Network error. Please check your internet connection and try again.";
                     } else if (err.status === 401 || err.status === 403) {
                         errorMessage = "Invalid email or password. Please check your credentials.";
                     }
@@ -120,8 +118,7 @@ function SigninContent() {
             {
                 onError: (error: unknown) => {
                     const err = error as { message?: string };
-                    const errorMessage =
-                        err.message || "Failed to sign in with Google";
+                    const errorMessage = err.message || "Failed to sign in with Google";
                     setError(errorMessage);
                     toast.error(errorMessage);
                 },
@@ -136,25 +133,87 @@ function SigninContent() {
             <div className="w-full max-w-md">
                 {/* Header */}
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-[var(--foreground)] mb-2">
-                        Welcome Back
-                    </h1>
+                    <h1 className="text-3xl font-bold text-[var(--foreground)] mb-2">Welcome Back</h1>
                     <p className="text-gray-600">Sign in to your account</p>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
-                {/* Google Sign In Button (Primary) */}
+                {/* Email/Password Form */}
+                <form onSubmit={handleEmailSignin} className="space-y-4">
+                    <div>
+                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                            Email
+                        </label>
+                        <input
+                            id="email"
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            disabled={isLoading}
+                            placeholder="Enter your email"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                        />
+                    </div>
+
+                    <div>
+                        <div className="flex items-center justify-between mb-1">
+                            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                                Password
+                            </label>
+                            <Link href="/auth/forgot-password" className="text-sm text-[var(--primary)] hover:underline">
+                                Forgot password?
+                            </Link>
+                        </div>
+                        <input
+                            id="password"
+                            type="password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={isLoading}
+                            placeholder="Enter your password"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="w-full cursor-pointer py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        aria-label={signInMutation.isPending ? "Signing in..." : "Sign In"}
+                    >
+                        {signInMutation.isPending ? (
+                            <>
+                                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+                                Signing in...
+                            </>
+                        ) : (
+                            "Sign In"
+                        )}
+                    </button>
+                </form>
+
+                {/* Divider */}
+                <div className="relative my-6">
+                    <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div className="relative flex justify-center text-sm">
+                        <span className="px-3 bg-[var(--background)] text-gray-500">or</span>
+                    </div>
+                </div>
+
+                {/* Google Sign In Button (Secondary) */}
                 <button
                     type="button"
                     onClick={handleGoogleSignin}
                     disabled={isLoading}
-                    className="w-full py-3 px-4 rounded-lg font-medium border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3 mb-4"
+                    className="w-full cursor-pointer py-3 px-4 rounded-lg font-medium border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3 mb-4"
                 >
                     {googleSignInMutation.isPending ? (
                         <div className="w-5 h-5 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
@@ -183,102 +242,10 @@ function SigninContent() {
                     )}
                 </button>
 
-                {/* Divider */}
-                <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-300"></div>
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                        <span className="px-3 bg-[var(--background)] text-gray-500">or</span>
-                    </div>
-                </div>
-
-                {/* Email/Password Form */}
-                <form onSubmit={handleEmailSignin} className="space-y-4">
-                    <div>
-                        <label
-                            htmlFor="email"
-                            className="block text-sm font-medium text-gray-700 mb-1"
-                        >
-                            Email
-                        </label>
-                        <input
-                            id="email"
-                            type="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Enter your email"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
-                    </div>
-
-                    <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <label
-                                htmlFor="password"
-                                className="block text-sm font-medium text-gray-700"
-                            >
-                                Password
-                            </label>
-                            <Link
-                                href="/auth/forgot-password"
-                                className="text-sm text-[var(--primary)] hover:underline"
-                            >
-                                Forgot password?
-                            </Link>
-                        </div>
-                        <input
-                            id="password"
-                            type="password"
-                            required
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Enter your password"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
-                    </div>
-
-                    <div className="flex items-center">
-                        <input
-                            id="rememberMe"
-                            type="checkbox"
-                            checked={rememberMe}
-                            onChange={(e) => setRememberMe(e.target.checked)}
-                            disabled={isLoading}
-                            className="h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
-                        <label htmlFor="rememberMe" className="ml-2 text-sm text-gray-600">
-                            Remember me
-                        </label>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                        aria-label={signInMutation.isPending ? "Signing in..." : "Sign In"}
-                    >
-                        {signInMutation.isPending ? (
-                            <>
-                                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
-                                Signing in...
-                            </>
-                        ) : (
-                            "Sign In"
-                        )}
-                    </button>
-                </form>
-
                 {/* Sign Up Link */}
                 <p className="mt-6 text-center text-sm text-gray-600">
                     Don&apos;t have an account?{" "}
-                    <Link
-                        href="/auth/signup"
-                        className="text-[var(--primary)] font-medium hover:underline"
-                    >
+                    <Link href="/auth/signup" className="text-[var(--primary)] font-medium hover:underline">
                         Sign up
                     </Link>
                 </p>
@@ -286,10 +253,7 @@ function SigninContent() {
                 {/* Help Text */}
                 <p className="mt-4 text-center text-xs text-gray-500">
                     Having trouble signing in? Make sure you&apos;ve signed up first, or try{" "}
-                    <Link
-                        href="/auth/forgot-password"
-                        className="text-[var(--primary)] hover:underline"
-                    >
+                    <Link href="/auth/forgot-password" className="text-[var(--primary)] hover:underline">
                         resetting your password
                     </Link>
                     .

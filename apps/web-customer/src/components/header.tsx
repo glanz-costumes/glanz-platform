@@ -68,14 +68,16 @@ export function Header() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Fetch wishlist on load/auth change
+    // Fetch wishlist and cart on load/auth change
     const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
+    const mergeLocalCart = useCartStore((state) => state.mergeLocalWithRemote);
 
     useEffect(() => {
         if (user) {
             fetchWishlist();
+            mergeLocalCart();
         }
-    }, [user, fetchWishlist]);
+    }, [user, fetchWishlist, mergeLocalCart]);
 
     // Handle sign out
     const handleSignOut = useCallback(() => {

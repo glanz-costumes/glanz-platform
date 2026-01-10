@@ -31,6 +31,7 @@ interface CartState {
     removeItem: (id: string) => Promise<void>;
     updateQuantity: (id: string, delta: number) => Promise<void>;
     clearCart: () => Promise<void>;
+    reset: () => void;
 
     // DB Sync
     fetchCart: () => Promise<void>;
@@ -173,6 +174,10 @@ export const useCartStore = create<CartState>()(
                 if (user) {
                     await supabase.from("cart_items").delete().eq("user_id", user.id);
                 }
+            },
+
+            reset: () => {
+                set({ items: [] });
             },
 
             fetchCart: async () => {
