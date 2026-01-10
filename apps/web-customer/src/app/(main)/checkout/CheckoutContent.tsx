@@ -83,8 +83,7 @@ export default function CheckoutContent() {
     const [isSavingAddress, setIsSavingAddress] = React.useState(false);
 
     // Payment State
-    const [paymentMethod, setPaymentMethod] = React.useState<string>(PaymentGateway.CASH_ON_DELIVERY);
-    const [customerNotes, setCustomerNotes] = React.useState("");
+    const [paymentMethod, setPaymentMethod] = React.useState<string>(PaymentGateway.RAZORPAY);
     const [processing, setProcessing] = React.useState(false);
 
     // Calculations
@@ -96,6 +95,17 @@ export default function CheckoutContent() {
         const original = item.originalPrice || item.price;
         return acc + (original - item.price) * item.quantity;
     }, 0);
+
+    // Load Razorpay script
+    React.useEffect(() => {
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        document.body.appendChild(script);
+        return () => {
+            document.body.removeChild(script);
+        };
+    }, []);
 
     // Redirects
     React.useEffect(() => {
@@ -469,6 +479,42 @@ export default function CheckoutContent() {
         }
     };
 
+    const verifyPayment = async (response: any, orderId: string) => {
+        try {
+            const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+            const verifyResponse = await fetch(edgeFunctionUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({
+                    action: "verify_payment",
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    order_id: orderId,
+                }),
+            });
+
+            if (verifyResponse.ok) {
+                toast.success("Payment successful!");
+                // Clear cart
+                useCartStore.getState().clearCart();
+                useCartStore.getState().setCheckoutItems([]);
+
+                // Redirect to confirmation page
+                router.push(`/orders/${orderId}/confirmation`);
+            } else {
+                throw new Error("Payment verification failed");
+            }
+        } catch (err: any) {
+            console.error("Verification error:", err);
+            toast.error(err.message || "Failed to verify payment");
+            setProcessing(false);
+        }
+    };
+
     const handlePlaceOrder = async () => {
         if (!selectedAddressId) {
             toast.error("Please select a delivery address");
@@ -491,7 +537,6 @@ export default function CheckoutContent() {
                     quantity: item.quantity,
                 })),
                 shipping_address_id: selectedAddressId,
-                customer_notes: customerNotes || undefined,
                 payment_method: paymentMethod,
             };
 
@@ -506,9 +551,46 @@ export default function CheckoutContent() {
                 throw new Error(errorData.error || "Failed to create order");
             }
 
-            const { order } = await response.json();
+            const { order, razorpay_order_id } = await response.json();
 
-            // Clear cart
+            if (paymentMethod === PaymentGateway.RAZORPAY) {
+                if (!razorpay_order_id) {
+                    throw new Error(
+                        "Failed to initialize payment gateway. Please try again or choose another payment method."
+                    );
+                }
+
+                const options = {
+                    key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+                    amount: total * 100,
+                    currency: "INR",
+                    name: "Glanz Platform",
+                    description: `Order ${order.order_number}`,
+                    order_id: razorpay_order_id,
+                    handler: function (response: any) {
+                        verifyPayment(response, order.id);
+                    },
+                    prefill: {
+                        name: user?.fullName || "",
+                        email: user?.email || "",
+                        contact: selectedAddress?.phone || "",
+                    },
+                    theme: {
+                        color: "#ef4444", // Your primary color
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            setProcessing(false);
+                        },
+                    },
+                };
+
+                const rzp = new (window as any).Razorpay(options);
+                rzp.open();
+                return;
+            }
+
+            // Clear cart for non-online payments
             useCartStore.getState().clearCart();
             useCartStore.getState().setCheckoutItems([]);
 
@@ -533,16 +615,10 @@ export default function CheckoutContent() {
                 <div className="p-6">
                     <div className="space-y-6">
                         {items.map((item) => (
-                                   <div key={item.id} className="flex gap-4 md:gap-6">
-                                       <div className="w-20 h-20 relative shrink-0">
-                                           <Image 
-                                               src={item.image} 
-                                               alt={item.name} 
-                                               fill 
-                                               sizes="80px"
-                                               className="object-contain" 
-                                           />
-                                       </div>
+                            <div key={item.id} className="flex gap-4 md:gap-6">
+                                <div className="w-20 h-20 relative shrink-0">
+                                    <Image src={item.image} alt={item.name} fill sizes="80px" className="object-contain" />
+                                </div>
                                 <div className="flex-1">
                                     <h4 className="text-gray-900 font-medium mb-1">{item.name}</h4>
                                     <p className="text-sm text-gray-500 mb-2">{item.variant}</p>
@@ -638,8 +714,8 @@ export default function CheckoutContent() {
                                 <div className="text-sm text-gray-600">
                                     {paymentMethod === PaymentGateway.CASH_ON_DELIVERY
                                         ? "Cash on Delivery"
-                                        : paymentMethod === "bank_transfer"
-                                          ? "Bank Account Transfer"
+                                        : paymentMethod === PaymentGateway.RAZORPAY
+                                          ? "Online Payment"
                                           : "Payment Method"}
                                 </div>
                             </div>
@@ -664,13 +740,44 @@ export default function CheckoutContent() {
                 </div>
 
                 <div className="p-6 space-y-4">
+                    {/* UPI/Online Payment */}
+                    <label
+                        className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                            paymentMethod === PaymentGateway.RAZORPAY
+                                ? "border-[var(--primary)] bg-blue-50"
+                                : "border-gray-200 hover:border-gray-300"
+                        }`}
+                    >
+                        <input
+                            type="radio"
+                            name="payment"
+                            value={PaymentGateway.RAZORPAY}
+                            checked={paymentMethod === PaymentGateway.RAZORPAY}
+                            onChange={(e) => setPaymentMethod(e.target.value)}
+                            className="sr-only"
+                        />
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
+                                    {paymentMethod === PaymentGateway.RAZORPAY && (
+                                        <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
+                                    )}
+                                </div>
+                                <span className="font-medium text-gray-900">UPI / Online Payment</span>
+                            </div>
+                            <div className="flex gap-2">
+                                <Image src="/razorpay.svg" alt="Razorpay" width={60} height={20} className="opacity-70" />
+                            </div>
+                        </div>
+                    </label>
+
                     {/* Cash on Delivery */}
                     <label
-                            className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                                paymentMethod === PaymentGateway.CASH_ON_DELIVERY
-                                    ? "border-[var(--primary)] bg-blue-50"
-                                    : "border-gray-200 hover:border-gray-300"
-                            }`}
+                        className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                            paymentMethod === PaymentGateway.CASH_ON_DELIVERY
+                                ? "border-[var(--primary)] bg-blue-50"
+                                : "border-gray-200 hover:border-gray-300"
+                        }`}
                     >
                         <input
                             type="radio"
@@ -689,92 +796,6 @@ export default function CheckoutContent() {
                             <span className="font-medium text-gray-900">Cash on Delivery</span>
                         </div>
                     </label>
-
-                    {/* Bank Account Transfer */}
-                    <label
-                            className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                                paymentMethod === "bank_transfer"
-                                    ? "border-[var(--primary)] bg-blue-50"
-                                    : "border-gray-200 hover:border-gray-300"
-                            }`}
-                    >
-                        <input
-                            type="radio"
-                            name="payment"
-                            value="bank_transfer"
-                            checked={paymentMethod === "bank_transfer"}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="sr-only"
-                        />
-                        <div className="flex items-center gap-3">
-                            <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
-                                {paymentMethod === "bank_transfer" && (
-                                    <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
-                                )}
-                            </div>
-                            <span className="font-medium text-gray-900">Bank Account Transfer</span>
-                        </div>
-                    </label>
-
-                    {/* UPI/Online Payment - DISABLED */}
-                    <div className="block p-4 border-2 rounded-lg border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center"></div>
-                                <div>
-                                    <span className="font-medium text-gray-500">UPI / Online Payment</span>
-                                    <p className="text-xs text-gray-400 mt-1">Coming soon</p>
-                                </div>
-                            </div>
-                            <span className="px-2 py-1 text-xs font-medium bg-gray-200 text-gray-600 rounded">Soon</span>
-                        </div>
-                    </div>
-
-                    {/* Bank Details Display - Show when bank transfer is selected */}
-                    {paymentMethod === "bank_transfer" && (
-                        <div className="mt-4 bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
-                            <h4 className="font-bold text-gray-900 mb-3 text-sm">Bank Account Details</h4>
-                            <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Account Name:</span>
-                                    <span className="font-medium text-gray-900">Glanz Costumes</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Account Number:</span>
-                                    <span className="font-medium text-gray-900">1234567890</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">IFSC Code:</span>
-                                    <span className="font-medium text-gray-900">BANK0001234</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Bank Name:</span>
-                                    <span className="font-medium text-gray-900">Your Bank Name</span>
-                                </div>
-                                <div className="mt-3 p-3 bg-white rounded-lg border border-blue-300">
-                                    <p className="text-xs text-gray-600">
-                                        <strong>Note:</strong> Please transfer the exact amount (₹{formatPrice(total)}) and
-                                        mention your order number in the transaction remarks. Your order will be confirmed
-                                        once payment is verified.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Order Notes */}
-                    <div className="mt-4">
-                        <label className="block text-sm font-semibold text-gray-700 mb-2 uppercase tracking-wide">
-                            Order Notes (Optional)
-                        </label>
-                        <textarea
-                            value={customerNotes}
-                            onChange={(e) => setCustomerNotes(e.target.value)}
-                            placeholder="Any special instructions for your order..."
-                            className="w-full p-3 border border-gray-300 rounded-sm focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)] resize-none text-sm"
-                            rows={4}
-                        />
-                    </div>
                 </div>
             </div>
         );
@@ -812,10 +833,10 @@ export default function CheckoutContent() {
                                         {shipping === 0 ? "Free" : `₹${shipping}`}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center text-gray-900">
+                                {/* <div className="flex justify-between items-center text-gray-900">
                                     <span className="text-sm">Tax (GST)</span>
                                     <span className="font-medium">₹{formatPrice(tax)}</span>
-                                </div>
+                                </div> */}
 
                                 <div className="border-t border-dashed border-gray-200 my-4"></div>
 
@@ -857,6 +878,8 @@ export default function CheckoutContent() {
                                                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                                 Processing...
                                             </>
+                                        ) : paymentMethod === PaymentGateway.RAZORPAY ? (
+                                            "Pay Now"
                                         ) : (
                                             "Place Order"
                                         )}

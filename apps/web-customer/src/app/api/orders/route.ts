@@ -232,12 +232,9 @@ export async function POST(request: NextRequest) {
         }
 
         // Create payment record
-        // Handle bank_transfer as string, otherwise use PaymentGateway enum
-        const paymentGateway =
-            payment_method === PaymentGateway.BANK_TRANSFER ||
-            Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
-                ? payment_method
-                : PaymentGateway.CASH_ON_DELIVERY;
+        const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
+            ? payment_method
+            : PaymentGateway.CASH_ON_DELIVERY;
 
         const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
@@ -255,14 +252,55 @@ export async function POST(request: NextRequest) {
             throw new Error(`Failed to create payment record: ${paymentError?.message || "Unknown error"}`);
         }
 
-        // For Razorpay, you would generate payment URL here
-        // For now, we'll return the order and payment info
-        // Payment gateway integration would go here
+        // For Razorpay, generate a Razorpay order
+        let razorpayOrderId = null;
+        if (paymentGateway === PaymentGateway.RAZORPAY) {
+            try {
+                const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+                const edgeResponse = await fetch(edgeFunctionUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+                    },
+                    body: JSON.stringify({
+                        action: "create_order",
+                        amount: totalAmount,
+                        currency: "INR",
+                        receipt: order.order_number,
+                    }),
+                });
+
+                if (edgeResponse.ok) {
+                    const razorpayOrder = await edgeResponse.json();
+                    razorpayOrderId = razorpayOrder.id;
+
+                    // Update payment record with gateway_order_id
+                    await supabaseAdmin.from("payments").update({ gateway_order_id: razorpayOrderId }).eq("id", payment.id);
+                } else {
+                    const edgeError = await edgeResponse.text();
+                    console.error("Razorpay Edge Function error:", edgeError);
+                    // We could return this to the frontend if we want to be more specific
+                    // For security, we'll keep it as a generic logged error for now but ensure we don't proceed
+                }
+            } catch (err: any) {
+                console.error("Failed to create Razorpay order:", err);
+            }
+        }
+
+        if (paymentGateway === PaymentGateway.RAZORPAY && !razorpayOrderId) {
+            return NextResponse.json(
+                {
+                    error: "Failed to initialize Razorpay order. Please check server logs or ensure the Edge Function is deployed and configured correctly.",
+                },
+                { status: 500 }
+            );
+        }
 
         return NextResponse.json({
             order,
-            payment: payment || null,
-            payment_url: null, // Will be set when payment gateway is integrated
+            payment: { ...payment, gateway_order_id: razorpayOrderId },
+            razorpay_order_id: razorpayOrderId,
         });
     } catch (error: unknown) {
         console.error("Order creation error:", error);

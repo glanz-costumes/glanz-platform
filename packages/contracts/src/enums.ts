@@ -65,7 +65,6 @@ export enum PaymentGateway {
     RAZORPAY = "razorpay",
     STRIPE = "stripe",
     CASH_ON_DELIVERY = "cash_on_delivery",
-    BANK_TRANSFER = "bank_transfer",
 }
 
 /**
