@@ -8,6 +8,7 @@ import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { SignOutConfirmationModal } from "@/components/sign-out-confirmation-modal";
 
 interface ProductSuggestion {
     id: string;
@@ -38,6 +39,7 @@ export function Header() {
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [showAccountMenu, setShowAccountMenu] = useState(false);
+    const [showSignOutModal, setShowSignOutModal] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -81,11 +83,13 @@ export function Header() {
             onSuccess: () => {
                 toast.success("Signed out successfully");
                 setShowAccountMenu(false);
+                setShowSignOutModal(false);
                 router.push("/");
             },
             onError: (error: unknown) => {
                 const errorMessage = error instanceof Error ? error.message : "Failed to sign out";
                 toast.error(errorMessage);
+                setShowSignOutModal(false);
             },
         });
     }, [signOutMutation, router]);
@@ -559,7 +563,10 @@ export function Header() {
                                                     My Orders
                                                 </Link>
                                                 <button
-                                                    onClick={handleSignOut}
+                                                    onClick={() => {
+                                                        setShowAccountMenu(false);
+                                                        setShowSignOutModal(true);
+                                                    }}
                                                     disabled={signOutMutation.isPending}
                                                     className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1"
                                                 >
@@ -587,6 +594,13 @@ export function Header() {
                     </div>
                 </div>
             </header>
+
+            <SignOutConfirmationModal
+                isOpen={showSignOutModal}
+                onClose={() => setShowSignOutModal(false)}
+                onConfirm={handleSignOut}
+                isLoading={signOutMutation.isPending}
+            />
         </>
     );
 }

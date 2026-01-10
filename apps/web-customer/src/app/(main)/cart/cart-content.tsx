@@ -151,9 +151,15 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
     return (
         <div className="bg-gray-50 min-h-screen">
-            <div className="container mx-auto px-6 py-6 md:py-12">
-                <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+            {/* Header / Title Area */}
+            <div className="bg-white border-b border-gray-200">
+                <div className="container mx-auto px-6 py-6">
+                    <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">Shopping Cart</h1>
+                    <p className="text-gray-500 text-sm md:text-lg">Review and manage your selected items.</p>
+                </div>
+            </div>
 
+            <div className="container mx-auto px-6 py-6 md:py-8">
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Cart Items List */}
                     <div className="flex-1 space-y-4">
