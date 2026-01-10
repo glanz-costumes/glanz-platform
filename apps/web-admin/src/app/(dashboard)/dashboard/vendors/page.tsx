@@ -55,7 +55,7 @@ function ActionButton({
   className?: string;
 }) {
   const styles = {
-    primary: { bg: "var(--admin-primary)", color: "#fff", border: "none" },
+    primary: { bg: "var(--admin-secondary)", color: "#fff", border: "none" },
     success: { bg: "var(--admin-success)", color: "#fff", border: "none" },
     warning: { bg: "var(--admin-warning)", color: "#fff", border: "none" },
     danger: { bg: "transparent", color: "var(--admin-error)", border: "1px solid var(--admin-error)" },
@@ -234,7 +234,7 @@ export default function VendorsPage() {
         <Link
           href="/dashboard/vendors/new"
           className="px-4 py-2.5 rounded-lg font-medium text-white inline-flex items-center justify-center gap-2"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -280,7 +280,7 @@ export default function VendorsPage() {
       >
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-4 rounded-full animate-spin" style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }} />
+            <div className="w-8 h-8 border-4 rounded-full animate-spin" style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }} />
           </div>
         ) : vendors.length > 0 ? (
           <>
@@ -416,7 +416,7 @@ export default function VendorsPage() {
               {search || statusFilter ? "Try different filters" : "Create your first vendor"}
             </p>
             {!search && !statusFilter && (
-              <Link href="/dashboard/vendors/new" className="px-4 py-2 rounded-lg text-white font-medium" style={{ background: "var(--admin-primary)" }}>
+              <Link href="/dashboard/vendors/new" className="px-4 py-2 rounded-lg text-white font-medium" style={{ background: "var(--admin-secondary)" }}>
                 + Add Vendor
               </Link>
             )}

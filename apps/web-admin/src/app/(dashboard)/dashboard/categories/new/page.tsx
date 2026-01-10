@@ -90,7 +90,7 @@ export default function AddCategoryPage() {
                 <Link
                     href="/dashboard/categories"
                     className="text-sm flex items-center gap-1"
-                    style={{ color: "var(--admin-primary)" }}
+                    style={{ color: "var(--admin-secondary)" }}
                 >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -276,7 +276,7 @@ export default function AddCategoryPage() {
                             type="submit"
                             disabled={isLoading}
                             className="px-6 py-2.5 rounded-lg font-medium text-white disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isLoading ? "Creating..." : "Create Category"}
                         </button>

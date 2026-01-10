@@ -6,6 +6,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
@@ -133,11 +134,14 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
         {/* Logo */}
         <div className="p-5 border-b flex items-center justify-between" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
           <div className="flex items-center gap-3">
-            <div 
-              className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: "var(--admin-primary)" }}
-            >
-              <span className="text-white font-bold text-lg">G</span>
+            <div className="relative w-10 h-10 flex-shrink-0">
+              <Image
+                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                alt="Glanz Logo"
+                fill
+                className="object-contain"
+                sizes="40px"
+              />
             </div>
             <div>
               <h2 className="font-semibold text-white">Glanz Admin</h2>
@@ -171,8 +175,18 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
                 onClick={handleNavClick}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
                 style={{
-                  background: isActive ? "var(--admin-primary)" : "transparent",
+                  background: isActive ? "var(--admin-secondary)" : "transparent",
                   color: isActive ? "#fff" : "var(--admin-text-light)",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "var(--admin-bg-sidebar-hover)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.background = "transparent";
+                  }
                 }}
               >
                 {item.icon}
@@ -220,11 +234,14 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
         </svg>
       </button>
       <div className="flex items-center gap-2">
-        <div 
-          className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ background: "var(--admin-primary)" }}
-        >
-          <span className="text-white font-bold text-sm">G</span>
+        <div className="relative w-8 h-8 flex-shrink-0">
+          <Image
+            src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+            alt="Glanz Logo"
+            fill
+            className="object-contain"
+            sizes="32px"
+          />
         </div>
         <span className="font-semibold text-white">Glanz Admin</span>
       </div>

@@ -106,7 +106,7 @@ export default function BannersPage() {
         <div className="flex items-center justify-center h-64">
           <div
             className="animate-spin rounded-full h-8 w-8 border-b-2"
-            style={{ borderColor: "var(--admin-primary)" }}
+            style={{ borderColor: "var(--admin-secondary)" }}
           ></div>
         </div>
       </div>
@@ -153,7 +153,7 @@ export default function BannersPage() {
         <Link
           href="/dashboard/banners/new"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white transition-all hover:opacity-90"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -194,7 +194,7 @@ export default function BannersPage() {
           <Link
             href="/dashboard/banners/new"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white"
-            style={{ background: "var(--admin-primary)" }}
+            style={{ background: "var(--admin-secondary)" }}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

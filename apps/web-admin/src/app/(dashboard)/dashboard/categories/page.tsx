@@ -71,7 +71,7 @@ function ActionButton({
     className?: string;
 }) {
     const styles = {
-        primary: { bg: "var(--admin-primary)", color: "#fff", border: "none" },
+        primary: { bg: "var(--admin-secondary)", color: "#fff", border: "none" },
         success: { bg: "var(--admin-success)", color: "#fff", border: "none" },
         warning: { bg: "var(--admin-warning)", color: "#fff", border: "none" },
         danger: {
@@ -239,7 +239,7 @@ export default function CategoriesPage() {
                 <Link
                     href="/dashboard/categories/new"
                     className="px-4 py-2.5 rounded-lg font-medium text-white inline-flex items-center justify-center gap-2"
-                    style={{ background: "var(--admin-primary)" }}
+                    style={{ background: "var(--admin-secondary)" }}
                 >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -350,7 +350,7 @@ export default function CategoriesPage() {
                             className="w-8 h-8 border-4 rounded-full animate-spin"
                             style={{
                                 borderColor: "var(--admin-border)",
-                                borderTopColor: "var(--admin-primary)",
+                                borderTopColor: "var(--admin-secondary)",
                             }}
                         />
                     </div>
@@ -645,7 +645,7 @@ export default function CategoriesPage() {
                             <Link
                                 href="/dashboard/categories/new"
                                 className="px-4 py-2 rounded-lg text-white font-medium"
-                                style={{ background: "var(--admin-primary)" }}
+                                style={{ background: "var(--admin-secondary)" }}
                             >
                                 + Add Category
                             </Link>

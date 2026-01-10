@@ -34,7 +34,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
             className="w-12 h-12 border-4 rounded-full animate-spin mx-auto"
             style={{ 
               borderColor: "var(--admin-border)",
-              borderTopColor: "var(--admin-primary)"
+              borderTopColor: "var(--admin-secondary)"
             }}
           />
           <p 
