@@ -337,6 +337,13 @@ export async function getUserOrderItems(
                     created_at,
                     delivered_at,
                     customer_id
+                ),
+                product:products (
+                    id,
+                    name,
+                    slug,
+                    image_urls,
+                    description
                 )
             `
             )

@@ -15,6 +15,7 @@ interface OrderItemCardProps {
         unit_price: number;
         status: string;
         delivered_at?: string;
+        slug: string;
     };
 }
 
@@ -52,7 +53,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                     <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between mb-2">
                             <Link
-                                href={`/products/${item.product_id}`}
+                                href={`/products/${item.slug}`}
                                 className="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-2 relative z-20"
                             >
                                 {item.product_name}

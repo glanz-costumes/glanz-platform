@@ -8,6 +8,9 @@ import type { Order, OrderItem } from "@glanz/contracts";
 
 export type UserOrderItem = OrderItem & {
     order: Pick<Order, "id" | "status" | "delivered_at"> | null;
+    product?: {
+        slug: string;
+    };
 };
 
 interface OrdersContentProps {
@@ -275,6 +278,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                                 delivered_at: item.order?.delivered_at || undefined,
                                                 product_image_url: item.product_image_url || "",
                                                 variant_name: item.variant_name || undefined,
+                                                slug: item.product?.slug || "",
                                             }}
                                         />
                                     ))}
