@@ -26,18 +26,16 @@ interface OrderItem {
   is_returned: boolean;
 }
 
-interface Payment {
+// Payment type extends Order["payments"][0] with additional fields used in this component
+type Payment = {
   id: string;
   amount: number;
   status: string;
   gateway: string;
-  gateway_payment_id?: string | null;
-  gateway_order_id?: string | null;
-  gateway_signature?: string | null;
+  gateway_payment_id: string | null;
   transaction_id: string | null;
-  receipt_url: string | null;
   paid_at: string | null;
-  created_at: string;
+  receipt_url?: string | null;
 }
 
 interface Order {
