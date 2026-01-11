@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Star, ChevronRight } from "lucide-react";
-import { formatPrice } from "@/lib/formatters";
 import { format } from "date-fns";
 
 interface OrderItemCardProps {
@@ -53,7 +52,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const statusDetails = getStatusDetails(item.status);
 
     return (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow relative group">
+        <div className="p-4 sm:p-6 hover:bg-gray-50 transition-colors relative group">
             {/* Desktop Overlay Link (covers entire card including padding) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
@@ -69,7 +68,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
                         fill
-                        className="object-contain p-2"
+                        className="object-cover rounded-md"
                     />
                 </div>
 
@@ -91,7 +90,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             <span className="w-1 h-1 rounded-full bg-gray-300" />
                             <span>Qty: {item.quantity}</span>
                         </p>
-                        <div className="font-bold text-lg text-gray-900">{formatPrice(item.unit_price)}</div>
+                        <div className="font-bold text-lg text-gray-900">₹ <span className="text-primary">{item.unit_price.toFixed(2)}</span></div>
                     </div>
 
                     {/* Status & Actions */}

@@ -185,7 +185,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             src={mainItem.product_image_url || "/placeholder.png"}
                                             alt={mainItem.product_name}
                                             fill
-                                            className="object-contain p-2"
+                                            className="object-cover rounded-2xl"
                                         />
                                     </div>
                                     <div className="flex-1 min-w-0 py-1">
@@ -318,7 +318,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                                     src={item.product_image_url || "/placeholder.png"}
                                                     alt={item.product_name}
                                                     fill
-                                                    className="object-contain p-1"
+                                                    className="object-cover rounded-md"
                                                 />
                                             </div>
                                             <div className="flex-1 min-w-0">

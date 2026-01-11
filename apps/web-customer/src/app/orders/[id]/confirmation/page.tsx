@@ -91,7 +91,7 @@ export default function OrderConfirmationPage() {
             setCountdown((prev) => {
                 if (prev <= 1) {
                     clearInterval(timer);
-                    router.push("/orders");
+                    router.push(`/orders/${orderId}`);
                     return 0;
                 }
                 return prev - 1;

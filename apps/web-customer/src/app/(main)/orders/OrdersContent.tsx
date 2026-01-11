@@ -268,20 +268,24 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                         <div className="space-y-4">
                             {items.length > 0 ? (
                                 <>
-                                    {items.map((item, idx) => (
-                                        <OrderItemCard
-                                            key={item.id + "-" + idx}
-                                            orderId={item.order?.id || item.order_id}
-                                            item={{
-                                                ...item,
-                                                status: item.order?.status || "pending",
-                                                delivered_at: item.order?.delivered_at || undefined,
-                                                product_image_url: item.product_image_url || "",
-                                                variant_name: item.variant_name || undefined,
-                                                slug: item.product?.slug || "",
-                                            }}
-                                        />
-                                    ))}
+                                    <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                                        <div className="divide-y divide-gray-100">
+                                            {items.map((item, idx) => (
+                                                <OrderItemCard
+                                                    key={item.id + "-" + idx}
+                                                    orderId={item.order?.id || item.order_id}
+                                                    item={{
+                                                        ...item,
+                                                        status: item.order?.status || "pending",
+                                                        delivered_at: item.order?.delivered_at || undefined,
+                                                        product_image_url: item.product_image_url || "",
+                                                        variant_name: item.variant_name || undefined,
+                                                        slug: item.product?.slug || "",
+                                                    }}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
 
                                     {/* Sentinel for infinite scroll */}
                                     <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4">
