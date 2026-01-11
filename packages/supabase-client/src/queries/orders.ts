@@ -450,11 +450,15 @@ export async function getOrderDetails(
             shippingAddress = addressData;
         }
 
+        // 4. Fetch Payment Details
+        const { data: payments } = await supabase.from("payments").select("*").eq("order_id", id);
+
         return {
             data: {
                 ...orderData,
                 items: itemsData || [],
                 shipping_address: shippingAddress,
+                payments: payments || [],
             },
             error: null,
         };
