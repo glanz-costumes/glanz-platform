@@ -75,20 +75,20 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     // Loading state
     if (isLoading) {
         return (
-            <div className="bg-gray-50 min-h-screen pb-8">
+            <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
                 <div className="bg-white border-b border-gray-200">
-                    <div className="container mx-auto px-6 py-6">
-                        <div className="h-10 bg-gray-200 rounded w-48 animate-pulse" />
+                    <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
+                        <div className="h-8 sm:h-10 bg-gray-200 rounded w-36 sm:w-48 animate-pulse" />
                     </div>
                 </div>
-                <div className="container mx-auto px-6 py-6">
-                    <div className="flex gap-8">
+                <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
+                    <div className="flex gap-4 sm:gap-8">
                         <div className="hidden lg:block w-64 space-y-2">
                             {[...Array(5)].map((_, i) => (
                                 <div key={i} className="h-12 bg-gray-200 rounded-xl animate-pulse" />
                             ))}
                         </div>
-                        <div className="flex-1 h-96 bg-gray-200 rounded-xl animate-pulse" />
+                        <div className="flex-1 h-72 sm:h-96 bg-gray-200 rounded-xl animate-pulse" />
                     </div>
                 </div>
             </div>
@@ -101,19 +101,19 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-8">
+        <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
             {/* Header / Title Area */}
             <div className="bg-white border-b border-gray-200">
-                <div className="container mx-auto px-6 py-6">
-                    <h1 className="text-2xl md:text-4xl font-bold text-gray-900">My Account</h1>
-                    <p className="text-gray-500 text-sm md:text-base mt-1">
+                <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
+                    <h1 className="text-xl sm:text-2xl md:text-4xl font-bold text-gray-900">My Account</h1>
+                    <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-1">
                         Welcome back, <span className="font-semibold text-gray-700">{user.fullName || user.email}</span>
                     </p>
                 </div>
             </div>
 
-            <div className="container mx-auto px-6 py-6">
-                <div className="flex flex-col lg:flex-row gap-6">
+            <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
+                <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Desktop Sidebar */}
                     <aside className="hidden lg:block w-72 shrink-0">
                         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
@@ -159,7 +159,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
 
                     {/* Mobile Navigation */}
                     <div className="lg:hidden">
-                        <div className="flex gap-2 overflow-x-auto pb-4 -mx-6 px-6 hide-scrollbar">
+                        <div className="flex gap-2 overflow-x-auto pb-3 sm:pb-4 -mx-3 sm:-mx-6 px-3 sm:px-6 hide-scrollbar">
                             {menuItems.map((item) => {
                                 const isActive = pathname === item.href;
                                 const Icon = item.icon;
@@ -167,24 +167,26 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-full whitespace-nowrap text-sm font-medium transition-all border ${
+                                        className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full whitespace-nowrap text-xs sm:text-sm font-medium transition-all border ${
                                             isActive
                                                 ? "bg-primary text-white border-primary shadow-md shadow-primary/20"
                                                 : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
                                         }`}
                                     >
-                                        <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-gray-400"}`} />
+                                        <Icon
+                                            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? "text-white" : "text-gray-400"}`}
+                                        />
                                         {item.title}
                                     </Link>
                                 );
                             })}
                         </div>
                         {/* Mobile Logout Button */}
-                        <div className="mt-2 -mx-6 px-6">
+                        <div className="mt-2 -mx-3 sm:-mx-6 px-3 sm:px-6">
                             <button
                                 onClick={() => setShowSignOutModal(true)}
                                 disabled={signOutMutation.isPending}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium text-red-600 bg-white border border-red-200 hover:bg-red-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                                className="w-full flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base text-red-600 bg-white border border-red-200 hover:bg-red-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                             >
                                 <LogOut className="w-4 h-4" />
                                 {signOutMutation.isPending ? "Signing out..." : "Sign Out"}

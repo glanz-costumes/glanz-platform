@@ -48,15 +48,16 @@ export default async function VendorStorePage({ params }: Props) {
     const categoryIds = Array.from(new Set(products.map((p: any) => p.category_id).filter(Boolean)));
 
     // Fetch categories for those category IDs
-    const categoriesResult = categoryIds.length > 0
-        ? await supabase
-              .from("categories")
-              .select("id, name, slug, image_url, description")
-              .in("id", categoryIds)
-              .eq("is_active", true)
-              .eq("is_deleted", false)
-              .limit(6)
-        : { data: [] };
+    const categoriesResult =
+        categoryIds.length > 0
+            ? await supabase
+                  .from("categories")
+                  .select("id, name, slug, image_url, description")
+                  .in("id", categoryIds)
+                  .eq("is_active", true)
+                  .eq("is_deleted", false)
+                  .limit(6)
+            : { data: [] };
 
     const categories = categoriesResult.data || [];
 
@@ -106,7 +107,9 @@ export default async function VendorStorePage({ params }: Props) {
         id: cat.id,
         name: cat.name,
         slug: cat.slug,
-        image_url: cat.image_url || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+        image_url:
+            cat.image_url ||
+            "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
         description: cat.description || undefined,
         parent_id: cat.parent_id || undefined,
         event_type: cat.event_type || undefined,
@@ -117,13 +120,13 @@ export default async function VendorStorePage({ params }: Props) {
     }));
 
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-gray-50 min-h-screen pb-20 lg:pb-0">
             {/* Vendor Header */}
             <div className="bg-white border-b border-gray-200">
-                <div className="container mx-auto px-6 py-8">
+                <div className="container mx-auto px-4 lg:px-6 py-6 lg:py-8">
                     <div className="flex flex-col md:flex-row gap-6 items-start md:items-center">
                         {/* Vendor Logo */}
-                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0">
+                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-2 border-gray-200 overflow-hidden bg-gray-100 shrink-0">
                             {vendor.logo_url ? (
                                 <Image
                                     src={vendor.logo_url}
@@ -187,7 +190,9 @@ export default async function VendorStorePage({ params }: Props) {
                                         <svg className="w-4 h-4 text-yellow-500 fill-current" viewBox="0 0 20 20">
                                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                                         </svg>
-                                        <span className="font-medium text-gray-900">{vendor.rating_average.toFixed(1)}</span>
+                                        <span className="font-medium text-gray-900">
+                                            {vendor.rating_average.toFixed(1)}
+                                        </span>
                                         {vendor.rating_count > 0 && (
                                             <span className="text-gray-500">({vendor.rating_count})</span>
                                         )}
@@ -200,33 +205,32 @@ export default async function VendorStorePage({ params }: Props) {
             </div>
 
             {/* Vendor Content */}
-            <div className="container mx-auto px-6 py-8">
+            <div className="container mx-auto px-0 lg:px-6 py-8">
                 {/* Categories Section */}
                 {formattedCategories.length > 0 && (
                     <div className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Shop by Category</h2>
                         <CategoryGrid categories={formattedCategories} />
                     </div>
                 )}
 
                 {/* Products Section */}
-                <div>
+                <div className="px-4 lg:px-0">
                     <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl font-bold text-gray-900">All Products</h2>
+                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold text-gray-900">All Products</h2>
                         <span className="text-gray-500 text-sm">{formattedProducts.length} products</span>
                     </div>
 
                     {formattedProducts.length > 0 ? (
-                        <ProductGrid
-                            title=""
-                            subtitle=""
-                            products={formattedProducts}
-                            viewAllHref={undefined}
-                        />
+                        <ProductGrid title="" subtitle="" products={formattedProducts} viewAllHref={undefined} />
                     ) : (
                         <div className="bg-white rounded-2xl p-12 text-center border border-gray-100 shadow-sm">
                             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg
+                                    className="w-8 h-8 text-gray-400"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                >
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
@@ -236,7 +240,7 @@ export default async function VendorStorePage({ params }: Props) {
                                 </svg>
                             </div>
                             <h3 className="text-lg font-semibold text-gray-900 mb-2">No products available</h3>
-                            <p className="text-gray-500">This vendor hasn't added any products yet.</p>
+                            <p className="text-gray-500">This vendor hasn&apos;t added any products yet.</p>
                         </div>
                     )}
                 </div>

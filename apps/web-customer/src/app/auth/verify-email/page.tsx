@@ -17,7 +17,7 @@ function VerifyEmailContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { user, session, isLoading } = useAuth();
-    
+
     const emailFromUrl = searchParams.get("email");
     const [isVerified, setIsVerified] = React.useState(false);
     const [isChecking, setIsChecking] = React.useState(true);
@@ -133,44 +133,43 @@ function VerifyEmailContent() {
 
     if (isLoading || isChecking) {
         return (
-            <div className="min-h-screen flex items-center justify-center px-4 bg-[var(--background)]">
+            <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background)">
                 <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-gray-200 border-t-[var(--primary)] rounded-full animate-spin mx-auto"></div>
-                    <p className="mt-4 text-sm text-gray-600">Checking verification status...</p>
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
+                    <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">Checking verification status...</p>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
+        <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background)">
             <div className="w-full max-w-md text-center">
                 {isVerified ? (
                     <>
-                        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                             <svg
-                                className="w-8 h-8 text-green-600"
+                                className="w-6 h-6 sm:w-8 sm:h-8 text-green-600"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
                             >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M5 13l4 4L19 7"
-                                />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h1 className="text-2xl font-bold text-[var(--foreground)] mb-2">Email Verified!</h1>
-                        <p className="text-gray-600 mb-6">Your email has been successfully verified.</p>
-                        <p className="text-sm text-gray-500">Redirecting to your account...</p>
+                        <h1 className="text-xl sm:text-2xl font-bold text-(--foreground) mb-1.5 sm:mb-2">
+                            Email Verified!
+                        </h1>
+                        <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
+                            Your email has been successfully verified.
+                        </p>
+                        <p className="text-xs sm:text-sm text-gray-500">Redirecting to your account...</p>
                     </>
                 ) : (
                     <>
-                        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                             <svg
-                                className="w-8 h-8 text-blue-600"
+                                className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -183,26 +182,28 @@ function VerifyEmailContent() {
                                 />
                             </svg>
                         </div>
-                        <h1 className="text-2xl font-bold text-[var(--foreground)] mb-2">Verify Your Email</h1>
+                        <h1 className="text-xl sm:text-2xl font-bold text-(--foreground) mb-1.5 sm:mb-2">
+                            Verify Your Email
+                        </h1>
                         {email && (
-                            <p className="text-gray-600 mb-4">
+                            <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">
                                 We&apos;ve sent a verification email to <strong>{email}</strong>
                             </p>
                         )}
                         {!email && (
-                            <p className="text-gray-600 mb-4">
+                            <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">
                                 Please check your email inbox for the verification link.
                             </p>
                         )}
-                        <p className="text-sm text-gray-500 mb-6">
+                        <p className="text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6">
                             Please check your inbox and click the verification link to activate your account.
                         </p>
 
-                        <div className="space-y-4">
+                        <div className="space-y-3 sm:space-y-4">
                             <button
                                 onClick={handleResendEmail}
                                 disabled={isResending}
-                                className="w-full py-3 px-4 rounded-lg font-medium text-[var(--primary)] border-2 border-[var(--primary)] bg-white hover:bg-[var(--primary)] hover:text-white disabled:opacity-60 transition-colors"
+                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-(--primary) border-2 border-(--primary) bg-white hover:bg-(--primary) hover:text-white disabled:opacity-60 transition-colors"
                             >
                                 {isResending ? "Sending..." : "Resend Verification Email"}
                             </button>
@@ -210,15 +211,12 @@ function VerifyEmailContent() {
                             <button
                                 onClick={checkVerificationStatus}
                                 disabled={isChecking}
-                                className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-white bg-(--primary) hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                             >
                                 {isChecking ? "Checking..." : "Check Verification Status"}
                             </button>
 
-                            <Link
-                                href="/auth/signin"
-                                className="block text-sm text-[var(--primary)] hover:underline"
-                            >
+                            <Link href="/auth/signin" className="block text-xs sm:text-sm text-(--primary) hover:underline">
                                 Back to Sign In
                             </Link>
                         </div>
@@ -233,10 +231,10 @@ export default function VerifyEmailPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen flex items-center justify-center px-4 bg-[var(--background)]">
+                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background)">
                     <div className="text-center">
-                        <div className="w-12 h-12 border-4 border-gray-200 border-t-[var(--primary)] rounded-full animate-spin mx-auto"></div>
-                        <p className="mt-4 text-sm text-gray-600">Loading...</p>
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
+                        <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">Loading...</p>
                     </div>
                 </div>
             }

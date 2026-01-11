@@ -181,23 +181,25 @@ function SignupContent() {
     const isLoading = signUpMutation.isPending || googleSignInMutation.isPending || authLoading;
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
+        <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background)">
             <div className="w-full max-w-md">
                 {/* Header */}
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-[var(--foreground)] mb-2">Create Account</h1>
-                    <p className="text-gray-600">Sign up to start shopping</p>
+                <div className="text-center mb-6 sm:mb-8">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-(--foreground) mb-1.5 sm:mb-2">Create Account</h1>
+                    <p className="text-sm sm:text-base text-gray-600">Sign up to start shopping</p>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
+                    <div className="mb-3 sm:mb-4 p-2.5 sm:p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs sm:text-sm">
+                        {error}
+                    </div>
                 )}
 
                 {/* Email/Password Form */}
-                <form onSubmit={handleEmailSignup} className="space-y-4">
+                <form onSubmit={handleEmailSignup} className="space-y-3 sm:space-y-4">
                     <div>
-                        <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="fullName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                             Full Name
                         </label>
                         <input
@@ -208,12 +210,12 @@ function SignupContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="email" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                             Email
                         </label>
                         <input
@@ -224,12 +226,12 @@ function SignupContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label htmlFor="password" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                             Password
                         </label>
                         <input
@@ -240,15 +242,18 @@ function SignupContent() {
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Create a password"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-[10px] sm:text-xs text-gray-500">
                             Must be at least 8 characters with uppercase, lowercase, number, and special character
                         </p>
                     </div>
 
                     <div>
-                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                        <label
+                            htmlFor="confirmPassword"
+                            className="block text-xs sm:text-sm font-medium text-gray-700 mb-1"
+                        >
                             Confirm Password
                         </label>
                         <input
@@ -259,7 +264,7 @@ function SignupContent() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Confirm your password"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -271,15 +276,15 @@ function SignupContent() {
                             checked={acceptTerms}
                             onChange={(e) => setAcceptTerms(e.target.checked)}
                             disabled={isLoading}
-                            className="mt-1 h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="mt-0.5 sm:mt-1 h-3.5 w-3.5 sm:h-4 sm:w-4 text-(--primary) focus:ring-(--primary) border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
                         />
-                        <label htmlFor="terms" className="ml-2 text-sm text-gray-600">
+                        <label htmlFor="terms" className="ml-2 text-xs sm:text-sm text-gray-600">
                             I agree to the{" "}
-                            <Link href="/terms" className="text-[var(--primary)] hover:underline">
+                            <Link href="/terms" className="text-(--primary) hover:underline">
                                 Terms and Conditions
                             </Link>{" "}
                             and{" "}
-                            <Link href="/privacy" className="text-[var(--primary)] hover:underline">
+                            <Link href="/privacy" className="text-(--primary) hover:underline">
                                 Privacy Policy
                             </Link>
                         </label>
@@ -288,12 +293,12 @@ function SignupContent() {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="cursor-pointer w-full py-3 px-4 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base text-white bg-(--primary) hover:bg-[#0320a0] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                         aria-label={signUpMutation.isPending ? "Creating Account..." : "Create Account"}
                     >
                         {signUpMutation.isPending ? (
                             <>
-                                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+                                <span className="inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
                                 Creating Account...
                             </>
                         ) : (
@@ -303,12 +308,12 @@ function SignupContent() {
                 </form>
 
                 {/* Divider */}
-                <div className="relative my-6">
+                <div className="relative my-4 sm:my-6">
                     <div className="absolute inset-0 flex items-center">
                         <div className="w-full border-t border-gray-300"></div>
                     </div>
-                    <div className="relative flex justify-center text-sm">
-                        <span className="px-3 bg-[var(--background)] text-gray-500">or</span>
+                    <div className="relative flex justify-center text-xs sm:text-sm">
+                        <span className="px-3 bg-(--background) text-gray-500">or</span>
                     </div>
                 </div>
 
@@ -317,13 +322,13 @@ function SignupContent() {
                     type="button"
                     onClick={handleGoogleSignup}
                     disabled={isLoading}
-                    className="cursor-pointer w-full py-3 px-4 rounded-lg font-medium border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-3 mb-4"
+                    className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
                 >
                     {googleSignInMutation.isPending ? (
-                        <div className="w-5 h-5 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
                     ) : (
                         <>
-                            <svg width="20" height="20" viewBox="0 0 24 24">
+                            <svg width="18" height="18" viewBox="0 0 24 24" className="sm:w-5 sm:h-5">
                                 <path
                                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                                     fill="#4285F4"
@@ -347,9 +352,9 @@ function SignupContent() {
                 </button>
 
                 {/* Sign In Link */}
-                <p className="mt-6 text-center text-sm text-gray-600">
+                <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-600">
                     Already have an account?{" "}
-                    <Link href="/auth/signin" className="text-[var(--primary)] font-medium hover:underline">
+                    <Link href="/auth/signin" className="text-(--primary) font-medium hover:underline">
                         Sign in
                     </Link>
                 </p>
@@ -362,10 +367,10 @@ export default function SignupPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--background)]">
+                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background)">
                     <div className="text-center">
-                        <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading...</p>
+                        <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
+                        <p className="text-sm sm:text-base text-gray-600">Loading...</p>
                     </div>
                 </div>
             }

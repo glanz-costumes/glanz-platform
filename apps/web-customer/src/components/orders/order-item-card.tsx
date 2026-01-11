@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Star, ChevronRight } from "lucide-react";
-import { formatPrice } from "@/lib/formatters";
 import { format } from "date-fns";
 
 interface OrderItemCardProps {
@@ -24,11 +23,38 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const statusColor = isDelivered ? "bg-green-500" : "bg-primary";
     const deliveryDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd, yyyy") : "Tomorrow, by 9pm";
 
-    // For mobile short date
-    const mobileDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd") : "tomorrow by 11 pm";
+    const getStatusDetails = (status: string) => {
+        switch (status) {
+            case "placed":
+                return { title: "Order Placed", description: "Your order has been placed" };
+            case "confirmed":
+                return { title: "Order Confirmed", description: "Your order has been confirmed" };
+            case "packed":
+                return { title: "Packed", description: "Your order is being packed" };
+            case "shipped":
+                return { title: "Shipped", description: "Your order is on the way" };
+            case "out_for_delivery":
+                return { title: "Out for Delivery", description: "Your order is out for delivery" };
+            case "delivered":
+                return {
+                    title: `Delivered on ${deliveryDate}`,
+                    description: "Your item has been delivered successfully",
+                };
+            case "cancelled":
+                return { title: "Cancelled", description: "Your order was cancelled" };
+            case "returned":
+                return { title: "Returned", description: "Your order was returned" };
+            case "pending":
+                return { title: "Payment Pending", description: "Your order is pending payment" };
+            default:
+                return { title: status, description: "Your order status is updated" };
+        }
+    };
+
+    const statusDetails = getStatusDetails(item.status);
 
     return (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow relative group">
+        <div className="p-3 sm:p-6 hover:bg-gray-50 transition-colors relative group">
             {/* Desktop Overlay Link (covers entire card including padding) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
@@ -44,7 +70,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
                         fill
-                        className="object-contain p-2"
+                        className="object-cover rounded-md"
                     />
                 </div>
 
@@ -66,7 +92,9 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             <span className="w-1 h-1 rounded-full bg-gray-300" />
                             <span>Qty: {item.quantity}</span>
                         </p>
-                        <div className="font-bold text-lg text-gray-900">{formatPrice(item.unit_price)}</div>
+                        <div className="font-bold text-lg text-gray-900">
+                            ₹ <span className="text-primary">{item.unit_price.toFixed(2)}</span>
+                        </div>
                     </div>
 
                     {/* Status & Actions */}
@@ -76,14 +104,8 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                                 <div className={`w-2.5 h-2.5 rounded-full ${statusColor}`} />
                             </div>
                             <div>
-                                <p className="font-semibold text-gray-900">
-                                    {isDelivered ? `Delivered on ${deliveryDate}` : `Arriving ${deliveryDate}`}
-                                </p>
-                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                                    {isDelivered
-                                        ? "Your item has been delivered successfully"
-                                        : "Your order is on the way to the delivery hub"}
-                                </p>
+                                <p className="font-semibold text-gray-900">{statusDetails.title}</p>
+                                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{statusDetails.description}</p>
                             </div>
                         </div>
 
@@ -100,41 +122,41 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
             {/* Mobile Layout - New (Flipkart Style) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
-                className="sm:hidden flex gap-4 items-start relative z-20"
+                className="sm:hidden flex gap-3 items-start relative z-20"
             >
-                <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
                     <Image
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
                         fill
-                        className="object-contain p-1"
+                        className="object-cover rounded-md"
                     />
                 </div>
 
-                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     {/* Status - Highlighted */}
-                    <p className={`text-sm font-medium ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
-                        {isDelivered ? `Delivered on ${mobileDate}` : `Arriving ${mobileDate}`}
+                    <p className={`text-xs font-semibold ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
+                        {statusDetails.title}
                     </p>
 
                     {/* Product Name */}
-                    <p className="text-sm text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
+                    <p className="text-xs text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
 
                     {/* Rating / Action Prompts */}
                     {isDelivered ? (
-                        <div className="mt-1">
-                            <div className="flex items-center gap-0.5 mb-1">
+                        <div className="mt-0.5">
+                            <div className="flex items-center gap-0.5 mb-0.5">
                                 {[1, 2, 3, 4, 5].map((i) => (
-                                    <Star key={i} className="w-4 h-4 text-gray-200 fill-gray-200" />
+                                    <Star key={i} className="w-3.5 h-3.5 text-gray-200 fill-gray-200" />
                                 ))}
                             </div>
-                            <p className="text-xs text-gray-400">Rate this product now</p>
+                            <p className="text-[10px] text-gray-400">Rate this product now</p>
                         </div>
                     ) : null}
                 </div>
 
                 <div className="shrink-0 self-center">
-                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-400" />
                 </div>
             </Link>
         </div>

@@ -17,6 +17,11 @@ function generateOrderNumber(): string {
     return `GLZ-${timestamp}-${random}`;
 }
 
+// Tax Constants
+const TAX_THRESHOLD_INCLUSIVE = 2625;
+const TAX_RATE_LOW = 0.05;
+const TAX_RATE_HIGH = 0.18;
+
 interface OrderItemInsert {
     product_id: string;
     variant_id: string | null;
@@ -24,6 +29,7 @@ interface OrderItemInsert {
     variant_name: string | null;
     product_image_url: string | null;
     unit_price: number;
+    original_price: number | null;
     quantity: number;
     total_price: number;
 }
@@ -100,14 +106,16 @@ export async function POST(request: NextRequest) {
         }
 
         // Fetch product details and calculate totals
-        let subtotal = 0;
+        let subtotalExclusive = 0;
+        let totalTaxAmount = 0;
+        let totalInclusivePrice = 0;
         let vendorId: string | null = null;
         const orderItemsData: OrderItemInsert[] = [];
 
         for (const item of items) {
             const { data: product, error: productError } = await supabase
                 .from("products")
-                .select("id, name, base_price, primary_image_url, vendor_id")
+                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id")
                 .eq("id", item.product_id)
                 .single();
 
@@ -121,6 +129,7 @@ export async function POST(request: NextRequest) {
             }
 
             let variantPrice = product.base_price;
+            let variantOriginalPrice = product.compare_at_price;
             let variantName = null;
             let variantImage = product.primary_image_url;
 
@@ -128,7 +137,7 @@ export async function POST(request: NextRequest) {
             if (item.variant_id) {
                 const { data: variant, error: variantError } = await supabase
                     .from("product_variants")
-                    .select("id, price, name, size, color, image_url")
+                    .select("id, price, compare_at_price, name, size, color, image_url")
                     .eq("id", item.variant_id)
                     .eq("product_id", item.product_id)
                     .single();
@@ -141,12 +150,22 @@ export async function POST(request: NextRequest) {
                 }
 
                 variantPrice = variant.price;
+                variantOriginalPrice = variant.compare_at_price || product.compare_at_price; // Fallback to product compare_at if variant doesn't have one (optional logic, but usually variant overrides)
                 variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
                 variantImage = variant.image_url || variantImage;
             }
 
-            const itemTotal = variantPrice * item.quantity;
-            subtotal += itemTotal;
+            const itemTotalInclusive = variantPrice * item.quantity;
+            totalInclusivePrice += itemTotalInclusive;
+
+            // Calculate tax component for this item
+            // Price is tax inclusive
+            const taxRate = variantPrice <= TAX_THRESHOLD_INCLUSIVE ? TAX_RATE_LOW : TAX_RATE_HIGH;
+            const itemTaxAmount = itemTotalInclusive - itemTotalInclusive / (1 + taxRate);
+            const itemBaseAmount = itemTotalInclusive - itemTaxAmount;
+
+            totalTaxAmount += itemTaxAmount;
+            subtotalExclusive += itemBaseAmount;
 
             orderItemsData.push({
                 product_id: item.product_id,
@@ -155,8 +174,9 @@ export async function POST(request: NextRequest) {
                 variant_name: variantName,
                 product_image_url: variantImage,
                 unit_price: variantPrice,
+                original_price: variantOriginalPrice,
                 quantity: item.quantity,
-                total_price: itemTotal,
+                total_price: itemTotalInclusive,
             });
         }
 
@@ -164,12 +184,20 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Vendor ID not found" }, { status: 400 });
         }
 
+        // Determine payment gateway early for status and payment record
+        const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
+            ? payment_method
+            : PaymentGateway.CASH_ON_DELIVERY;
+
         // Calculate totals
-        const shippingAmount = subtotal > 1999 ? 0 : 99;
-        const taxAmount = subtotal * 0.18; // 18% GST
+        // Calculate totals
+        const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
         const discountAmount = 0; // Can be calculated from coupons later
-        const commissionAmount = subtotal * 0.1; // 10% platform commission
-        const totalAmount = subtotal + shippingAmount + taxAmount - discountAmount;
+        const commissionAmount = subtotalExclusive * 0.1; // 10% platform commission (on base amount)
+
+        // Total amount is sum of inclusive prices + shipping - discount
+        // We ensure subtotal (exclusive) + tax + shipping = total
+        const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
         // Create shipping address snapshot
         const shippingAddressSnapshot = {
@@ -192,10 +220,10 @@ export async function POST(request: NextRequest) {
                 order_number: orderNumber,
                 customer_id: authUser.id,
                 vendor_id: vendorId,
-                status: OrderStatus.PENDING,
+                status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
                 total_amount: totalAmount,
-                subtotal: subtotal,
-                tax_amount: taxAmount,
+                subtotal: subtotalExclusive,
+                tax_amount: totalTaxAmount,
                 shipping_amount: shippingAmount,
                 discount_amount: discountAmount,
                 commission_amount: commissionAmount,
@@ -232,13 +260,6 @@ export async function POST(request: NextRequest) {
         }
 
         // Create payment record
-        // Handle bank_transfer as string, otherwise use PaymentGateway enum
-        const paymentGateway =
-            payment_method === PaymentGateway.BANK_TRANSFER ||
-            Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
-                ? payment_method
-                : PaymentGateway.CASH_ON_DELIVERY;
-
         const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
             .insert({
@@ -246,6 +267,8 @@ export async function POST(request: NextRequest) {
                 amount: totalAmount,
                 status: PaymentStatus.PENDING,
                 gateway: paymentGateway,
+                payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
+                payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
             })
             .select()
             .single();
@@ -255,14 +278,59 @@ export async function POST(request: NextRequest) {
             throw new Error(`Failed to create payment record: ${paymentError?.message || "Unknown error"}`);
         }
 
-        // For Razorpay, you would generate payment URL here
-        // For now, we'll return the order and payment info
-        // Payment gateway integration would go here
+        // For Razorpay, generate a Razorpay order
+        let razorpayOrderId = null;
+        if (paymentGateway === PaymentGateway.RAZORPAY) {
+            try {
+                const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+                const edgeResponse = await fetch(edgeFunctionUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+                    },
+                    body: JSON.stringify({
+                        action: "create_order",
+                        amount: totalAmount,
+                        currency: "INR",
+                        receipt: order.order_number,
+                    }),
+                });
+
+                if (edgeResponse.ok) {
+                    const razorpayOrder = await edgeResponse.json();
+                    razorpayOrderId = razorpayOrder.id;
+
+                    // Update payment record with gateway_order_id
+                    await supabaseAdmin.from("payments").update({ gateway_order_id: razorpayOrderId }).eq("id", payment.id);
+                } else {
+                    const edgeError = await edgeResponse.text();
+                    console.error("Razorpay Edge Function error:", edgeError);
+                    // We could return this to the frontend if we want to be more specific
+                    // For security, we'll keep it as a generic logged error for now but ensure we don't proceed
+                }
+            } catch (err: unknown) {
+                console.error("Failed to create Razorpay order:", err);
+            }
+        }
+
+        if (paymentGateway === PaymentGateway.RAZORPAY && !razorpayOrderId) {
+            // Rollback: Delete the created order to avoid zombie orders
+            console.error("Rolling back order due to Razorpay failure", order.id);
+            await supabaseAdmin.from("orders").delete().eq("id", order.id);
+
+            return NextResponse.json(
+                {
+                    error: "Failed to initialize Razorpay order. Please check server logs or ensure the Edge Function is deployed and configured correctly.",
+                },
+                { status: 500 }
+            );
+        }
 
         return NextResponse.json({
             order,
-            payment: payment || null,
-            payment_url: null, // Will be set when payment gateway is integrated
+            payment: { ...payment, gateway_order_id: razorpayOrderId },
+            razorpay_order_id: razorpayOrderId,
         });
     } catch (error: unknown) {
         console.error("Order creation error:", error);

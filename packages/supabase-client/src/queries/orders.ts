@@ -126,7 +126,7 @@ export async function getOrderItems(
     try {
         const { data, error } = await supabase
             .from("order_items")
-            .select("*")
+            .select("*, original_price, product:products(id, name, slug, images, description)")
             .eq("order_id", orderId)
             .order("created_at", { ascending: true });
 
@@ -450,11 +450,15 @@ export async function getOrderDetails(
             shippingAddress = addressData;
         }
 
+        // 4. Fetch Payment Details
+        const { data: payments } = await supabase.from("payments").select("*").eq("order_id", id);
+
         return {
             data: {
                 ...orderData,
                 items: itemsData || [],
                 shipping_address: shippingAddress,
+                payments: payments || [],
             },
             error: null,
         };
