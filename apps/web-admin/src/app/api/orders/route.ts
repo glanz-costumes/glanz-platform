@@ -23,13 +23,18 @@ async function verifyAdmin(request: NextRequest, supabase: any) {
     return { error: "Invalid token", status: 401 };
   }
 
-  const { data: adminUser } = await supabase
+  const { data: adminUser, error: userError } = await supabase
     .from("users")
     .select("role")
     .eq("id", user.id)
     .single();
 
-  if (!adminUser || adminUser.role !== "admin") {
+  if (userError || !adminUser) {
+    console.error("User role check error:", userError);
+    return { error: "Forbidden", status: 403 };
+  }
+
+  if (adminUser.role !== "admin") {
     return { error: "Forbidden", status: 403 };
   }
 
@@ -119,16 +124,36 @@ export async function GET(request: NextRequest) {
       query = query.lt("created_at", endDatePlusOne.toISOString());
     }
 
-    if (search) {
-      query = query.or(
-        `order_number.ilike.%${search}%,customer.full_name.ilike.%${search}%,customer.email.ilike.%${search}%,vendor.store_name.ilike.%${search}%`
-      );
+    // Handle search - check if it looks like an order number
+    // Order number format: GLZ + vendor_id (3 chars/digits) + date (6 digits: DDMMYY)
+    // Example: GLZ001010126 (GLZ + 001 + 010126 = 01 Jan 2026)
+    // If it's an order number, filter at DB level; otherwise, we'll filter client-side
+    const searchUpper = search?.toUpperCase().trim() || "";
+    const isOrderNumberSearch = search && (
+      /^GL[AZ][A-Z0-9]{3}\d{6}$/.test(searchUpper) || // Exact format: GLZ/GLA + 3 chars + 6 digits (e.g., GLZ001010126)
+      /^GL[AZ]\d+$/.test(searchUpper) || // GLZ/GLA followed by digits (partial match like GLZ001, GLZ001010, etc.)
+      searchUpper.startsWith("GLZ") || // Starts with GLZ (partial match)
+      searchUpper.startsWith("GLA") // Starts with GLA (partial match for backward compatibility)
+    );
+    
+    if (search && isOrderNumberSearch) {
+      // Filter by order_number at database level for order number searches
+      query = query.ilike("order_number", `%${search}%`);
     }
+    // For customer/vendor searches, don't filter at DB level - we'll filter client-side
 
-    // Pagination
+    // Pagination - for customer/vendor searches, we'll handle pagination after client-side filtering
     const from = (page - 1) * limit;
     const to = from + limit - 1;
-    query = query.range(from, to);
+    
+    // If searching by customer/vendor (not order number), fetch a larger batch for client-side filtering
+    // Otherwise use normal pagination
+    if (search && !isOrderNumberSearch) {
+      // Fetch up to 500 orders for client-side filtering (reasonable limit)
+      query = query.range(0, 499);
+    } else {
+      query = query.range(from, to);
+    }
 
     const { data: orders, count, error } = await query;
 
@@ -151,10 +176,37 @@ export async function GET(request: NextRequest) {
     });
 
     // Add items count to orders
-    const ordersWithCounts = orders?.map((order: any) => ({
+    let ordersWithCounts = orders?.map((order: any) => ({
       ...order,
       items_count: itemsCountMap.get(order.id) || 0,
     })) || [];
+
+    // Filter by customer/vendor/phone if searching (and not an order number search)
+    if (search && !isOrderNumberSearch) {
+      const searchLower = search.toLowerCase();
+      ordersWithCounts = ordersWithCounts.filter((order: any) => {
+        const matchesOrderNumber = order.order_number?.toLowerCase().includes(searchLower);
+        const matchesCustomerName = order.customer?.full_name?.toLowerCase().includes(searchLower);
+        const matchesCustomerEmail = order.customer?.email?.toLowerCase().includes(searchLower);
+        const matchesCustomerPhone = order.customer?.phone?.toLowerCase().includes(searchLower);
+        const matchesVendorName = order.vendor?.store_name?.toLowerCase().includes(searchLower);
+        const matchesVendorEmail = order.vendor?.email?.toLowerCase().includes(searchLower);
+        
+        return matchesOrderNumber || matchesCustomerName || matchesCustomerEmail || matchesCustomerPhone || matchesVendorName || matchesVendorEmail;
+      });
+      
+      // Apply pagination after filtering for customer/vendor searches
+      const filteredTotal = ordersWithCounts.length;
+      const paginatedOrders = ordersWithCounts.slice(from, from + limit);
+      
+      return NextResponse.json({
+        orders: paginatedOrders,
+        total: filteredTotal,
+        page,
+        limit,
+        totalPages: Math.ceil(filteredTotal / limit),
+      });
+    }
 
     // Note: Payment status filtering is complex with nested relationships
     // For now, we return all orders and let the frontend filter if needed
@@ -173,11 +225,28 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Generate order number
-function generateOrderNumber(): string {
-  const timestamp = Date.now().toString(36).toUpperCase();
-  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `GLZ-${timestamp}-${random}`;
+// Generate order number: GLZ + vendor_code (3 digits) + date (DDMMYY)
+// Example: GLZ001010126 (GLZ + 001 + 010126 = 01 Jan 2026)
+function generateOrderNumber(vendorId: string): string {
+  // Convert vendor UUID to a consistent 3-digit code (001-999)
+  // Using a simple hash function to ensure consistency
+  let hash = 0;
+  for (let i = 0; i < vendorId.length; i++) {
+    const char = vendorId.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  // Convert to positive number between 1-999
+  const vendorCode = String(Math.abs(hash % 999) + 1).padStart(3, '0');
+  
+  // Format date as DDMMYY
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = String(now.getFullYear()).slice(-2);
+  const dateStr = `${day}${month}${year}`;
+  
+  return `GLZ${vendorCode}${dateStr}`;
 }
 
 // Tax Constants
@@ -365,7 +434,7 @@ export async function POST(request: NextRequest) {
       : PaymentGateway.CASH_ON_DELIVERY;
 
     // Create order
-    const orderNumber = generateOrderNumber();
+    const orderNumber = generateOrderNumber(vendor_id);
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({

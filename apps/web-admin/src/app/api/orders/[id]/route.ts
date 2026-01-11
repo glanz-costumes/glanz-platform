@@ -202,7 +202,10 @@ export async function PATCH(
         shipped_at, 
         delivered_at, 
         tracking_number, 
-        tracking_url, 
+        tracking_url,
+        courier_partner_name,
+        awb_id,
+        courier_notes,
         order_number, 
         vendor_id, 
         customer_id, 
@@ -232,7 +235,10 @@ export async function PATCH(
       payout_reference,
       settlement_amount,
       settlement_transaction_type,
-      settlement_notes
+      settlement_notes,
+      courier_partner_name,
+      awb_id,
+      courier_notes
     } = body;
 
     // Validate status
@@ -312,6 +318,31 @@ export async function PATCH(
       changes.admin_notes = {
         from: currentOrder.admin_notes ?? null,
         to: admin_notes ?? null,
+      };
+    }
+
+    // Handle courier information (for shipping)
+    if (courier_partner_name !== undefined && courier_partner_name !== currentOrder.courier_partner_name) {
+      updateData.courier_partner_name = courier_partner_name || null;
+      changes.courier_partner_name = {
+        from: currentOrder.courier_partner_name ?? null,
+        to: courier_partner_name || null,
+      };
+    }
+
+    if (awb_id !== undefined && awb_id !== currentOrder.awb_id) {
+      updateData.awb_id = awb_id || null;
+      changes.awb_id = {
+        from: currentOrder.awb_id ?? null,
+        to: awb_id || null,
+      };
+    }
+
+    if (courier_notes !== undefined && courier_notes !== currentOrder.courier_notes) {
+      updateData.courier_notes = courier_notes || null;
+      changes.courier_notes = {
+        from: currentOrder.courier_notes ?? null,
+        to: courier_notes || null,
       };
     }
 
@@ -514,6 +545,87 @@ export async function PATCH(
     return NextResponse.json({ success: true, order });
   } catch (error: any) {
     console.error("Order update API error:", error);
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+  }
+}
+
+// DELETE - Delete order (admin only)
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const supabase = createAdminClient();
+    
+    const auth = await verifyAdmin(request, supabase);
+    if ("error" in auth) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    // Get order details before deletion (for audit log)
+    const { data: orderData, error: fetchError } = await supabase
+      .from("orders")
+      .select(`
+        id,
+        order_number,
+        customer_id,
+        vendor_id,
+        status,
+        total_amount,
+        commission_amount,
+        vendor_payable,
+        settlement_id
+      `)
+      .eq("id", id)
+      .single();
+
+    if (fetchError || !orderData) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // Delete order (order_items and payments will be deleted via CASCADE)
+    const { error: deleteError } = await supabase
+      .from("orders")
+      .delete()
+      .eq("id", id);
+
+    if (deleteError) {
+      console.error("Order deletion error:", deleteError);
+      return NextResponse.json({ error: deleteError.message || "Failed to delete order" }, { status: 500 });
+    }
+
+    // Log audit event (non-blocking)
+    try {
+      await logOrderAuditEvent(
+        auth.user.id,
+        "order_deleted",
+        id,
+        {
+          status: { from: orderData.status, to: "deleted" },
+        },
+        request,
+        {
+          order_number: orderData.order_number,
+          vendor_id: orderData.vendor_id,
+          customer_id: orderData.customer_id,
+          total_amount: orderData.total_amount,
+          commission_amount: orderData.commission_amount ?? undefined,
+          vendor_payable: orderData.vendor_payable ?? undefined,
+          settlement_id: orderData.settlement_id,
+        }
+      );
+    } catch (auditError) {
+      // Non-blocking: Continue even if audit logging fails
+      console.error("Failed to log order deletion audit:", auditError);
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      message: `Order ${orderData.order_number} deleted successfully` 
+    });
+  } catch (error: any) {
+    console.error("Order deletion API error:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 }

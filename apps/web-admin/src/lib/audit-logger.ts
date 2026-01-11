@@ -27,7 +27,8 @@ export type OrderAuditAction =
   | "commission_recalculated"
   | "settlement_status_changed"
   | "settlement_created"
-  | "settlement_collected";
+  | "settlement_collected"
+  | "order_deleted";
 
 export interface OrderAuditChanges {
   status?: { from: string; to: string };
