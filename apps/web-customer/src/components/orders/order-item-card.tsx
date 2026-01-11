@@ -44,6 +44,8 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                 return { title: "Cancelled", description: "Your order was cancelled" };
             case "returned":
                 return { title: "Returned", description: "Your order was returned" };
+            case "pending":
+                return { title: "Payment Pending", description: "Your order is pending payment" };
             default:
                 return { title: status, description: "Your order status is updated" };
         }
@@ -125,7 +127,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
                         fill
-                        className="object-contain p-1"
+                        className="object-cover rounded-md"
                     />
                 </div>
 
