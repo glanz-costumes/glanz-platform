@@ -235,10 +235,25 @@ The webhook function code has been updated. You need to deploy it to Supabase.
 
 ## 📝 Important Notes
 
-1. **Customer Website Webhook:**
-   - If you have a customer website webhook already configured, that's fine
-   - You can have multiple webhooks for different purposes
-   - This webhook is specifically for admin-created orders with Payment Links
+1. **Two Different Webhook Functions:**
+
+   You have TWO Razorpay functions:
+   
+   **a) `/functions/v1/razorpay`** (Customer Website)
+   - Used for customer checkout payments
+   - Handles payment verification when customers place orders directly
+   - Already configured and working
+   
+   **b) `/functions/v1/razorpay-webhook`** (Admin Panel)
+   - Used for admin-created orders with Payment Links
+   - This is the one we just updated
+   - Needs to be configured in Razorpay Dashboard
+
+   **Both can work together** - they serve different purposes:
+   - Customer orders → Use `razorpay` function
+   - Admin-created orders → Use `razorpay-webhook` function
+   
+   You need to configure **`razorpay-webhook`** in Razorpay Dashboard (this guide).
 
 2. **Webhook Secret Security:**
    - Never share or commit the webhook secret
