@@ -193,31 +193,36 @@ export function ProductListing({
     }, [filterKey]);
 
     return (
-        <div className="container mx-auto px-6 py-4 relative">
+        <div className="container mx-auto px-3 sm:px-6 py-3 sm:py-4 relative">
             {/* Loading Overlay */}
             {isLoading && (
                 <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center">
-                    <div className="w-12 h-12 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-(--primary) border-t-transparent rounded-full animate-spin"></div>
                 </div>
             )}
 
-            <div className="flex flex-col lg:flex-row gap-6">
+            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                 {/* Sidebar - Desktop */}
-                <div className="hidden lg:block w-72 flex-shrink-0">
+                <div className="hidden lg:block w-72 shrink-0">
                     <FilterSidebar initialCategories={initialCategories} />
                 </div>
 
                 {/* Main Content */}
                 <div className="flex-1">
                     {/* Toolbar */}
-                    <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-4">
-                        <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
+                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
+                        <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
                             {/* Mobile Filter Toggle */}
                             <button
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
+                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
                                     <path
                                         strokeLinecap="round"
                                         strokeLinejoin="round"
@@ -227,7 +232,7 @@ export function ProductListing({
                                 </svg>
                                 Filters
                             </button>
-                            <span className="text-gray-500 text-sm hidden sm:block">
+                            <span className="text-gray-500 text-xs sm:text-sm hidden sm:block">
                                 {isLoading ? (
                                     "Loading..."
                                 ) : (
@@ -239,11 +244,11 @@ export function ProductListing({
                         </div>
 
                         {/* Sort Dropdown */}
-                        <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
+                        <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
                             <select
                                 value={sortOption}
                                 onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto"
+                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
                             >
                                 <option value="newest">Newest First</option>
                                 <option value="price_asc">Price: Low to High</option>
@@ -255,19 +260,19 @@ export function ProductListing({
 
                     {/* Product Grid */}
                     {isLoading ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
                             {[...Array(6)].map((_, i) => (
                                 <div key={i} className="animate-pulse">
-                                    <div className="aspect-[3/4] bg-gray-200 rounded-2xl mb-4"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-2/3 mb-2"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                                    <div className="aspect-3/4 bg-gray-200 rounded-xl sm:rounded-2xl mb-2 sm:mb-4"></div>
+                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/3 mb-1.5 sm:mb-2"></div>
+                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-2/3 mb-1.5 sm:mb-2"></div>
+                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/4"></div>
                                 </div>
                             ))}
                         </div>
                     ) : products.length > 0 ? (
                         <>
-                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
+                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
                                 {products.map((product) => (
                                     <ProductCard key={product.id} product={product} />
                                 ))}
@@ -278,8 +283,8 @@ export function ProductListing({
 
                             {/* Loading more indicator */}
                             {isLoadingMore && (
-                                <div className="flex justify-center py-8">
-                                    <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
+                                <div className="flex justify-center py-6 sm:py-8">
+                                    <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin"></div>
                                 </div>
                             )}
 
@@ -291,8 +296,8 @@ export function ProductListing({
                             )} */}
                         </>
                     ) : (
-                        <div className="text-center py-20 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
-                            <h3 className="text-lg font-medium text-gray-900">No products found</h3>
+                        <div className="text-center py-12 sm:py-20 bg-gray-50 rounded-xl sm:rounded-2xl border-2 border-dashed border-gray-200">
+                            <h3 className="text-sm sm:text-lg font-medium text-gray-900">No products found</h3>
                         </div>
                     )}
                 </div>
@@ -310,15 +315,15 @@ export function ProductListing({
 
                 {/* Sidebar Panel */}
                 <div
-                    className={`absolute top-0 left-0 bottom-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
+                    className={`absolute top-0 left-0 bottom-0 w-[85%] max-w-80 bg-white shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
                 >
-                    <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                        <h3 className="font-bold text-xl">Filters</h3>
+                    <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between">
+                        <h3 className="font-bold text-lg sm:text-xl">Filters</h3>
                         <button
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-full"
+                            className="p-1.5 sm:p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-full"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
@@ -328,13 +333,13 @@ export function ProductListing({
                             </svg>
                         </button>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-6">
+                    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                         <FilterSidebar initialCategories={initialCategories} />
                     </div>
-                    <div className="p-6 border-t border-gray-100 bg-gray-50">
+                    <div className="p-4 sm:p-6 border-t border-gray-100 bg-gray-50">
                         <button
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="w-full py-3 bg-[var(--primary)] text-white font-bold rounded-xl shadow-lg hover:bg-[var(--primary)]/90 transition-colors"
+                            className="w-full py-2.5 sm:py-3 bg-(--primary) text-white font-bold text-sm sm:text-base rounded-xl shadow-lg hover:bg-(--primary)/90 transition-colors"
                         >
                             Apply Filters
                         </button>

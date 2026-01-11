@@ -142,17 +142,17 @@ export function ProductDetailsContent({
 
     return (
         <div className="bg-white min-h-screen pb-20 md:pb-12">
-            <div className="container mx-auto px-6 py-6 md:py-12">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-16 mb-10 md:mb-16">
+            <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16 mb-6 sm:mb-10 md:mb-16">
                     {/* Left: Gallery */}
-                    <div className="space-y-4">
+                    <div className="space-y-3 sm:space-y-4">
                         <ProductGallery images={product.image_urls || []} />
                     </div>
 
                     {/* Right: Info & Actions */}
                     <div className="flex flex-col h-full">
                         {/* Info Block */}
-                        <div className="mb-6">
+                        <div className="mb-4 sm:mb-6">
                             <ProductInfo
                                 name={product.name}
                                 price={displayPrice}
@@ -165,7 +165,7 @@ export function ProductDetailsContent({
 
                         {/* Variants Block */}
                         {uiVariants.length > 0 && (
-                            <div className="border-t border-b border-gray-100 py-8 mb-8 space-y-8">
+                            <div className="border-t border-b border-gray-100 py-4 sm:py-8 mb-4 sm:mb-8 space-y-4 sm:space-y-8">
                                 <ProductVariants
                                     variants={uiVariants}
                                     selectedVariant={selectedVariant}
@@ -280,7 +280,7 @@ export function ProductDetailsContent({
                 </div>
 
                 {/* Additional Sections */}
-                <div className="space-y-10 md:space-y-16">
+                <div className="space-y-8 sm:space-y-10 md:space-y-16">
                     {/* Seller Info */}
                     {vendor && (
                         <div className="max-w-4xl">
@@ -327,8 +327,8 @@ export function ProductDetailsContent({
             </div>
 
             {/* Mobile Sticky Action Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                <div className="flex gap-3">
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-3 sm:p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                <div className="flex gap-2 sm:gap-3">
                     <button
                         onClick={() =>
                             toggleWishlist({
@@ -342,7 +342,7 @@ export function ProductDetailsContent({
                                 inStock: product.total_stock > 0,
                             })
                         }
-                        className={`h-12 w-12 shrink-0 rounded-xl border flex items-center justify-center transition-all ${
+                        className={`h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg sm:rounded-xl border flex items-center justify-center transition-all ${
                             isInWishlist(String(product.id))
                                 ? "border-red-200 bg-red-50 text-red-500"
                                 : "border-gray-200 text-gray-400"
@@ -350,7 +350,7 @@ export function ProductDetailsContent({
                         aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
                     >
                         <svg
-                            className="w-6 h-6"
+                            className="w-5 h-5 sm:w-6 sm:h-6"
                             fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -366,7 +366,7 @@ export function ProductDetailsContent({
                     <button
                         onClick={handleAddToCart}
                         disabled={!!isOutOfStock}
-                        className={`flex-1 h-12 rounded-xl font-bold text-sm border transition-all ${
+                        className={`flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all ${
                             isOutOfStock
                                 ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
                                 : "border-primary text-primary bg-white"
@@ -378,7 +378,7 @@ export function ProductDetailsContent({
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 h-12 rounded-xl font-bold text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white"
+                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white"
                         >
                             Buy Now
                         </button>
