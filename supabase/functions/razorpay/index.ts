@@ -2,9 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Razorpay from "npm:razorpay";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
 
-const RAZORPAY_KEY_ID = Deno.env.get("RAZORPAY_KEY_ID");
-const RAZORPAY_KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET");
-
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -26,11 +23,6 @@ serve(async (req) => {
             }
         );
     }
-
-    const razorpay = new (Razorpay as any)({
-        key_id: RAZORPAY_KEY_ID,
-        key_secret: RAZORPAY_KEY_SECRET,
-    });
 
     if (req.method === "OPTIONS") {
         return new Response("ok", { headers: corsHeaders });
@@ -69,21 +61,56 @@ serve(async (req) => {
                 .digest("hex");
 
             if (generated_signature === razorpay_signature) {
+                // Fetch payment details to get method info
+                let paymentDetails: any = null;
+                try {
+                    // Fetch payment with card expansion
+                    paymentDetails = await razorpay.payments.fetch(razorpay_payment_id, { "expand[]": "card" });
+                } catch (fetchError) {
+                    console.error("Error fetching payment details:", fetchError);
+                    // Continue even if fetch fails, just won't have extra details
+                }
+
+                // Prepare update data
+                const updateData: any = {
+                    status: "completed",
+                    gateway_payment_id: razorpay_payment_id,
+                    gateway_order_id: razorpay_order_id,
+                    gateway_signature: razorpay_signature,
+                    paid_at: new Date().toISOString(),
+                };
+
+                // Add method specific details
+                if (paymentDetails) {
+                    updateData.payment_mode = "PRE-PAID";
+
+                    if (paymentDetails.method === "card") {
+                        updateData.payment_method = "CARD";
+                        if (paymentDetails.card) {
+                            updateData.card_last4 = paymentDetails.card.last4;
+                            updateData.card_brand = paymentDetails.card.network;
+                            updateData.card_type = paymentDetails.card.type;
+                        }
+                    } else if (paymentDetails.method === "upi") {
+                        updateData.payment_method = "UPI";
+                        updateData.upi_id = paymentDetails.vpa;
+                    } else if (paymentDetails.method === "netbanking") {
+                        updateData.payment_method = "NET_BANKING";
+                        updateData.bank_name = paymentDetails.bank;
+                    } else if (paymentDetails.method === "wallet") {
+                        updateData.payment_method = "WALLET";
+                        updateData.wallet_provider = paymentDetails.wallet;
+                    } else {
+                        updateData.payment_method = paymentDetails.method ? paymentDetails.method.toUpperCase() : "OTHER";
+                    }
+                }
+
                 // Update payment and order in database
                 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
                 const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
                 const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-                const { error: paymentError } = await supabase
-                    .from("payments")
-                    .update({
-                        status: "completed",
-                        gateway_payment_id: razorpay_payment_id,
-                        gateway_order_id: razorpay_order_id,
-                        gateway_signature: razorpay_signature,
-                        paid_at: new Date().toISOString(),
-                    })
-                    .eq("order_id", order_id);
+                const { error: paymentError } = await supabase.from("payments").update(updateData).eq("order_id", order_id);
 
                 if (paymentError) throw paymentError;
 

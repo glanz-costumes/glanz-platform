@@ -244,6 +244,8 @@ export async function POST(request: NextRequest) {
                 amount: totalAmount,
                 status: PaymentStatus.PENDING,
                 gateway: paymentGateway,
+                payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
+                payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
             })
             .select()
             .single();
