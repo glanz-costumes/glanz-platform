@@ -14,7 +14,6 @@ import { calculateCommission } from "@/lib/commission-calculator";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { PaymentStatusBadge } from "@/components/orders/payment-status-badge";
 import { formatCurrency, formatDate } from "@/components/orders/utils";
-import { jsPDF } from "jspdf";
 
 interface OrderItem {
   id: string;
