@@ -73,8 +73,10 @@ export default function CreateOrderPage() {
 
   // Step 1: Customer
   const [selectedCustomerId, setSelectedCustomerId] = React.useState("");
+  const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
   const [customers, setCustomers] = React.useState<Customer[]>([]);
   const [customerSearch, setCustomerSearch] = React.useState("");
+  const [showCustomerDropdown, setShowCustomerDropdown] = React.useState(false);
 
   // Step 2: Vendor
   const [selectedVendorId, setSelectedVendorId] = React.useState("");
@@ -184,17 +186,30 @@ export default function CreateOrderPage() {
 
   // Update shipping address when customer is selected
   React.useEffect(() => {
-    if (selectedCustomerId) {
-      const customer = customers.find(c => c.id === selectedCustomerId);
-      if (customer) {
-        setShippingAddress(prev => ({
-          ...prev,
-          full_name: customer.full_name || "",
-          phone: customer.phone || "",
-        }));
-      }
+    if (selectedCustomer) {
+      setShippingAddress(prev => ({
+        ...prev,
+        full_name: selectedCustomer.full_name || "",
+        phone: selectedCustomer.phone || "",
+      }));
     }
-  }, [selectedCustomerId, customers]);
+  }, [selectedCustomer]);
+
+  const handleSelectCustomer = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setSelectedCustomerId(customer.id);
+    setCustomerSearch(customer.full_name || customer.email);
+    setShowCustomerDropdown(false);
+  };
+
+  const handleCustomerSearchChange = (value: string) => {
+    setCustomerSearch(value);
+    setShowCustomerDropdown(true);
+    if (!value) {
+      setSelectedCustomer(null);
+      setSelectedCustomerId("");
+    }
+  };
 
   const handleAddProduct = (product: Product, variantId?: string) => {
     const variant = variantId ? product.variants.find(v => v.id === variantId) : null;
@@ -314,11 +329,13 @@ export default function CreateOrderPage() {
     p.name.toLowerCase().includes(productSearch.toLowerCase())
   );
 
-  const filteredCustomers = customers.filter(c =>
-    c.full_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.email?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.phone?.includes(customerSearch)
-  );
+  const filteredCustomers = customerSearch
+    ? customers.filter(c =>
+        c.full_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.email?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.phone?.includes(customerSearch)
+      )
+    : [];
 
   const subtotal = orderItems.reduce((sum, item) => sum + item.total_price, 0);
   const shipping = subtotal > 1999 ? 0 : 99;
@@ -354,41 +371,78 @@ export default function CreateOrderPage() {
         <div className="p-6 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
           <h2 className="text-lg font-semibold mb-4">1. Customer</h2>
           
-          <div className="mb-4">
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">Search Customer</label>
+          <div className="mb-4 relative">
+            <label className="block text-sm font-medium mb-2">Search and Select Customer *</label>
+            <div className="relative">
               <input
                 type="text"
-                placeholder="Search by name, email, or phone..."
+                placeholder="Type customer name, email, or phone to search..."
                 value={customerSearch}
-                onChange={(e) => setCustomerSearch(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border text-sm"
-                style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium mb-2">Select Customer *</label>
-              <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                onChange={(e) => handleCustomerSearchChange(e.target.value)}
+                onFocus={() => {
+                  if (customerSearch) setShowCustomerDropdown(true);
+                }}
+                onBlur={() => {
+                  // Delay to allow click on dropdown item
+                  setTimeout(() => setShowCustomerDropdown(false), 200);
+                }}
                 className="w-full px-3 py-2 rounded-lg border text-sm"
                 style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                 required
-              >
-                <option value="">-- Select Customer --</option>
-                {filteredCustomers.map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.full_name} ({customer.email}{customer.phone ? ` - ${customer.phone}` : ""})
-                  </option>
-                ))}
-              </select>
-              {customerSearch && filteredCustomers.length === 0 && (
-                <p className="text-sm mt-2" style={{ color: "var(--admin-text-muted)" }}>
-                  No customers found matching "{customerSearch}"
-                </p>
+              />
+              
+              {/* Dropdown */}
+              {showCustomerDropdown && customerSearch && filteredCustomers.length > 0 && (
+                <div
+                  className="absolute z-50 w-full mt-1 rounded-lg border shadow-lg max-h-60 overflow-y-auto"
+                  style={{
+                    borderColor: "var(--admin-border)",
+                    background: "var(--admin-bg)",
+                  }}
+                >
+                  {filteredCustomers.map((customer) => (
+                    <button
+                      key={customer.id}
+                      type="button"
+                      onClick={() => handleSelectCustomer(customer)}
+                      className="w-full text-left px-4 py-3 hover:bg-opacity-50 transition-colors border-b"
+                      style={{
+                        background: "transparent",
+                        borderColor: "var(--admin-border)",
+                      }}
+                      onMouseDown={(e) => e.preventDefault()} // Prevent blur before click
+                    >
+                      <div className="font-medium">{customer.full_name}</div>
+                      <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                        {customer.email}
+                        {customer.phone && ` • ${customer.phone}`}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              
+              {showCustomerDropdown && customerSearch && filteredCustomers.length === 0 && (
+                <div
+                  className="absolute z-50 w-full mt-1 rounded-lg border p-4"
+                  style={{
+                    borderColor: "var(--admin-border)",
+                    background: "var(--admin-bg)",
+                  }}
+                >
+                  <p className="text-sm text-center" style={{ color: "var(--admin-text-muted)" }}>
+                    No customers found matching "{customerSearch}"
+                  </p>
+                </div>
               )}
             </div>
+            
+            {selectedCustomer && (
+              <div className="mt-3 p-3 rounded-lg" style={{ background: "var(--admin-bg-secondary)" }}>
+                <p className="text-sm font-medium">Selected Customer:</p>
+                <p className="text-sm">{selectedCustomer.full_name} ({selectedCustomer.email})</p>
+              </div>
+            )}
           </div>
         </div>
 
