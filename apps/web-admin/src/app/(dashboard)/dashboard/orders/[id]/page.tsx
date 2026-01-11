@@ -137,6 +137,7 @@ export default function OrderDetailPage() {
 
     try {
       // Dynamic import for client-side only
+      // @ts-expect-error - jspdf is a client-side library, resolved at runtime
       const { jsPDF } = await import("jspdf");
       const doc = new jsPDF();
       const pageWidth = 210; // A4 width in mm
