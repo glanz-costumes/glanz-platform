@@ -894,7 +894,7 @@ export default function CheckoutContent() {
                                 {currentStep === 1 && selectedAddressId && !showAddressForm && (
                                     <button
                                         onClick={() => setCurrentStep(2)}
-                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Continue
                                     </button>
@@ -902,7 +902,7 @@ export default function CheckoutContent() {
                                 {currentStep === 2 && (
                                     <button
                                         onClick={handleContinueToPayment}
-                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Continue to Payment
                                     </button>
@@ -911,7 +911,7 @@ export default function CheckoutContent() {
                                     <button
                                         onClick={handlePlaceOrder}
                                         disabled={processing || !selectedAddressId}
-                                        className="w-full bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
                                         {processing ? (
                                             <>

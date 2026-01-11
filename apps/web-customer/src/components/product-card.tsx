@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -52,6 +52,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
     const { toggleWishlist, isInWishlist } = useWishlistStore();
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    const isWishlisted = isMounted && isInWishlist(String(product.id));
 
     // Smart Add to Cart handler
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -214,15 +221,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                                 });
                             }}
                             className={`p-1.5 md:p-3 bg-white rounded-xl shadow-lg transition-colors cursor-pointer ${
-                                isInWishlist(String(product.id))
-                                    ? "text-red-500 hover:text-red-600"
-                                    : "text-gray-900 hover:text-red-500"
+                                isWishlisted ? "text-red-500 hover:text-red-600" : "text-gray-900 hover:text-red-500"
                             }`}
-                            aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
+                            aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
                         >
                             <svg
                                 className="w-4 h-4 md:w-5 md:h-5"
-                                fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
+                                fill={isWishlisted ? "currentColor" : "none"}
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
                             >
