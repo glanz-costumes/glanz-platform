@@ -291,7 +291,7 @@ export async function POST(request: NextRequest) {
     // Verify customer exists
     const { data: customer, error: customerError } = await supabase
       .from("users")
-      .select("id, email, full_name")
+      .select("id, email, full_name, phone")
       .eq("id", customer_id)
       .single();
 

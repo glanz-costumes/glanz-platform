@@ -320,13 +320,13 @@ export default function EditVendorPage() {
                 <select
                   name="subscriptionPlan"
                   required
-                  defaultValue={vendor.subscription_plan || SubscriptionPlan.FREE}
+                  defaultValue={vendor.subscription_plan || SubscriptionPlan.BASIC}
                   className="w-full px-3 py-2 rounded-lg border outline-none"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
                 >
-                  <option value={SubscriptionPlan.FREE}>Free</option>
-                  <option value={SubscriptionPlan.BASE}>Base</option>
-                  <option value={SubscriptionPlan.GROWTH}>Growth</option>
+                  <option value={SubscriptionPlan.BASIC}>Basic</option>
+                  <option value={SubscriptionPlan.PRO}>Pro</option>
+                  <option value={SubscriptionPlan.ENTERPRISE}>Enterprise</option>
                 </select>
               </div>
               <div>
