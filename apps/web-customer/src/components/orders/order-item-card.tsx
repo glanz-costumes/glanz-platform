@@ -54,7 +54,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const statusDetails = getStatusDetails(item.status);
 
     return (
-        <div className="p-4 sm:p-6 hover:bg-gray-50 transition-colors relative group">
+        <div className="p-3 sm:p-6 hover:bg-gray-50 transition-colors relative group">
             {/* Desktop Overlay Link (covers entire card including padding) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
@@ -92,7 +92,9 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             <span className="w-1 h-1 rounded-full bg-gray-300" />
                             <span>Qty: {item.quantity}</span>
                         </p>
-                        <div className="font-bold text-lg text-gray-900">₹ <span className="text-primary">{item.unit_price.toFixed(2)}</span></div>
+                        <div className="font-bold text-lg text-gray-900">
+                            ₹ <span className="text-primary">{item.unit_price.toFixed(2)}</span>
+                        </div>
                     </div>
 
                     {/* Status & Actions */}
@@ -120,9 +122,9 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
             {/* Mobile Layout - New (Flipkart Style) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
-                className="sm:hidden flex gap-4 items-start relative z-20"
+                className="sm:hidden flex gap-3 items-start relative z-20"
             >
-                <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
                     <Image
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
@@ -131,30 +133,30 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                     />
                 </div>
 
-                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     {/* Status - Highlighted */}
-                    <p className={`text-sm font-medium ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
+                    <p className={`text-xs font-semibold ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
                         {statusDetails.title}
                     </p>
 
                     {/* Product Name */}
-                    <p className="text-sm text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
+                    <p className="text-xs text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
 
                     {/* Rating / Action Prompts */}
                     {isDelivered ? (
-                        <div className="mt-1">
-                            <div className="flex items-center gap-0.5 mb-1">
+                        <div className="mt-0.5">
+                            <div className="flex items-center gap-0.5 mb-0.5">
                                 {[1, 2, 3, 4, 5].map((i) => (
-                                    <Star key={i} className="w-4 h-4 text-gray-200 fill-gray-200" />
+                                    <Star key={i} className="w-3.5 h-3.5 text-gray-200 fill-gray-200" />
                                 ))}
                             </div>
-                            <p className="text-xs text-gray-400">Rate this product now</p>
+                            <p className="text-[10px] text-gray-400">Rate this product now</p>
                         </div>
                     ) : null}
                 </div>
 
                 <div className="shrink-0 self-center">
-                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-400" />
                 </div>
             </Link>
         </div>

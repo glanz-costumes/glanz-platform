@@ -148,16 +148,18 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
     if (!mainItem) return null; // Should not happen given page checks
 
     return (
-        <div className="min-h-screen bg-[#f1f3f6] pb-12">
+        <div className="min-h-screen bg-[#f1f3f6] pb-8 sm:pb-12">
             {/* Header */}
-            <div className="bg-white shadow-sm sticky top-0 z-20 w-full mb-6">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-4">
+            <div className="bg-white shadow-sm sticky top-0 z-20 w-full mb-4 sm:mb-6">
+                <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center gap-3 sm:gap-4">
                     <Link href="/orders" className="p-2 -ml-2 text-gray-500 hover:text-[#1e1b4b] transition-colors">
                         <ArrowLeft className="w-5 h-5" />
                     </Link>
                     <div>
-                        <h1 className="text-xl font-bold text-[#1e1b4b]">Order Details</h1>
-                        <p className="text-xs text-gray-500">ID: {order.order_number || order.id?.substring(0, 8)}</p>
+                        <h1 className="text-lg sm:text-xl font-bold text-[#1e1b4b]">Order Details</h1>
+                        <p className="text-[10px] sm:text-xs text-gray-500">
+                            ID: {order.order_number || order.id?.substring(0, 8)}
+                        </p>
                     </div>
                     <div className="ml-auto hidden sm:block">
                         <button className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
@@ -168,19 +170,19 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
                 {/* 2-Column Layout */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                     {/* LEFT COLUMN (Span 2) */}
-                    <div className="lg:col-span-2 space-y-6">
+                    <div className="lg:col-span-2 space-y-4 sm:space-y-6">
                         {/* 1. Main Ordered Item */}
                         <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
-                                <h2 className="font-semibold text-[#1e1b4b]">Ordered Item</h2>
+                            <div className="p-3 sm:p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+                                <h2 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">Ordered Item</h2>
                             </div>
-                            <div className="p-6">
-                                <Link href={`/products/${mainItem.product.slug}`} className="flex gap-6 group">
-                                    <div className="relative w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                            <div className="p-4 sm:p-6">
+                                <Link href={`/products/${mainItem.product.slug}`} className="flex gap-4 sm:gap-6 group">
+                                    <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
                                         <Image
                                             src={mainItem.product_image_url || "/placeholder.png"}
                                             alt={mainItem.product_name}
@@ -188,16 +190,16 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             className="object-cover rounded-2xl"
                                         />
                                     </div>
-                                    <div className="flex-1 min-w-0 py-1">
-                                        <h3 className="font-medium text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-2">
+                                    <div className="flex-1 min-w-0 py-0 sm:py-1">
+                                        <h3 className="font-medium text-sm sm:text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-1 sm:mb-2">
                                             {mainItem.product_name}
                                         </h3>
-                                        <p className="text-sm text-gray-500 mb-4 bg-gray-100 inline-block px-2 py-1 rounded">
+                                        <p className="text-xs sm:text-sm text-gray-500 mb-2 sm:mb-4 bg-gray-100 inline-block px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                                             {mainItem.variant_name || "Standard Size"}
                                         </p>
-                                        <div className="flex flex-col mt-2">
-                                            <div className="flex items-baseline gap-2">
-                                                <span className="text-2xl font-bold text-gray-900">
+                                        <div className="flex flex-col mt-1 sm:mt-2">
+                                            <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+                                                <span className="text-lg sm:text-2xl font-bold text-gray-900">
                                                     ₹{" "}
                                                     {Number(String(mainItem.total_price || 0).replace("₹", "")).toFixed(2)}
                                                 </span>
@@ -237,8 +239,8 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         </div>
 
                         {/* 2. Order Status (Below Main Item) */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
-                            <h3 className="font-semibold text-[#1e1b4b] mb-6">Order Status</h3>
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6">
+                            <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b] mb-4 sm:mb-6">Order Status</h3>
 
                             <div className="relative pl-2">
                                 {statusSteps.map((step, idx) => {
@@ -246,7 +248,10 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     const isLast = idx === statusSteps.length - 1;
 
                                     return (
-                                        <div key={step.key} className={`relative pl-8 ${!isLast ? "pb-8" : ""}`}>
+                                        <div
+                                            key={step.key}
+                                            className={`relative pl-6 sm:pl-8 ${!isLast ? "pb-6 sm:pb-8" : ""}`}
+                                        >
                                             {/* Line */}
                                             {!isLast && (
                                                 <div
@@ -260,28 +265,27 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                                 />
                                             )}
 
-                                            {/* Icon */}
                                             <div className="absolute left-0 top-0">
                                                 {isCompleted ? (
                                                     <div
-                                                        className={` w-6 h-6 rounded-full flex items-center justify-center   ${
+                                                        className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center ${
                                                             step.color ? "bg-red-50" : "bg-secondary"
                                                         }`}
                                                     >
                                                         <step.icon
-                                                            className={`w-4 h-4 ${step.color ? step.color : "text-white"}`}
+                                                            className={`w-3 h-3 sm:w-4 sm:h-4 ${step.color ? step.color : "text-white"}`}
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="w-6 h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center">
-                                                        <step.icon className="w-3 h-3 text-gray-300" />
+                                                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center">
+                                                        <step.icon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-gray-300" />
                                                     </div>
                                                 )}
                                             </div>
 
                                             <div>
                                                 <p
-                                                    className={`text-sm font-semibold ${isCompleted ? "text-gray-900" : "text-gray-400"}`}
+                                                    className={`text-xs sm:text-sm font-semibold ${isCompleted ? "text-gray-900" : "text-gray-400"}`}
                                                 >
                                                     {step.label}
                                                 </p>
@@ -301,8 +305,8 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         {/* 3. Other Items (Below Status) */}
                         {otherItems.length > 0 && (
                             <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                                <div className="p-4 bg-gray-50 border-b border-gray-100">
-                                    <h3 className="font-semibold text-gray-600 text-sm capitalize tracking-wider">
+                                <div className="p-3 sm:p-4 bg-gray-50 border-b border-gray-100">
+                                    <h3 className="font-semibold text-gray-600 text-xs sm:text-sm capitalize tracking-wider">
                                         Other Items In This Order
                                     </h3>
                                 </div>
@@ -310,10 +314,14 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     {otherItems.map((item) => (
                                         <Link
                                             key={item.id}
-                                            href={item.product?.id && order.id ? `/orders/${order.id}?itemId=${item.product.id}` : "#"}
-                                            className="p-4 flex gap-4 group hover:bg-gray-50/50 transition-colors"
+                                            href={
+                                                item.product?.id && order.id
+                                                    ? `/orders/${order.id}?itemId=${item.product.id}`
+                                                    : "#"
+                                            }
+                                            className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
                                         >
-                                            <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
+                                            <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
                                                 <Image
                                                     src={item.product_image_url || "/placeholder.png"}
                                                     alt={item.product_name}
@@ -346,18 +354,18 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                     </div>
 
                     {/* RIGHT COLUMN (Span 1) */}
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6">
                         {/* 1. Shipping Address */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="p-2 bg-blue-50 rounded-full text-blue-600">
-                                    <Truck className="w-4 h-4" />
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+                                <div className="p-1.5 sm:p-2 bg-blue-50 rounded-full text-blue-600">
+                                    <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
-                                <h3 className="font-bold text-gray-900">Shipping Address</h3>
+                                <h3 className="font-bold text-sm sm:text-base text-gray-900">Shipping Address</h3>
                             </div>
-                            <div className="pl-11">
-                                <p className="font-medium text-gray-900 text-sm mb-1">{shippingName}</p>
-                                <p className="text-sm text-gray-500 leading-relaxed mb-2">
+                            <div className="pl-8 sm:pl-11">
+                                <p className="font-medium text-gray-900 text-xs sm:text-sm mb-1">{shippingName}</p>
+                                <p className="text-xs sm:text-sm text-gray-500 leading-relaxed mb-2">
                                     {order.shipping_address?.address_line1}
                                     {order.shipping_address?.address_line2 && (
                                         <>
@@ -371,7 +379,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     <br />
                                     {order.shipping_address?.country}
                                 </p>
-                                <p className="text-sm text-gray-600 font-medium">
+                                <p className="text-xs sm:text-sm text-gray-600 font-medium">
                                     Phone:{" "}
                                     <span className="text-gray-500 font-normal">{order.shipping_address?.phone}</span>
                                 </p>
@@ -379,29 +387,29 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         </div>
 
                         {/* 2. Payment Information */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="p-2 bg-purple-50 rounded-full text-purple-600">
-                                    <CreditCard className="w-4 h-4" />
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+                                <div className="p-1.5 sm:p-2 bg-purple-50 rounded-full text-purple-600">
+                                    <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
-                                <h3 className="font-bold text-gray-900">Payment Information</h3>
+                                <h3 className="font-bold text-sm sm:text-base text-gray-900">Payment Information</h3>
                             </div>
-                            <div className="pl-11 space-y-3">
-                                <div className="flex justify-between text-sm">
+                            <div className="pl-8 sm:pl-11 space-y-2 sm:space-y-3">
+                                <div className="flex justify-between text-xs sm:text-sm">
                                     <span className="text-gray-500">Method</span>
                                     <span className="font-medium text-gray-900">
                                         {payment?.payment_method ||
                                             (order.status === "placed" && !payment ? "COD" : "Online")}
                                     </span>
                                 </div>
-                                <div className="flex justify-between text-sm">
+                                <div className="flex justify-between text-xs sm:text-sm">
                                     <span className="text-gray-500">Type</span>
                                     <span className="font-medium text-gray-900">
                                         {payment?.payment_mode ||
                                             (order.status === "placed" && !payment ? "POST-PAID" : "PRE-PAID")}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center text-sm">
+                                <div className="flex justify-between items-center text-xs sm:text-sm">
                                     <span className="text-gray-500">Status</span>
                                     <span
                                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
@@ -415,7 +423,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 </div>
                                 {/* Details */}
                                 {payment?.card_brand && (
-                                    <div className="flex justify-between text-sm">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span className="text-gray-500">Card</span>
                                         <span className="font-medium text-gray-900">
                                             {payment.card_brand} •••• {payment.card_last4}
@@ -423,19 +431,19 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     </div>
                                 )}
                                 {payment?.upi_id && (
-                                    <div className="flex justify-between text-sm">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span className="text-gray-500">UPI ID</span>
                                         <span className="font-medium text-gray-900">{payment.upi_id}</span>
                                     </div>
                                 )}
                                 {payment?.bank_name && (
-                                    <div className="flex justify-between text-sm">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span className="text-gray-500">Bank</span>
                                         <span className="font-medium text-gray-900">{payment.bank_name}</span>
                                     </div>
                                 )}
                                 {payment?.wallet_provider && (
-                                    <div className="flex justify-between text-sm">
+                                    <div className="flex justify-between text-xs sm:text-sm">
                                         <span className="text-gray-500">Wallet</span>
                                         <span className="font-medium text-gray-900">{payment.wallet_provider}</span>
                                     </div>
@@ -444,9 +452,11 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         </div>
 
                         {/* 3. Price Details */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
-                            <h3 className="font-bold text-gray-900 mb-4 pb-3 border-b border-gray-100">Price Details</h3>
-                            <div className="space-y-3 text-sm">
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                            <h3 className="font-bold text-sm sm:text-base text-gray-900 mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-gray-100">
+                                Price Details
+                            </h3>
+                            <div className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
                                 {/* Individual Item Amounts */}
                                 {order.items?.map((item, idx) => (
                                     <div key={idx} className="flex justify-between text-gray-600">
@@ -486,9 +496,11 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                         <span>-{order.discount_amount}</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between items-center pt-3 border-t border-gray-200 mt-3">
-                                    <span className="font-bold text-base text-gray-900">Total</span>
-                                    <span className="font-bold text-xl text-[#312e81]">{order.total_amount}</span>
+                                <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-gray-200 mt-2 sm:mt-3">
+                                    <span className="font-bold text-sm sm:text-base text-gray-900">Total</span>
+                                    <span className="font-bold text-lg sm:text-xl text-[#312e81]">
+                                        {order.total_amount}
+                                    </span>
                                 </div>
                             </div>
                         </div>
