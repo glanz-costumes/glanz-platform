@@ -172,7 +172,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
   if (fetchingData) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: "var(--admin-primary)" }}></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: "var(--admin-secondary)" }}></div>
       </div>
     );
   }
@@ -214,7 +214,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
               style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
             >
               {uploading ? (
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderColor: "var(--admin-primary)" }}></div>
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderColor: "var(--admin-secondary)" }}></div>
               ) : (
                 <>
                   <svg className="w-6 h-6 mb-1" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -439,7 +439,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
           type="submit"
           disabled={loading}
           className="px-6 py-2 rounded-lg font-medium text-white transition-all hover:opacity-90 disabled:opacity-50"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           {loading ? "Saving..." : isEdit ? "Update Banner" : "Create Banner"}
         </button>

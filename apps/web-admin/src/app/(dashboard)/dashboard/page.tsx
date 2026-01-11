@@ -40,10 +40,10 @@ function StatsCard({
   color?: "primary" | "success" | "warning" | "info";
 }) {
   const colors = {
-    primary: { bg: "rgba(99, 102, 241, 0.1)", icon: "var(--admin-primary)" },
-    success: { bg: "rgba(34, 197, 94, 0.1)", icon: "var(--admin-success)" },
-    warning: { bg: "rgba(234, 179, 8, 0.1)", icon: "var(--admin-warning)" },
-    info: { bg: "rgba(59, 130, 246, 0.1)", icon: "#3b82f6" },
+    primary: { bg: "var(--admin-secondary-light)", icon: "var(--admin-secondary)" },
+    success: { bg: "var(--admin-success-light)", icon: "var(--admin-success)" },
+    warning: { bg: "var(--admin-warning-light)", icon: "var(--admin-warning)" },
+    info: { bg: "var(--admin-info-light)", icon: "var(--admin-info)" },
   };
 
   return (
@@ -137,7 +137,7 @@ export default function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="w-8 h-8 border-4 rounded-full animate-spin" 
-          style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-primary)" }} 
+          style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }} 
         />
       </div>
     );
@@ -216,7 +216,7 @@ export default function DashboardPage() {
             <Link 
               href="/dashboard/vendors"
               className="text-sm font-medium"
-              style={{ color: "var(--admin-primary)" }}
+              style={{ color: "var(--admin-secondary)" }}
             >
               View All →
             </Link>
@@ -274,7 +274,7 @@ export default function DashboardPage() {
             <Link
               href="/dashboard/vendors/new"
               className="flex items-center gap-3 p-4 rounded-lg transition-all hover:scale-[1.02]"
-              style={{ background: "var(--admin-primary)", color: "#fff" }}
+              style={{ background: "var(--admin-secondary)", color: "#fff" }}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

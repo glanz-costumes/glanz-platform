@@ -1,0 +1,222 @@
+/**
+ * Server-Side Login API Route
+ * Handles authentication with server-side rate limiting and CSRF protection
+ * POST /api/auth/login
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@glanz/supabase-client";
+import {
+  getClientIP,
+  checkRateLimit,
+  recordLoginAttempt,
+  validateCSRF,
+  validateEmail,
+  generateCSRFToken,
+  MAX_LOGIN_ATTEMPTS,
+  LOCKOUT_DURATION_MS,
+} from "@/lib/server-auth-utils";
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { email, password, csrfToken } = body;
+
+    // Validate required fields
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate CSRF token
+    if (!csrfToken) {
+      return NextResponse.json(
+        { error: "CSRF token is required" },
+        { status: 400 }
+      );
+    }
+
+    const csrfValidation = validateCSRF(request, csrfToken);
+    if (!csrfValidation.valid) {
+      await recordLoginAttempt(email, getClientIP(request), false, csrfValidation.error);
+      return NextResponse.json(
+        { error: "Security validation failed" },
+        { status: 403 }
+      );
+    }
+
+    // Validate email format
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.valid) {
+      return NextResponse.json(
+        { error: emailValidation.error || "Invalid email format" },
+        { status: 400 }
+      );
+    }
+
+    // Get client IP
+    const ip = getClientIP(request);
+
+    // Check rate limit
+    const rateLimit = await checkRateLimit(email, ip);
+    if (!rateLimit.allowed || rateLimit.isLocked) {
+      const errorMessage = rateLimit.isLocked
+        ? `Account locked. Please try again after ${Math.ceil(
+            (rateLimit.lockoutUntil!.getTime() - new Date().getTime()) / 60000
+          )} minute(s).`
+        : `Too many attempts. Please try again in a moment.`;
+
+      return NextResponse.json(
+        {
+          error: errorMessage,
+          lockoutUntil: rateLimit.lockoutUntil?.toISOString() || null,
+          attemptsRemaining: rateLimit.attemptsRemaining,
+        },
+        { status: 429 }
+      );
+    }
+
+    // Authenticate with Supabase
+    const supabase = createAdminClient();
+    const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError || !authData?.user) {
+      // Record failed attempt
+      await recordLoginAttempt(
+        email,
+        ip,
+        false,
+        signInError?.message || "Authentication failed"
+      );
+
+      // Check if this failure should trigger lockout
+      const newRateLimit = await checkRateLimit(email, ip);
+      const shouldLockout = newRateLimit.attemptsRemaining === 0;
+
+      return NextResponse.json(
+        {
+          error: shouldLockout
+            ? `Too many failed attempts. Account locked for ${Math.ceil(
+                LOCKOUT_DURATION_MS / 60000
+              )} minute(s).`
+            : `Invalid email or password. ${newRateLimit.attemptsRemaining} attempt(s) remaining.`,
+          attemptsRemaining: newRateLimit.attemptsRemaining,
+          lockoutUntil: shouldLockout
+            ? new Date(Date.now() + LOCKOUT_DURATION_MS).toISOString()
+            : null,
+        },
+        { status: 401 }
+      );
+    }
+
+    // Check user role
+    const { data: userData, error: userError } = await supabase
+      .from("users")
+      .select("id, role, email, full_name")
+      .eq("id", authData.user.id)
+      .single();
+
+    if (userError || !userData) {
+      // First-time admin - create user record
+      if (email === "info@glanzcostumes.com") {
+        await supabase.from("users").insert({
+          id: authData.user.id,
+          email: email,
+          role: "admin",
+          full_name: "Super Admin",
+        });
+      } else {
+        await supabase.auth.signOut();
+        await recordLoginAttempt(email, ip, false, "Access denied - user not found");
+        return NextResponse.json(
+          { error: "Access denied. Contact administrator." },
+          { status: 403 }
+        );
+      }
+    } else if (userData.role !== "admin") {
+      await supabase.auth.signOut();
+      await recordLoginAttempt(email, ip, false, "Access denied - insufficient role");
+      return NextResponse.json(
+        { error: "Access denied. Super Admin only." },
+        { status: 403 }
+      );
+    }
+
+    // Success - record successful attempt and clear failed attempts
+    await recordLoginAttempt(email, ip, true);
+
+    // Log audit event
+    try {
+      await supabase.from("audit_logs").insert({
+        user_id: authData.user.id,
+        action: "login_attempt",
+        resource_type: "authentication",
+        resource_id: authData.user.id,
+        changes: {
+          email: email,
+          status: "success",
+        },
+        ip_address: ip,
+        user_agent: request.headers.get("user-agent") || "unknown",
+        metadata: {
+          timestamp: new Date().toISOString(),
+          csrf_token_used: "yes",
+        },
+      });
+    } catch (auditError) {
+      console.error("Failed to log audit event:", auditError);
+      // Don't fail login if audit logging fails
+    }
+
+    // Return session data
+    return NextResponse.json({
+      success: true,
+      user: {
+        id: authData.user.id,
+        email: userData?.email || email,
+        role: userData?.role || "admin",
+        fullName: userData?.full_name || "Super Admin",
+      },
+      session: authData.session,
+    });
+  } catch (error: any) {
+    console.error("Login API error:", error);
+    return NextResponse.json(
+      { error: "An error occurred. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * GET /api/auth/login - Get CSRF token
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const token = generateCSRFToken();
+
+    const response = NextResponse.json({ csrfToken: token });
+
+    // Set CSRF token as httpOnly cookie (double-submit pattern)
+    response.cookies.set("csrf_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 3600, // 1 hour
+      path: "/",
+    });
+
+    return response;
+  } catch (error) {
+    console.error("CSRF token generation error:", error);
+    return NextResponse.json(
+      { error: "Failed to generate security token" },
+      { status: 500 }
+    );
+  }
+}
