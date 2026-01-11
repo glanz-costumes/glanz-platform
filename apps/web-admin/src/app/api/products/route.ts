@@ -110,10 +110,10 @@ export async function GET(request: NextRequest) {
       availableVariants = availableVariantsData || [];
     }
 
-    // Group products by whether they have variants
-    const productsWithVariants = new Set(allVariants.map((v: any) => v.product_id));
+    // Group products by whether they have variants (any variants, not just with stock)
+    const productsThatHaveVariants = new Set(allVariants.map((v: any) => v.product_id));
     
-    // Group available variants by product_id
+    // Group available variants by product_id (only variants with stock > 0)
     const availableVariantsMap = new Map<string, any[]>();
     availableVariants.forEach((variant) => {
       const productId = variant.product_id;
@@ -127,10 +127,10 @@ export async function GET(request: NextRequest) {
     // 1. Has variants AND at least one variant has stock > 0, OR
     // 2. No variants AND total_stock > 0
     const availableProducts = products?.filter((product: any) => {
-      const hasVariants = productsWithVariants.has(product.id);
+      const hasVariants = productsThatHaveVariants.has(product.id);
       
       if (hasVariants) {
-        // Product has variants - show only if at least one variant has stock
+        // Product has variants - show only if at least one variant has stock > 0
         const availableProductVariants = availableVariantsMap.get(product.id) || [];
         return availableProductVariants.length > 0;
       } else {
