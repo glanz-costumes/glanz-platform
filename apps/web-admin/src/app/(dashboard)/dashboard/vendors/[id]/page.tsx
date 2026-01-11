@@ -622,7 +622,7 @@ export default function VendorDetailPage() {
     let count = 0;
 
     allOrders.forEach((order) => {
-      if (selectedAllOrders.has(order.id) && order.settlement_id === null && (order.status === "delivered" || order.status === "shipped")) {
+      if (selectedAllOrders.has(order.id) && order.settlement_id === null && order.status === "delivered") {
         count++;
         if (order.is_cod) {
           // COD: Vendor owes commission
@@ -659,8 +659,8 @@ export default function VendorDetailPage() {
 
   const toggleAllOrderSelection = (orderId: string) => {
     const order = allOrders.find(o => o.id === orderId);
-    // Only allow selection of orders that are not settled and are delivered/shipped
-    if (order && order.settlement_id === null && (order.status === "delivered" || order.status === "shipped")) {
+    // Only allow selection of orders that are not settled and are delivered
+    if (order && order.settlement_id === null && order.status === "delivered") {
       const newSelected = new Set(selectedAllOrders);
       if (newSelected.has(orderId)) {
         newSelected.delete(orderId);
@@ -673,7 +673,7 @@ export default function VendorDetailPage() {
 
   const selectAllSettlableOrders = () => {
     const settlableOrders = allOrders.filter(o => 
-      o.settlement_id === null && (o.status === "delivered" || o.status === "shipped")
+      o.settlement_id === null && o.status === "delivered"
     );
     if (selectedAllOrders.size === settlableOrders.length) {
       setSelectedAllOrders(new Set());
@@ -1582,7 +1582,7 @@ export default function VendorDetailPage() {
             </div>
 
             {/* Selection Bar */}
-            {allOrders.filter(o => o.settlement_id === null && (o.status === "delivered" || o.status === "shipped")).length > 0 && (
+            {allOrders.filter(o => o.settlement_id === null && o.status === "delivered").length > 0 && (
               <div className="p-4 rounded-xl border" style={{ 
                 background: "var(--admin-bg-card)", 
                 borderColor: "var(--admin-border)",
@@ -1593,7 +1593,7 @@ export default function VendorDetailPage() {
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={selectedAllOrders.size > 0 && selectedAllOrders.size === allOrders.filter(o => o.settlement_id === null && (o.status === "delivered" || o.status === "shipped")).length}
+                        checked={selectedAllOrders.size > 0 && selectedAllOrders.size === allOrders.filter(o => o.settlement_id === null && o.status === "delivered").length}
                         onChange={selectAllSettlableOrders}
                         className="w-5 h-5 rounded border-2"
                         style={{ 
@@ -1602,7 +1602,7 @@ export default function VendorDetailPage() {
                         }}
                       />
                       <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
-                        Select All Settlable ({allOrders.filter(o => o.settlement_id === null && (o.status === "delivered" || o.status === "shipped")).length} orders)
+                        Select All Settlable ({allOrders.filter(o => o.settlement_id === null && o.status === "delivered").length} orders)
                       </span>
                     </label>
                     {selectedAllOrders.size > 0 && (
@@ -1693,7 +1693,7 @@ export default function VendorDetailPage() {
                     };
                     const orderStatusColor = statusColors[order.status] || { bg: "var(--admin-bg)", color: "var(--admin-text)" };
 
-                    const canSettle = order.settlement_id === null && (order.status === "delivered" || order.status === "shipped");
+                    const canSettle = order.settlement_id === null && order.status === "delivered";
                     const isSelected = selectedAllOrders.has(order.id);
 
                     return (

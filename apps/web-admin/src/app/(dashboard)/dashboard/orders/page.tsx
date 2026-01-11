@@ -358,6 +358,13 @@ export default function OrdersPage() {
             View and manage all platform orders
           </p>
         </div>
+        <Link
+          href="/dashboard/orders/new"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-white"
+          style={{ background: "var(--admin-secondary)" }}
+        >
+          + Create Order
+        </Link>
       </div>
 
       {/* Filters */}

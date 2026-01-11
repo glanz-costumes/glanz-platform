@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 import { calculateCommission } from "@/lib/commission-calculator";
+import { createRazorpayOrder, createRazorpayPaymentLink } from "@/lib/razorpay-client";
+import { sendEmail } from "@glanz/email";
 
 async function verifyAdmin(request: NextRequest, supabase: any) {
   const authHeader = request.headers.get("authorization");
@@ -419,17 +421,150 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: errorMessage, details: itemsError }, { status: 500 });
     }
 
+    // Handle Razorpay payment link creation if payment method is Razorpay
+    let razorpayOrderId: string | null = null;
+    let paymentLink: string | null = null;
+    
+    if (paymentGateway === PaymentGateway.RAZORPAY) {
+      try {
+        // Create Razorpay order (amount in paise)
+        const amountInPaise = Math.round(totalAmount * 100);
+        const razorpayOrderResult = await createRazorpayOrder(
+          amountInPaise,
+          orderNumber,
+          "INR",
+          {
+            order_id: order.id,
+            order_number: orderNumber,
+            customer_id: customer_id,
+            vendor_id: vendor_id,
+          }
+        );
+
+        if (!razorpayOrderResult.success || !razorpayOrderResult.order) {
+          console.error("Failed to create Razorpay order:", razorpayOrderResult.error);
+          // Rollback order and items
+          await supabase.from("order_items").delete().eq("order_id", order.id);
+          await supabase.from("orders").delete().eq("id", order.id);
+          return NextResponse.json({ 
+            error: `Failed to create Razorpay order: ${razorpayOrderResult.error || "Unknown error"}` 
+          }, { status: 500 });
+        }
+
+        razorpayOrderId = razorpayOrderResult.order.id;
+
+        // Create payment link and send to customer email
+        const paymentLinkResult = await createRazorpayPaymentLink(
+          razorpayOrderId,
+          customer.email,
+          customer.full_name || undefined,
+          customer.phone || shipping_address.phone || undefined,
+          `Payment for Order ${orderNumber}`
+        );
+
+        if (!paymentLinkResult.success || !paymentLinkResult.invoice) {
+          console.error("Failed to create payment link:", paymentLinkResult.error);
+          // Continue anyway - order is created, payment link can be created later
+        } else {
+          paymentLink = paymentLinkResult.payment_link || null;
+
+          // Send payment link email to customer
+          try {
+            const emailSubject = `Payment Link for Your Order ${orderNumber} - Glanz Costumes`;
+            const emailHtml = `
+              <!DOCTYPE html>
+              <html>
+              <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Payment Link</title>
+              </head>
+              <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+                  <h1 style="color: white; margin: 0;">Glanz Costumes</h1>
+                </div>
+                <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
+                  <h2 style="color: #333; margin-top: 0;">Payment Required for Order ${orderNumber}</h2>
+                  <p>Dear ${customer.full_name || "Customer"},</p>
+                  <p>Thank you for your order! To complete your purchase, please click the link below to make your payment:</p>
+                  <div style="text-align: center; margin: 30px 0;">
+                    <a href="${paymentLink}" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">Pay Now</a>
+                  </div>
+                  <p style="font-size: 12px; color: #666;">Or copy and paste this link in your browser:</p>
+                  <p style="font-size: 12px; color: #667eea; word-break: break-all;">${paymentLink}</p>
+                  <p style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666;">
+                    <strong>Order Details:</strong><br>
+                    Order Number: ${orderNumber}<br>
+                    Total Amount: ₹${totalAmount.toFixed(2)}<br>
+                    Payment Link expires in 7 days.
+                  </p>
+                  <p style="font-size: 12px; color: #666; margin-top: 20px;">
+                    If you have any questions, please contact our support team.
+                  </p>
+                </div>
+              </body>
+              </html>
+            `;
+            const emailText = `
+Payment Required for Order ${orderNumber}
+
+Dear ${customer.full_name || "Customer"},
+
+Thank you for your order! To complete your purchase, please use the payment link below:
+
+${paymentLink}
+
+Order Details:
+- Order Number: ${orderNumber}
+- Total Amount: ₹${totalAmount.toFixed(2)}
+- Payment Link expires in 7 days.
+
+If you have any questions, please contact our support team.
+
+Best regards,
+Glanz Costumes Team
+            `;
+
+            await sendEmail({
+              to: customer.email,
+              subject: emailSubject,
+              html: emailHtml,
+              text: emailText,
+            });
+          } catch (emailError) {
+            console.error("Failed to send payment link email:", emailError);
+            // Don't fail the order creation if email fails
+          }
+        }
+      } catch (razorpayError: any) {
+        console.error("Razorpay integration error:", razorpayError);
+        // Rollback order and items
+        await supabase.from("order_items").delete().eq("order_id", order.id);
+        await supabase.from("orders").delete().eq("id", order.id);
+        return NextResponse.json({ 
+          error: `Failed to initialize Razorpay payment: ${razorpayError.message || "Unknown error"}` 
+        }, { status: 500 });
+      }
+    }
+
     // Create payment record
+    const paymentData: any = {
+      order_id: order.id,
+      amount: totalAmount,
+      status: PaymentStatus.PENDING,
+      gateway: paymentGateway,
+      payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
+      payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
+    };
+
+    // Add Razorpay order ID if created
+    if (razorpayOrderId) {
+      paymentData.gateway_order_id = razorpayOrderId;
+    }
+
     const { data: payment, error: paymentError } = await supabase
       .from("payments")
-      .insert({
-        order_id: order.id,
-        amount: totalAmount,
-        status: PaymentStatus.PENDING,
-        gateway: paymentGateway,
-        payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
-        payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
-      })
+      .insert(paymentData)
       .select()
       .single();
 
@@ -448,6 +583,7 @@ export async function POST(request: NextRequest) {
         orderId: order.id,
       },
       payment,
+      payment_link: paymentLink || undefined,
     });
   } catch (error: any) {
     console.error("Create order API error:", error);
