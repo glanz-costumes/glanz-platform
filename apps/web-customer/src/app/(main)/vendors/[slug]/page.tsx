@@ -216,7 +216,7 @@ export default async function VendorStorePage({ params }: Props) {
                 {/* Products Section */}
                 <div className="px-4 lg:px-0">
                     <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl font-bold text-gray-900">All Products</h2>
+                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold text-gray-900">All Products</h2>
                         <span className="text-gray-500 text-sm">{formattedProducts.length} products</span>
                     </div>
 
