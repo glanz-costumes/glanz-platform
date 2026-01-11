@@ -142,13 +142,18 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
     }, [loadMore, hasMore, isLoadingMore]);
 
     return (
-        <div className="container mx-auto px-4 py-8 min-h-[60vh]">
-            <h1 className="text-3xl font-bold mb-8 text-gray-900">My Wishlist</h1>
+        <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 min-h-[60vh]">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 sm:mb-8 text-gray-900">My Wishlist</h1>
 
             {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 bg-gray-50 rounded-2xl">
-                    <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
-                        <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex flex-col items-center justify-center py-12 sm:py-20 bg-gray-50 rounded-xl sm:rounded-2xl">
+                    <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                        <svg
+                            className="w-7 h-7 sm:w-10 sm:h-10 text-gray-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -157,20 +162,20 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                             />
                         </svg>
                     </div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Your wishlist is empty</h2>
-                    <p className="text-gray-500 mb-8 max-w-md text-center">
+                    <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2">Your wishlist is empty</h2>
+                    <p className="text-sm sm:text-base text-gray-500 mb-6 sm:mb-8 max-w-md text-center px-4">
                         Explore our collection and add your favorite items to your wishlist to save them for later.
                     </p>
                     <Link
                         href="/products"
-                        className="px-8 py-3 bg-primary text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-primary/25"
+                        className="px-6 sm:px-8 py-2.5 sm:py-3 bg-primary text-white text-sm sm:text-base font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-primary/25"
                     >
                         Start Shopping
                     </Link>
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 md:gap-6 lg:gap-8">
                         {items.map((item) => (
                             <ProductCard
                                 key={(item.id || item.productId) + "-wishlist"}
@@ -188,8 +193,8 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                     </div>
 
                     {/* Sentinel for infinite scroll */}
-                    <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4 mt-8">
-                        {isLoadingMore && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+                    <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4 mt-6 sm:mt-8">
+                        {isLoadingMore && <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-primary" />}
                     </div>
                 </>
             )}
