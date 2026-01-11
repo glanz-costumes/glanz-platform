@@ -259,7 +259,7 @@ export default function CheckoutContent() {
     if (authLoading && items.length > 0) {
         return (
             <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
@@ -267,12 +267,12 @@ export default function CheckoutContent() {
     // If no items and not loading, show empty state (will redirect)
     if (!authLoading && items.length === 0) {
         return (
-            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
+            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center px-4">
                 <div className="text-center">
-                    <p className="text-gray-600 mb-4">Your cart is empty</p>
+                    <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">Your cart is empty</p>
                     <button
                         onClick={() => router.push("/cart")}
-                        className="px-6 py-2 bg-[var(--primary)] text-white rounded-sm"
+                        className="px-5 sm:px-6 py-2 bg-[var(--primary)] text-white text-sm rounded-sm"
                     >
                         Go to Cart
                     </button>
@@ -287,24 +287,24 @@ export default function CheckoutContent() {
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-white mb-4 shadow-sm rounded-sm">
-                    <div className="p-4 flex items-start justify-between">
-                        <div className="flex gap-4">
-                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
+                <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm">
+                    <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
+                        <div className="flex gap-2 sm:gap-4">
+                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
                                 1
                             </div>
                             <div>
-                                <div className="flex items-center gap-4 mb-1">
-                                    <h3 className="text-gray-500 font-bold text-base uppercase tracking-wide">
+                                <div className="flex items-center gap-2 sm:gap-4 mb-1">
+                                    <h3 className="text-gray-500 font-bold text-xs sm:text-base uppercase tracking-wide">
                                         Delivery Address
                                     </h3>
-                                    <Check className="w-4 h-4 text-[var(--primary)]" />
+                                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--primary)]" />
                                 </div>
                                 {selectedAddress && (
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm">
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs sm:text-sm">
                                         <span className="font-semibold text-gray-900">{selectedAddress.full_name}</span>
                                         <span className="hidden sm:inline text-gray-300">|</span>
-                                        <span className="text-gray-600">
+                                        <span className="text-gray-600 line-clamp-1">
                                             {selectedAddress.address_line1}, {selectedAddress.city} -{" "}
                                             {selectedAddress.pincode}
                                         </span>
@@ -314,7 +314,7 @@ export default function CheckoutContent() {
                         </div>
                         <button
                             onClick={() => setCurrentStep(1)} // Changed from 2
-                            className="text-[var(--primary)] font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
+                            className="text-[var(--primary)] font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 hover:shadow-xs transition-shadow uppercase rounded-sm shrink-0"
                         >
                             Change
                         </button>
@@ -325,16 +325,20 @@ export default function CheckoutContent() {
 
         // Active View
         return (
-            <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
-                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">1</span>
-                    <h3 className="font-bold text-base uppercase tracking-wide">Delivery Address</h3>
+            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+                <div className="p-3 sm:p-4 bg-[var(--primary)] text-white flex items-center gap-2 sm:gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                        1
+                    </span>
+                    <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">Delivery Address</h3>
                 </div>
 
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                     {/* Loading State */}
                     {isLoadingAddresses && (
-                        <div className="py-8 text-center text-gray-500 text-sm">Loading addresses...</div>
+                        <div className="py-6 sm:py-8 text-center text-gray-500 text-xs sm:text-sm">
+                            Loading addresses...
+                        </div>
                     )}
 
                     {/* Address List */}
@@ -343,24 +347,26 @@ export default function CheckoutContent() {
                         addresses.map((addr) => (
                             <div
                                 key={addr.id}
-                                className="border-b border-gray-100 last:border-0 py-4 flex items-start gap-4"
+                                className="border-b border-gray-100 last:border-0 py-3 sm:py-4 flex items-start gap-3 sm:gap-4"
                             >
                                 <input
                                     type="radio"
                                     name="address"
                                     checked={selectedAddressId === addr.id}
                                     onChange={() => setSelectedAddressId(addr.id)}
-                                    className="mt-1 w-4 h-4 text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
+                                    className="mt-0.5 sm:mt-1 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--primary)] focus:ring-[var(--primary)] cursor-pointer"
                                 />
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <span className="font-semibold text-gray-900">{addr.full_name}</span>
-                                        <span className="px-1.5 py-0.5 bg-gray-100 text-gray-500 text-[10px] uppercase font-bold rounded-sm tracking-wide">
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2 flex-wrap">
+                                        <span className="font-semibold text-gray-900 text-sm sm:text-base">
+                                            {addr.full_name}
+                                        </span>
+                                        <span className="px-1 sm:px-1.5 py-0.5 bg-gray-100 text-gray-500 text-[8px] sm:text-[10px] uppercase font-bold rounded-sm tracking-wide">
                                             {addr.type}
                                         </span>
-                                        <span className="text-gray-900 font-medium text-sm">{addr.phone}</span>
+                                        <span className="text-gray-900 font-medium text-xs sm:text-sm">{addr.phone}</span>
                                     </div>
-                                    <p className="text-sm text-gray-600 mb-4">
+                                    <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
                                         {addr.address_line1}, {addr.address_line2 ? addr.address_line2 + ", " : ""}
                                         {addr.city}, {addr.state} - <span className="font-semibold">{addr.pincode}</span>
                                     </p>
@@ -368,14 +374,14 @@ export default function CheckoutContent() {
                                     {selectedAddressId === addr.id && (
                                         <button
                                             onClick={() => setCurrentStep(2)}
-                                            className="bg-[var(--secondary)] text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                            className="bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                         >
                                             Continue
                                         </button>
                                     )}
                                 </div>
                                 {selectedAddressId === addr.id && (
-                                    <button className="text-[var(--primary)] font-semibold text-xs uppercase tracking-wide hover:underline">
+                                    <button className="text-[var(--primary)] font-semibold text-[10px] sm:text-xs uppercase tracking-wide hover:underline shrink-0">
                                         Edit
                                     </button>
                                 )}
@@ -386,50 +392,50 @@ export default function CheckoutContent() {
                     {!showAddressForm && (
                         <div
                             onClick={() => setShowAddressForm(true)}
-                            className="py-4 flex items-center gap-3 cursor-pointer text-[var(--primary)] hover:bg-gray-50 -mx-6 px-6 mt-2 border-t border-gray-100"
+                            className="py-3 sm:py-4 flex items-center gap-2 sm:gap-3 cursor-pointer text-[var(--primary)] hover:bg-gray-50 -mx-4 sm:-mx-6 px-4 sm:px-6 mt-2 border-t border-gray-100"
                         >
-                            <Plus className="w-4 h-4" />
-                            <span className="font-semibold text-sm">Add a new address</span>
+                            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            <span className="font-semibold text-xs sm:text-sm">Add a new address</span>
                         </div>
                     )}
 
                     {/* Add New Form */}
                     {showAddressForm && (
-                        <div className="bg-blue-50/50 p-4 -mx-2 rounded-sm border border-blue-100">
-                            <h4 className="font-semibold text-sm text-gray-700 mb-4 uppercase tracking-wide">
+                        <div className="bg-blue-50/50 p-3 sm:p-4 -mx-2 rounded-sm border border-blue-100">
+                            <h4 className="font-semibold text-xs sm:text-sm text-gray-700 mb-3 sm:mb-4 uppercase tracking-wide">
                                 Add New Address
                             </h4>
-                            <form onSubmit={handleSaveAddress} className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <form onSubmit={handleSaveAddress} className="space-y-3 sm:space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="full_name"
                                         placeholder="Name"
                                         value={formData.full_name}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                     <input
                                         name="phone"
                                         placeholder="10-digit mobile number"
                                         value={formData.phone}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="pincode"
                                         placeholder="Pincode"
                                         value={formData.pincode}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                     <input
                                         name="city"
                                         placeholder="City/District/Town"
                                         value={formData.city}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                 </div>
                                 <textarea
@@ -438,58 +444,58 @@ export default function CheckoutContent() {
                                     value={formData.address_line1}
                                     onChange={handleInputChange}
                                     rows={3}
-                                    className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm resize-none"
+                                    className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm resize-none"
                                 />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="state"
                                         placeholder="State"
                                         value={formData.state}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                     <input
                                         name="landmark"
                                         placeholder="Landmark (Optional)"
                                         value={formData.landmark}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-[var(--primary)] text-xs sm:text-sm"
                                     />
                                 </div>
 
-                                <div className="flex gap-4 items-center mb-2">
-                                    <label className="text-gray-500 text-xs uppercase font-bold tracking-wide">
+                                <div className="flex flex-wrap gap-2 sm:gap-4 items-center mb-2">
+                                    <label className="text-gray-500 text-[10px] sm:text-xs uppercase font-bold tracking-wide">
                                         Address Type
                                     </label>
-                                    <div className="flex gap-4">
+                                    <div className="flex gap-3 sm:gap-4">
                                         {["home", "work", "other"].map((t) => (
-                                            <label key={t} className="flex items-center gap-2 cursor-pointer">
+                                            <label key={t} className="flex items-center gap-1.5 sm:gap-2 cursor-pointer">
                                                 <input
                                                     type="radio"
                                                     name="type"
                                                     value={t}
                                                     checked={formData.type === t}
                                                     onChange={handleInputChange}
-                                                    className="text-[var(--primary)] focus:ring-[var(--primary)]"
+                                                    className="text-[var(--primary)] focus:ring-[var(--primary)] w-3.5 h-3.5 sm:w-4 sm:h-4"
                                                 />
-                                                <span className="text-sm capitalize text-gray-700">{t}</span>
+                                                <span className="text-xs sm:text-sm capitalize text-gray-700">{t}</span>
                                             </label>
                                         ))}
                                     </div>
                                 </div>
 
-                                <div className="flex gap-2 pt-2">
+                                <div className="flex flex-col sm:flex-row gap-2 pt-2">
                                     <button
                                         type="submit"
                                         disabled={isSavingAddress}
-                                        className="bg-[var(--secondary)] text-white font-bold py-3 px-6 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Save and Deliver Here
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowAddressForm(false)}
-                                        className="text-[var(--primary)] font-semibold py-3 px-6 text-sm uppercase hover:bg-gray-50 rounded-sm"
+                                        className="text-[var(--primary)] font-semibold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase hover:bg-gray-50 rounded-sm"
                                     >
                                         Cancel
                                     </button>
@@ -646,29 +652,37 @@ export default function CheckoutContent() {
     const renderOrderSummaryStep = () => {
         // Always Expanded View
         return (
-            <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
-                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">2</span>
-                    <h3 className="font-bold text-base uppercase tracking-wide">Order Summary ({items.length} items)</h3>
+            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+                <div className="p-3 sm:p-4 bg-[var(--primary)] text-white flex items-center gap-2 sm:gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                        2
+                    </span>
+                    <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">
+                        Order Summary ({items.length} items)
+                    </h3>
                 </div>
 
-                <div className="p-6">
-                    <div className="space-y-6">
+                <div className="p-4 sm:p-6">
+                    <div className="space-y-4 sm:space-y-6">
                         {items.map((item) => (
-                            <div key={item.id} className="flex gap-4 md:gap-6">
-                                <div className="w-20 h-20 relative shrink-0">
+                            <div key={item.id} className="flex gap-3 sm:gap-6">
+                                <div className="w-16 h-16 sm:w-20 sm:h-20 relative shrink-0">
                                     <Image src={item.image} alt={item.name} fill sizes="80px" className="object-contain" />
                                 </div>
-                                <div className="flex-1">
-                                    <h4 className="text-gray-900 font-medium mb-1">{item.name}</h4>
-                                    <p className="text-sm text-gray-500 mb-2">{item.variant}</p>
+                                <div className="flex-1 min-w-0">
+                                    <h4 className="text-gray-900 font-medium text-sm sm:text-base mb-0.5 sm:mb-1 line-clamp-2">
+                                        {item.name}
+                                    </h4>
+                                    <p className="text-xs sm:text-sm text-gray-500 mb-1.5 sm:mb-2">{item.variant}</p>
 
-                                    <div className="flex items-center gap-2 mb-4">
-                                        <span className="text-gray-500 text-sm line-through">
+                                    <div className="flex items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 flex-wrap">
+                                        <span className="text-gray-500 text-xs sm:text-sm line-through">
                                             ₹{formatPrice(item.originalPrice || item.price * 1.2)}
                                         </span>
-                                        <span className="font-bold text-lg text-gray-900">₹{formatPrice(item.price)}</span>
-                                        <span className="text-green-600 text-sm font-medium">
+                                        <span className="font-bold text-base sm:text-lg text-gray-900">
+                                            ₹{formatPrice(item.price)}
+                                        </span>
+                                        <span className="text-green-600 text-xs sm:text-sm font-medium">
                                             {item.originalPrice
                                                 ? Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)
                                                 : 20}
@@ -676,28 +690,28 @@ export default function CheckoutContent() {
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center gap-4">
-                                        <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
+                                        <div className="flex items-center gap-1.5 sm:gap-2">
                                             <button
                                                 onClick={() => updateQuantity(item.id, -1)}
                                                 disabled={item.quantity <= 1}
-                                                className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:shadow-sm"
+                                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 disabled:opacity-30 hover:shadow-sm"
                                             >
-                                                <Minus className="w-3 h-3" />
+                                                <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                             </button>
-                                            <span className="w-8 text-center font-medium text-sm border-gray-200">
+                                            <span className="w-6 sm:w-8 text-center font-medium text-xs sm:text-sm border-gray-200">
                                                 {item.quantity}
                                             </span>
                                             <button
                                                 onClick={() => updateQuantity(item.id, 1)}
-                                                className="w-7 h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:shadow-sm"
+                                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:shadow-sm"
                                             >
-                                                <Plus className="w-3 h-3" />
+                                                <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                             </button>
                                         </div>
                                         <button
                                             onClick={() => removeItem(item.id)}
-                                            className="font-semibold text-gray-900 text-sm hover:text-[var(--primary)] uppercase"
+                                            className="font-semibold text-gray-900 text-xs sm:text-sm hover:text-[var(--primary)] uppercase"
                                         >
                                             Remove
                                         </button>
@@ -707,16 +721,16 @@ export default function CheckoutContent() {
                         ))}
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-gray-100">
-                        <div className="flex items-center justify-between">
-                            <p className="text-sm text-gray-600">
+                    <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                            <p className="text-xs sm:text-sm text-gray-600">
                                 Order confirmation email will be sent to{" "}
                                 <span className="font-semibold text-gray-900">{user?.email}</span>
                             </p>
                             {currentStep === 2 && (
                                 <button
                                     onClick={handleContinueToPayment}
-                                    className="bg-[var(--secondary)] text-white font-bold py-3 px-12 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                    className="w-full sm:w-auto bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 px-8 sm:px-12 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                 >
                                     Continue to Payment
                                 </button>
@@ -738,20 +752,20 @@ export default function CheckoutContent() {
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-white mb-4 shadow-sm rounded-sm">
-                    <div className="p-4 flex items-start justify-between">
-                        <div className="flex gap-4">
-                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-2 py-0.5 h-6 text-xs flex items-center justify-center rounded-[2px]">
+                <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm">
+                    <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
+                        <div className="flex gap-2 sm:gap-4">
+                            <div className="bg-gray-100 text-[var(--primary)] font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
                                 3
                             </div>
                             <div>
-                                <div className="flex items-center gap-4 mb-1">
-                                    <h3 className="text-gray-500 font-bold text-base uppercase tracking-wide">
+                                <div className="flex items-center gap-2 sm:gap-4 mb-1">
+                                    <h3 className="text-gray-500 font-bold text-xs sm:text-base uppercase tracking-wide">
                                         Payment Method
                                     </h3>
-                                    <Check className="w-4 h-4 text-[var(--primary)]" />
+                                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--primary)]" />
                                 </div>
-                                <div className="text-sm text-gray-600">
+                                <div className="text-xs sm:text-sm text-gray-600">
                                     {paymentMethod === PaymentGateway.CASH_ON_DELIVERY
                                         ? "Cash on Delivery"
                                         : paymentMethod === PaymentGateway.RAZORPAY
@@ -762,7 +776,7 @@ export default function CheckoutContent() {
                         </div>
                         <button
                             onClick={() => setCurrentStep(3)}
-                            className="text-[var(--primary)] font-medium text-sm border border-gray-200 px-4 py-2 hover:shadow-xs transition-shadow uppercase rounded-sm"
+                            className="text-[var(--primary)] font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 hover:shadow-xs transition-shadow uppercase rounded-sm shrink-0"
                         >
                             Change
                         </button>
@@ -773,16 +787,18 @@ export default function CheckoutContent() {
 
         // Active View
         return (
-            <div className="bg-white mb-4 shadow-sm rounded-sm overflow-hidden">
-                <div className="p-4 bg-[var(--primary)] text-white flex items-center gap-4">
-                    <span className="bg-white text-[var(--primary)] font-bold px-2 py-0.5 text-xs rounded-[2px]">3</span>
-                    <h3 className="font-bold text-base uppercase tracking-wide">Payment Method</h3>
+            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+                <div className="p-3 sm:p-4 bg-[var(--primary)] text-white flex items-center gap-2 sm:gap-4">
+                    <span className="bg-white text-[var(--primary)] font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                        3
+                    </span>
+                    <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">Payment Method</h3>
                 </div>
 
-                <div className="p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                     {/* UPI/Online Payment */}
                     <label
-                        className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                        className={`block p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
                             paymentMethod === PaymentGateway.RAZORPAY
                                 ? "border-[var(--primary)] bg-blue-50"
                                 : "border-gray-200 hover:border-gray-300"
@@ -797,23 +813,29 @@ export default function CheckoutContent() {
                             className="sr-only"
                         />
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
+                            <div className="flex items-center gap-2 sm:gap-3">
+                                <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
                                     {paymentMethod === PaymentGateway.RAZORPAY && (
-                                        <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
+                                        <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-[var(--primary)]"></div>
                                     )}
                                 </div>
-                                <span className="font-medium text-gray-900">UPI / Online Payment</span>
+                                <span className="font-medium text-gray-900 text-sm sm:text-base">UPI / Online Payment</span>
                             </div>
                             <div className="flex gap-2">
-                                <Image src="/razorpay.svg" alt="Razorpay" width={60} height={20} className="opacity-70" />
+                                <Image
+                                    src="/razorpay.svg"
+                                    alt="Razorpay"
+                                    width={50}
+                                    height={16}
+                                    className="opacity-70 sm:w-[60px]"
+                                />
                             </div>
                         </div>
                     </label>
 
                     {/* Cash on Delivery */}
                     <label
-                        className={`block p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                        className={`block p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
                             paymentMethod === PaymentGateway.CASH_ON_DELIVERY
                                 ? "border-[var(--primary)] bg-blue-50"
                                 : "border-gray-200 hover:border-gray-300"
@@ -827,13 +849,13 @@ export default function CheckoutContent() {
                             onChange={(e) => setPaymentMethod(e.target.value)}
                             className="sr-only"
                         />
-                        <div className="flex items-center gap-3">
-                            <div className="w-5 h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-[var(--primary)] flex items-center justify-center">
                                 {paymentMethod === PaymentGateway.CASH_ON_DELIVERY && (
-                                    <div className="w-3 h-3 rounded-full bg-[var(--primary)]"></div>
+                                    <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-[var(--primary)]"></div>
                                 )}
                             </div>
-                            <span className="font-medium text-gray-900">Cash on Delivery</span>
+                            <span className="font-medium text-gray-900 text-sm sm:text-base">Cash on Delivery</span>
                         </div>
                     </label>
                 </div>
@@ -842,9 +864,9 @@ export default function CheckoutContent() {
     };
 
     return (
-        <div className="bg-[#f1f3f6] min-h-screen pb-12">
-            <div className="container mx-auto px-4 py-8">
-                <div className="flex flex-col lg:flex-row gap-6">
+        <div className="bg-[#f1f3f6] min-h-screen pb-8 sm:pb-12">
+            <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+                <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Left Column - Steps */}
                     <div className="flex-1">
                         {renderAddressStep()}
@@ -855,21 +877,27 @@ export default function CheckoutContent() {
                     {/* Right Column - Price Details */}
                     <div className="lg:w-[320px] shrink-0">
                         <div className="bg-white rounded-sm shadow-sm sticky top-24">
-                            <div className="p-4 border-b border-gray-100">
-                                <h2 className="text-gray-500 font-bold uppercase tracking-wide text-sm">Price Details</h2>
+                            <div className="p-3 sm:p-4 border-b border-gray-100">
+                                <h2 className="text-gray-500 font-bold uppercase tracking-wide text-xs sm:text-sm">
+                                    Price Details
+                                </h2>
                             </div>
-                            <div className="p-4 space-y-4">
+                            <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
                                 <div className="flex justify-between items-center text-gray-900">
-                                    <span className="text-sm">Price ({items.length} items)</span>
-                                    <span className="font-medium">₹{formatPrice(subtotal + totalDiscount)}</span>
+                                    <span className="text-xs sm:text-sm">Price ({items.length} items)</span>
+                                    <span className="font-medium text-sm sm:text-base">
+                                        ₹{formatPrice(subtotal + totalDiscount)}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between items-center text-gray-900">
-                                    <span className="text-sm">Discount</span>
-                                    <span className="text-green-600 font-medium">− ₹{formatPrice(totalDiscount)}</span>
+                                    <span className="text-xs sm:text-sm">Discount</span>
+                                    <span className="text-green-600 font-medium text-sm sm:text-base">
+                                        − ₹{formatPrice(totalDiscount)}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between items-center text-gray-900">
-                                    <span className="text-sm">Delivery Charges</span>
-                                    <span className="text-green-600 font-medium">
+                                    <span className="text-xs sm:text-sm">Delivery Charges</span>
+                                    <span className="text-green-600 font-medium text-sm sm:text-base">
                                         {shipping === 0 ? "Free" : `₹${shipping}`}
                                     </span>
                                 </div>
@@ -878,23 +906,23 @@ export default function CheckoutContent() {
                                     <span className="font-medium">₹{formatPrice(tax)}</span>
                                 </div> */}
 
-                                <div className="border-t border-dashed border-gray-200 my-4"></div>
+                                <div className="border-t border-dashed border-gray-200 my-3 sm:my-4"></div>
 
-                                <div className="flex justify-between items-center font-bold text-lg text-gray-900">
+                                <div className="flex justify-between items-center font-bold text-base sm:text-lg text-gray-900">
                                     <span>Total Payable</span>
                                     <span>₹{formatPrice(total)}</span>
                                 </div>
                             </div>
 
-                            <div className="p-4 border-t border-gray-100">
-                                <p className="text-green-600 font-medium text-xs mb-4">
+                            <div className="p-3 sm:p-4 border-t border-gray-100">
+                                <p className="text-green-600 font-medium text-[10px] sm:text-xs mb-3 sm:mb-4">
                                     You will save ₹{formatPrice(totalDiscount)} on this order
                                 </p>
 
                                 {currentStep === 1 && selectedAddressId && !showAddressForm && (
                                     <button
                                         onClick={() => setCurrentStep(2)}
-                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Continue
                                     </button>
@@ -902,7 +930,7 @@ export default function CheckoutContent() {
                                 {currentStep === 2 && (
                                     <button
                                         onClick={handleContinueToPayment}
-                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
                                     >
                                         Continue to Payment
                                     </button>
@@ -911,11 +939,11 @@ export default function CheckoutContent() {
                                     <button
                                         onClick={handlePlaceOrder}
                                         disabled={processing || !selectedAddressId}
-                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-3 text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                        className="w-full cursor-pointer bg-[var(--secondary)] text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
                                         {processing ? (
                                             <>
-                                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                                 Processing...
                                             </>
                                         ) : paymentMethod === PaymentGateway.RAZORPAY ? (
@@ -928,8 +956,8 @@ export default function CheckoutContent() {
                             </div>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-gray-400 font-medium uppercase tracking-wide">
-                            <Shield className="w-3 h-3" />
+                        <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-gray-400 font-medium uppercase tracking-wide">
+                            <Shield className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             Safe and Secure Payments. Easy returns.
                         </div>
                     </div>
