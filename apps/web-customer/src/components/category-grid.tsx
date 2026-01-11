@@ -20,9 +20,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
     return (
         <section className="py-8 sm:py-12 md:py-16 lg:py-24 px-3 sm:px-4 md:px-6">
             {/* Header */}
-            <div className="flex flex-row justify-between items-end mb-6 sm:mb-8 md:mb-12">
+            <div className="flex flex-row justify-between items-center gap-2 mb-6 sm:mb-8 md:mb-12">
                 <div>
-                    <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold mb-1 sm:mb-2 md:mb-3 text-gray-900">
+                    <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 md:mb-3 text-gray-900">
                         Shop by Category
                     </h2>
                     <p className="text-gray-500 text-xs sm:text-sm md:text-base">
@@ -31,7 +31,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                 </div>
                 <Link
                     href="/categories"
-                    className="group flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm md:text-base text-(--primary)"
+                    className="group flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm md:text-base text-(--primary) whitespace-nowrap shrink-0"
                 >
                     See All
                     <svg

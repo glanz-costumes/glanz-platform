@@ -19,9 +19,9 @@ export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLab
     return (
         <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-gray-50">
             <div className="px-3 sm:px-4 md:px-6">
-                <div className="flex flex-row justify-between items-center mb-4 sm:mb-6 md:mb-8 lg:mb-12">
+                <div className="flex flex-row justify-between items-center gap-2 mb-4 sm:mb-6 md:mb-8 lg:mb-12">
                     <div>
-                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold mb-1 sm:mb-2 tracking-tight text-gray-900">
+                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 text-gray-900">
                             {title}
                         </h2>
                         {subtitle && <p className="text-gray-600 text-xs sm:text-sm md:text-base">{subtitle}</p>}
@@ -29,7 +29,7 @@ export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLab
                     {viewAllHref && (
                         <Link
                             href={viewAllHref}
-                            className="group flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm md:text-base text-(--primary)"
+                            className="group flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm md:text-base text-(--primary) whitespace-nowrap shrink-0"
                         >
                             See All
                             <svg

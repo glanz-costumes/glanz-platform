@@ -138,13 +138,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                         </span>
                     )}
                     {product.isNew && !isOutOfStock && (
-                        <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
+                        <span className="px-3 py-1 w-max bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
                             New
                         </span>
                     )}
                     {product.originalPrice && (
                         <span className="px-3 w-max py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% Off
                         </span>
                     )}
                 </div>
@@ -254,9 +254,9 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                     </h3>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-gray-900">₹{formatPrice(product.price)}</span>
+                    <span className="font-bold text-sm md:text-base text-primary">₹{product.price.toFixed(2)}</span>
                     {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">₹{formatPrice(product.originalPrice)}</span>
+                        <span className="text-sm text-gray-400 line-through">₹{product.originalPrice.toFixed(2)}</span>
                     )}
                 </div>
             </div>

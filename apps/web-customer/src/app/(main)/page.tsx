@@ -118,7 +118,7 @@ export default async function Home() {
                 p.primary_image_url ||
                 p.image_urls?.[0] ||
                 "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
-            category: "New Arrival",
+            category: p.categories?.name || "New Arrival",
             slug: p.slug,
             isNew: new Date(p.created_at) > thirtyDaysAgo,
             inStock: availableVariants.length > 0,

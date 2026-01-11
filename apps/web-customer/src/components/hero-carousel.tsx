@@ -54,7 +54,7 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
 
     return (
         <div
-            className="relative w-full h-[50vh] sm:h-[55vh] md:aspect-[21/9] lg:aspect-[21/8] md:h-auto overflow-hidden group"
+            className="relative w-full aspect-[4/5] sm:aspect-[3/2] md:aspect-[21/9] lg:aspect-[21/8] overflow-hidden group"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
@@ -64,41 +64,40 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
                 style={{ transform: `translateX(-${current * 100}%)` }}
             >
                 {displayBanners.map((banner, index) => (
-                    <div key={banner.id} className="w-full h-full flex-shrink-0 relative">
+                    <div key={banner.id} className="w-full h-full shrink-0 relative">
                         {/* Desktop Image */}
-                        <Image 
-                            src={banner.image} 
-                            alt={banner.title} 
-                            fill 
-                            className="hidden md:block object-cover object-center" 
+                        <Image
+                            src={banner.image}
+                            alt={banner.title}
+                            fill
+                            className="hidden md:block object-cover object-center"
                             priority={index === 0}
                             sizes="100vw"
                             quality={90}
                         />
                         {/* Mobile Image */}
-                        <Image 
-                            src={banner.mobileImage || banner.image} 
-                            alt={banner.title} 
-                            fill 
-                            className="md:hidden object-cover object-center" 
+                        <Image
+                            src={banner.mobileImage || banner.image}
+                            alt={banner.title}
+                            fill
+                            className="md:hidden object-cover object-center"
                             priority={index === 0}
                             sizes="100vw"
                             quality={85}
                         />
-                        {/* Gradient Overlay - Professional with better opacity control */}
-                        {/* Mobile: Lighter gradient for better visibility, Desktop: Standard gradient */}
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-black/50 md:bg-gradient-to-r md:from-black/80 md:via-black/60 md:to-black/40 flex items-center">
-                            <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 w-full">
+                        {/* Gradient Overlay */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent md:bg-gradient-to-r md:from-black/70 md:via-black/40 md:to-transparent flex items-end sm:items-center">
+                            <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-16 sm:pb-0">
                                 <div className="max-w-xl md:max-w-2xl lg:max-w-3xl text-white">
-                                    <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-2 sm:mb-3 md:mb-5 lg:mb-6 leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+                                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 sm:mb-3 md:mb-4 leading-tight drop-shadow-lg">
                                         {banner.title}
                                     </h1>
                                     {banner.subtitle && (
-                                        <p className="text-sm sm:text-base md:text-xl lg:text-2xl mb-4 sm:mb-5 md:mb-8 lg:mb-10 text-white font-light leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)] max-w-2xl">
+                                        <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-4 sm:mb-5 md:mb-6 text-white/90 font-light leading-relaxed max-w-lg md:max-w-2xl">
                                             {banner.subtitle}
                                         </p>
                                     )}
-                                    <button className="px-5 sm:px-7 md:px-10 py-2 sm:py-2.5 md:py-3.5 lg:py-4 bg-white text-gray-900 font-semibold rounded-full hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 text-xs sm:text-sm md:text-lg shadow-2xl hover:shadow-white/20 hover:scale-105 active:scale-100 whitespace-nowrap">
+                                    <button className="px-5 sm:px-6 md:px-8 py-2.5 sm:py-3 md:py-3.5 bg-white text-gray-900 font-semibold rounded-full hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 text-xs sm:text-sm md:text-base shadow-xl hover:scale-105 active:scale-100 whitespace-nowrap">
                                         Shop Now
                                     </button>
                                 </div>
@@ -108,25 +107,25 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
                 ))}
             </div>
 
-            {/* Navigation Arrows */}
+            {/* Navigation Arrows - Hidden on mobile, visible on hover for larger screens */}
             {displayBanners.length > 1 && (
                 <>
                     <button
                         onClick={prevSlide}
-                        className="absolute left-3 sm:left-4 md:left-6 lg:left-8 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-md p-2.5 sm:p-3 md:p-3.5 lg:p-4 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-xl hover:shadow-2xl hover:scale-110 active:scale-100 z-10 border border-gray-200/50"
+                        className="absolute left-2 sm:left-4 md:left-6 lg:left-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-2 sm:p-2.5 md:p-3 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg hover:shadow-xl hover:scale-110 active:scale-100 z-10"
                         aria-label="Previous slide"
                     >
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
                     </button>
                     <button
                         onClick={nextSlide}
-                        className="absolute right-3 sm:right-4 md:right-6 lg:right-8 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-md p-2.5 sm:p-3 md:p-3.5 lg:p-4 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-xl hover:shadow-2xl hover:scale-110 active:scale-100 z-10 border border-gray-200/50"
+                        className="absolute right-2 sm:right-4 md:right-6 lg:right-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-2 sm:p-2.5 md:p-3 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg hover:shadow-xl hover:scale-110 active:scale-100 z-10"
                         aria-label="Next slide"
                     >
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
                 </>
@@ -134,15 +133,15 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
 
             {/* Indicators */}
             {displayBanners.length > 1 && (
-                <div className="absolute bottom-4 sm:bottom-5 md:bottom-6 lg:bottom-8 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-2.5 z-10">
+                <div className="absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-10">
                     {displayBanners.map((_, index) => (
                         <button
                             key={index}
                             onClick={() => goToSlide(index)}
                             className={`rounded-full transition-all duration-300 ${
-                                current === index 
-                                    ? "bg-white w-8 sm:w-10 h-2 sm:h-2.5 shadow-lg" 
-                                    : "bg-white/60 hover:bg-white/80 w-2 sm:w-2.5 h-2 sm:h-2.5"
+                                current === index
+                                    ? "bg-white w-6 sm:w-8 h-1.5 sm:h-2 shadow-md"
+                                    : "bg-white/50 hover:bg-white/70 w-1.5 sm:w-2 h-1.5 sm:h-2"
                             }`}
                             aria-label={`Go to slide ${index + 1}`}
                         />
