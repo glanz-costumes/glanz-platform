@@ -143,7 +143,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                         </span>
                     )}
                     {product.originalPrice && (
-                        <span className="px-3 py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
+                        <span className="px-3 w-max py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
                             {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                         </span>
                     )}
@@ -156,10 +156,11 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                             isHovered ? "md:opacity-100 md:translate-y-0" : ""
                         }`}
                     >
-                        {isOutOfStock ? (
+                        {isOutOfStock ? 
+                        (
                             <button
                                 disabled
-                                className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed flex items-center justify-center gap-2"
+                                className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed sm:flex hidden items-center justify-center gap-2"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path
@@ -171,7 +172,8 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                                 </svg>
                                 <span className="hidden md:inline">Out of Stock</span>
                             </button>
-                        ) : (
+                        ) 
+                        : (
                             <button
                                 onClick={handleAddToCart}
                                 disabled={isAdding}
