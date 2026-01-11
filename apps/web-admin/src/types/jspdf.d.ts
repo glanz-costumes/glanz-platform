@@ -19,6 +19,7 @@ declare module "jspdf" {
     line(x1: number, y1: number, x2: number, y2: number): void;
     rect(x: number, y: number, w: number, h: number, style?: string): void;
     splitTextToSize(text: string, maxWidth: number): string[];
+    addPage(): void;
     save(filename: string): void;
     y: number;
   }
