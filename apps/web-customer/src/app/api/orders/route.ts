@@ -315,6 +315,10 @@ export async function POST(request: NextRequest) {
         }
 
         if (paymentGateway === PaymentGateway.RAZORPAY && !razorpayOrderId) {
+            // Rollback: Delete the created order to avoid zombie orders
+            console.error("Rolling back order due to Razorpay failure", order.id);
+            await supabaseAdmin.from("orders").delete().eq("id", order.id);
+
             return NextResponse.json(
                 {
                     error: "Failed to initialize Razorpay order. Please check server logs or ensure the Edge Function is deployed and configured correctly.",
