@@ -281,12 +281,13 @@ export async function POST(request: NextRequest) {
         variantOriginalPrice = variant.compare_at_price || product.compare_at_price;
         variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
         variantImage = variant.image_url || variantImage;
-        variantStock = variant.stock_quantity;
+        variantStock = variant.stock_quantity ?? 0;
 
         // Check stock availability for variant
-        if (variantStock !== null && variantStock < item.quantity) {
+        if (variantStock < item.quantity) {
+          const variantDisplayName = variantName || [variant.size, variant.color].filter(Boolean).join(" / ") || `Variant ${item.variant_id}`;
           return NextResponse.json({ 
-            error: `Insufficient stock for variant "${variantName || item.variant_id}". Available: ${variantStock}, Requested: ${item.quantity}` 
+            error: `Insufficient stock for variant "${variantDisplayName}" of product "${product.name}". Available: ${variantStock}, Requested: ${item.quantity}` 
           }, { status: 400 });
         }
       } else {
@@ -402,9 +403,20 @@ export async function POST(request: NextRequest) {
 
     if (itemsError) {
       console.error("Order items creation error:", itemsError);
+      
       // Rollback order
       await supabase.from("orders").delete().eq("id", order.id);
-      return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
+      
+      // Provide detailed error message
+      let errorMessage = `Failed to create order items: ${itemsError.message}`;
+      
+      // Check if it's a stock constraint violation
+      if (itemsError.message?.includes("check_variant_stock_positive") || 
+          itemsError.message?.includes("check_product_stock_positive")) {
+        errorMessage = `Stock constraint violation: One or more products/variants do not have sufficient stock. The stock may have been depleted by another order. Please check stock levels and try again. Original error: ${itemsError.message}`;
+      }
+      
+      return NextResponse.json({ error: errorMessage, details: itemsError }, { status: 500 });
     }
 
     // Create payment record
