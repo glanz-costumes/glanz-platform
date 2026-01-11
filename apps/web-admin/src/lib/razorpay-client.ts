@@ -186,72 +186,76 @@ export async function createRazorpayOrder(
 }
 
 /**
- * Create a Razorpay payment link (invoice) and send to customer
- * @param orderId - Razorpay order ID
+ * Create a Razorpay Payment Link (Razorpay sends email/SMS automatically)
+ * @param amount - Amount in paise (smallest currency unit)
  * @param customerEmail - Customer email address
  * @param customerName - Customer name
- * @param customerContact - Customer phone number
+ * @param customerContact - Customer phone number (without +, e.g., "9198xxxxxx")
  * @param description - Payment description
+ * @param orderId - Internal order ID for notes
+ * @param callbackUrl - Optional callback URL after payment
  * @returns Payment link details
  */
 export async function createRazorpayPaymentLink(
-  orderId: string,
+  amount: number,
   customerEmail: string,
-  customerName?: string,
-  customerContact?: string,
-  description?: string
+  customerName: string,
+  customerContact: string,
+  description: string,
+  orderId?: string,
+  callbackUrl?: string
 ) {
   try {
     const razorpay = getRazorpayClient();
     
-    // Create invoice (payment link)
-    const invoice = await razorpay.invoices.create({
-      type: "link",
-      order_id: orderId,
+    // Format phone number (remove + if present, Razorpay expects E.164 without +)
+    const formattedContact = customerContact.replace(/^\+/, "");
+    
+    // Create payment link (Razorpay will send email/SMS automatically)
+    const paymentLink = await razorpay.paymentLink.create({
+      amount: amount, // Amount in paise
+      currency: "INR",
+      description: description,
       customer: {
-        name: customerName || "Customer",
+        name: customerName,
         email: customerEmail,
-        contact: customerContact || undefined,
+        contact: formattedContact,
       },
-      line_items: [
-        {
-          name: description || "Order Payment",
-          amount: 0, // Amount is taken from order
-          currency: "INR",
-        },
-      ],
-      email_notify: 1, // Send email notification
-      sms_notify: customerContact ? 1 : 0, // Send SMS if contact provided
+      notify: {
+        sms: true,
+        email: true,
+      },
+      callback_url: callbackUrl,
+      callback_method: "get",
+      notes: orderId ? {
+        orderId: orderId,
+      } : {},
       expire_by: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // Expire in 7 days
     });
 
     return {
       success: true,
-      invoice: {
-        id: invoice.id,
-        entity: invoice.entity,
-        order_id: invoice.order_id,
-        invoice_number: invoice.invoice_number,
-        customer_id: invoice.customer_id,
-        customer_details: invoice.customer_details,
-        line_items: invoice.line_items,
-        payment_id: invoice.payment_id,
-        status: invoice.status,
-        expire_by: invoice.expire_by,
-        issued_at: invoice.issued_at,
-        paid_at: invoice.paid_at,
-        cancelled_at: invoice.cancelled_at,
-        short_url: invoice.short_url,
-        url: invoice.url,
-        view_less: invoice.view_less,
-        billing_start: invoice.billing_start,
-        billing_end: invoice.billing_end,
-        type: invoice.type,
-        group_taxes_discounts: invoice.group_taxes_discounts,
-        created_at: invoice.created_at,
-        idempotency_key: invoice.idempotency_key,
+      paymentLink: {
+        id: paymentLink.id,
+        entity: paymentLink.entity,
+        amount: paymentLink.amount,
+        amount_paid: paymentLink.amount_paid,
+        amount_due: paymentLink.amount_due,
+        currency: paymentLink.currency,
+        receipt: paymentLink.receipt,
+        status: paymentLink.status,
+        short_url: paymentLink.short_url,
+        view_less: paymentLink.view_less,
+        description: paymentLink.description,
+        customer: paymentLink.customer,
+        notify: paymentLink.notify,
+        reminder_enable: paymentLink.reminder_enable,
+        notes: paymentLink.notes,
+        created_at: paymentLink.created_at,
+        updated_at: paymentLink.updated_at,
       },
-      payment_link: invoice.short_url || invoice.url,
+      payment_link_id: paymentLink.id,
+      short_url: paymentLink.short_url,
     };
   } catch (error: any) {
     console.error("Razorpay payment link creation error:", error);
