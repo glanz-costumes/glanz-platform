@@ -3,14 +3,40 @@
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
-import { Download, Home, CheckCircle, CreditCard, ArrowLeft, Package, Truck } from "lucide-react";
-import { formatPrice } from "@/lib/formatters";
-import type { Order, OrderItem } from "@glanz/contracts";
+import {
+    Download,
+    Home,
+    CreditCard,
+    ArrowLeft,
+    Package,
+    Truck,
+    XCircle,
+    RotateCcw,
+    ClipboardList,
+    CheckCircle2,
+    Banknote,
+    LucideIcon,
+    Check,
+    RefreshCcw,
+} from "lucide-react";
+import {} from "@/lib/formatters";
+import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { useSearchParams } from "next/navigation";
 
 // Extended types to match the query result
+interface PaymentDetail extends Payment {
+    payment_method?: string | null;
+    payment_mode?: string | null;
+    card_brand?: string | null;
+    card_last4?: string | null;
+    upi_id?: string | null;
+    bank_name?: string | null;
+    wallet_provider?: string | null;
+}
+
 interface OrderDetail extends Order {
     items: (OrderItem & {
+        original_price?: number;
         product: {
             id: string;
             name: string;
@@ -32,7 +58,7 @@ interface OrderDetail extends Order {
         country: string;
         type: string;
     };
-    payments?: any[];
+    payments?: PaymentDetail[];
 }
 
 interface OrderDetailContentProps {
@@ -44,33 +70,69 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
     const highlightItemId = searchParams.get("itemId");
 
     // Stepper logic
-    const statusSteps = [
-        { key: "placed", label: "Order Placed", date: order.created_at, icon: Package },
-        { key: "confirmed", label: "Order Confirmed", date: order.created_at, icon: CheckCircle },
-        { key: "packed", label: "Packed", date: undefined, icon: Package },
-        { key: "shipped", label: "Shipped", date: order.shipped_at, icon: Truck },
-        { key: "delivered", label: "Delivered", date: order.delivered_at, icon: Home },
-    ];
+    interface Step {
+        key: string;
+        label: string;
+        date?: string | null; // Allow string, null, or undefined
+        icon: LucideIcon;
+        color?: string;
+    }
 
-    const getCurrentStepIndex = (status: string) => {
+    const getStatusSteps = (status: string): Step[] => {
+        // Cancelled Flow
+        if (status === "cancelled") {
+            return [
+                { key: "placed", label: "Order Placed", date: order.created_at, icon: ClipboardList },
+                { key: "cancelled", label: "Cancelled", date: order.updated_at, icon: XCircle, color: "text-red-600" },
+            ];
+        }
+
+        // Return/Refund Flow
+        if (status === "returned" || status === "refunded") {
+            return [
+                { key: "placed", label: "Order Placed", date: order.created_at, icon: ClipboardList },
+                { key: "confirmed", label: "Order Confirmed", date: order.created_at, icon: CheckCircle2 },
+                { key: "packed", label: "Packed", date: undefined, icon: Package },
+                { key: "shipped", label: "Shipped", date: order.shipped_at, icon: Truck },
+                { key: "delivered", label: "Delivered", date: order.delivered_at, icon: Home },
+                { key: "returned", label: "Returned", date: order.updated_at, icon: RotateCcw },
+                ...(status === "refunded"
+                    ? [{ key: "refunded", label: "Refunded", date: order.updated_at, icon: Banknote }]
+                    : []),
+            ];
+        }
+
+        // Standard Flow
+        return [
+            { key: "placed", label: "Order Placed", date: order.created_at, icon: Check },
+            { key: "confirmed", label: "Order Confirmed", date: order.created_at, icon: RefreshCcw },
+            { key: "packed", label: "Packed", date: undefined, icon: Package },
+            { key: "shipped", label: "Shipped", date: order.shipped_at, icon: Truck },
+            { key: "delivered", label: "Delivered", date: order.delivered_at, icon: Home },
+        ];
+    };
+
+    const statusSteps = getStatusSteps(order.status || "placed");
+
+    const getCurrentStepIndex = (status: string, steps: typeof statusSteps) => {
+        // Find the index of the current status in the steps array
+        const index = steps.findIndex((step) => step.key === status);
+        if (index !== -1) return index;
+
+        // Fallback mapping for internal statuses
         switch (status) {
-            case "placed":
-                return 0;
-            case "confirmed":
-                return 1;
             case "processing":
-            case "packed":
-                return 2;
-            case "shipped":
-                return 3;
-            case "delivered":
-                return 4;
+                return steps.findIndex((s) => s.key === "packed"); // Map processing to packed
             default:
+                // If status is passed current steps (e.g. delivered is passed packed)
+                // we want to return the last completed step
+                if (status === "delivered" && steps.some((s) => s.key === "delivered"))
+                    return steps.findIndex((s) => s.key === "delivered");
                 return 0;
         }
     };
 
-    const currentStep = getCurrentStepIndex(order.status || "placed");
+    const currentStep = getCurrentStepIndex(order.status || "placed", statusSteps);
     const payment = order.payments && order.payments.length > 0 ? order.payments[0] : null;
     const shippingName = order.shipping_address?.full_name || order.shipping_address?.name || "N/A";
 
@@ -127,20 +189,46 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                         />
                                     </div>
                                     <div className="flex-1 min-w-0 py-1">
-                                        <h3 className="font-medium text-lg text-gray-900 hover:text-[var(--primary)] transition-colors line-clamp-2 mb-2">
+                                        <h3 className="font-medium text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-2">
                                             {mainItem.product_name}
                                         </h3>
                                         <p className="text-sm text-gray-500 mb-4 bg-gray-100 inline-block px-2 py-1 rounded">
                                             {mainItem.variant_name || "Standard Size"}
                                         </p>
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-xl font-bold text-gray-900">
-                                                {formatPrice(mainItem.total_price)}
-                                            </span>
-                                            {mainItem.quantity > 1 && (
-                                                <span className="text-sm text-gray-500">
-                                                    ({formatPrice(mainItem.unit_price)} x {mainItem.quantity})
+                                        <div className="flex flex-col mt-2">
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="text-2xl font-bold text-gray-900">
+                                                    ₹{" "}
+                                                    {Number(String(mainItem.total_price || 0).replace("₹", "")).toFixed(2)}
                                                 </span>
+                                                {mainItem.original_price &&
+                                                    mainItem.original_price * mainItem.quantity > mainItem.total_price && (
+                                                        <>
+                                                            <span className="text-sm text-gray-400 line-through">
+                                                                ₹
+                                                                {Number(
+                                                                    String(
+                                                                        mainItem.original_price * mainItem.quantity || 0
+                                                                    ).replace("₹", "")
+                                                                ).toFixed(2)}
+                                                            </span>
+                                                            <span className="text-sm font-bold text-green-600">
+                                                                {Math.round(
+                                                                    ((mainItem.original_price * mainItem.quantity -
+                                                                        mainItem.total_price) /
+                                                                        (mainItem.original_price * mainItem.quantity)) *
+                                                                        100
+                                                                )}
+                                                                % off
+                                                            </span>
+                                                        </>
+                                                    )}
+                                            </div>
+                                            {mainItem.quantity > 1 && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {mainItem.quantity} items x ₹
+                                                    {Number(String(mainItem.unit_price || 0).replace("₹", "")).toFixed(2)}
+                                                </p>
                                             )}
                                         </div>
                                     </div>
@@ -162,16 +250,32 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             {/* Line */}
                                             {!isLast && (
                                                 <div
-                                                    className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${idx < currentStep ? "bg-green-500" : "bg-gray-200"}`}
+                                                    className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${
+                                                        idx < currentStep
+                                                            ? isCompleted && step.color
+                                                                ? "bg-red-200" // Special color for cancelled path if wanted, or keep primary
+                                                                : "bg-(--secondary)/70"
+                                                            : "bg-gray-200"
+                                                    }`}
                                                 />
                                             )}
 
                                             {/* Icon */}
                                             <div className="absolute left-0 top-0">
                                                 {isCompleted ? (
-                                                    <CheckCircle className="w-6 h-6 text-green-500 fill-green-50" />
+                                                    <div
+                                                        className={` w-6 h-6 rounded-full flex items-center justify-center   ${
+                                                            step.color ? "bg-red-50" : "bg-secondary"
+                                                        }`}
+                                                    >
+                                                        <step.icon
+                                                            className={`w-4 h-4 ${step.color ? step.color : "text-white"}`}
+                                                        />
+                                                    </div>
                                                 ) : (
-                                                    <div className="w-6 h-6 rounded-full border-2 border-gray-300 bg-white" />
+                                                    <div className="w-6 h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center">
+                                                        <step.icon className="w-3 h-3 text-gray-300" />
+                                                    </div>
                                                 )}
                                             </div>
 
@@ -198,46 +302,43 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         {otherItems.length > 0 && (
                             <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
                                 <div className="p-4 bg-gray-50 border-b border-gray-100">
-                                    <h3 className="font-semibold text-gray-600 text-sm uppercase tracking-wider">
+                                    <h3 className="font-semibold text-gray-600 text-sm capitalize tracking-wider">
                                         Other Items In This Order
                                     </h3>
                                 </div>
                                 <div className="divide-y divide-gray-100">
                                     {otherItems.map((item) => (
-                                        <div
+                                        <Link
                                             key={item.id}
+                                            href={item.product?.id && order.id ? `/orders/${order.id}?itemId=${item.product.id}` : "#"}
                                             className="p-4 flex gap-4 group hover:bg-gray-50/50 transition-colors"
                                         >
-                                            <Link
-                                                href={`/products/${item.product?.slug}`}
-                                                className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200"
-                                            >
+                                            <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
                                                 <Image
                                                     src={item.product_image_url || "/placeholder.png"}
                                                     alt={item.product_name}
                                                     fill
                                                     className="object-contain p-1"
                                                 />
-                                            </Link>
+                                            </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex justify-between items-start">
                                                     <div>
-                                                        <Link href={`/products/${item.product?.slug}`}>
-                                                            <h4 className="font-medium text-gray-900 text-sm hover:text-[var(--primary)] transition-colors line-clamp-2 mb-1">
-                                                                {item.product_name}
-                                                            </h4>
-                                                        </Link>
+                                                        <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
+                                                            {item.product_name}
+                                                        </h4>
                                                         <p className="text-xs text-gray-500">
                                                             {item.variant_name && <span>{item.variant_name} • </span>}
                                                             Qty: {item.quantity}
                                                         </p>
                                                     </div>
                                                     <p className="font-medium text-gray-900 text-sm">
-                                                        {formatPrice(item.total_price)}
+                                                        ₹{" "}
+                                                        {Number(String(item.total_price || 0).replace("₹", "")).toFixed(2)}
                                                     </p>
                                                 </div>
                                             </div>
-                                        </div>
+                                        </Link>
                                     ))}
                                 </div>
                             </div>
@@ -346,16 +447,29 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                         <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
                             <h3 className="font-bold text-gray-900 mb-4 pb-3 border-b border-gray-100">Price Details</h3>
                             <div className="space-y-3 text-sm">
+                                {/* Individual Item Amounts */}
+                                {order.items?.map((item, idx) => (
+                                    <div key={idx} className="flex justify-between text-gray-600">
+                                        <span className="line-clamp-1 flex-1 pr-4">
+                                            {item.product_name} {item.quantity > 1 && `(x${item.quantity})`}
+                                        </span>
+                                        <span className="font-medium text-gray-900 shrink-0">
+                                            ₹ {Number(String(item.total_price || 0).replace("₹", "")).toFixed(2)}
+                                        </span>
+                                    </div>
+                                ))}
+                                {order.items && order.items.length > 0 && (
+                                    <div className="border-t border-gray-100 my-2"></div>
+                                )}
+
                                 <div className="flex justify-between text-gray-600">
                                     <span>Subtotal</span>
-                                    <span className="font-medium text-gray-900">{formatPrice(order.subtotal || 0)}</span>
+                                    <span className="font-medium text-gray-900">{order.subtotal || 0}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping</span>
                                     {order.shipping_amount > 0 ? (
-                                        <span className="font-medium text-gray-900">
-                                            {formatPrice(order.shipping_amount)}
-                                        </span>
+                                        <span className="font-medium text-gray-900">{order.shipping_amount}</span>
                                     ) : (
                                         <span className="text-green-600 font-medium">Free</span>
                                     )}
@@ -363,20 +477,18 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 {order.tax_amount > 0 && (
                                     <div className="flex justify-between text-gray-600">
                                         <span>Tax</span>
-                                        <span className="font-medium text-gray-900">{formatPrice(order.tax_amount)}</span>
+                                        <span className="font-medium text-gray-900">{order.tax_amount}</span>
                                     </div>
                                 )}
                                 {order.discount_amount > 0 && (
                                     <div className="flex justify-between text-green-600">
                                         <span>Discount</span>
-                                        <span>-{formatPrice(order.discount_amount)}</span>
+                                        <span>-{order.discount_amount}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between items-center pt-3 border-t border-gray-200 mt-3">
                                     <span className="font-bold text-base text-gray-900">Total</span>
-                                    <span className="font-bold text-xl text-[#312e81]">
-                                        {formatPrice(order.total_amount)}
-                                    </span>
+                                    <span className="font-bold text-xl text-[#312e81]">{order.total_amount}</span>
                                 </div>
                             </div>
                         </div>

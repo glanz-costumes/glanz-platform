@@ -17,6 +17,11 @@ function generateOrderNumber(): string {
     return `GLZ-${timestamp}-${random}`;
 }
 
+// Tax Constants
+const TAX_THRESHOLD_INCLUSIVE = 2625;
+const TAX_RATE_LOW = 0.05;
+const TAX_RATE_HIGH = 0.18;
+
 interface OrderItemInsert {
     product_id: string;
     variant_id: string | null;
@@ -24,6 +29,7 @@ interface OrderItemInsert {
     variant_name: string | null;
     product_image_url: string | null;
     unit_price: number;
+    original_price: number | null;
     quantity: number;
     total_price: number;
 }
@@ -100,14 +106,16 @@ export async function POST(request: NextRequest) {
         }
 
         // Fetch product details and calculate totals
-        let subtotal = 0;
+        let subtotalExclusive = 0;
+        let totalTaxAmount = 0;
+        let totalInclusivePrice = 0;
         let vendorId: string | null = null;
         const orderItemsData: OrderItemInsert[] = [];
 
         for (const item of items) {
             const { data: product, error: productError } = await supabase
                 .from("products")
-                .select("id, name, base_price, primary_image_url, vendor_id")
+                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id")
                 .eq("id", item.product_id)
                 .single();
 
@@ -121,6 +129,7 @@ export async function POST(request: NextRequest) {
             }
 
             let variantPrice = product.base_price;
+            let variantOriginalPrice = product.compare_at_price;
             let variantName = null;
             let variantImage = product.primary_image_url;
 
@@ -128,7 +137,7 @@ export async function POST(request: NextRequest) {
             if (item.variant_id) {
                 const { data: variant, error: variantError } = await supabase
                     .from("product_variants")
-                    .select("id, price, name, size, color, image_url")
+                    .select("id, price, compare_at_price, name, size, color, image_url")
                     .eq("id", item.variant_id)
                     .eq("product_id", item.product_id)
                     .single();
@@ -141,12 +150,22 @@ export async function POST(request: NextRequest) {
                 }
 
                 variantPrice = variant.price;
+                variantOriginalPrice = variant.compare_at_price || product.compare_at_price; // Fallback to product compare_at if variant doesn't have one (optional logic, but usually variant overrides)
                 variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
                 variantImage = variant.image_url || variantImage;
             }
 
-            const itemTotal = variantPrice * item.quantity;
-            subtotal += itemTotal;
+            const itemTotalInclusive = variantPrice * item.quantity;
+            totalInclusivePrice += itemTotalInclusive;
+
+            // Calculate tax component for this item
+            // Price is tax inclusive
+            const taxRate = variantPrice <= TAX_THRESHOLD_INCLUSIVE ? TAX_RATE_LOW : TAX_RATE_HIGH;
+            const itemTaxAmount = itemTotalInclusive - itemTotalInclusive / (1 + taxRate);
+            const itemBaseAmount = itemTotalInclusive - itemTaxAmount;
+
+            totalTaxAmount += itemTaxAmount;
+            subtotalExclusive += itemBaseAmount;
 
             orderItemsData.push({
                 product_id: item.product_id,
@@ -155,8 +174,9 @@ export async function POST(request: NextRequest) {
                 variant_name: variantName,
                 product_image_url: variantImage,
                 unit_price: variantPrice,
+                original_price: variantOriginalPrice,
                 quantity: item.quantity,
-                total_price: itemTotal,
+                total_price: itemTotalInclusive,
             });
         }
 
@@ -170,11 +190,14 @@ export async function POST(request: NextRequest) {
             : PaymentGateway.CASH_ON_DELIVERY;
 
         // Calculate totals
-        const shippingAmount = subtotal > 1999 ? 0 : 99;
-        const taxAmount = subtotal * 0.18; // 18% GST
+        // Calculate totals
+        const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
         const discountAmount = 0; // Can be calculated from coupons later
-        const commissionAmount = subtotal * 0.1; // 10% platform commission
-        const totalAmount = subtotal + shippingAmount + taxAmount - discountAmount;
+        const commissionAmount = subtotalExclusive * 0.1; // 10% platform commission (on base amount)
+
+        // Total amount is sum of inclusive prices + shipping - discount
+        // We ensure subtotal (exclusive) + tax + shipping = total
+        const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
         // Create shipping address snapshot
         const shippingAddressSnapshot = {
@@ -199,8 +222,8 @@ export async function POST(request: NextRequest) {
                 vendor_id: vendorId,
                 status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
                 total_amount: totalAmount,
-                subtotal: subtotal,
-                tax_amount: taxAmount,
+                subtotal: subtotalExclusive,
+                tax_amount: totalTaxAmount,
                 shipping_amount: shippingAmount,
                 discount_amount: discountAmount,
                 commission_amount: commissionAmount,

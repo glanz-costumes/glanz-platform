@@ -126,7 +126,7 @@ export async function getOrderItems(
     try {
         const { data, error } = await supabase
             .from("order_items")
-            .select("*")
+            .select("*, original_price, product:products(id, name, slug, images, description)")
             .eq("order_id", orderId)
             .order("created_at", { ascending: true });
 
