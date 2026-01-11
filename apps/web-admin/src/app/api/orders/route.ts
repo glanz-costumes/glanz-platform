@@ -525,14 +525,32 @@ Best regards,
 Glanz Costumes Team
             `;
 
-            await sendEmail({
+            const emailResult = await sendEmail({
               to: customer.email,
               subject: emailSubject,
               html: emailHtml,
               text: emailText,
             });
-          } catch (emailError) {
-            console.error("Failed to send payment link email:", emailError);
+
+            if (!emailResult.success) {
+              console.error("Failed to send payment link email via Resend:", emailResult.error);
+              console.error("Email details:", { 
+                to: customer.email, 
+                subject: emailSubject, 
+                paymentLink,
+                fromEmail: process.env.RESEND_FROM_EMAIL || "default"
+              });
+            } else {
+              console.log("Payment link email sent successfully via Resend. Message ID:", emailResult.messageId);
+            }
+          } catch (emailError: any) {
+            console.error("Error sending payment link email:", emailError);
+            console.error("Email error details:", {
+              message: emailError?.message,
+              stack: emailError?.stack,
+              customerEmail: customer.email,
+              paymentLink,
+            });
             // Don't fail the order creation if email fails
           }
         }
