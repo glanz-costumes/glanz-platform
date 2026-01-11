@@ -136,6 +136,8 @@ export default function OrderDetailPage() {
     if (!order) return;
 
     try {
+      // Dynamic import for client-side only
+      const { jsPDF } = await import("jspdf");
       const doc = new jsPDF();
       const pageWidth = 210; // A4 width in mm
       const pageHeight = 297; // A4 height in mm
