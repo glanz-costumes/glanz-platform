@@ -1,10 +1,13 @@
 /**
  * Orders API
  * GET /api/orders - List orders with filters
+ * POST /api/orders - Create a new order (admin only)
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
+import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
+import { calculateCommission } from "@/lib/commission-calculator";
 
 async function verifyAdmin(request: NextRequest, supabase: any) {
   const authHeader = request.headers.get("authorization");
@@ -165,6 +168,277 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Orders API error:", error);
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+  }
+}
+
+// Generate order number
+function generateOrderNumber(): string {
+  const timestamp = Date.now().toString(36).toUpperCase();
+  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `GLZ-${timestamp}-${random}`;
+}
+
+// Tax Constants
+const TAX_THRESHOLD_INCLUSIVE = 2625;
+const TAX_RATE_LOW = 0.05;
+const TAX_RATE_HIGH = 0.18;
+
+interface OrderItemInsert {
+  product_id: string;
+  variant_id: string | null;
+  product_name: string;
+  variant_name: string | null;
+  product_image_url: string | null;
+  unit_price: number;
+  original_price: number | null;
+  quantity: number;
+  total_price: number;
+}
+
+// POST - Create a new order (admin only)
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = createAdminClient();
+    
+    const auth = await verifyAdmin(request, supabase);
+    if ("error" in auth) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const body = await request.json();
+    const { customer_id, vendor_id, items, shipping_address, payment_method, customer_notes } = body;
+
+    // Validate required fields
+    if (!customer_id || !vendor_id || !items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: "Customer ID, vendor ID, and items are required" }, { status: 400 });
+    }
+
+    if (!shipping_address || !shipping_address.full_name || !shipping_address.address_line1 || !shipping_address.city || !shipping_address.state || !shipping_address.pincode) {
+      return NextResponse.json({ error: "Complete shipping address is required" }, { status: 400 });
+    }
+
+    // Verify customer exists
+    const { data: customer, error: customerError } = await supabase
+      .from("users")
+      .select("id, email, full_name")
+      .eq("id", customer_id)
+      .single();
+
+    if (customerError || !customer) {
+      return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+    }
+
+    // Verify vendor exists and get subscription plan
+    const { data: vendor, error: vendorError } = await supabase
+      .from("vendors")
+      .select("id, store_name, subscription_plan, subscription_status")
+      .eq("id", vendor_id)
+      .single();
+
+    if (vendorError || !vendor) {
+      return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+    }
+
+    // Fetch products and calculate totals
+    let subtotalExclusive = 0;
+    let totalTaxAmount = 0;
+    let totalInclusivePrice = 0;
+    const orderItemsData: OrderItemInsert[] = [];
+
+    for (const item of items) {
+      const { data: product, error: productError } = await supabase
+        .from("products")
+        .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id")
+        .eq("id", item.product_id)
+        .eq("vendor_id", vendor_id)
+        .single();
+
+      if (productError || !product) {
+        return NextResponse.json({ error: `Product ${item.product_id} not found or doesn't belong to this vendor` }, { status: 400 });
+      }
+
+      let variantPrice = product.base_price;
+      let variantOriginalPrice = product.compare_at_price;
+      let variantName = null;
+      let variantImage = product.primary_image_url;
+      let variantStock = null;
+
+      // Get variant details if provided
+      if (item.variant_id) {
+        const { data: variant, error: variantError } = await supabase
+          .from("product_variants")
+          .select("id, price, compare_at_price, name, size, color, image_url, stock_quantity")
+          .eq("id", item.variant_id)
+          .eq("product_id", item.product_id)
+          .single();
+
+        if (variantError || !variant) {
+          return NextResponse.json({ error: `Variant ${item.variant_id} not found` }, { status: 400 });
+        }
+
+        variantPrice = variant.price;
+        variantOriginalPrice = variant.compare_at_price || product.compare_at_price;
+        variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
+        variantImage = variant.image_url || variantImage;
+        variantStock = variant.stock_quantity;
+
+        // Check stock availability for variant
+        if (variantStock !== null && variantStock < item.quantity) {
+          return NextResponse.json({ 
+            error: `Insufficient stock for variant "${variantName || item.variant_id}". Available: ${variantStock}, Requested: ${item.quantity}` 
+          }, { status: 400 });
+        }
+      } else {
+        // For products without variants, check total stock
+        const { data: productDetails, error: productDetailsError } = await supabase
+          .from("products")
+          .select("total_stock")
+          .eq("id", item.product_id)
+          .single();
+
+        if (!productDetailsError && productDetails) {
+          const totalStock = productDetails.total_stock || 0;
+          if (totalStock < item.quantity) {
+            return NextResponse.json({ 
+              error: `Insufficient stock for product "${product.name}". Available: ${totalStock}, Requested: ${item.quantity}` 
+            }, { status: 400 });
+          }
+        }
+      }
+
+      const itemTotalInclusive = variantPrice * item.quantity;
+      totalInclusivePrice += itemTotalInclusive;
+
+      // Calculate tax component (tax inclusive pricing)
+      const taxRate = variantPrice <= TAX_THRESHOLD_INCLUSIVE ? TAX_RATE_LOW : TAX_RATE_HIGH;
+      const itemTaxAmount = itemTotalInclusive - itemTotalInclusive / (1 + taxRate);
+      const itemBaseAmount = itemTotalInclusive - itemTaxAmount;
+
+      totalTaxAmount += itemTaxAmount;
+      subtotalExclusive += itemBaseAmount;
+
+      orderItemsData.push({
+        product_id: item.product_id,
+        variant_id: item.variant_id || null,
+        product_name: product.name,
+        variant_name: variantName,
+        product_image_url: variantImage,
+        unit_price: variantPrice,
+        original_price: variantOriginalPrice,
+        quantity: item.quantity,
+        total_price: itemTotalInclusive,
+      });
+    }
+
+    // Calculate totals
+    const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
+    const discountAmount = 0;
+    const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
+
+    // Calculate commission using commission calculator
+    const paymentMethodForCommission = payment_method || PaymentGateway.CASH_ON_DELIVERY;
+    const commissionCalc = calculateCommission(
+      totalAmount,
+      vendor.subscription_plan,
+      paymentMethodForCommission
+    );
+
+    // Create shipping address snapshot
+    const shippingAddressSnapshot = {
+      full_name: shipping_address.full_name,
+      phone: shipping_address.phone || customer.phone || null,
+      address_line1: shipping_address.address_line1,
+      address_line2: shipping_address.address_line2 || null,
+      landmark: shipping_address.landmark || null,
+      city: shipping_address.city,
+      state: shipping_address.state,
+      pincode: shipping_address.pincode,
+      country: shipping_address.country || "India",
+    };
+
+    // Determine payment gateway
+    const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
+      ? payment_method
+      : PaymentGateway.CASH_ON_DELIVERY;
+
+    // Create order
+    const orderNumber = generateOrderNumber();
+    const { data: order, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        order_number: orderNumber,
+        customer_id: customer_id,
+        vendor_id: vendor_id,
+        status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
+        total_amount: totalAmount,
+        subtotal: subtotalExclusive,
+        tax_amount: totalTaxAmount,
+        shipping_amount: shippingAmount,
+        discount_amount: discountAmount,
+        commission_amount: commissionCalc.commissionAmount,
+        commission_rate: commissionCalc.commissionRate,
+        vendor_payable: commissionCalc.vendorPayable,
+        plan_at_order_time: vendor.subscription_plan,
+        payment_method_at_order_time: paymentGateway,
+        shipping_address: shippingAddressSnapshot,
+        customer_notes: customer_notes || null,
+      })
+      .select()
+      .single();
+
+    if (orderError || !order) {
+      console.error("Order creation error:", orderError);
+      return NextResponse.json({ error: `Failed to create order: ${orderError?.message || "Unknown error"}` }, { status: 500 });
+    }
+
+    // Create order items
+    const orderItems = orderItemsData.map((item) => ({
+      ...item,
+      order_id: order.id,
+    }));
+
+    const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
+
+    if (itemsError) {
+      console.error("Order items creation error:", itemsError);
+      // Rollback order
+      await supabase.from("orders").delete().eq("id", order.id);
+      return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
+    }
+
+    // Create payment record
+    const { data: payment, error: paymentError } = await supabase
+      .from("payments")
+      .insert({
+        order_id: order.id,
+        amount: totalAmount,
+        status: PaymentStatus.PENDING,
+        gateway: paymentGateway,
+        payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
+        payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
+      })
+      .select()
+      .single();
+
+    if (paymentError || !payment) {
+      console.error("Payment creation error:", paymentError);
+      // Rollback order and items
+      await supabase.from("order_items").delete().eq("order_id", order.id);
+      await supabase.from("orders").delete().eq("id", order.id);
+      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      order: {
+        ...order,
+        orderId: order.id,
+      },
+      payment,
+    });
+  } catch (error: any) {
+    console.error("Create order API error:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 }
