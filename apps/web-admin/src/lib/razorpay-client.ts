@@ -238,8 +238,6 @@ export async function createRazorpayPaymentLink(
       paymentLink: {
         id: paymentLink.id,
         amount: paymentLink.amount,
-        amount_paid: paymentLink.amount_paid,
-        amount_due: paymentLink.amount_due,
         currency: paymentLink.currency,
         receipt: paymentLink.receipt,
         status: paymentLink.status,
