@@ -4,7 +4,7 @@ export function TrustBadges() {
     const badges = [
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -18,7 +18,7 @@ export function TrustBadges() {
         },
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -32,7 +32,7 @@ export function TrustBadges() {
         },
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -46,7 +46,7 @@ export function TrustBadges() {
         },
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -61,15 +61,17 @@ export function TrustBadges() {
     ];
 
     return (
-        <section className="py-4 md:py-6 bg-pink-50 border-y border-gray-100">
-            <div className="container mx-auto px-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8">
+        <section className="py-2.5 sm:py-3 md:py-4 lg:py-6 bg-pink-50 border-y border-gray-100">
+            <div className="px-3 sm:px-4 md:px-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-8">
                     {badges.map((badge, index) => (
-                        <div key={index} className="flex items-center gap-3 md:justify-center">
-                            <div className="text-[var(--primary)] flex-shrink-0">{badge.icon}</div>
+                        <div key={index} className="flex items-center gap-1.5 sm:gap-2 md:gap-3 md:justify-center">
+                            <div className="text-[var(--primary)] shrink-0">{badge.icon}</div>
                             <div>
-                                <h3 className="font-semibold text-sm md:text-base text-gray-900">{badge.title}</h3>
-                                <p className="text-xs md:text-sm text-gray-600 hidden md:block">{badge.description}</p>
+                                <h3 className="font-semibold text-[10px] sm:text-xs md:text-sm lg:text-base text-gray-900">
+                                    {badge.title}
+                                </h3>
+                                <p className="text-[10px] sm:text-xs text-gray-600 hidden sm:block">{badge.description}</p>
                             </div>
                         </div>
                     ))}
