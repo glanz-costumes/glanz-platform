@@ -463,10 +463,22 @@ export async function POST(request: NextRequest) {
         );
 
         if (!paymentLinkResult.success || !paymentLinkResult.invoice) {
-          console.error("Failed to create payment link:", paymentLinkResult.error);
+          console.error("Failed to create Razorpay payment link:", paymentLinkResult.error);
+          console.error("Payment link creation details:", {
+            razorpayOrderId,
+            customerEmail: customer.email,
+            customerName: customer.full_name,
+            error: paymentLinkResult.error,
+            error_code: paymentLinkResult.error_code,
+          });
           // Continue anyway - order is created, payment link can be created later
         } else {
           paymentLink = paymentLinkResult.payment_link || null;
+          console.log("Razorpay payment link created successfully:", {
+            invoiceId: paymentLinkResult.invoice.id,
+            paymentLink,
+            customerEmail: customer.email,
+          });
 
           // Send payment link email to customer
           try {
