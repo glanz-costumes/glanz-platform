@@ -72,15 +72,9 @@ export default function CreateOrderPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   // Step 1: Customer
-  const [customerType, setCustomerType] = React.useState<"existing" | "new">("existing");
   const [selectedCustomerId, setSelectedCustomerId] = React.useState("");
   const [customers, setCustomers] = React.useState<Customer[]>([]);
-  const [newCustomerData, setNewCustomerData] = React.useState({
-    email: "",
-    password: "",
-    full_name: "",
-    phone: "",
-  });
+  const [customerSearch, setCustomerSearch] = React.useState("");
 
   // Step 2: Vendor
   const [selectedVendorId, setSelectedVendorId] = React.useState("");
@@ -190,7 +184,7 @@ export default function CreateOrderPage() {
 
   // Update shipping address when customer is selected
   React.useEffect(() => {
-    if (customerType === "existing" && selectedCustomerId) {
+    if (selectedCustomerId) {
       const customer = customers.find(c => c.id === selectedCustomerId);
       if (customer) {
         setShippingAddress(prev => ({
@@ -200,7 +194,7 @@ export default function CreateOrderPage() {
         }));
       }
     }
-  }, [selectedCustomerId, customers, customerType]);
+  }, [selectedCustomerId, customers]);
 
   const handleAddProduct = (product: Product, variantId?: string) => {
     const variant = variantId ? product.variants.find(v => v.id === variantId) : null;
@@ -251,43 +245,6 @@ export default function CreateOrderPage() {
     setOrderItems(updatedItems);
   };
 
-  const handleCreateCustomer = async () => {
-    if (!newCustomerData.email || !newCustomerData.password || !newCustomerData.full_name) {
-      toast.error("Please fill in all required fields for new customer");
-      return;
-    }
-
-    try {
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch("/api/customers", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(newCustomerData),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to create customer");
-      }
-
-      toast.success("Customer created successfully");
-      setCustomers([...customers, result.customer]);
-      setSelectedCustomerId(result.customer.id);
-      setCustomerType("existing");
-      setNewCustomerData({ email: "", password: "", full_name: "", phone: "" });
-    } catch (err: any) {
-      toast.error(err.message || "Failed to create customer");
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,11 +253,8 @@ export default function CreateOrderPage() {
 
     try {
       // Validate
-      if (customerType === "existing" && !selectedCustomerId) {
+      if (!selectedCustomerId) {
         throw new Error("Please select a customer");
-      }
-      if (customerType === "new") {
-        throw new Error("Please create the customer first");
       }
       if (!selectedVendorId) {
         throw new Error("Please select a vendor");
@@ -360,6 +314,12 @@ export default function CreateOrderPage() {
     p.name.toLowerCase().includes(productSearch.toLowerCase())
   );
 
+  const filteredCustomers = customers.filter(c =>
+    c.full_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+    c.email?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+    c.phone?.includes(customerSearch)
+  );
+
   const subtotal = orderItems.reduce((sum, item) => sum + item.total_price, 0);
   const shipping = subtotal > 1999 ? 0 : 99;
   const total = subtotal + shipping;
@@ -395,105 +355,41 @@ export default function CreateOrderPage() {
           <h2 className="text-lg font-semibold mb-4">1. Customer</h2>
           
           <div className="mb-4">
-            <div className="flex gap-4 mb-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={customerType === "existing"}
-                  onChange={() => setCustomerType("existing")}
-                  className="w-4 h-4"
-                />
-                <span>Existing Customer</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={customerType === "new"}
-                  onChange={() => setCustomerType("new")}
-                  className="w-4 h-4"
-                />
-                <span>New Customer</span>
-              </label>
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-2">Search Customer</label>
+              <input
+                type="text"
+                placeholder="Search by name, email, or phone..."
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+              />
             </div>
-
-            {customerType === "existing" ? (
-              <div>
-                <label className="block text-sm font-medium mb-2">Select Customer</label>
-                <select
-                  value={selectedCustomerId}
-                  onChange={(e) => setSelectedCustomerId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border text-sm"
-                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                  required
-                >
-                  <option value="">-- Select Customer --</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.full_name} ({customer.email})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Full Name *</label>
-                  <input
-                    type="text"
-                    value={newCustomerData.full_name}
-                    onChange={(e) => setNewCustomerData({ ...newCustomerData, full_name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border text-sm"
-                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Email *</label>
-                  <input
-                    type="email"
-                    value={newCustomerData.email}
-                    onChange={(e) => setNewCustomerData({ ...newCustomerData, email: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border text-sm"
-                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Phone</label>
-                  <input
-                    type="tel"
-                    value={newCustomerData.phone}
-                    onChange={(e) => setNewCustomerData({ ...newCustomerData, phone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border text-sm"
-                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Password *</label>
-                  <input
-                    type="password"
-                    value={newCustomerData.password}
-                    onChange={(e) => setNewCustomerData({ ...newCustomerData, password: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border text-sm"
-                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                    required
-                    minLength={6}
-                  />
-                </div>
-              </div>
-            )}
+            
+            <div>
+              <label className="block text-sm font-medium mb-2">Select Customer *</label>
+              <select
+                value={selectedCustomerId}
+                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+                required
+              >
+                <option value="">-- Select Customer --</option>
+                {filteredCustomers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.full_name} ({customer.email}{customer.phone ? ` - ${customer.phone}` : ""})
+                  </option>
+                ))}
+              </select>
+              {customerSearch && filteredCustomers.length === 0 && (
+                <p className="text-sm mt-2" style={{ color: "var(--admin-text-muted)" }}>
+                  No customers found matching "{customerSearch}"
+                </p>
+              )}
+            </div>
           </div>
-
-          {customerType === "new" && (
-            <button
-              type="button"
-              onClick={handleCreateCustomer}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-white"
-              style={{ background: "var(--admin-secondary)" }}
-            >
-              Create Customer
-            </button>
-          )}
         </div>
 
         {/* Step 2: Vendor Selection */}
