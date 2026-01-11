@@ -5,12 +5,12 @@
  */
 
 import React, { useCallback, useMemo } from "react";
-import type { Vendor, OrdersFilters } from "./types";
+import type { Vendor, OrdersFilters as OrdersFiltersType } from "./types";
 
 interface OrdersFiltersProps {
-  filters: OrdersFilters;
+  filters: OrdersFiltersType;
   vendors: Vendor[];
-  onFiltersChange: (filters: Partial<OrdersFilters>) => void;
+  onFiltersChange: (filters: Partial<OrdersFiltersType>) => void;
   onReset: () => void;
 }
 
@@ -20,7 +20,7 @@ export const OrdersFilters: React.FC<OrdersFiltersProps> = React.memo(({
   onFiltersChange,
   onReset,
 }) => {
-  const handleFilterChange = useCallback((key: keyof OrdersFilters, value: string) => {
+  const handleFilterChange = useCallback((key: keyof OrdersFiltersType, value: string) => {
     onFiltersChange({ [key]: value });
   }, [onFiltersChange]);
 
