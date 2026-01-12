@@ -13,7 +13,14 @@ import { useAuth } from "@/lib/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 
 // Navigation items
-const navItems = [
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ReactNode;
+  children?: NavItem[];
+}
+
+const navItems: NavItem[] = [
   { 
     name: "Dashboard", 
     href: "/dashboard", 
@@ -60,6 +67,15 @@ const navItems = [
     )
   },
   { 
+    name: "Settlements", 
+    href: "/dashboard/settlements", 
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    )
+  },
+  { 
     name: "Settings", 
     href: "/dashboard/settings", 
     icon: (
@@ -81,6 +97,7 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
   const { signOut, user } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
+  const [expandedItems, setExpandedItems] = React.useState<Set<string>>(new Set());
 
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
@@ -94,6 +111,34 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
 
   const handleNavClick = () => {
     if (onClose) onClose();
+  };
+
+  const toggleExpanded = (itemName: string) => {
+    setExpandedItems((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(itemName)) {
+        newSet.delete(itemName);
+      } else {
+        newSet.add(itemName);
+      }
+      return newSet;
+    });
+  };
+
+  const isItemActive = (item: NavItem): boolean => {
+    if (pathname === item.href) return true;
+    if (item.href !== "/dashboard" && pathname?.startsWith(item.href)) {
+      // Check if any child is active
+      if (item.children) {
+        return item.children.some(child => pathname?.startsWith(child.href));
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const isChildActive = (child: NavItem): boolean => {
+    return pathname === child.href || pathname?.startsWith(child.href);
   };
 
   return (
@@ -168,6 +213,87 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
             const isActive = pathname === item.href || 
               (item.href !== "/dashboard" && pathname?.startsWith(item.href));
             
+            // If item has children, render with expandable structure
+            if (item.children && item.children.length > 0) {
+              const isExpanded = expandedItems.has(item.name) || (item.children && item.children.some(child => isChildActive(child)));
+              
+              return (
+                <div key={item.name}>
+                  <div className="flex items-center">
+                    <Link
+                      href={item.href}
+                      onClick={handleNavClick}
+                      className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+                      style={{
+                        background: isActive ? "var(--admin-secondary)" : "transparent",
+                        color: isActive ? "#fff" : "var(--admin-text-light)",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = "var(--admin-bg-sidebar-hover)";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = "transparent";
+                        }
+                      }}
+                    >
+                      {item.icon}
+                      <span className="font-medium">{item.name}</span>
+                    </Link>
+                    <button
+                      onClick={() => toggleExpanded(item.name)}
+                      className="p-1 rounded transition-all"
+                      style={{ color: "var(--admin-text-light)" }}
+                    >
+                      <svg 
+                        className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                        fill="none" 
+                        viewBox="0 0 24 24" 
+                        stroke="currentColor"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                  {isExpanded && (
+                    <div className="ml-4 mt-1 space-y-1">
+                      {item.children.map((child) => {
+                        const isChildActiveState = isChildActive(child);
+                        return (
+                          <Link
+                            key={child.name}
+                            href={child.href}
+                            onClick={handleNavClick}
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all text-sm"
+                            style={{
+                              background: isChildActiveState ? "var(--admin-secondary)" : "transparent",
+                              color: isChildActiveState ? "#fff" : "var(--admin-text-light)",
+                            }}
+                            onMouseEnter={(e) => {
+                              if (!isChildActiveState) {
+                                e.currentTarget.style.background = "var(--admin-bg-sidebar-hover)";
+                              }
+                            }}
+                            onMouseLeave={(e) => {
+                              if (!isChildActiveState) {
+                                e.currentTarget.style.background = "transparent";
+                              }
+                            }}
+                          >
+                            {child.icon}
+                            <span>{child.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            
+            // Simple item without children
             return (
               <Link
                 key={item.name}

@@ -28,6 +28,15 @@ export default function AddCategoryPage() {
     const [isActive, setIsActive] = React.useState(true);
     const [imageUrl, setImageUrl] = React.useState("");
 
+    // Get parent_id from URL query params
+    React.useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const parentIdParam = params.get("parent_id");
+        if (parentIdParam) {
+            setParentId(parentIdParam);
+        }
+    }, []);
+
     React.useEffect(() => {
         // Ensure we have parent categories available
         if (allCategories.length === 0) {
@@ -186,7 +195,7 @@ export default function AddCategoryPage() {
                                         background: "var(--admin-bg-card)",
                                     }}
                                 >
-                                    <option value="">None (Root Category)</option>
+                                    <option value="">None (Create as Category)</option>
                                     {categoryOptions.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
                                             {"  ".repeat(opt.indent)}
@@ -196,7 +205,7 @@ export default function AddCategoryPage() {
                                     ))}
                                 </select>
                                 <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                                    Leave empty to create a top-level category
+                                    Leave empty to create a main category. Select a category to create a subcategory.
                                 </p>
                             </div>
                             <div>

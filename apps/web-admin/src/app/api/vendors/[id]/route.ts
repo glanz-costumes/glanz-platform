@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 // Indian states for validation
 const INDIAN_STATES = [
@@ -19,30 +20,13 @@ const INDIAN_STATES = [
   "Delhi", "Jammu and Kashmir", "Ladakh"
 ];
 
+// Legacy verifyAdmin for backward compatibility
 async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  const auth = await getCachedAdmin(request, supabase);
+  if ("error" in auth) {
+    return { error: auth.error, status: auth.status };
   }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
+  return { user: auth.user };
 }
 
 // GET - Get vendor details
@@ -54,14 +38,16 @@ export async function GET(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
+    // Select only needed columns (exclude large JSONB/text fields if not needed)
     const { data: vendor, error } = await supabase
       .from("vendors")
-      .select("*")
+      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, business_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, created_at, updated_at")
       .eq("id", id)
       .single();
 
@@ -84,7 +70,8 @@ export async function PUT(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -136,7 +123,8 @@ export async function DELETE(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -183,7 +171,8 @@ export async function PATCH(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }

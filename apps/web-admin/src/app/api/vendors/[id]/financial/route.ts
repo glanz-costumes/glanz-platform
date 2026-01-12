@@ -46,6 +46,25 @@ export async function GET(
     }
 
     const { id } = await params;
+    
+    // Get date range from query parameters
+    const { searchParams } = new URL(request.url);
+    const dateFrom = searchParams.get("from"); // ISO date string
+    const dateTo = searchParams.get("to"); // ISO date string
+    
+    // Parse dates if provided
+    let fromDate: Date | null = null;
+    let toDate: Date | null = null;
+    
+    if (dateFrom) {
+      fromDate = new Date(dateFrom);
+      fromDate.setHours(0, 0, 0, 0); // Start of day
+    }
+    
+    if (dateTo) {
+      toDate = new Date(dateTo);
+      toDate.setHours(23, 59, 59, 999); // End of day
+    }
 
     // 1. Get all pending orders (not yet in a settlement)
     const { data: pendingOrders, error: ordersError } = await supabase
@@ -85,8 +104,8 @@ export async function GET(
       }
     });
 
-    // 3. Get all completed settlements for this vendor
-    const { data: completedSettlements, error: settlementsError } = await supabase
+    // 3. Get all completed settlements for this vendor (with date filter)
+    let settlementsQuery = supabase
       .from("settlements")
       .select(`
         id,
@@ -97,6 +116,16 @@ export async function GET(
       `)
       .eq("vendor_id", id)
       .eq("settlement_status", "completed");
+    
+    // Apply date filter if provided
+    if (fromDate) {
+      settlementsQuery = settlementsQuery.gte("settlement_date", fromDate.toISOString());
+    }
+    if (toDate) {
+      settlementsQuery = settlementsQuery.lte("settlement_date", toDate.toISOString());
+    }
+    
+    const { data: completedSettlements, error: settlementsError } = await settlementsQuery;
 
     if (settlementsError) {
       console.error("Settlements fetch error:", settlementsError);
@@ -123,11 +152,21 @@ export async function GET(
       }
     });
 
-    // 5. Get total collections from vendor (from settlement_collections table)
-    const { data: collections, error: collectionsError } = await supabase
+    // 5. Get total collections from vendor (from settlement_collections table) (with date filter)
+    let collectionsQuery = supabase
       .from("settlement_collections")
-      .select("collected_amount, total_amount, due_amount")
+      .select("collected_amount, total_amount, due_amount, collected_at")
       .eq("vendor_id", id);
+    
+    // Apply date filter if provided
+    if (fromDate) {
+      collectionsQuery = collectionsQuery.gte("collected_at", fromDate.toISOString());
+    }
+    if (toDate) {
+      collectionsQuery = collectionsQuery.lte("collected_at", toDate.toISOString());
+    }
+    
+    const { data: collections, error: collectionsError } = await collectionsQuery;
 
     if (collectionsError) {
       console.error("Collections fetch error:", collectionsError);
@@ -140,18 +179,30 @@ export async function GET(
       0
     );
 
-    // Get latest collection for current due amount
-    const { data: latestCollectionData } = await supabase
-      .from("settlement_collections")
-      .select("due_amount, collected_at")
-      .eq("vendor_id", id)
-      .order("collected_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // Get latest collection for current due amount (only if no date filter, otherwise calculate from filtered data)
+    let currentDueFromVendor = 0;
+    if (!fromDate && !toDate) {
+      // Only get latest due if no date filter (for all-time view)
+      const { data: latestCollectionData } = await supabase
+        .from("settlement_collections")
+        .select("due_amount, collected_at")
+        .eq("vendor_id", id)
+        .order("collected_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-    const currentDueFromVendor = latestCollectionData
-      ? parseFloat(latestCollectionData.due_amount?.toString() || "0")
-      : 0;
+      currentDueFromVendor = latestCollectionData
+        ? parseFloat(latestCollectionData.due_amount?.toString() || "0")
+        : 0;
+    } else {
+      // If date filter is applied, use the latest due from filtered collections
+      if (collections && collections.length > 0) {
+        const latestCollection = collections.sort((a: any, b: any) => 
+          new Date(b.collected_at).getTime() - new Date(a.collected_at).getTime()
+        )[0];
+        currentDueFromVendor = parseFloat(latestCollection.due_amount?.toString() || "0");
+      }
+    }
 
     // 7. Calculate comprehensive totals
     const totalVendorOwes = pendingVendorOwes + currentDueFromVendor; // Current pending + any remaining due

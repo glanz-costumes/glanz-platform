@@ -188,20 +188,11 @@ export default function SettlementsPage() {
   return (
     <div className="p-6" style={{ color: "var(--admin-text)" }}>
       {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold mb-2">Settlements</h1>
-          <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-            Manage vendor settlements and payouts
-          </p>
-        </div>
-        <Link
-          href="/dashboard/settlements/new"
-          className="px-4 py-2 rounded-lg font-medium text-sm"
-          style={{ background: "var(--admin-secondary)", color: "white" }}
-        >
-          + Create Settlement
-        </Link>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold mb-2">Settlements</h1>
+        <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+          View and manage vendor settlements and payouts
+        </p>
       </div>
 
       {/* Filters */}

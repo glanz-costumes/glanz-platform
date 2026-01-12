@@ -263,3 +263,57 @@ export function validateEmail(email: string): { valid: boolean; error?: string }
 
   return { valid: true };
 }
+
+/**
+ * Verify admin authentication from request
+ * Returns supabase client, user, and any error
+ */
+export async function verifyAdminAuth(request: NextRequest): Promise<{
+  supabase: ReturnType<typeof createAdminClient>;
+  user: { id: string; email: string; role: string } | null;
+  error: string | null;
+}> {
+  try {
+    const supabase = createAdminClient();
+    
+    // Get authorization header
+    const authHeader = request.headers.get("authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return { supabase, user: null, error: "No authorization token provided" };
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    
+    // Set the session token
+    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !authUser) {
+      return { supabase, user: null, error: "Invalid or expired token" };
+    }
+
+    // Get user from users table to check role
+    const { data: user, error: userError } = await supabase
+      .from("users")
+      .select("id, email, role")
+      .eq("id", authUser.id)
+      .single();
+
+    if (userError || !user) {
+      return { supabase, user: null, error: "User not found" };
+    }
+
+    // Verify admin role
+    if (user.role !== "admin") {
+      return { supabase, user: null, error: "Admin access required" };
+    }
+
+    return { supabase, user, error: null };
+  } catch (error: any) {
+    console.error("Auth verification error:", error);
+    return { 
+      supabase: createAdminClient(), 
+      user: null, 
+      error: error.message || "Authentication failed" 
+    };
+  }
+}

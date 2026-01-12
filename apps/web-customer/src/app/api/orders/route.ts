@@ -10,17 +10,121 @@ import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 
-// Generate order number
-function generateOrderNumber(): string {
-    const timestamp = Date.now().toString(36).toUpperCase();
-    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `GLZ-${timestamp}-${random}`;
+// Order number generation is handled by database trigger
+// The database automatically generates unique sequential order numbers
+// Format: GLZ-YYYYMMDD-000001 (date-based sequential)
+// We set order_number to null to let the trigger handle it
+
+// Helper function to get tax configuration from platform settings
+async function getTaxConfiguration(supabaseAdmin: any) {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from("platform_settings")
+            .select("setting_value")
+            .eq("setting_key", "tax_configuration")
+            .eq("is_active", true)
+            .single();
+
+        if (error || !data) {
+            // Return default tax configuration if not found
+            return {
+                gst_enabled: true,
+                default_gst_rate: 18.0,
+                tax_calculation_method: "inclusive",
+                vendor_tax_rules: {
+                    apply_gst: true,
+                    gst_on_commission: false,
+                    gst_on_shipping: true,
+                },
+            };
+        }
+
+        return data.setting_value;
+    } catch (error) {
+        console.error("Error fetching tax configuration:", error);
+        // Return default on error
+        return {
+            gst_enabled: true,
+            default_gst_rate: 18.0,
+            tax_calculation_method: "inclusive",
+            vendor_tax_rules: {
+                apply_gst: true,
+                gst_on_commission: false,
+                gst_on_shipping: true,
+            },
+        };
+    }
 }
 
-// Tax Constants
-const TAX_THRESHOLD_INCLUSIVE = 2625;
-const TAX_RATE_LOW = 0.05;
-const TAX_RATE_HIGH = 0.18;
+// Helper function to get commission rate from platform settings
+async function getCommissionRate(
+    supabaseAdmin: any,
+    subscriptionPlan: string,
+    paymentMethod: string
+): Promise<number> {
+    try {
+        const { data, error } = await supabaseAdmin
+            .from("platform_settings")
+            .select("setting_value")
+            .eq("setting_key", "commission_matrix")
+            .eq("is_active", true)
+            .single();
+
+        if (error || !data) {
+            return 10.0; // Default commission
+        }
+
+        const commissionMatrix = data.setting_value;
+        
+        // Normalize plan key
+        let planKey = subscriptionPlan?.toLowerCase() || "free";
+        if (planKey === "basic") planKey = "free";
+        if (planKey === "pro") planKey = "base";
+        if (planKey === "enterprise") planKey = "growth";
+
+        // Normalize payment method key
+        let paymentKey = paymentMethod?.toLowerCase() || "cod";
+        if (["upi", "razorpay", "stripe", "paytm", "phonepe", "googlepay", "gpay"].includes(paymentKey)) {
+            paymentKey = "upi";
+        } else if (["bank", "bank_transfer", "neft", "rtgs", "imps"].includes(paymentKey)) {
+            paymentKey = "bank";
+        } else if (["cod", "cash_on_delivery", "cash", "cashondelivery"].includes(paymentKey)) {
+            paymentKey = "cod";
+        }
+
+        // Get commission rate from matrix
+        const rate = commissionMatrix?.[planKey]?.[paymentKey];
+        return rate !== undefined && rate !== null ? parseFloat(rate) : 10.0;
+    } catch (error) {
+        console.error("Error fetching commission rate:", error);
+        return 10.0; // Default commission
+    }
+}
+
+// Helper function to calculate tax for an item
+function calculateItemTax(
+    price: number,
+    quantity: number,
+    taxConfig: any
+): { taxAmount: number; baseAmount: number; taxRate: number } {
+    if (!taxConfig.gst_enabled || !taxConfig.vendor_tax_rules?.apply_gst) {
+        return { taxAmount: 0, baseAmount: price * quantity, taxRate: 0 };
+    }
+
+    // Get tax rate - use default if no specific rate is found
+    const taxRate = taxConfig.default_gst_rate / 100;
+    
+    // Price is tax inclusive
+    const totalInclusive = price * quantity;
+    const taxAmount = totalInclusive - totalInclusive / (1 + taxRate);
+    const baseAmount = totalInclusive - taxAmount;
+
+    return {
+        taxAmount: Math.round(taxAmount * 100) / 100,
+        baseAmount: Math.round(baseAmount * 100) / 100,
+        taxRate: taxConfig.default_gst_rate,
+    };
+}
 
 interface OrderItemInsert {
     product_id: string;
@@ -105,11 +209,43 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Invalid shipping address" }, { status: 400 });
         }
 
+        // Fetch tax configuration and vendor details
+        const [taxConfig, vendorData] = await Promise.all([
+            getTaxConfiguration(supabaseAdmin),
+            (async () => {
+                // First, get vendor ID from first product
+                const { data: firstProduct } = await supabase
+                    .from("products")
+                    .select("vendor_id")
+                    .eq("id", items[0].product_id)
+                    .single();
+
+                if (!firstProduct?.vendor_id) {
+                    return null;
+                }
+
+                // Get vendor details including subscription plan
+                const { data: vendor } = await supabaseAdmin
+                    .from("vendors")
+                    .select("id, subscription_plan")
+                    .eq("id", firstProduct.vendor_id)
+                    .single();
+
+                return vendor;
+            })(),
+        ]);
+
+        if (!vendorData) {
+            return NextResponse.json({ error: "Vendor not found" }, { status: 400 });
+        }
+
+        const vendorId = vendorData.id;
+        const vendorSubscriptionPlan = vendorData.subscription_plan || "free";
+
         // Fetch product details and calculate totals
         let subtotalExclusive = 0;
         let totalTaxAmount = 0;
         let totalInclusivePrice = 0;
-        let vendorId: string | null = null;
         const orderItemsData: OrderItemInsert[] = [];
 
         for (const item of items) {
@@ -123,9 +259,12 @@ export async function POST(request: NextRequest) {
                 return NextResponse.json({ error: `Product ${item.product_id} not found` }, { status: 400 });
             }
 
-            // Set vendor ID (assuming all items are from same vendor for now)
-            if (!vendorId) {
-                vendorId = product.vendor_id;
+            // Verify all items are from the same vendor
+            if (product.vendor_id !== vendorId) {
+                return NextResponse.json(
+                    { error: "All items must be from the same vendor" },
+                    { status: 400 }
+                );
             }
 
             let variantPrice = product.base_price;
@@ -150,22 +289,18 @@ export async function POST(request: NextRequest) {
                 }
 
                 variantPrice = variant.price;
-                variantOriginalPrice = variant.compare_at_price || product.compare_at_price; // Fallback to product compare_at if variant doesn't have one (optional logic, but usually variant overrides)
+                variantOriginalPrice = variant.compare_at_price || product.compare_at_price;
                 variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
                 variantImage = variant.image_url || variantImage;
             }
 
+            // Calculate tax dynamically from settings
+            const { taxAmount, baseAmount } = calculateItemTax(variantPrice, item.quantity, taxConfig);
+            
             const itemTotalInclusive = variantPrice * item.quantity;
             totalInclusivePrice += itemTotalInclusive;
-
-            // Calculate tax component for this item
-            // Price is tax inclusive
-            const taxRate = variantPrice <= TAX_THRESHOLD_INCLUSIVE ? TAX_RATE_LOW : TAX_RATE_HIGH;
-            const itemTaxAmount = itemTotalInclusive - itemTotalInclusive / (1 + taxRate);
-            const itemBaseAmount = itemTotalInclusive - itemTaxAmount;
-
-            totalTaxAmount += itemTaxAmount;
-            subtotalExclusive += itemBaseAmount;
+            totalTaxAmount += taxAmount;
+            subtotalExclusive += baseAmount;
 
             orderItemsData.push({
                 product_id: item.product_id,
@@ -180,24 +315,45 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        if (!vendorId) {
-            return NextResponse.json({ error: "Vendor ID not found" }, { status: 400 });
-        }
-
         // Determine payment gateway early for status and payment record
         const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
             ? payment_method
             : PaymentGateway.CASH_ON_DELIVERY;
 
-        // Calculate totals
-        // Calculate totals
+        // Calculate shipping (apply GST on shipping if configured)
         const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
-        const discountAmount = 0; // Can be calculated from coupons later
-        const commissionAmount = subtotalExclusive * 0.1; // 10% platform commission (on base amount)
+        let shippingTax = 0;
+        if (taxConfig.vendor_tax_rules?.gst_on_shipping && shippingAmount > 0) {
+            const shippingTaxRate = taxConfig.default_gst_rate / 100;
+            shippingTax = shippingAmount - shippingAmount / (1 + shippingTaxRate);
+        }
 
-        // Total amount is sum of inclusive prices + shipping - discount
-        // We ensure subtotal (exclusive) + tax + shipping = total
-        const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
+        const discountAmount = 0; // Can be calculated from coupons later
+
+        // Total amount is sum of inclusive prices + shipping (with tax if applicable) - discount
+        // We ensure subtotal (exclusive) + tax + shipping + shipping tax = total
+        const totalAmount = totalInclusivePrice + shippingAmount + shippingTax - discountAmount;
+
+        // Calculate commission dynamically from settings
+        // Map payment gateway to payment method string for commission lookup
+        // The database constraint allows: 'upi', 'bank', 'cod', 'razorpay', 'stripe', 'cash_on_delivery'
+        let paymentMethodForCommission = "cod";
+        if (paymentGateway === PaymentGateway.RAZORPAY) {
+            paymentMethodForCommission = "razorpay";
+        } else if (paymentGateway === PaymentGateway.STRIPE) {
+            paymentMethodForCommission = "stripe";
+        } else if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
+            paymentMethodForCommission = "cash_on_delivery";
+        }
+
+        const commissionRate = await getCommissionRate(
+            supabaseAdmin,
+            vendorSubscriptionPlan,
+            paymentMethodForCommission
+        );
+        // Commission is calculated on total_amount (matching database trigger behavior)
+        // The trigger will recalculate this, but we set it here for consistency
+        const commissionAmount = (totalAmount * commissionRate) / 100;
 
         // Create shipping address snapshot
         const shippingAddressSnapshot = {
@@ -212,27 +368,67 @@ export async function POST(request: NextRequest) {
             country: address.country,
         };
 
-        // Create order
-        const orderNumber = generateOrderNumber();
-        const { data: order, error: orderError } = await supabase
-            .from("orders")
-            .insert({
-                order_number: orderNumber,
-                customer_id: authUser.id,
-                vendor_id: vendorId,
-                status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
-                total_amount: totalAmount,
-                subtotal: subtotalExclusive,
-                tax_amount: totalTaxAmount,
-                shipping_amount: shippingAmount,
-                discount_amount: discountAmount,
-                commission_amount: commissionAmount,
-                shipping_address_id: shipping_address_id,
-                shipping_address: shippingAddressSnapshot,
-                customer_notes: customer_notes || null,
-            })
-            .select()
-            .single();
+        // Create order - let database trigger generate order number for guaranteed uniqueness
+        // The database trigger will auto-generate order_number if it's null/empty
+        // Retry logic in case of race condition in database function
+        let order = null;
+        let orderError = null;
+        const maxRetries = 5;
+        
+        for (let retry = 0; retry < maxRetries; retry++) {
+            const { data: orderData, error: orderErr } = await supabase
+                .from("orders")
+                .insert({
+                    order_number: null, // Let database trigger generate unique order number
+                    customer_id: authUser.id,
+                    vendor_id: vendorId,
+                    status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
+                    total_amount: totalAmount,
+                    subtotal: subtotalExclusive,
+                    tax_amount: totalTaxAmount + shippingTax, // Include shipping tax if applicable
+                    shipping_amount: shippingAmount,
+                    discount_amount: discountAmount,
+                    commission_amount: commissionAmount,
+                    shipping_address_id: shipping_address_id,
+                    shipping_address: shippingAddressSnapshot,
+                    customer_notes: customer_notes || null,
+                    // Store dynamic settings used at order time
+                    plan_at_order_time: vendorSubscriptionPlan,
+                    payment_method_at_order_time: paymentMethodForCommission,
+                    commission_rate: commissionRate,
+                })
+                .select()
+                .single();
+            
+            order = orderData;
+            orderError = orderErr;
+            
+            // Check if error is due to duplicate order number (race condition in database)
+            if (orderError && (
+                orderError.code === '23505' || 
+                orderError.message?.includes('duplicate key') || 
+                orderError.message?.includes('unique constraint') ||
+                (orderError.message?.includes('order_number') && orderError.message?.includes('violates'))
+            )) {
+                // Database trigger had a race condition, retry after a small delay
+                if (retry < maxRetries - 1) {
+                    console.warn(`Duplicate order number detected (retry ${retry + 1}/${maxRetries}), retrying...`);
+                    // Wait a bit longer each retry to avoid race condition
+                    await new Promise(resolve => setTimeout(resolve, 50 * (retry + 1)));
+                    continue; // Retry
+                }
+            }
+            
+            // If no error or error is not duplicate, break
+            if (!orderError) {
+                break;
+            }
+            
+            // If error is not duplicate, break and return error
+            if (!orderError.message?.includes('duplicate') && !orderError.message?.includes('unique constraint')) {
+                break;
+            }
+        }
 
         if (orderError || !order) {
             console.error("Order creation error:", orderError);
@@ -329,6 +525,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({
             order,
+            orderId: order.id, // Add orderId for frontend compatibility
             payment: { ...payment, gateway_order_id: razorpayOrderId },
             razorpay_order_id: razorpayOrderId,
         });

@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
 import { logOrderAuditEvent, OrderAuditAction } from "@/lib/audit-logger";
 import { calculateCommission } from "@/lib/commission-calculator";
+import { getCachedAdmin } from "@/lib/auth-cache";
 // Reward system - disabled for MVP, can be enabled later
 // import { processOrderRewards } from "@/lib/reward-service";
 
@@ -20,30 +21,13 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+// Legacy verifyAdmin for backward compatibility
 async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  const auth = await getCachedAdmin(request, supabase);
+  if ("error" in auth) {
+    return { error: auth.error, status: auth.status };
   }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
+  return { user: auth.user };
 }
 
 // GET - Get order details
@@ -55,7 +39,8 @@ export async function GET(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -111,10 +96,10 @@ export async function GET(
       console.error("Failed to log order view audit:", auditError);
     }
 
-    // Get order items
+    // Get order items - only essential columns
     const { data: items, error: itemsError } = await supabase
       .from("order_items")
-      .select("*")
+      .select("id, product_id, variant_id, product_name, variant_name, product_image_url, unit_price, quantity, total_price, original_price, is_returned, created_at")
       .eq("order_id", id)
       .order("created_at", { ascending: true });
 
@@ -122,10 +107,10 @@ export async function GET(
       console.error("Order items fetch error:", itemsError);
     }
 
-    // Get payment information
+    // Get payment information - only essential columns
     const { data: payments, error: paymentsError } = await supabase
       .from("payments")
-      .select("*")
+      .select("id, amount, status, gateway, gateway_payment_id, gateway_order_id, transaction_id, receipt_url, paid_at, created_at, updated_at")
       .eq("order_id", id)
       .order("created_at", { ascending: false });
 
@@ -188,7 +173,8 @@ export async function PATCH(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -558,7 +544,8 @@ export async function DELETE(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }

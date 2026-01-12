@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 // Indian states for validation
 const INDIAN_STATES = [
@@ -197,6 +198,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+    const startTime = performance.now();
     try {
         const supabase = createAdminClient();
 
@@ -206,25 +208,31 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
+        // Use cached auth verification (60s TTL)
+        const auth = await getCachedAdmin(request, supabase);
+        if ("error" in auth) {
+            return NextResponse.json({ error: auth.error }, { status: auth.status });
         }
+        const user = auth.user;
 
         // Get query params
         const { searchParams } = new URL(request.url);
         const status = searchParams.get("status");
         const search = searchParams.get("search");
-        const page = parseInt(searchParams.get("page") || "1");
-        const limit = parseInt(searchParams.get("limit") || "10");
+        const limit = parseInt(searchParams.get("limit") || "10", 10);
+        const page = parseInt(searchParams.get("page") || "1", 10);
+        
+        // Keyset pagination cursor
+        const cursorCreatedAt = searchParams.get("cursorCreatedAt");
+        const cursorId = searchParams.get("cursorId");
 
-        // Build query
-        let query = supabase.from("vendors").select("*", { count: "exact" }).order("created_at", { ascending: false });
+        // Build query - select only essential columns for list view
+        let query = supabase
+            .from("vendors")
+            .select("id, store_name, business_name, email, phone, status, subscription_plan, created_at, updated_at")
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(limit + 1); // Fetch one extra to check if there's a next page
 
         if (status) {
             query = query.eq("status", status);
@@ -234,23 +242,85 @@ export async function GET(request: NextRequest) {
             query = query.or(`store_name.ilike.%${search}%,business_name.ilike.%${search}%,email.ilike.%${search}%`);
         }
 
-        // Pagination
-        const from = (page - 1) * limit;
-        const to = from + limit - 1;
-        query = query.range(from, to);
+        // Keyset pagination
+        if (cursorCreatedAt && cursorId) {
+            query = query.lt("created_at", cursorCreatedAt);
+        } else if (page > 1) {
+            // Fallback: use OFFSET for backward compatibility
+            const offset = (page - 1) * limit;
+            query = query.range(offset, offset + limit - 1);
+        }
 
-        const { data: vendors, count, error } = await query;
+        const queryStartTime = performance.now();
+        const { data: vendors, error } = await query;
+        const queryEndTime = performance.now();
 
         if (error) {
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
+        // Post-process for keyset pagination
+        let vendorsToProcess = vendors || [];
+        if (cursorCreatedAt && cursorId) {
+            vendorsToProcess = vendorsToProcess.filter((v: any) => 
+                !(v.created_at === cursorCreatedAt && v.id === cursorId)
+            );
+        }
+
+        // Check if there's a next page
+        const hasNextPage = vendorsToProcess.length > limit;
+        const vendorsToReturn = hasNextPage ? vendorsToProcess.slice(0, limit) : vendorsToProcess;
+
+        // Get last vendor for cursor
+        const lastVendor = vendorsToReturn[vendorsToReturn.length - 1];
+        const nextCursor = lastVendor ? {
+            created_at: lastVendor.created_at,
+            id: lastVendor.id,
+        } : null;
+
+        // Get approximate count (fast, uses table stats when no filters)
+        let total = 0;
+        try {
+            if (!status && !search) {
+                // For unfiltered queries, estimate based on returned data
+                // In production, you could cache this count with TTL
+                total = hasNextPage ? (page * limit) + 1 : (page - 1) * limit + vendorsToReturn.length;
+            } else {
+                // For filtered queries, do actual count (with indexes it's fast)
+                let countQuery = supabase.from("vendors").select("*", { count: "exact", head: true });
+                if (status) countQuery = countQuery.eq("status", status);
+                if (search) {
+                    countQuery = countQuery.or(`store_name.ilike.%${search}%,business_name.ilike.%${search}%,email.ilike.%${search}%`);
+                }
+                const { count } = await countQuery;
+                total = count || 0;
+            }
+        } catch (countError) {
+            console.warn("Count query failed, using estimate:", countError);
+            total = hasNextPage ? (page * limit) + 1 : (page - 1) * limit + vendorsToReturn.length;
+        }
+
+        const endTime = performance.now();
+        const queryTime = queryEndTime - queryStartTime;
+        const totalTime = endTime - startTime;
+
+        // Log performance metrics
+        console.log(`[Vendors API] Query: ${queryTime.toFixed(2)}ms, Total: ${totalTime.toFixed(2)}ms, Rows: ${vendorsToReturn.length}`);
+
         return NextResponse.json({
-            vendors,
-            total: count,
+            vendors: vendorsToReturn,
+            total,
             page,
             limit,
-            totalPages: Math.ceil((count || 0) / limit),
+            totalPages: Math.ceil(total / limit),
+            hasNextPage,
+            nextCursor,
+            // Performance metrics (remove in production)
+            _performance: {
+                queryTime: queryTime.toFixed(2),
+                totalTime: totalTime.toFixed(2),
+                rowsReturned: vendorsToReturn.length,
+            },
         });
     } catch (error: any) {
         return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });

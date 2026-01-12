@@ -39,10 +39,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
-        // Get category
+        // Get category - only needed columns
         const { data: category, error } = await supabase
             .from("categories")
-            .select("*")
+            .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
             .eq("id", id)
             .eq("is_deleted", false)
             .single();

@@ -2,6 +2,9 @@
 
 import Image from "next/image";
 import * as React from "react";
+import Link from "next/link";
+import { createBrowserClient } from "@glanz/supabase-client";
+import { toast } from "sonner";
 
 interface Category {
     id: string;
@@ -21,9 +24,106 @@ interface CategoryDetailDialogProps {
     category: Category | null;
     parentName: string | null;
     onClose: () => void;
+    onDelete?: (categoryId: string) => void;
+    onRefresh?: () => void;
+    onCategorySelect?: (category: Category) => void;
 }
 
-export function CategoryDetailDialog({ open, category, parentName, onClose }: CategoryDetailDialogProps) {
+export function CategoryDetailDialog({ 
+    open, 
+    category, 
+    parentName, 
+    onClose,
+    onDelete,
+    onRefresh,
+    onCategorySelect
+}: CategoryDetailDialogProps) {
+    const [subcategories, setSubcategories] = React.useState<Category[]>([]);
+    const [loadingSubcategories, setLoadingSubcategories] = React.useState(false);
+    const [deleting, setDeleting] = React.useState<string | null>(null);
+    const [showDeleteConfirm, setShowDeleteConfirm] = React.useState<string | null>(null);
+
+    // Fetch subcategories when category changes
+    React.useEffect(() => {
+        if (open && category) {
+            fetchSubcategories(category.id);
+        } else {
+            setSubcategories([]);
+        }
+    }, [open, category?.id]);
+
+    const fetchSubcategories = async (categoryId: string) => {
+        setLoadingSubcategories(true);
+        try {
+            const supabase = createBrowserClient();
+            const { data, error } = await supabase
+                .from("categories")
+                .select("*")
+                .eq("parent_id", categoryId)
+                .eq("is_deleted", false)
+                .order("name", { ascending: true });
+
+            if (error) throw error;
+            setSubcategories(data || []);
+        } catch (error) {
+            console.error("Failed to fetch subcategories:", error);
+            toast.error("Failed to load subcategories");
+        } finally {
+            setLoadingSubcategories(false);
+        }
+    };
+
+    const handleDelete = async (categoryId: string, categoryName: string) => {
+        if (showDeleteConfirm !== categoryId) {
+            setShowDeleteConfirm(categoryId);
+            return;
+        }
+
+        setDeleting(categoryId);
+        try {
+            const supabase = createBrowserClient();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) throw new Error("Session expired");
+
+            const response = await fetch(`/api/categories/${categoryId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Failed to delete category");
+            }
+
+            toast.success("Category deleted successfully");
+            setShowDeleteConfirm(null);
+            
+            // If deleting a subcategory, refresh the list
+            if (onRefresh) {
+                onRefresh();
+            }
+            
+            // If deleting the main category, close dialog
+            if (categoryId === category?.id) {
+                onClose();
+            } else {
+                // Refresh subcategories list
+                if (category) {
+                    fetchSubcategories(category.id);
+                }
+            }
+
+            if (onDelete) {
+                onDelete(categoryId);
+            }
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Unknown error";
+            toast.error("Failed to delete category", { description: message });
+        } finally {
+            setDeleting(null);
+        }
+    };
+
     if (!open || !category) return null;
 
     return (
@@ -41,9 +141,47 @@ export function CategoryDetailDialog({ open, category, parentName, onClose }: Ca
                     className="flex items-center justify-between p-6 border-b"
                     style={{ borderColor: "var(--admin-border)" }}
                 >
-                    <h2 className="text-xl font-bold" style={{ color: "var(--admin-text)" }}>
-                        Category Details
-                    </h2>
+                    <div className="flex items-center gap-3">
+                        {parentName && onCategorySelect && category.parent_id && (
+                            <button
+                                onClick={async () => {
+                                    // Fetch parent category and show it
+                                    try {
+                                        const supabase = createBrowserClient();
+                                        const { data: parentCategory } = await supabase
+                                            .from("categories")
+                                            .select("*")
+                                            .eq("id", category.parent_id)
+                                            .single();
+                                        
+                                        if (parentCategory) {
+                                            onCategorySelect(parentCategory);
+                                        }
+                                    } catch (error) {
+                                        console.error("Failed to fetch parent category:", error);
+                                        toast.error("Failed to load parent category");
+                                    }
+                                }}
+                                className="p-2 rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
+                                style={{ color: "var(--admin-text-muted)" }}
+                                title="Back to parent category"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+                        )}
+                        <div>
+                            <h2 className="text-xl font-bold" style={{ color: "var(--admin-text)" }}>
+                                {parentName ? "Subcategory Details" : "Category Details"}
+                            </h2>
+                            {parentName && (
+                                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                                    Parent: {parentName}
+                                </p>
+                            )}
+                        </div>
+                    </div>
                     <button
                         onClick={onClose}
                         className="p-2 rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
@@ -157,10 +295,14 @@ export function CategoryDetailDialog({ open, category, parentName, onClose }: Ca
                                     className="text-xs font-semibold uppercase tracking-wider"
                                     style={{ color: "var(--admin-text-muted)" }}
                                 >
-                                    Parent Category
+                                    Type
                                 </label>
                                 <p className="text-sm" style={{ color: "var(--admin-text)" }}>
-                                    {parentName || <span className="opacity-50">Root Category</span>}
+                                    {parentName ? (
+                                        <span>Subcategory of <span className="font-medium">{parentName}</span></span>
+                                    ) : (
+                                        <span className="font-medium">Category</span>
+                                    )}
                                 </p>
                             </div>
 
@@ -215,6 +357,192 @@ export function CategoryDetailDialog({ open, category, parentName, onClose }: Ca
                             )} */}
                         </div>
                     </div>
+
+                    {/* Subcategories Section */}
+                    <div className="mt-8 pt-6 border-t" style={{ borderColor: "var(--admin-border)" }}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
+                                Subcategories
+                                {subcategories.length > 0 && (
+                                    <span className="ml-2 text-sm font-normal" style={{ color: "var(--admin-text-muted)" }}>
+                                        ({subcategories.length})
+                                    </span>
+                                )}
+                            </h3>
+                            <Link
+                                href={`/dashboard/categories/new?parent_id=${category.id}`}
+                                className="px-3 py-1.5 text-sm rounded-lg font-medium text-white"
+                                style={{ background: "var(--admin-secondary)" }}
+                            >
+                                + Add Subcategory
+                            </Link>
+                        </div>
+
+                        {loadingSubcategories ? (
+                            <div className="flex items-center justify-center py-8">
+                                <div
+                                    className="w-6 h-6 border-2 rounded-full animate-spin"
+                                    style={{
+                                        borderColor: "var(--admin-border)",
+                                        borderTopColor: "var(--admin-secondary)",
+                                    }}
+                                />
+                            </div>
+                        ) : subcategories.length > 0 ? (
+                            <div className="space-y-3">
+                                {subcategories.map((subcategory) => (
+                                    <div
+                                        key={subcategory.id}
+                                        className="p-4 rounded-lg border hover:bg-black/5 transition-colors"
+                                        style={{ borderColor: "var(--admin-border)" }}
+                                    >
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex items-center gap-3 flex-1">
+                                                {subcategory.image_url ? (
+                                                    <Image
+                                                        src={subcategory.image_url}
+                                                        alt={subcategory.name}
+                                                        width={48}
+                                                        height={48}
+                                                        className="rounded-lg object-cover"
+                                                    />
+                                                ) : (
+                                                    <div
+                                                        className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0"
+                                                        style={{ background: "var(--admin-bg)" }}
+                                                    >
+                                                        <svg
+                                                            className="w-6 h-6"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="var(--admin-text-muted)"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={1.5}
+                                                                d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                                            />
+                                                        </svg>
+                                                    </div>
+                                                )}
+                                                    <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <p 
+                                                            className="font-medium cursor-pointer hover:underline"
+                                                            style={{ color: "var(--admin-secondary)" }}
+                                                            onClick={() => {
+                                                                if (onCategorySelect) {
+                                                                    // Open subcategory in detail dialog
+                                                                    onCategorySelect(subcategory);
+                                                                } else {
+                                                                    // Fallback: navigate to edit page
+                                                                    window.location.href = `/dashboard/categories/${subcategory.id}`;
+                                                                }
+                                                            }}
+                                                        >
+                                                            {subcategory.name}
+                                                        </p>
+                                                        <span
+                                                            className="px-2 py-0.5 rounded text-xs font-medium"
+                                                            style={{
+                                                                background: "var(--admin-info-light)",
+                                                                color: "var(--admin-info-dark)",
+                                                            }}
+                                                        >
+                                                            Subcategory
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                                                        {subcategory.slug}
+                                                    </p>
+                                                    {subcategory.description && (
+                                                        <p className="text-xs mt-1 line-clamp-2" style={{ color: "var(--admin-text-muted)" }}>
+                                                            {subcategory.description}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <Link href={`/dashboard/categories/${subcategory.id}`}>
+                                                    <button
+                                                        className="px-3 py-1.5 text-xs rounded-lg font-medium border transition-colors hover:bg-black/5"
+                                                        style={{
+                                                            borderColor: "var(--admin-border)",
+                                                            color: "var(--admin-text)",
+                                                        }}
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                </Link>
+                                                <button
+                                                    onClick={() => handleDelete(subcategory.id, subcategory.name)}
+                                                    disabled={deleting === subcategory.id}
+                                                    className="px-3 py-1.5 text-xs rounded-lg font-medium transition-colors disabled:opacity-50"
+                                                    style={{
+                                                        background: showDeleteConfirm === subcategory.id 
+                                                            ? "var(--admin-error-dark)" 
+                                                            : "transparent",
+                                                        color: showDeleteConfirm === subcategory.id 
+                                                            ? "#fff" 
+                                                            : "var(--admin-error)",
+                                                        border: `1px solid ${showDeleteConfirm === subcategory.id ? "var(--admin-error-dark)" : "var(--admin-error)"}`,
+                                                    }}
+                                                >
+                                                    {deleting === subcategory.id 
+                                                        ? "Deleting..." 
+                                                        : showDeleteConfirm === subcategory.id 
+                                                        ? "Confirm Delete" 
+                                                        : "Delete"}
+                                                </button>
+                                                {showDeleteConfirm === subcategory.id && (
+                                                    <button
+                                                        onClick={() => setShowDeleteConfirm(null)}
+                                                        className="px-3 py-1.5 text-xs rounded-lg font-medium border transition-colors hover:bg-black/5"
+                                                        style={{
+                                                            borderColor: "var(--admin-border)",
+                                                            color: "var(--admin-text)",
+                                                        }}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 rounded-lg border-2 border-dashed" style={{ borderColor: "var(--admin-border)" }}>
+                                <svg
+                                    className="w-12 h-12 mx-auto mb-3"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="var(--admin-text-muted)"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={1.5}
+                                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                    />
+                                </svg>
+                                <p className="text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                                    No subcategories yet
+                                </p>
+                                <p className="text-xs mb-4" style={{ color: "var(--admin-text-muted)" }}>
+                                    Create subcategories to organize products under this category
+                                </p>
+                                <Link
+                                    href={`/dashboard/categories/new?parent_id=${category.id}`}
+                                    className="inline-block px-4 py-2 text-sm rounded-lg font-medium text-white"
+                                    style={{ background: "var(--admin-secondary)" }}
+                                >
+                                    + Add Subcategory
+                                </Link>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Footer */}
@@ -222,18 +550,66 @@ export function CategoryDetailDialog({ open, category, parentName, onClose }: Ca
                     className="p-6 border-t bg-black/5"
                     style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                 >
-                    <div className="flex justify-end">
-                        <button
-                            onClick={onClose}
-                            className="px-4 py-2 cursor-pointer rounded-lg font-medium border shadow-sm hover:bg-black/5 transition-colors"
-                            style={{
-                                background: "var(--admin-bg-card)",
-                                color: "var(--admin-text)",
-                                borderColor: "var(--admin-border)",
-                            }}
-                        >
-                            Close
-                        </button>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            {showDeleteConfirm === category.id && (
+                                <button
+                                    onClick={() => setShowDeleteConfirm(null)}
+                                    className="px-4 py-2 mr-2 rounded-lg font-medium border transition-colors hover:bg-black/5"
+                                    style={{
+                                        borderColor: "var(--admin-border)",
+                                        color: "var(--admin-text)",
+                                    }}
+                                >
+                                    Cancel
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Link href={`/dashboard/categories/${category.id}`}>
+                                <button
+                                    className="px-4 py-2 rounded-lg font-medium border shadow-sm hover:bg-black/5 transition-colors"
+                                    style={{
+                                        background: "var(--admin-bg-card)",
+                                        color: "var(--admin-text)",
+                                        borderColor: "var(--admin-border)",
+                                    }}
+                                >
+                                    Edit Category
+                                </button>
+                            </Link>
+                            <button
+                                onClick={() => handleDelete(category.id, category.name)}
+                                disabled={deleting === category.id}
+                                className="px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50"
+                                style={{
+                                    background: showDeleteConfirm === category.id 
+                                        ? "var(--admin-error-dark)" 
+                                        : "transparent",
+                                    color: showDeleteConfirm === category.id 
+                                        ? "#fff" 
+                                        : "var(--admin-error)",
+                                    border: `1px solid ${showDeleteConfirm === category.id ? "var(--admin-error-dark)" : "var(--admin-error)"}`,
+                                }}
+                            >
+                                {deleting === category.id 
+                                    ? "Deleting..." 
+                                    : showDeleteConfirm === category.id 
+                                    ? "Confirm Delete" 
+                                    : "Delete Category"}
+                            </button>
+                            <button
+                                onClick={onClose}
+                                className="px-4 py-2 cursor-pointer rounded-lg font-medium border shadow-sm hover:bg-black/5 transition-colors"
+                                style={{
+                                    background: "var(--admin-bg-card)",
+                                    color: "var(--admin-text)",
+                                    borderColor: "var(--admin-border)",
+                                }}
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

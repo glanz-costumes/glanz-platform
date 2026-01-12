@@ -98,7 +98,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     fetchAllCategories: async () => {
         try {
             const supabase = createBrowserClient();
-            const { data } = await supabase.from("categories").select("*").eq("is_deleted", false).order("name");
+            const { data } = await supabase
+                .from("categories")
+                .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
+                .eq("is_deleted", false)
+                .order("name");
             set({ allCategories: data || [] });
         } catch (err) {
             console.error("Failed to load all categories:", err);
@@ -114,7 +118,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
             const supabase = createBrowserClient();
             let query = supabase
                 .from("categories")
-                .select("*", { count: "exact" })
+                .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at", { count: "exact" })
                 .eq("is_deleted", false)
                 .order("name", { ascending: true });
 
@@ -145,7 +149,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     getCategory: async (id: string) => {
         try {
             const supabase = createBrowserClient();
-            const { data, error } = await supabase.from("categories").select("*").eq("id", id).single();
+            const { data, error } = await supabase
+                .from("categories")
+                .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
+                .eq("id", id)
+                .single();
             if (error) throw error;
             return data;
         } catch (err) {
