@@ -135,3 +135,123 @@ export async function getRazorpayOrderPayments(orderId: string) {
     };
   }
 }
+
+/**
+ * Create a Razorpay order
+ * @param amount - Amount in paise (smallest currency unit)
+ * @param currency - Currency code (default: INR)
+ * @param receipt - Receipt identifier
+ * @param notes - Additional notes
+ * @returns Razorpay order details
+ */
+export async function createRazorpayOrder(
+  amount: number,
+  receipt: string,
+  currency: string = "INR",
+  notes?: Record<string, string>
+) {
+  try {
+    const razorpay = getRazorpayClient();
+    const order = await razorpay.orders.create({
+      amount: amount, // Amount in paise
+      currency: currency,
+      receipt: receipt,
+      notes: notes || {},
+    });
+
+    return {
+      success: true,
+      order: {
+        id: order.id,
+        entity: order.entity,
+        amount: order.amount,
+        amount_paid: order.amount_paid,
+        amount_due: order.amount_due,
+        currency: order.currency,
+        receipt: order.receipt,
+        status: order.status,
+        attempts: order.attempts,
+        notes: order.notes,
+        created_at: order.created_at,
+      },
+    };
+  } catch (error: any) {
+    console.error("Razorpay order creation error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to create Razorpay order",
+      error_code: error.error?.code || error.statusCode || "UNKNOWN_ERROR",
+    };
+  }
+}
+
+/**
+ * Create a Razorpay Payment Link (Razorpay sends email/SMS automatically)
+ * @param amount - Amount in paise (smallest currency unit)
+ * @param customerEmail - Customer email address
+ * @param customerName - Customer name
+ * @param customerContact - Customer phone number (without +, e.g., "9198xxxxxx")
+ * @param description - Payment description
+ * @param orderId - Internal order ID for notes
+ * @param callbackUrl - Optional callback URL after payment
+ * @returns Payment link details
+ */
+export async function createRazorpayPaymentLink(
+  amount: number,
+  customerEmail: string,
+  customerName: string,
+  customerContact: string,
+  description: string,
+  orderId?: string,
+  callbackUrl?: string
+) {
+  try {
+    const razorpay = getRazorpayClient();
+    
+    // Format phone number (remove + if present, Razorpay expects E.164 without +)
+    const formattedContact = customerContact.replace(/^\+/, "");
+    
+    // Create payment link (Razorpay will send email/SMS automatically)
+    const paymentLink = await razorpay.paymentLink.create({
+      amount: amount, // Amount in paise
+      currency: "INR",
+      description: description,
+      customer: {
+        name: customerName,
+        email: customerEmail,
+        contact: formattedContact,
+      },
+      notify: {
+        sms: true,
+        email: true,
+      },
+      callback_url: callbackUrl,
+      callback_method: "get",
+      notes: orderId ? {
+        orderId: orderId,
+      } : {},
+      expire_by: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60), // Expire in 7 days
+    });
+
+    return {
+      success: true,
+      paymentLink: {
+        id: paymentLink.id,
+        amount: paymentLink.amount,
+        currency: paymentLink.currency,
+        status: paymentLink.status,
+        short_url: paymentLink.short_url,
+        description: paymentLink.description,
+      },
+      payment_link_id: paymentLink.id,
+      short_url: paymentLink.short_url,
+    };
+  } catch (error: any) {
+    console.error("Razorpay payment link creation error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to create payment link",
+      error_code: error.error?.code || error.statusCode || "UNKNOWN_ERROR",
+    };
+  }
+}

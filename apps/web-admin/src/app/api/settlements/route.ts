@@ -280,7 +280,7 @@ export async function POST(request: NextRequest) {
       `)
       .eq("vendor_id", vendor_id)
       .in("id", order_ids)
-      .in("status", ["delivered", "shipped"]);
+      .eq("status", "delivered");
 
     if (ordersError) {
       console.error("Orders fetch error:", ordersError);

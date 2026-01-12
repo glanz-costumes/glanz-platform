@@ -26,26 +26,26 @@ export interface CommissionCalculation {
  * Commission Matrix
  * This matrix defines commission rates based on subscription plan and payment method
  * 
- * Free Plan:
+ * Basic Plan:
  *   - UPI: 10%
  *   - Bank: 10%
  *   - COD: 10%
  * 
- * Base Plan:
+ * Pro Plan:
  *   - UPI: 7%
  *   - Bank: 7%
  *   - COD: 7%
  * 
- * Growth Plan:
+ * Enterprise Plan:
  *   - UPI: 5%
  *   - Bank: 0%
  *   - COD: 0%
  */
 const COMMISSION_MATRIX: Record<
-    SubscriptionPlan.FREE | SubscriptionPlan.BASE | SubscriptionPlan.GROWTH,
+    SubscriptionPlan.BASIC | SubscriptionPlan.PRO | SubscriptionPlan.ENTERPRISE,
     Record<PaymentMethod, number>
 > = {
-    [SubscriptionPlan.FREE]: {
+    [SubscriptionPlan.BASIC]: {
         upi: 10.00,
         bank: 10.00,
         cod: 10.00,
@@ -53,7 +53,7 @@ const COMMISSION_MATRIX: Record<
         stripe: 10.00, // Treated as UPI
         cash_on_delivery: 10.00, // Same as COD
     },
-    [SubscriptionPlan.BASE]: {
+    [SubscriptionPlan.PRO]: {
         upi: 7.00,
         bank: 7.00,
         cod: 7.00,
@@ -61,7 +61,7 @@ const COMMISSION_MATRIX: Record<
         stripe: 7.00, // Treated as UPI
         cash_on_delivery: 7.00, // Same as COD
     },
-    [SubscriptionPlan.GROWTH]: {
+    [SubscriptionPlan.ENTERPRISE]: {
         upi: 5.00,
         bank: 0.00,
         cod: 0.00,
@@ -100,29 +100,29 @@ function normalizePaymentMethod(method: string | null | undefined): PaymentMetho
 }
 
 /**
- * Normalize subscription plan to new enum values
- * Handles migration from old enum values (basic/pro/enterprise) to new (free/base/growth)
+ * Normalize subscription plan to enum values
+ * Handles various input formats and maps them to standard enum values
  */
-function normalizeSubscriptionPlan(plan: SubscriptionPlan | string | null | undefined): SubscriptionPlan.FREE | SubscriptionPlan.BASE | SubscriptionPlan.GROWTH {
-    if (!plan) return SubscriptionPlan.FREE;
+function normalizeSubscriptionPlan(plan: SubscriptionPlan | string | null | undefined): SubscriptionPlan.BASIC | SubscriptionPlan.PRO | SubscriptionPlan.ENTERPRISE {
+    if (!plan) return SubscriptionPlan.BASIC;
     
     const normalized = plan.toLowerCase().trim();
     
-    // Map legacy values to new values
+    // Map to standard values
     if (["basic", "free"].includes(normalized)) {
-        return SubscriptionPlan.FREE;
+        return SubscriptionPlan.BASIC;
     }
     
     if (["pro", "base"].includes(normalized)) {
-        return SubscriptionPlan.BASE;
+        return SubscriptionPlan.PRO;
     }
     
     if (["enterprise", "growth"].includes(normalized)) {
-        return SubscriptionPlan.GROWTH;
+        return SubscriptionPlan.ENTERPRISE;
     }
     
-    // Default to FREE if unknown
-    return SubscriptionPlan.FREE;
+    // Default to BASIC if unknown
+    return SubscriptionPlan.BASIC;
 }
 
 /**

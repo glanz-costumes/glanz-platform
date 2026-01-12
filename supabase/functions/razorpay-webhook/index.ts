@@ -27,7 +27,34 @@ serve(async (req) => {
         const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
         const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-        if (eventName === "order.paid") {
+        // Handle Payment Link paid event (for Payment Links API)
+        if (eventName === "payment_link.paid") {
+            const paymentLink = payload.payment_link.entity;
+            const razorpayPayment = payload.payment.entity;
+
+            // Look up payment using payment_link_id (stored in gateway_order_id field)
+            const { data: payment } = await supabase
+                .from("payments")
+                .select("order_id")
+                .eq("gateway_order_id", paymentLink.id)
+                .single();
+
+            if (payment) {
+                await supabase
+                    .from("payments")
+                    .update({
+                        status: "completed",
+                        gateway_payment_id: razorpayPayment.id,
+                        gateway_signature: signature,
+                        paid_at: new Date().toISOString(),
+                    })
+                    .eq("order_id", payment.order_id);
+
+                await supabase.from("orders").update({ status: "confirmed" }).eq("id", payment.order_id);
+            }
+        }
+        // Handle Order paid event (for legacy Razorpay Orders API - backwards compatibility)
+        else if (eventName === "order.paid") {
             const razorpayOrder = payload.order.entity;
             const razorpayPayment = payload.payment.entity;
 
@@ -43,7 +70,7 @@ serve(async (req) => {
                     .update({
                         status: "completed",
                         gateway_payment_id: razorpayPayment.id,
-                        gateway_signature: signature, // Not the client signature, but webhook signature is different
+                        gateway_signature: signature,
                         paid_at: new Date().toISOString(),
                     })
                     .eq("order_id", payment.order_id);

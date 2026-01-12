@@ -183,7 +183,7 @@ export async function GET(
       const orderPayments = paymentsMap.get(order.id) || [];
       const payment = orderPayments[0];
       const isPaid = payment?.status === "completed";
-      const isDue = order.settlement_id === null && (order.status === "delivered" || order.status === "shipped");
+      const isDue = order.settlement_id === null && order.status === "delivered";
       const customer = customersMap.get(order.customer_id);
 
       return {
