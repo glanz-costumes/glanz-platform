@@ -9,18 +9,14 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/use-auth";
 import { pollForUserRecord } from "@/lib/auth-utils";
 
 type View = "login" | "forgot-email" | "forgot-otp" | "forgot-reset";
 
 function LoginContent() {
-    const router = useRouter();
-    const { user: authUser, isLoading: authLoading } = useAuth();
-    
     // View state
     const [currentView, setCurrentView] = React.useState<View>("login");
 
@@ -41,14 +37,7 @@ function LoginContent() {
 
     // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
-    const redirectUrl = searchParams.get("redirect") || "/account";
-
-    // Redirect if already authenticated
-    React.useEffect(() => {
-        if (!authLoading && authUser) {
-            router.push(redirectUrl);
-        }
-    }, [authLoading, authUser, redirectUrl, router]);
+    const returnTo = searchParams.get("returnTo") || "/";
 
     // Show error from URL params (OAuth callback errors)
     React.useEffect(() => {
@@ -103,14 +92,14 @@ function LoginContent() {
             }
 
             toast.success("Login successful!");
-            
+
             // Wait a moment for auth provider to process SIGNED_IN event
             // The auth provider will handle user record polling and state updates
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
+            await new Promise((resolve) => setTimeout(resolve, 500));
+
             // Use window.location for a full page reload to ensure auth state is synced
             // This ensures the auth provider has time to update before navigation
-            window.location.href = redirectUrl;
+            window.location.href = returnTo;
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
