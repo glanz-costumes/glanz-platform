@@ -2,14 +2,14 @@ name: Deploy to Vercel
 
 on:
   push:
-    branches: [main, abijith]
+    branches: [main, abijith, abiijth]
   pull_request:
     branches: [main]
 
 jobs:
   deploy-customer:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith' || github.ref == 'refs/heads/abiijth'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
 
   deploy-vendor:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith' || github.ref == 'refs/heads/abiijth'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
 
   deploy-admin:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/abijith' || github.ref == 'refs/heads/abiijth'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
