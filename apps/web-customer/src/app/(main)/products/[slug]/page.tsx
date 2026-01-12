@@ -4,12 +4,74 @@ import { notFound } from "next/navigation";
 import { ProductDetailsContent } from "./product-details-content";
 import { Product as ProductType } from "@/components/product-card";
 import { formatProductWithVariants } from "@/lib/formatters";
+import type { Metadata } from "next";
+import Script from "next/script";
+import { buildProductSchema } from "@/lib/seo/productSchema";
 
 // Next.js 15: Props type for page
 type Props = {
     params: Promise<{ slug: string }>;
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
+
+// Generate dynamic SEO metadata for product pages
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { slug } = await params;
+
+    if (!slug) {
+        return {
+            title: "Product Not Found | Glanz Costumes",
+        };
+    }
+
+    const cookieStore = await cookies();
+    const supabase = createServerClient(cookieStore);
+    const { data: product } = await getProductBySlug(supabase, slug);
+
+    if (!product) {
+        return {
+            title: "Product Not Found | Glanz Costumes",
+        };
+    }
+
+    // Use meta_title/meta_description from DB if available, else fallback to name/description
+    const productTitle = product.meta_title || product.name;
+    const productDescription =
+        product.meta_description ||
+        (product.description
+            ? product.description.slice(0, 160)
+            : `Shop ${product.name} at Glanz Costumes. Premium quality costumes and accessories.`);
+
+    const productImage =
+        product.primary_image_url ||
+        (product.image_urls && product.image_urls[0]) ||
+        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
+    const productUrl = `${siteUrl}/products/${slug}`;
+
+    return {
+        title: `${productTitle} – Buy Online | Glanz Costumes`,
+        description: productDescription,
+        keywords: [product.name, "costumes", "glanz costumes", "fashion", "accessories"].filter(Boolean),
+        alternates: {
+            canonical: productUrl,
+        },
+        openGraph: {
+            type: "website",
+            url: productUrl,
+            title: productTitle,
+            description: productDescription,
+            images: [{ url: productImage }],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title: productTitle,
+            description: productDescription,
+            images: [productImage],
+        },
+    };
+}
 
 export default async function ProductDetailsPage({ params }: Props) {
     const { slug } = await params;
@@ -111,14 +173,26 @@ export default async function ProductDetailsPage({ params }: Props) {
         .slice(0, 4)
         .map((p) => formatProductWithVariants(p, vendor?.store_name || "Vendor Product"));
 
+    // Build JSON-LD schema for rich Google results
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
+    const productUrl = `${siteUrl}/products/${slug}`;
+    const schema = buildProductSchema(productWithImages, vendor, variants, productUrl);
+
     return (
-        <ProductDetailsContent
-            product={productWithImages}
-            vendor={vendor}
-            variants={variants}
-            similarProducts={similarProducts}
-            vendorProducts={vendorProducts}
-            categorySlug={categorySlug}
-        />
+        <>
+            <Script
+                id="product-schema"
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+            />
+            <ProductDetailsContent
+                product={productWithImages}
+                vendor={vendor}
+                variants={variants}
+                similarProducts={similarProducts}
+                vendorProducts={vendorProducts}
+                categorySlug={categorySlug}
+            />
+        </>
     );
 }
