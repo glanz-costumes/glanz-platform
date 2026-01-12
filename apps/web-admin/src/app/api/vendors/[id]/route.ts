@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 // Indian states for validation
 const INDIAN_STATES = [

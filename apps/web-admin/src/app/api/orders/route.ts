@@ -507,7 +507,7 @@ export async function POST(request: NextRequest) {
           customer.email,
           customerName,
           customerPhone,
-          `Payment for Order ${orderNumber}`,
+          `Payment for Order ${order.order_number}`,
           order.id,
           callbackUrl
         );

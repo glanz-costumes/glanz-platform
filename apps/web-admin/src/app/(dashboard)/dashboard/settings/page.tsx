@@ -622,7 +622,6 @@ function CommissionTaxTab({
                             style={{ 
                               borderColor: "var(--admin-border)", 
                               background: "var(--admin-bg-card)",
-                              focusRingColor: "var(--admin-secondary)"
                             }}
                           />
                           <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>%</span>
@@ -1125,7 +1124,6 @@ const PlanCard = React.memo(function PlanCard({
                   style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg)",
-                    focusRingColor: config.color,
                   }}
                 />
               </div>
@@ -1146,7 +1144,6 @@ const PlanCard = React.memo(function PlanCard({
                   style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg)",
-                    focusRingColor: config.color,
                   }}
                 />
                 {yearlyDiscount > 0 && (
@@ -1186,7 +1183,6 @@ const PlanCard = React.memo(function PlanCard({
                   style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg)",
-                    focusRingColor: config.color,
                   }}
                 />
               </div>
@@ -1213,7 +1209,6 @@ const PlanCard = React.memo(function PlanCard({
                   style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg)",
-                    focusRingColor: config.color,
                   }}
                 />
               </div>
