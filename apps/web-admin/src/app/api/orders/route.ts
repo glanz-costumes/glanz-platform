@@ -232,24 +232,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Generate order number: GLZ + vendor_code (3 digits) + date (DDMMYY)
-function generateOrderNumber(vendorId: string): string {
-  let hash = 0;
-  for (let i = 0; i < vendorId.length; i++) {
-    const char = vendorId.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
-  }
-  const vendorCode = String(Math.abs(hash % 999) + 1).padStart(3, '0');
-  
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = String(now.getFullYear()).slice(-2);
-  const dateStr = `${day}${month}${year}`;
-  
-  return `GLZ${vendorCode}${dateStr}`;
-}
+// Order number generation is handled by database trigger
+// The database automatically generates unique sequential order numbers
+// Format: GLZ-YYYYMMDD-000001 (date-based sequential)
+// We set order_number to null to let the trigger handle it
 
 // Tax Constants
 const TAX_THRESHOLD_INCLUSIVE = 2625;
@@ -436,11 +422,11 @@ export async function POST(request: NextRequest) {
       : PaymentGateway.CASH_ON_DELIVERY;
 
     // Create order
-    const orderNumber = generateOrderNumber(vendor_id);
+    // Let database trigger generate order number (prevents race conditions)
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
-        order_number: orderNumber,
+        order_number: null, // Database trigger will generate unique order number
         customer_id: customer_id,
         vendor_id: vendor_id,
         status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
