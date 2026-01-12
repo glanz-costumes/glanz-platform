@@ -247,7 +247,7 @@ export default function EditCategoryPage() {
                                         background: "var(--admin-bg-card)",
                                     }}
                                 >
-                                    <option value="">None (Root Category)</option>
+                                    <option value="">None (Create as Category)</option>
                                     {categoryOptions.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
                                             {"  ".repeat(opt.indent)}

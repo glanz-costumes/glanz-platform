@@ -7,31 +7,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
 import { getClientIP } from "@/lib/server-auth-utils";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
+// Legacy verifyAdmin for backward compatibility
 async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  const auth = await getCachedAdmin(request, supabase);
+  if ("error" in auth) {
+    return { error: auth.error, status: auth.status };
   }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
+  return { user: auth.user };
 }
 
 // GET - Get settlement details
@@ -43,7 +27,8 @@ export async function GET(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -125,15 +110,16 @@ export async function PATCH(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    // Get current settlement
+    // Get current settlement - only needed columns
     const { data: currentSettlement, error: fetchError } = await supabase
       .from("settlements")
-      .select("*")
+      .select("id, vendor_id, settlement_period_start, settlement_period_end, total_orders, total_order_amount, total_commission, total_refunds, net_settlement_amount, settlement_status, settlement_date, payout_reference, payment_method, notes, processed_by, processed_at, created_at, updated_at")
       .eq("id", id)
       .single();
 

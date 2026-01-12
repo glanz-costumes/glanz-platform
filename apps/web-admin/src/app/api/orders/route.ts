@@ -1,6 +1,6 @@
 /**
- * Orders API
- * GET /api/orders - List orders with filters
+ * Orders API - Performance Optimized
+ * GET /api/orders - List orders with keyset pagination
  * POST /api/orders - Create a new order (admin only)
  */
 
@@ -9,40 +9,20 @@ import { createAdminClient } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 import { calculateCommission } from "@/lib/commission-calculator";
 import { createRazorpayPaymentLink } from "@/lib/razorpay-client";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
+// Legacy verifyAdmin for backward compatibility (used in POST)
 async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  const auth = await getCachedAdmin(request, supabase);
+  if ("error" in auth) {
+    return { error: auth.error, status: auth.status };
   }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser, error: userError } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (userError || !adminUser) {
-    console.error("User role check error:", userError);
-    return { error: "Forbidden", status: 403 };
-  }
-
-  if (adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
+  return { user: auth.user };
 }
 
-// GET - List orders with filters
+// GET - List orders with keyset pagination (optimized)
 export async function GET(request: NextRequest) {
+  const startTime = performance.now();
   try {
     const supabase = createAdminClient();
     
@@ -61,40 +41,23 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search");
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-
-    // Build query - select orders with related data
+    const limit = parseInt(searchParams.get("limit") || "20", 10);
+    
+    // Keyset pagination: cursor is (created_at, id)
+    const cursorCreatedAt = searchParams.get("cursorCreatedAt");
+    const cursorId = searchParams.get("cursorId");
+    const page = parseInt(searchParams.get("page") || "1", 10);
+    
+    // Use optimized view for list queries (includes denormalized data, no N+1)
     let query = supabase
-      .from("orders")
-      .select(`
-        *,
-        vendor:vendors!orders_vendor_id_fkey(
-          id,
-          store_name,
-          email,
-          phone
-        ),
-        customer:users!orders_customer_id_fkey(
-          id,
-          full_name,
-          email,
-          phone
-        ),
-        payments(
-          id,
-          amount,
-          status,
-          gateway,
-          gateway_payment_id,
-          transaction_id,
-          paid_at
-        )
-      `, { count: "exact" })
-      .order("created_at", { ascending: false });
+      .from("orders_list_view")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit + 1); // Fetch one extra to check if there's a next page
 
     // Apply filters
-    if (status) {
+    if (status && status !== "all") {
       query = query.eq("status", status);
     }
 
@@ -106,118 +69,162 @@ export async function GET(request: NextRequest) {
       query = query.eq("customer_id", customerId);
     }
 
-    if (settlementStatus) {
+    if (settlementStatus && settlementStatus !== "all") {
       query = query.eq("settlement_status", settlementStatus);
     }
-
-    // Payment status filtering will be done post-query since it's in the payments table
-    // We'll filter in memory after fetching
 
     if (startDate) {
       query = query.gte("created_at", startDate);
     }
 
     if (endDate) {
-      // Add one day to include the entire end date
       const endDatePlusOne = new Date(endDate);
       endDatePlusOne.setDate(endDatePlusOne.getDate() + 1);
       query = query.lt("created_at", endDatePlusOne.toISOString());
     }
 
-    // Handle search - check if it looks like an order number
-    // Order number format: GLZ + vendor_id (3 chars/digits) + date (6 digits: DDMMYY)
-    // Example: GLZ001010126 (GLZ + 001 + 010126 = 01 Jan 2026)
-    // If it's an order number, filter at DB level; otherwise, we'll filter client-side
+    // Handle search - order number search uses indexed pattern matching
     const searchUpper = search?.toUpperCase().trim() || "";
     const isOrderNumberSearch = search && (
-      /^GL[AZ][A-Z0-9]{3}\d{6}$/.test(searchUpper) || // Exact format: GLZ/GLA + 3 chars + 6 digits (e.g., GLZ001010126)
-      /^GL[AZ]\d+$/.test(searchUpper) || // GLZ/GLA followed by digits (partial match like GLZ001, GLZ001010, etc.)
-      searchUpper.startsWith("GLZ") || // Starts with GLZ (partial match)
-      searchUpper.startsWith("GLA") // Starts with GLA (partial match for backward compatibility)
+      /^GL[AZ][A-Z0-9]{3}\d{6}$/.test(searchUpper) ||
+      /^GL[AZ]\d+$/.test(searchUpper) ||
+      searchUpper.startsWith("GLZ") ||
+      searchUpper.startsWith("GLA")
     );
     
     if (search && isOrderNumberSearch) {
-      // Filter by order_number at database level for order number searches
       query = query.ilike("order_number", `%${search}%`);
-    }
-    // For customer/vendor searches, don't filter at DB level - we'll filter client-side
-
-    // Pagination - for customer/vendor searches, we'll handle pagination after client-side filtering
-    const from = (page - 1) * limit;
-    const to = from + limit - 1;
-    
-    // If searching by customer/vendor (not order number), fetch a larger batch for client-side filtering
-    // Otherwise use normal pagination
-    if (search && !isOrderNumberSearch) {
-      // Fetch up to 500 orders for client-side filtering (reasonable limit)
-      query = query.range(0, 499);
-    } else {
-      query = query.range(from, to);
+    } else if (search) {
+      // For customer/vendor name/email search, use text search
+      query = query.or(
+        `customer_full_name.ilike.%${search}%,customer_email.ilike.%${search}%,customer_phone.ilike.%${search}%,vendor_store_name.ilike.%${search}%,vendor_email.ilike.%${search}%`
+      );
     }
 
-    const { data: orders, count, error } = await query;
+    // Keyset pagination: if cursor provided, use it
+    // For proper keyset pagination, we need: WHERE (created_at, id) < (cursorCreatedAt, cursorId)
+    // Since Supabase PostgREST has limitations, we use created_at as primary cursor
+    // and filter exact matches in post-processing
+    if (cursorCreatedAt && cursorId) {
+      // Primary filter: created_at < cursorCreatedAt (covers most cases)
+      query = query.lt("created_at", cursorCreatedAt);
+    } else if (page > 1) {
+      // Fallback: use OFFSET for backward compatibility
+      // Note: For best performance, always use cursor from previous response
+      const offset = (page - 1) * limit;
+      query = query.range(offset, offset + limit - 1);
+    }
+
+    const queryStartTime = performance.now();
+    const { data: orders, error } = await query;
+    const queryEndTime = performance.now();
 
     if (error) {
       console.error("Orders fetch error:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Get order items count for each order
-    const orderIds = orders?.map((o: any) => o.id) || [];
-    const { data: itemsCount } = await supabase
-      .from("order_items")
-      .select("order_id")
-      .in("order_id", orderIds);
+    // Post-process for keyset pagination: filter out cursor record if using cursor
+    let ordersToProcess = orders || [];
+    if (cursorCreatedAt && cursorId) {
+      // Remove any orders that match the cursor exactly (shouldn't happen, but safety check)
+      ordersToProcess = ordersToProcess.filter((o: any) => 
+        !(o.created_at === cursorCreatedAt && o.id === cursorId)
+      );
+    }
+    
+    // Check if there's a next page
+    const hasNextPage = ordersToProcess.length > limit;
+    const ordersToReturn = hasNextPage ? ordersToProcess.slice(0, limit) : ordersToProcess;
+    
+    // Get last order for cursor
+    const lastOrder = ordersToReturn[ordersToReturn.length - 1];
+    const nextCursor = lastOrder ? {
+      created_at: lastOrder.created_at,
+      id: lastOrder.id,
+    } : null;
 
-    // Count items per order
-    const itemsCountMap = new Map<string, number>();
-    itemsCount?.forEach((item: any) => {
-      itemsCountMap.set(item.order_id, (itemsCountMap.get(item.order_id) || 0) + 1);
-    });
-
-    // Add items count to orders
-    let ordersWithCounts = orders?.map((order: any) => ({
-      ...order,
-      items_count: itemsCountMap.get(order.id) || 0,
-    })) || [];
-
-    // Filter by customer/vendor/phone if searching (and not an order number search)
-    if (search && !isOrderNumberSearch) {
-      const searchLower = search.toLowerCase();
-      ordersWithCounts = ordersWithCounts.filter((order: any) => {
-        const matchesOrderNumber = order.order_number?.toLowerCase().includes(searchLower);
-        const matchesCustomerName = order.customer?.full_name?.toLowerCase().includes(searchLower);
-        const matchesCustomerEmail = order.customer?.email?.toLowerCase().includes(searchLower);
-        const matchesCustomerPhone = order.customer?.phone?.toLowerCase().includes(searchLower);
-        const matchesVendorName = order.vendor?.store_name?.toLowerCase().includes(searchLower);
-        const matchesVendorEmail = order.vendor?.email?.toLowerCase().includes(searchLower);
-        
-        return matchesOrderNumber || matchesCustomerName || matchesCustomerEmail || matchesCustomerPhone || matchesVendorName || matchesVendorEmail;
-      });
-      
-      // Apply pagination after filtering for customer/vendor searches
-      const filteredTotal = ordersWithCounts.length;
-      const paginatedOrders = ordersWithCounts.slice(from, from + limit);
-      
-      return NextResponse.json({
-        orders: paginatedOrders,
-        total: filteredTotal,
-        page,
-        limit,
-        totalPages: Math.ceil(filteredTotal / limit),
+    // Filter by payment status if needed (already in view, but filter client-side for now)
+    let filteredOrders = ordersToReturn;
+    if (paymentStatus && paymentStatus !== "all") {
+      filteredOrders = ordersToReturn.filter((order: any) => {
+        if (paymentStatus === "paid") {
+          return order.payment_status === "completed";
+        } else if (paymentStatus === "unpaid") {
+          return order.payment_status === "pending" || !order.payment_status;
+        } else {
+          return order.payment_status === paymentStatus;
+        }
       });
     }
 
-    // Note: Payment status filtering is complex with nested relationships
-    // For now, we return all orders and let the frontend filter if needed
-    // Future enhancement: Use a subquery or join to filter by payment status at DB level
+    // Transform to match expected format (add nested structure for compatibility)
+    const transformedOrders = filteredOrders.map((order: any) => ({
+      id: order.id,
+      order_number: order.order_number,
+      created_at: order.created_at,
+      updated_at: order.updated_at,
+      status: order.status,
+      total_amount: order.total_amount,
+      commission_amount: order.commission_amount,
+      vendor_payable: order.vendor_payable,
+      settlement_id: order.settlement_id,
+      settlement_status: order.settlement_status,
+      payment_method_at_order_time: order.payment_method_at_order_time,
+      plan_at_order_time: order.plan_at_order_time,
+      items_count: order.items_count,
+      vendor: {
+        id: order.vendor_id,
+        store_name: order.vendor_store_name,
+        email: order.vendor_email,
+      },
+      customer: {
+        id: order.customer_id,
+        full_name: order.customer_full_name,
+        email: order.customer_email,
+        phone: order.customer_phone,
+      },
+      payments: order.payment_status ? [{
+        status: order.payment_status,
+      }] : [],
+    }));
+
+    // Get approximate count (fast, uses table stats when no filters)
+    let total = 0;
+    try {
+      const { data: countData } = await supabase.rpc("get_orders_approximate_count", {
+        p_vendor_id: vendorId || null,
+        p_status: status && status !== "all" ? status : null,
+        p_settlement_status: settlementStatus && settlementStatus !== "all" ? settlementStatus : null,
+      });
+      total = countData || 0;
+    } catch (countError) {
+      console.warn("Count query failed, using estimate:", countError);
+      // Fallback: estimate based on returned data
+      total = hasNextPage ? (page * limit) + 1 : (page - 1) * limit + filteredOrders.length;
+    }
+
+    const endTime = performance.now();
+    const queryTime = queryEndTime - queryStartTime;
+    const totalTime = endTime - startTime;
+
+    // Log performance metrics
+    console.log(`[Orders API] Query: ${queryTime.toFixed(2)}ms, Total: ${totalTime.toFixed(2)}ms, Rows: ${filteredOrders.length}, Payload: ~${JSON.stringify(transformedOrders).length} bytes`);
 
     return NextResponse.json({
-      orders: ordersWithCounts,
-      total: count,
+      orders: transformedOrders,
+      total,
       page,
       limit,
-      totalPages: Math.ceil((count || 0) / limit),
+      totalPages: Math.ceil(total / limit),
+      hasNextPage,
+      nextCursor,
+      // Performance metrics (remove in production)
+      _performance: {
+        queryTime: queryTime.toFixed(2),
+        totalTime: totalTime.toFixed(2),
+        rowsReturned: filteredOrders.length,
+      },
     });
   } catch (error: any) {
     console.error("Orders API error:", error);
@@ -226,20 +233,15 @@ export async function GET(request: NextRequest) {
 }
 
 // Generate order number: GLZ + vendor_code (3 digits) + date (DDMMYY)
-// Example: GLZ001010126 (GLZ + 001 + 010126 = 01 Jan 2026)
 function generateOrderNumber(vendorId: string): string {
-  // Convert vendor UUID to a consistent 3-digit code (001-999)
-  // Using a simple hash function to ensure consistency
   let hash = 0;
   for (let i = 0; i < vendorId.length; i++) {
     const char = vendorId.charCodeAt(i);
     hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32bit integer
+    hash = hash & hash;
   }
-  // Convert to positive number between 1-999
   const vendorCode = String(Math.abs(hash % 999) + 1).padStart(3, '0');
   
-  // Format date as DDMMYY
   const now = new Date();
   const day = String(now.getDate()).padStart(2, '0');
   const month = String(now.getMonth() + 1).padStart(2, '0');

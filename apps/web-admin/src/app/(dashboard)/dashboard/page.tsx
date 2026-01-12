@@ -94,30 +94,48 @@ export default function DashboardPage() {
   }, []);
 
   const fetchDashboardData = async () => {
+    const startTime = performance.now();
     try {
       const supabase = createBrowserClient();
       
-      // Fetch all data in parallel
-      const [vendorsRes, productsRes, ordersRes, recentRes] = await Promise.all([
-        supabase.from("vendors").select("id, status", { count: "exact" }),
-        supabase.from("products").select("id", { count: "exact" }),
-        supabase.from("orders").select("id", { count: "exact" }),
-        supabase.from("vendors").select("id, store_name, business_name, status, created_at")
-          .order("created_at", { ascending: false })
-          .limit(5),
-      ]);
+      // Use optimized stats function (single query instead of 4)
+      const { data: statsData, error } = await supabase.rpc("get_dashboard_stats");
 
-      const vendors = vendorsRes.data || [];
-      
-      setStats({
-        totalVendors: vendorsRes.count || 0,
-        activeVendors: vendors.filter(v => v.status === "active").length,
-        suspendedVendors: vendors.filter(v => v.status === "suspended").length,
-        totalProducts: productsRes.count || 0,
-        totalOrders: ordersRes.count || 0,
-      });
+      if (error) {
+        console.error("Dashboard stats error:", error);
+        // Fallback to individual queries if function fails
+        const [vendorsRes, productsRes, ordersRes, recentRes] = await Promise.all([
+          supabase.from("vendors").select("id, status", { count: "exact" }),
+          supabase.from("products").select("id", { count: "exact" }),
+          supabase.from("orders").select("id", { count: "exact" }),
+          supabase.from("vendors").select("id, store_name, business_name, status, created_at")
+            .order("created_at", { ascending: false })
+            .limit(5),
+        ]);
 
-      setRecentVendors(recentRes.data || []);
+        const vendors = vendorsRes.data || [];
+        setStats({
+          totalVendors: vendorsRes.count || 0,
+          activeVendors: vendors.filter(v => v.status === "active").length,
+          suspendedVendors: vendors.filter(v => v.status === "suspended").length,
+          totalProducts: productsRes.count || 0,
+          totalOrders: ordersRes.count || 0,
+        });
+        setRecentVendors(recentRes.data || []);
+      } else if (statsData) {
+        // Use optimized stats from function
+        setStats({
+          totalVendors: statsData.totalVendors || 0,
+          activeVendors: statsData.activeVendors || 0,
+          suspendedVendors: statsData.suspendedVendors || 0,
+          totalProducts: statsData.totalProducts || 0,
+          totalOrders: statsData.totalOrders || 0,
+        });
+        setRecentVendors(statsData.recentVendors || []);
+      }
+
+      const endTime = performance.now();
+      console.log(`[Dashboard] Loaded in ${(endTime - startTime).toFixed(2)}ms`);
     } catch (error) {
       console.error("Dashboard fetch error:", error);
     } finally {

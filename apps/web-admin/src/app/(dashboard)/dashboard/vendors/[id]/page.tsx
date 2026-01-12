@@ -175,6 +175,11 @@ export default function VendorDetailPage() {
   const [collectionHistory, setCollectionHistory] = React.useState<any[]>([]);
   const [collectionSummary, setCollectionSummary] = React.useState<any>(null);
   const [loadingCollectionHistory, setLoadingCollectionHistory] = React.useState(false);
+  
+  // Date filter state for financial tab
+  const [dateFilterFrom, setDateFilterFrom] = React.useState<string>("");
+  const [dateFilterTo, setDateFilterTo] = React.useState<string>("");
+  const [dateFilterPreset, setDateFilterPreset] = React.useState<string>("all");
 
   // Set default settlement amount when modal opens or selected orders change
   React.useEffect(() => {
@@ -261,7 +266,15 @@ export default function VendorDetailPage() {
       const token = await getAuthToken();
       if (!token) return;
 
-      const response = await fetch(`/api/vendors/${vendorId}/financial`, {
+      // Build query string with date filters
+      const params = new URLSearchParams();
+      if (dateFilterFrom) params.append("from", dateFilterFrom);
+      if (dateFilterTo) params.append("to", dateFilterTo);
+      
+      const queryString = params.toString();
+      const url = `/api/vendors/${vendorId}/financial${queryString ? `?${queryString}` : ""}`;
+
+      const response = await fetch(url, {
         headers: { "Authorization": `Bearer ${token}` },
       });
 
@@ -274,6 +287,53 @@ export default function VendorDetailPage() {
       toast.error("Failed to load financial summary", { description: err.message });
     }
   };
+  
+  // Handle date preset selection
+  const handleDatePreset = (preset: string) => {
+    setDateFilterPreset(preset);
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    
+    switch (preset) {
+      case "today": {
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        setDateFilterFrom(startOfToday.toISOString().split("T")[0]);
+        setDateFilterTo(today.toISOString().split("T")[0]);
+        break;
+      }
+      case "week": {
+        const startOfWeek = new Date(today);
+        startOfWeek.setDate(today.getDate() - 7);
+        startOfWeek.setHours(0, 0, 0, 0);
+        setDateFilterFrom(startOfWeek.toISOString().split("T")[0]);
+        setDateFilterTo(today.toISOString().split("T")[0]);
+        break;
+      }
+      case "month": {
+        const startOfMonth = new Date(today);
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+        setDateFilterFrom(startOfMonth.toISOString().split("T")[0]);
+        setDateFilterTo(today.toISOString().split("T")[0]);
+        break;
+      }
+      case "all":
+      default: {
+        setDateFilterFrom("");
+        setDateFilterTo("");
+        break;
+      }
+    }
+  };
+  
+  // Refetch financial summary when date filters change
+  React.useEffect(() => {
+    if (activeTab === "financial") {
+      fetchFinancialSummary();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateFilterFrom, dateFilterTo, activeTab]);
 
   const fetchPendingOrders = async () => {
     try {
@@ -1101,6 +1161,101 @@ export default function VendorDetailPage() {
         {/* Financial Tab */}
         {activeTab === "financial" && (
           <div className="space-y-6">
+            {/* Date Filter Section */}
+            <div className="p-4 rounded-xl border" style={{ 
+              background: "var(--admin-bg-card)", 
+              borderColor: "var(--admin-border)",
+              boxShadow: "var(--admin-shadow-sm)"
+            }}>
+              <div className="flex flex-col md:flex-row gap-4 items-start md:items-end">
+                {/* Quick Date Presets */}
+                <div className="flex flex-wrap gap-2">
+                  <label className="text-xs font-medium" style={{ color: "var(--admin-text-muted)", alignSelf: "center" }}>
+                    Quick Filters:
+                  </label>
+                  {[
+                    { value: "all", label: "All Time" },
+                    { value: "today", label: "Today" },
+                    { value: "week", label: "Last 7 Days" },
+                    { value: "month", label: "This Month" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.value}
+                      onClick={() => handleDatePreset(preset.value)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={{
+                        background: dateFilterPreset === preset.value ? "var(--admin-secondary)" : "var(--admin-bg)",
+                        color: dateFilterPreset === preset.value ? "#fff" : "var(--admin-text)",
+                        border: `1px solid ${dateFilterPreset === preset.value ? "var(--admin-secondary)" : "var(--admin-border)"}`,
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                
+                {/* Custom Date Range */}
+                <div className="flex flex-wrap gap-3 flex-1">
+                  <div className="flex-1 min-w-[150px]">
+                    <label className="block text-xs font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
+                      From Date
+                    </label>
+                    <input
+                      type="date"
+                      value={dateFilterFrom}
+                      onChange={(e) => {
+                        setDateFilterFrom(e.target.value);
+                        setDateFilterPreset("custom");
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border text-sm"
+                      style={{ 
+                        borderColor: "var(--admin-border)",
+                        background: "var(--admin-bg)",
+                        color: "var(--admin-text)"
+                      }}
+                    />
+                  </div>
+                  <div className="flex-1 min-w-[150px]">
+                    <label className="block text-xs font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
+                      To Date
+                    </label>
+                    <input
+                      type="date"
+                      value={dateFilterTo}
+                      onChange={(e) => {
+                        setDateFilterTo(e.target.value);
+                        setDateFilterPreset("custom");
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border text-sm"
+                      style={{ 
+                        borderColor: "var(--admin-border)",
+                        background: "var(--admin-bg)",
+                        color: "var(--admin-text)"
+                      }}
+                    />
+                  </div>
+                  {(dateFilterFrom || dateFilterTo) && (
+                    <div className="flex items-end">
+                      <button
+                        onClick={() => {
+                          setDateFilterFrom("");
+                          setDateFilterTo("");
+                          setDateFilterPreset("all");
+                        }}
+                        className="px-4 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                        style={{ 
+                          background: "var(--admin-error-light)",
+                          color: "var(--admin-error-dark)"
+                        }}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
             {financialSummary ? (
               <>
                 {/* Comprehensive Financial Overview */}
@@ -1111,42 +1266,16 @@ export default function VendorDetailPage() {
                 }}>
                   <h2 className="text-2xl font-bold mb-6" style={{ color: "var(--admin-text)" }}>
                     Complete Financial Summary
+                    {(dateFilterFrom || dateFilterTo) && (
+                      <span className="text-sm font-normal ml-2" style={{ color: "var(--admin-text-muted)" }}>
+                        ({dateFilterFrom || "Start"} to {dateFilterTo || "End"})
+                      </span>
+                    )}
                   </h2>
 
-                  {/* Total Given/Taken Overview */}
+                  {/* Four Key Financial Metrics */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    {/* Total Vendor Has Given to Admin */}
-                    <div className="p-6 rounded-xl border-2" style={{ 
-                      borderColor: "var(--admin-warning)",
-                      background: "linear-gradient(135deg, var(--admin-warning-light) 0%, rgba(245, 158, 11, 0.05) 100%)",
-                      boxShadow: "var(--admin-shadow-md)"
-                    }}>
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-3 rounded-lg" style={{ background: "rgba(245, 158, 11, 0.3)" }}>
-                          <svg className="w-6 h-6" style={{ color: "var(--admin-warning-dark)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                          </svg>
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-warning-dark)" }}>
-                            Total Vendor Has Paid
-                          </p>
-                          <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Cumulative amount vendor has given to admin
-                          </p>
-                        </div>
-                      </div>
-                      <p className="text-4xl font-bold mb-2" style={{ color: "var(--admin-warning-dark)" }}>
-                        ₹{financialSummary.totals?.total_given_by_vendor?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}
-                      </p>
-                      <div className="flex items-center gap-4 text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                        <span>Collections: ₹{financialSummary.collections?.total_collected?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
-                        <span>•</span>
-                        <span>Settlements: ₹{financialSummary.settlements?.total_collected_from_vendor?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
-                      </div>
-                    </div>
-
-                    {/* Total Admin Has Given to Vendor */}
+                    {/* 1. Total Admin Has Paid */}
                     <div className="p-6 rounded-xl border-2" style={{ 
                       borderColor: "var(--admin-info)",
                       background: "linear-gradient(135deg, var(--admin-info-light) 0%, rgba(59, 130, 246, 0.05) 100%)",
@@ -1163,7 +1292,7 @@ export default function VendorDetailPage() {
                             Total Admin Has Paid
                           </p>
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Cumulative amount admin has paid to vendor
+                            Amount admin has paid to vendor
                           </p>
                         </div>
                       </div>
@@ -1172,6 +1301,42 @@ export default function VendorDetailPage() {
                       </p>
                       <div className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         Completed settlements: {financialSummary.settlements?.completed_count || 0}
+                      </div>
+                    </div>
+
+                    {/* 2. Total Vendor Has Given */}
+                    <div className="p-6 rounded-xl border-2" style={{ 
+                      borderColor: "var(--admin-success)",
+                      background: "linear-gradient(135deg, var(--admin-success-light) 0%, rgba(34, 197, 94, 0.05) 100%)",
+                      boxShadow: "var(--admin-shadow-md)"
+                    }}>
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-3 rounded-lg" style={{ background: "rgba(34, 197, 94, 0.3)" }}>
+                          <svg className="w-6 h-6" style={{ color: "var(--admin-success-dark)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-success-dark)" }}>
+                            Total Vendor Has Given
+                          </p>
+                          <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                            Amount vendor has paid to admin
+                          </p>
+                        </div>
+                      </div>
+                      <p className="text-4xl font-bold mb-2" style={{ color: "var(--admin-success-dark)" }}>
+                        ₹{((financialSummary.settlements?.total_collected_from_vendor || 0) + (financialSummary.collections?.total_collected || 0)).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <div className="text-xs space-y-1" style={{ color: "var(--admin-text-muted)" }}>
+                        <div className="flex justify-between">
+                          <span>From Settlements:</span>
+                          <span className="font-medium">₹{financialSummary.settlements?.total_collected_from_vendor?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>From Collections:</span>
+                          <span className="font-medium">₹{financialSummary.collections?.total_collected?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
+                        </div>
                       </div>
                     </div>
                   </div>

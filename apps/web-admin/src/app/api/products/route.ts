@@ -98,10 +98,10 @@ export async function GET(request: NextRequest) {
       
       allVariants = allVariantsData || [];
       
-      // Get only available variants with stock > 0 for display
+      // Get only available variants with stock > 0 for display - only needed columns
       const { data: availableVariantsData } = await supabase
         .from("product_variants")
-        .select("*")
+        .select("id, product_id, sku, name, size, color, style, material, price, compare_at_price, stock_quantity, is_available, image_url")
         .in("product_id", productIds)
         .eq("is_deleted", false)
         .eq("is_available", true)

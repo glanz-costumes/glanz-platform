@@ -38,7 +38,7 @@ export default function BannersPage() {
       const supabase = createBrowserClient();
       const { data, error } = await supabase
         .from("banners")
-        .select("*")
+        .select("id, title, subtitle, image_url, mobile_image_url, link_type, link_url, category_id, product_id, vendor_id, button_text, position, is_active, starts_at, ends_at, created_by, created_at, updated_at")
         .order("position", { ascending: true });
 
       if (error) throw error;
