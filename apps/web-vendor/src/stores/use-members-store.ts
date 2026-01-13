@@ -8,13 +8,13 @@
 
 import { create } from "zustand";
 import { toast } from "@/stores/use-toast-store";
-import { MembersService } from "@/modules/members/service";
+import { MembersService } from "@/domain/members";
 import type {
     VendorMemberWithUser,
     MemberRole,
     CreateMemberInput,
     UpdateMemberInput,
-} from "@/modules/members/types";
+} from "@/domain/members";
 
 interface MembersState {
     members: VendorMemberWithUser[];
@@ -152,4 +152,4 @@ export const useMembersStore = create<MembersState>((set, get) => ({
 }));
 
 // Re-export types for backward compatibility
-export type { VendorMemberWithUser, MemberRole } from "@/modules/members/types";
+export type { VendorMemberWithUser, MemberRole } from "@/domain/members";

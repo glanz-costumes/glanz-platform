@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
-import { isValidStatusTransition, VALID_STATUS_TRANSITIONS } from "@/modules/orders/utils";
+import { isValidStatusTransition, VALID_STATUS_TRANSITIONS } from "@/domain/orders";
 
 /**
  * Get single order with all relations

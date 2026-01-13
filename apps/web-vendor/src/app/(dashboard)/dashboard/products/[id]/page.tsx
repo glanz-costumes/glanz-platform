@@ -8,7 +8,7 @@ import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { useProductsStore, ProductVariant } from "@/stores/use-products-store";
-import { ProductImageUpload } from "@/components/product-image-upload";
+import { ProductImageUpload } from "@/components/products";
 import { toast } from "@/stores/use-toast-store";
 
 interface VariantForm {

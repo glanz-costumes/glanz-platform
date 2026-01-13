@@ -6,14 +6,14 @@
 import { create } from "zustand";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "./use-toast-store";
-import { ProductsService } from "@/modules/products/service";
+import { ProductsService } from "@/domain/products";
 import type {
     Product,
     CreateProductInput,
     ProductVariant,
     CreateVariantInput,
     Category,
-} from "@/modules/products/types";
+} from "@/domain/products";
 
 interface ProductsState {
     // Data

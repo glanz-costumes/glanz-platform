@@ -5,13 +5,13 @@
 
 import { create } from "zustand";
 import { toast } from "./use-toast-store";
-import { OrdersService } from "@/modules/orders/service";
+import { OrdersService } from "@/domain/orders";
 import type {
     OrderWithRelations,
     OrderFilters,
     OrderUpdateInput,
     OrderStatus,
-} from "@/modules/orders/types";
+} from "@/domain/orders";
 
 interface OrdersState {
     // Data
@@ -170,4 +170,4 @@ export type {
     Payment,
     OrderCustomer,
     ShippingAddress,
-} from "@/modules/orders/types";
+} from "@/domain/orders";

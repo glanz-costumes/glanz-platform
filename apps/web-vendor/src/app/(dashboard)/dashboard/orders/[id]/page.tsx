@@ -9,11 +9,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useOrdersStore } from "@/stores/use-orders-store";
-import { OrderStatusBadge, PaymentStatusBadge } from "@/components/order-status-badge";
-import { OrderItemsList } from "@/components/order-items-list";
-import { OrderTimeline } from "@/components/order-timeline";
-import { UpdateOrderStatusForm } from "@/components/update-order-status-form";
-import type { OrderUpdateInput } from "@/stores/use-orders-store";
+import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
+import type { OrderUpdateInput } from "@/domain/orders";
 
 // Format currency
 function formatCurrency(amount: number): string {

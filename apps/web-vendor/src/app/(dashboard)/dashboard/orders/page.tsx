@@ -8,8 +8,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useOrdersStore } from "@/stores/use-orders-store";
-import { OrderStatusBadge, PaymentStatusBadge } from "@/components/order-status-badge";
-import type { OrderStatus } from "@/stores/use-orders-store";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
+import type { OrderStatus } from "@/domain/orders";
 
 // Format currency
 function formatCurrency(amount: number): string {
@@ -164,10 +164,10 @@ export default function OrdersPage() {
     const handleClearFilters = () => {
         setSearchInput("");
         setFilters({
-            status: null,
+            status: undefined,
             search: "",
-            dateFrom: null,
-            dateTo: null,
+            dateFrom: undefined,
+            dateTo: undefined,
         });
     };
 
@@ -275,7 +275,7 @@ export default function OrdersPage() {
                     {/* Status Filter */}
                     <select
                         value={filters.status || ""}
-                        onChange={(e) => setFilters({ status: e.target.value as OrderStatus | null })}
+                        onChange={(e) => setFilters({ status: e.target.value ? (e.target.value as OrderStatus) : undefined })}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     >
                         {STATUS_OPTIONS.map((option) => (
@@ -289,7 +289,7 @@ export default function OrdersPage() {
                     <input
                         type="date"
                         value={filters.dateFrom || ""}
-                        onChange={(e) => setFilters({ dateFrom: e.target.value || null })}
+                        onChange={(e) => setFilters({ dateFrom: e.target.value || undefined })}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         placeholder="From date"
                     />
@@ -298,7 +298,7 @@ export default function OrdersPage() {
                     <input
                         type="date"
                         value={filters.dateTo || ""}
-                        onChange={(e) => setFilters({ dateTo: e.target.value || null })}
+                        onChange={(e) => setFilters({ dateTo: e.target.value || undefined })}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         placeholder="To date"
                     />

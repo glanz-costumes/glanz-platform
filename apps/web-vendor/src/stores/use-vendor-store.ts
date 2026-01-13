@@ -5,8 +5,8 @@
 
 import { create } from "zustand";
 import { toast } from "sonner";
-import { VendorService } from "@/modules/vendor/service";
-import type { VendorProfile, VendorUpdateInput } from "@/modules/vendor/types";
+import { StoreService } from "@/domain/store";
+import type { VendorProfile, VendorUpdateInput } from "@/domain/store";
 
 interface VendorState {
     vendor: VendorProfile | null;
@@ -30,7 +30,7 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     fetchVendorProfile: async () => {
         set({ isLoading: true, error: null });
         try {
-            const vendor = await VendorService.fetchVendorProfile();
+            const vendor = await StoreService.fetchVendorProfile();
             set({ vendor });
         } catch (error: unknown) {
             console.error("Error fetching vendor profile:", error);
@@ -44,7 +44,7 @@ export const useVendorStore = create<VendorState>((set, get) => ({
         set({ isSaving: true, error: null });
         try {
             const currentVendor = get().vendor;
-            const updatedVendor = await VendorService.updateVendorProfile(currentVendor, updates);
+            const updatedVendor = await StoreService.updateVendorProfile(currentVendor, updates);
             set({ vendor: updatedVendor });
             
             // Show success message if creating new vendor
@@ -74,7 +74,7 @@ export const useVendorStore = create<VendorState>((set, get) => ({
                 return null;
             }
 
-            const publicUrl = await VendorService.uploadLogo(vendorId, file);
+            const publicUrl = await StoreService.uploadLogo(vendorId, file);
             await get().updateVendorProfile({ logo_url: publicUrl });
             return publicUrl;
         } catch (error: unknown) {
@@ -92,7 +92,7 @@ export const useVendorStore = create<VendorState>((set, get) => ({
                 return null;
             }
 
-            const publicUrl = await VendorService.uploadBanner(vendorId, file);
+            const publicUrl = await StoreService.uploadBanner(vendorId, file);
             await get().updateVendorProfile({ banner_url: publicUrl });
             return publicUrl;
         } catch (error: unknown) {

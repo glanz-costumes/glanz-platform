@@ -5,8 +5,8 @@
 
 import { create } from "zustand";
 import { toast } from "./use-toast-store";
-import { AnalyticsService } from "@/modules/analytics/service";
-import type { AnalyticsData, AnalyticsPeriod } from "@/modules/analytics/types";
+import { AnalyticsService } from "@/domain/analytics";
+import type { AnalyticsData, AnalyticsPeriod } from "@/domain/analytics";
 
 interface AnalyticsState {
     // Data
@@ -99,4 +99,4 @@ export type {
     RevenueTrendData,
     ProductPerformanceData,
     StatusBreakdownData,
-} from "@/modules/analytics/types";
+} from "@/domain/analytics";

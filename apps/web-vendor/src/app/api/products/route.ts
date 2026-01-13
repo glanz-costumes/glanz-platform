@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
-import { generateProductSlug, calculateTotalStock } from "@/modules/products/utils";
+import { generateProductSlug, calculateTotalStock } from "@/domain/products";
 
 /**
  * List vendor's products with filters
