@@ -42,12 +42,31 @@ export async function GET(request: NextRequest) {
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
 
-        // Build query
+        // Build query - optimized to fetch only essential fields
         let query = supabase
             .from("orders")
             .select(
                 `
-                *,
+                id,
+                order_number,
+                status,
+                total_amount,
+                subtotal,
+                tax_amount,
+                shipping_amount,
+                discount_amount,
+                commission_amount,
+                estimated_delivery_date,
+                shipped_at,
+                delivered_at,
+                tracking_number,
+                tracking_url,
+                courier_partner_name,
+                awb_id,
+                customer_notes,
+                vendor_notes,
+                created_at,
+                updated_at,
                 order_items (
                     id,
                     product_id,

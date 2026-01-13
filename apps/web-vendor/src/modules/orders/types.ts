@@ -89,6 +89,9 @@ export interface OrderWithRelations {
     delivered_at: string | null;
     tracking_number: string | null;
     tracking_url: string | null;
+    courier_partner_name: string | null;
+    awb_id: string | null;
+    courier_notes: string | null;
     customer_notes: string | null;
     vendor_notes: string | null;
     admin_notes: string | null;
@@ -108,6 +111,9 @@ export interface OrderUpdateInput {
     vendor_notes?: string;
     shipped_at?: string;
     delivered_at?: string;
+    courier_partner_name?: string;
+    awb_id?: string;
+    courier_notes?: string;
 }
 
 export interface OrderFilters {

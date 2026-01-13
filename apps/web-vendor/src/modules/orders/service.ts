@@ -43,9 +43,10 @@ export class OrdersService {
 
     /**
      * Update order
+     * Supports status updates, tracking information, courier details, and notes
      */
     static async updateOrder(id: string, updates: OrderUpdateInput): Promise<OrderWithRelations> {
-        const response = await apiRequest<{ order: OrderWithRelations }>(`${API_BASE}/${id}`, {
+        const response = await apiRequest<{ order: OrderWithRelations; success: boolean }>(`${API_BASE}/${id}`, {
             method: "PATCH",
             body: JSON.stringify(updates),
         });

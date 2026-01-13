@@ -5,93 +5,25 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-// Create admin client for server-side operations
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-    });
-}
-
-/**
- * Get vendor ID from authenticated user via vendor_members
- */
-async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
-    // First check vendor_members (for all team members including owner)
-    const { data: membership, error: membershipError } = await supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    if (membership && !membershipError) return membership.vendor_id;
-
-    // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor, error: vendorError } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    return vendor?.id || null;
-}
-
-/**
- * Valid status transitions
- */
-const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-    pending: ["confirmed", "cancelled"],
-    confirmed: ["processing", "cancelled"],
-    processing: ["shipped", "cancelled"],
-    shipped: ["delivered", "returned"],
-    delivered: ["returned"],
-    cancelled: [], // Terminal state
-    returned: ["refunded"],
-    refunded: [], // Terminal state
-};
-
-/**
- * Validate if a status transition is allowed
- */
-function isValidStatusTransition(currentStatus: string, newStatus: string): boolean {
-    const validNextStatuses = VALID_STATUS_TRANSITIONS[currentStatus] || [];
-    return validNextStatuses.includes(newStatus);
-}
+import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
+import { isValidStatusTransition, VALID_STATUS_TRANSITIONS } from "@/modules/orders/utils";
 
 /**
  * Get single order with all relations
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabase = createAdminClient();
         const { id } = await params;
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
 
-        // Fetch order with all relations
+        // Fetch order with all relations - optimized to fetch only essential fields
         const { data: order, error } = await supabase
             .from("orders")
             .select(
@@ -169,27 +101,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabase = createAdminClient();
         const { id } = await params;
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
@@ -216,6 +133,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             vendor_notes,
             shipped_at,
             delivered_at,
+            courier_partner_name,
+            awb_id,
+            courier_notes,
         } = body;
 
         // Build update object
@@ -229,49 +149,61 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             if (!isValidStatusTransition(currentOrder.status, status)) {
                 return NextResponse.json(
                     {
-                        error: `Invalid status transition from '${currentOrder.status}' to '${status}'`,
+                        error: `Invalid status transition from '${currentOrder.status}' to '${status}'. Valid transitions: ${VALID_STATUS_TRANSITIONS[currentOrder.status]?.join(", ") || "none"}`,
                     },
                     { status: 400 }
                 );
             }
 
             // Validate tracking number is provided when shipping
-            if (status === "shipped" && !tracking_number && !currentOrder.tracking_number) {
+            if (status === "shipped" && !tracking_number && !currentOrder.tracking_number && !awb_id && !currentOrder.awb_id) {
                 return NextResponse.json(
-                    { error: "Tracking number is required when marking order as shipped" },
+                    { error: "Tracking number or AWB ID is required when marking order as shipped" },
                     { status: 400 }
                 );
             }
 
             updates.status = status;
 
-            // Auto-set timestamps based on status
-            if (status === "shipped" && !shipped_at) {
-                updates.shipped_at = new Date().toISOString();
+            // Auto-set timestamps based on status (only if not already set)
+            const now = new Date().toISOString();
+            if (status === "shipped" && !currentOrder.shipped_at && !shipped_at) {
+                updates.shipped_at = now;
             }
-            if (status === "delivered" && !delivered_at) {
-                updates.delivered_at = new Date().toISOString();
+            if (status === "delivered" && !currentOrder.delivered_at && !delivered_at) {
+                updates.delivered_at = now;
             }
         }
 
-        // Handle other updates
+        // Handle tracking information
         if (tracking_number !== undefined) {
-            updates.tracking_number = tracking_number;
+            updates.tracking_number = tracking_number || null;
         }
         if (tracking_url !== undefined) {
-            updates.tracking_url = tracking_url;
+            updates.tracking_url = tracking_url || null;
         }
+        if (awb_id !== undefined) {
+            updates.awb_id = awb_id || null;
+        }
+        if (courier_partner_name !== undefined) {
+            updates.courier_partner_name = courier_partner_name || null;
+        }
+        if (courier_notes !== undefined) {
+            updates.courier_notes = courier_notes || null;
+        }
+
+        // Handle other updates
         if (estimated_delivery_date !== undefined) {
-            updates.estimated_delivery_date = estimated_delivery_date;
+            updates.estimated_delivery_date = estimated_delivery_date || null;
         }
         if (vendor_notes !== undefined) {
-            updates.vendor_notes = vendor_notes;
+            updates.vendor_notes = vendor_notes || null;
         }
         if (shipped_at !== undefined) {
-            updates.shipped_at = shipped_at;
+            updates.shipped_at = shipped_at || null;
         }
         if (delivered_at !== undefined) {
-            updates.delivered_at = delivered_at;
+            updates.delivered_at = delivered_at || null;
         }
 
         // Update order
