@@ -5,32 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: userData } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!userData || userData.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 export async function GET(
   request: NextRequest,
@@ -38,7 +13,8 @@ export async function GET(
 ) {
   try {
     const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    // OPTIMIZED: Use cached auth (60s TTL) instead of verifying every time
+    const auth = await getCachedAdmin(request, supabase);
     
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

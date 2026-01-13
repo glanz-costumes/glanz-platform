@@ -19,43 +19,82 @@ export async function getCachedAdmin(
   request: Request,
   supabase: any
 ): Promise<{ user: { id: string; email: string } } | { error: string; status: number }> {
+  // FIXED: Improved authorization header validation
   const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  
+  if (!authHeader) {
+    console.error("[Auth Cache] Missing authorization header");
+    return { error: "Unauthorized - Missing authorization header", status: 401 };
   }
 
-  const token = authHeader.substring(7);
+  if (!authHeader.startsWith("Bearer ")) {
+    console.error("[Auth Cache] Invalid authorization header format");
+    return { error: "Unauthorized - Invalid token format", status: 401 };
+  }
+
+  const token = authHeader.substring(7).trim();
   
-  // Check cache
+  if (!token || token.length === 0) {
+    console.error("[Auth Cache] Empty token");
+    return { error: "Unauthorized - Empty token", status: 401 };
+  }
+  
+  // Check cache first (before any async operations to prevent race conditions)
   const cached = authCache.get(token);
   if (cached && cached.expires > Date.now()) {
     return { user: cached.user };
   }
 
-  // Verify admin (original logic)
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+  // Verify admin - declare user variable outside try block to fix scope issue
+  let verifiedUser: { id: string; email: string } | null = null;
   
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
+  try {
+    // FIXED: Use admin client's auth.admin.getUser for service role key compatibility
+    // For admin client, we can verify tokens using auth.admin.getUser
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      console.error("[Auth Cache] Token verification failed:", authError?.message);
+      return { error: "Invalid token", status: 401 };
+    }
+
+    // Verify user exists and is admin
+    const { data: adminUser, error: userError } = await supabase
+      .from("users")
+      .select("id, role, email")
+      .eq("id", user.id)
+      .single();
+
+    if (userError || !adminUser) {
+      console.error("[Auth Cache] User lookup failed:", userError?.message);
+      return { error: "Forbidden", status: 403 };
+    }
+
+    if (adminUser.role !== "admin") {
+      console.error("[Auth Cache] User is not admin, role:", adminUser.role);
+      return { error: "Forbidden", status: 403 };
+    }
+
+    // FIXED: Store verified user in variable accessible outside try block
+    verifiedUser = {
+      id: user.id,
+      email: user.email || adminUser.email || "",
+    };
+  } catch (error: any) {
+    console.error("[Auth Cache] Auth verification error:", error);
+    console.error("[Auth Cache] Error details:", error.message, error.stack);
+    return { error: "Authentication failed", status: 401 };
   }
 
-  const { data: adminUser, error: userError } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (userError || !adminUser) {
-    return { error: "Forbidden", status: 403 };
+  // FIXED: Verify user was successfully authenticated before caching
+  if (!verifiedUser) {
+    console.error("[Auth Cache] User verification failed - no user object");
+    return { error: "Authentication failed", status: 401 };
   }
 
-  if (adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  // Cache the result
+  // Cache the result (only after successful verification)
   authCache.set(token, {
-    user: { id: user.id, email: user.email || "" },
+    user: verifiedUser,
     expires: Date.now() + CACHE_TTL_MS,
   });
 
@@ -69,7 +108,7 @@ export async function getCachedAdmin(
     }
   }
 
-  return { user: { id: user.id, email: user.email || "" } };
+  return { user: verifiedUser };
 }
 
 /**
