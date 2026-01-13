@@ -154,12 +154,26 @@ export function createClient(): SupabaseClient<Database> {
 function getSupabaseServiceRoleKey(): string {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!key) {
-        throw new Error(
+        const errorMessage = 
             "Missing SUPABASE_SERVICE_ROLE_KEY environment variable. " +
-                "This key is required for admin operations. " +
-                "Please set it in your .env.local file."
-        );
+            "This key is required for admin operations. " +
+            "Please set it in your .env.local file and restart the server.";
+        
+        // In development, provide more helpful error message
+        if (process.env.NODE_ENV === "development") {
+            console.error("❌ Configuration Error:", errorMessage);
+            console.error("📝 Make sure you have created apps/web-admin/.env.local with:");
+            console.error("   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here");
+        }
+        
+        throw new Error(errorMessage);
     }
+    
+    // Validate key format (JWT tokens start with eyJ)
+    if (!key.startsWith("eyJ")) {
+        console.warn("⚠️  SUPABASE_SERVICE_ROLE_KEY format may be incorrect (should start with 'eyJ')");
+    }
+    
     return key;
 }
 

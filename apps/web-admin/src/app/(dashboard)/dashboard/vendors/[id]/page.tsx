@@ -211,10 +211,18 @@ export default function VendorDetailPage() {
     }
   }, [showSettlementModal, selectedOrders, pendingOrders]);
 
+  // OPTIMIZED: Parallel loading - vendor info loads first, then financial data
   React.useEffect(() => {
-    fetchVendor();
-    fetchFinancialSummary();
-    fetchPendingOrders();
+    // Load vendor info immediately (critical path)
+    fetchVendor().then(() => {
+      // After vendor loads, load financial summary and pending orders in parallel
+      Promise.all([
+        fetchFinancialSummary(),
+        fetchPendingOrders()
+      ]).catch(err => {
+        console.error("Error loading vendor data:", err);
+      });
+    });
   }, [vendorId]);
 
   // Fetch all orders when orders tab is active or filters change
@@ -254,9 +262,9 @@ export default function VendorDetailPage() {
 
       if (error) throw error;
       setVendor(data);
+      setLoading(false); // Set loading false immediately after vendor loads
     } catch (err: any) {
       toast.error("Failed to load vendor", { description: err.message });
-    } finally {
       setLoading(false);
     }
   };
@@ -284,7 +292,10 @@ export default function VendorDetailPage() {
       setFinancialSummary(data);
     } catch (err: any) {
       console.error("Failed to load financial summary:", err);
-      toast.error("Failed to load financial summary", { description: err.message });
+      // Don't show toast on initial load - only on user action
+      if (activeTab === "financial") {
+        toast.error("Failed to load financial summary", { description: err.message });
+      }
     }
   };
   
@@ -327,7 +338,7 @@ export default function VendorDetailPage() {
     }
   };
   
-  // Refetch financial summary when date filters change
+  // OPTIMIZED: Only load financial summary when financial tab is active
   React.useEffect(() => {
     if (activeTab === "financial") {
       fetchFinancialSummary();

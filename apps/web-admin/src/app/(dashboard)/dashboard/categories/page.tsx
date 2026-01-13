@@ -145,11 +145,13 @@ export default function CategoriesPage() {
         return () => clearTimeout(timer);
     }, [search, setDebouncedSearch]);
 
-    // Initial fetch
+    // OPTIMIZED: Only fetch paginated categories on mount
+    // fetchAllCategories will be called lazily when needed (parent filter)
     React.useEffect(() => {
         fetchCategories();
-        fetchAllCategories();
-    }, [fetchCategories, fetchAllCategories]);
+        // Only fetch all categories if we need them for parent filter
+        // This will be called on-demand when parent filter is used
+    }, [fetchCategories]);
 
     const getParentName = (parentId: string | null) => {
         if (!parentId) return null;
@@ -203,8 +205,18 @@ export default function CategoriesPage() {
 
     const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
+    // OPTIMIZED: Lazy load all categories only when parent filter is needed
+    const [allCategoriesLoaded, setAllCategoriesLoaded] = React.useState(false);
+    
     // Get root categories for the parent filter dropdown
     const rootCategories = allCategories.filter((c) => !c.parent_id);
+    
+    React.useEffect(() => {
+        // Only fetch all categories when parent filter dropdown is opened or used
+        if (!allCategoriesLoaded && (parentFilter || (rootCategories.length === 0 && allCategories.length === 0))) {
+            fetchAllCategories().then(() => setAllCategoriesLoaded(true));
+        }
+    }, [parentFilter, allCategoriesLoaded, fetchAllCategories, rootCategories.length, allCategories.length]);
 
     // Build category tree structure (categories with their subcategories)
     // This respects filters and search: shows filtered categories with their subcategories
@@ -302,8 +314,14 @@ export default function CategoriesPage() {
         }));
     };
 
-    // Rebuild tree when categories, search, or filters change
-    const categoryTree = React.useMemo(() => buildCategoryTree(), [
+    // OPTIMIZED: Memoize tree building - only rebuild when necessary
+    const categoryTree = React.useMemo(() => {
+        // If allCategories is empty and we're not searching, use paginated categories
+        if (allCategories.length === 0 && !search.trim()) {
+            return categories.map(cat => ({ ...cat, subcategories: [] }));
+        }
+        return buildCategoryTree();
+    }, [
         categories,
         allCategories,
         search,

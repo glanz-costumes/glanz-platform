@@ -6,39 +6,15 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 // GET - List customers
 export async function GET(request: NextRequest) {
   try {
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // OPTIMIZED: Use cached auth (60s TTL) instead of verifying every time
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -71,8 +47,41 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // OPTIMIZED: Get order statistics using efficient aggregation
+    const customerIds = (customers || []).map((c: any) => c.id);
+    const orderStats = new Map<string, { total_orders: number; total_spent: number }>();
+
+    if (customerIds.length > 0) {
+      // Fetch orders for all customers in a single query
+      const { data: ordersData } = await supabase
+        .from("orders")
+        .select("customer_id, total_amount")
+        .in("customer_id", customerIds);
+
+      // OPTIMIZED: Use Map for O(1) lookups and single-pass aggregation
+      if (ordersData && ordersData.length > 0) {
+        for (const order of ordersData) {
+          const existing = orderStats.get(order.customer_id) || { total_orders: 0, total_spent: 0 };
+          orderStats.set(order.customer_id, {
+            total_orders: existing.total_orders + 1,
+            total_spent: existing.total_spent + (order.total_amount || 0),
+          });
+        }
+      }
+    }
+
+    // Attach order statistics to customers
+    const customersWithStats = (customers || []).map((customer: any) => {
+      const stats = orderStats.get(customer.id) || { total_orders: 0, total_spent: 0 };
+      return {
+        ...customer,
+        total_orders: stats.total_orders,
+        total_spent: stats.total_spent,
+      };
+    });
+
     return NextResponse.json({
-      customers: customers || [],
+      customers: customersWithStats,
       total: count,
       page,
       limit,
@@ -89,7 +98,8 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // OPTIMIZED: Use cached auth (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }

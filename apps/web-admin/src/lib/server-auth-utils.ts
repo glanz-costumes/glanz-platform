@@ -6,11 +6,12 @@
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
 
-// Constants
-export const MAX_LOGIN_ATTEMPTS = 5;
-export const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+// Constants - More lenient in development
+const isDevelopment = process.env.NODE_ENV === "development";
+export const MAX_LOGIN_ATTEMPTS = isDevelopment ? 10 : 5;
+export const LOCKOUT_DURATION_MS = isDevelopment ? 5 * 60 * 1000 : 15 * 60 * 1000; // 5 min dev, 15 min prod
 export const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-export const MAX_ATTEMPTS_PER_WINDOW = 3;
+export const MAX_ATTEMPTS_PER_WINDOW = isDevelopment ? 10 : 3; // More lenient in dev
 
 /**
  * Get client IP address from request
@@ -49,16 +50,15 @@ export async function checkRateLimit(
   const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
 
   try {
-    // Check for existing lockout
-    const { data: lockoutCheck } = await supabase
+    // Check for existing lockout (get most recent attempt)
+    const { data: lockoutChecks } = await supabase
       .from("login_attempts")
       .select("lockout_until, attempt_count")
       .eq("email", email.toLowerCase())
-      .or(`ip_address.eq.${ip},email.eq.${email.toLowerCase()}`)
       .order("last_attempt_at", { ascending: false })
-      .limit(1)
-      .single();
+      .limit(1);
 
+    const lockoutCheck = lockoutChecks?.[0];
     if (lockoutCheck?.lockout_until) {
       const lockoutUntil = new Date(lockoutCheck.lockout_until);
       if (lockoutUntil > now) {
@@ -69,6 +69,12 @@ export async function checkRateLimit(
           isLocked: true,
         };
       }
+      // Lockout expired - clear it
+      await supabase
+        .from("login_attempts")
+        .update({ lockout_until: null })
+        .eq("email", email.toLowerCase())
+        .not("lockout_until", "is", null);
     }
 
     // Count recent attempts
@@ -262,6 +268,34 @@ export function validateEmail(email: string): { valid: boolean; error?: string }
   }
 
   return { valid: true };
+}
+
+/**
+ * Clear lockout for a specific email (utility function)
+ * Useful for development or admin recovery
+ */
+export async function clearLockout(email: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = createAdminClient();
+    
+    const { error } = await supabase
+      .from("login_attempts")
+      .update({
+        lockout_until: null,
+        attempt_count: 0,
+      })
+      .eq("email", email.toLowerCase());
+
+    if (error) {
+      console.error("Failed to clear lockout:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Clear lockout error:", error);
+    return { success: false, error: error.message };
+  }
 }
 
 /**
