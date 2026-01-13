@@ -180,12 +180,12 @@ export default function OrderDetailPage() {
       metadataY += 4 + metadataRowSpacing;
 
       // Payment Method
-      const paymentMethod = order.payment_method_at_order_time;
-      const paymentMethodDisplay = paymentMethod === "cod" || paymentMethod === "cash_on_delivery"
+      const paymentMethodForHeader = order.payment_method_at_order_time;
+      const paymentMethodDisplayForHeader = paymentMethodForHeader === "cod" || paymentMethodForHeader === "cash_on_delivery"
         ? "Cash on Delivery"
-        : paymentMethod === "razorpay" || paymentMethod === "online"
+        : paymentMethodForHeader === "razorpay" || paymentMethodForHeader === "online"
         ? "Online Payment"
-        : paymentMethod?.toUpperCase() || "N/A";
+        : paymentMethodForHeader?.toUpperCase() || "N/A";
       
       doc.setFontSize(fontSize11);
       doc.setFont("helvetica", "normal");
@@ -194,11 +194,11 @@ export default function OrderDetailPage() {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-      doc.text(paymentMethodDisplay, headerRightX, metadataY + 4, { align: "right" });
+      doc.text(paymentMethodDisplayForHeader, headerRightX, metadataY + 4, { align: "right" });
       metadataY += 4 + metadataRowSpacing;
 
       // Order Type
-      const orderType = paymentMethodForPDF === "cod" || paymentMethodForPDF === "cash_on_delivery" ? "COD" : "UPI";
+      const orderType = paymentMethodForHeader === "cod" || paymentMethodForHeader === "cash_on_delivery" ? "COD" : "UPI";
       doc.setFontSize(fontSize11);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(colorMuted[0], colorMuted[1], colorMuted[2]);
