@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useMemo } from "react";
-import type { Vendor, OrdersFilters as OrdersFiltersType } from "./types";
+import type { Vendor, OrdersFilters as OrdersFiltersType } from "@/domain/orders/types";
 
 interface OrdersFiltersProps {
   filters: OrdersFiltersType;

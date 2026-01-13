@@ -11,10 +11,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import type { Order, SortField, SortOrder } from "./types";
+import type { OrderListItem as Order, SortField, SortOrder } from "@/domain/orders/types";
 import { OrderStatusBadge } from "./order-status-badge";
 import { PaymentStatusBadge } from "./payment-status-badge";
-import { formatCurrency, formatDate } from "./utils";
+import { formatCurrency, formatDate } from "@/domain/orders/utils";
 
 interface OrdersTableProps {
   orders: Order[];

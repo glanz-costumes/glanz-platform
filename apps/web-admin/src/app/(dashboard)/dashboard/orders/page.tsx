@@ -17,12 +17,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useOrders } from "@/components/orders/use-orders";
+import { useOrders } from "@/domain/orders/hooks/use-orders";
 import { OrdersTable } from "@/components/orders/orders-table";
 import { OrdersFilters } from "@/components/orders/orders-filters";
 import { OrdersPagination } from "@/components/orders/orders-pagination";
 import { OrdersTableSkeleton } from "@/components/orders/orders-table-skeleton";
-import type { OrdersFilters as OrdersFiltersType, SortField, SortOrder } from "@/components/orders/types";
+import type { OrdersFilters as OrdersFiltersType, SortField, SortOrder } from "@/domain/orders/types";
 
 const ITEMS_PER_PAGE = 20;
 
