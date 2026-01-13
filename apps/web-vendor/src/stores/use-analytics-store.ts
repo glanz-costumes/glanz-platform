@@ -1,61 +1,13 @@
 /**
  * Vendor Analytics Store - Zustand-based analytics state management
+ * Thin layer that delegates business logic to AnalyticsService
  */
 
 import { create } from "zustand";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "./use-toast-store";
+import { AnalyticsService } from "@/modules/analytics/service";
+import type { AnalyticsData, AnalyticsPeriod } from "@/modules/analytics/types";
 
-// Period type
-export type AnalyticsPeriod = "today" | "week" | "month" | "year" | "all" | "custom";
-
-// Sales summary interface
-export interface SalesSummary {
-    totalOrders: number;
-    totalRevenue: number;
-    averageOrderValue: number;
-    ordersThisPeriod: number;
-    revenueThisPeriod: number;
-    ordersGrowth: number;
-    revenueGrowth: number;
-}
-
-// Revenue trend data point
-export interface RevenueTrendData {
-    date: string;
-    revenue: number;
-    orders: number;
-}
-
-// Product performance data
-export interface ProductPerformanceData {
-    product_id: string;
-    product_name: string;
-    totalOrders: number;
-    totalRevenue: number;
-    totalQuantity: number;
-}
-
-// Status breakdown data
-export interface StatusBreakdownData {
-    status: string;
-    count: number;
-    revenue: number;
-}
-
-// Full analytics data
-export interface AnalyticsData {
-    salesSummary: SalesSummary;
-    revenueTrends: RevenueTrendData[];
-    productPerformance: ProductPerformanceData[];
-    statusBreakdown: StatusBreakdownData[];
-    period: {
-        start: string;
-        end: string;
-    };
-}
-
-// Store state interface
 interface AnalyticsState {
     // Data
     analytics: AnalyticsData | null;
@@ -91,41 +43,17 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
         set({ loading: true, error: null });
 
         try {
-            const supabase = createBrowserClient();
-            const {
-                data: { session },
-            } = await supabase.auth.getSession();
-
-            if (!session?.access_token) {
-                throw new Error("Session expired");
-            }
-
             const currentPeriod = period ?? get().period;
             const currentDateRange = dateRange ?? get().dateRange;
 
-            // Build query params
-            const params = new URLSearchParams();
-            params.set("period", currentPeriod);
-
-            if (currentPeriod === "custom" && currentDateRange.start && currentDateRange.end) {
-                params.set("start_date", currentDateRange.start);
-                params.set("end_date", currentDateRange.end);
-            }
-
-            const response = await fetch(`/api/analytics?${params.toString()}`, {
-                headers: {
-                    Authorization: `Bearer ${session.access_token}`,
-                },
+            const analytics = await AnalyticsService.fetchAnalytics({
+                period: currentPeriod,
+                startDate: currentDateRange.start || undefined,
+                endDate: currentDateRange.end || undefined,
             });
 
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Failed to fetch analytics");
-            }
-
             set({
-                analytics: result,
+                analytics,
                 period: currentPeriod,
                 dateRange: dateRange ?? get().dateRange,
             });
@@ -162,3 +90,13 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
             dateRange: { start: null, end: null },
         }),
 }));
+
+// Re-export types for backward compatibility
+export type {
+    AnalyticsData,
+    AnalyticsPeriod,
+    SalesSummary,
+    RevenueTrendData,
+    ProductPerformanceData,
+    StatusBreakdownData,
+} from "@/modules/analytics/types";

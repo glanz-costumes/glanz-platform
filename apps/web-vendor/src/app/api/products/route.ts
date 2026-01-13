@@ -5,69 +5,23 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-// Create admin client for server-side operations
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-    });
-}
-
-/**
- * Get vendor ID from authenticated user via vendor_members
- */
-async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
-    // First check vendor_members (for all team members including owner)
-    const { data: membership, error: membershipError } = await supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    if (membership && !membershipError) return membership.vendor_id;
-
-    // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor, error: vendorError } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    return vendor?.id || null;
-}
+import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
+import { generateProductSlug, calculateTotalStock } from "@/modules/products/utils";
 
 /**
  * List vendor's products with filters
  */
 export async function GET(request: NextRequest) {
     try {
-        const supabase = createAdminClient();
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            console.error("Auth error:", authError);
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
-            console.error("Vendor not found for user:", user.id);
-            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
+            return NextResponse.json(
+                { error: "Vendor not found. Please ensure you are associated with a vendor account." },
+                { status: 404 }
+            );
         }
 
         // Parse query params
@@ -151,30 +105,15 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
     try {
-        const supabase = createAdminClient();
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            console.error("Auth error:", authError);
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
-            console.error("Vendor not found for user:", user.id);
-            return NextResponse.json({ error: "Vendor not found. Please ensure you are associated with a vendor account." }, { status: 404 });
+            return NextResponse.json(
+                { error: "Vendor not found. Please ensure you are associated with a vendor account." },
+                { status: 404 }
+            );
         }
 
         // Parse body
@@ -209,36 +148,20 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Valid base price is required" }, { status: 400 });
         }
 
-        // Generate slug
-        const baseSlug = name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/(^-|-$)/g, "");
-
-        // Check for unique slug within vendor
+        // Generate unique slug
         const { data: existingSlugs } = await supabase
             .from("products")
             .select("slug")
             .eq("vendor_id", vendorId)
-            .like("slug", `${baseSlug}%`);
+            .like("slug", `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}%`);
 
-        let slug = baseSlug;
-        if (existingSlugs && existingSlugs.length > 0) {
-            const existingSet = new Set(existingSlugs.map((p) => p.slug));
-            if (existingSet.has(baseSlug)) {
-                let counter = 1;
-                while (existingSet.has(`${baseSlug}-${counter}`)) {
-                    counter++;
-                }
-                slug = `${baseSlug}-${counter}`;
-            }
-        }
+        const slug = generateProductSlug(
+            name,
+            existingSlugs?.map((p) => p.slug) || []
+        );
 
         // Calculate total stock from variants if provided
-        let totalStock = 0;
-        if (variants && Array.isArray(variants)) {
-            totalStock = variants.reduce((sum, v) => sum + (v.stock_quantity || 0), 0);
-        }
+        const totalStock = calculateTotalStock(variants);
 
         // Create product
         const { data: product, error: productError } = await supabase
