@@ -485,9 +485,14 @@ export default function OrderDetailPage() {
       let paymentY = yPosition;
       
       const primaryPaymentForPDF = order.payments?.[0] || null;
-      const paymentMethodForPDF2 = order.payment_method_at_order_time;
-      const paymentStatus = primaryPaymentForPDF?.status || (paymentMethodForPDF2 === "cod" || paymentMethodForPDF2 === "cash_on_delivery" ? "Pending" : "pending");
+      const paymentMethodForPDF = order.payment_method_at_order_time;
+      const paymentStatus = primaryPaymentForPDF?.status || (paymentMethodForPDF === "cod" || paymentMethodForPDF === "cash_on_delivery" ? "Pending" : "pending");
       const paymentStatusDisplay = paymentStatus.charAt(0).toUpperCase() + paymentStatus.slice(1);
+      const paymentMethodDisplayForPDF = paymentMethodForPDF === "cod" || paymentMethodForPDF === "cash_on_delivery"
+        ? "Cash on Delivery"
+        : paymentMethodForPDF === "razorpay" || paymentMethodForPDF === "online"
+        ? "Online Payment"
+        : paymentMethodForPDF?.toUpperCase() || "N/A";
       
       // LEFT COLUMN: Payment Method, Payment Status
       doc.setFont("helvetica", "normal");
@@ -497,7 +502,7 @@ export default function OrderDetailPage() {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-      doc.text(paymentMethodDisplay, paymentCol1X, paymentY + 4.5);
+      doc.text(paymentMethodDisplayForPDF, paymentCol1X, paymentY + 4.5);
       
       paymentY += 4.5 + paymentRowSpacing;
       
