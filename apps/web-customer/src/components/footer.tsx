@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export function Footer() {
     return (
-        <footer className="bg-white border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-8 sm:pb-10 text-gray-500">
+        <footer className="bg-white border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-20 md:pb-10 text-gray-500">
             <div className="container mx-auto px-4 sm:px-6">
                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 lg:gap-16 mb-10 sm:mb-16">
                     {/* Brand */}
@@ -30,7 +30,8 @@ export function Footer() {
                         </p>
                         <div className="flex gap-3 sm:gap-4">
                             <Link
-                                href="https://www.instagram.com/glanzcostumes" target="_blank"
+                                href="https://www.instagram.com/glanzcostumes"
+                                target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
@@ -44,7 +45,8 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="https://www.facebook.com/jomon.pulikottil.5" target="_blank"
+                                href="https://www.facebook.com/jomon.pulikottil.5"
+                                target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
@@ -58,7 +60,8 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="https://wa.me/919539708899" target="_blank"
+                                href="https://wa.me/919539708899"
+                                target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
