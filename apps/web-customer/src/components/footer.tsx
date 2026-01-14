@@ -112,16 +112,46 @@ export function Footer() {
                             Support
                         </h3>
                         <ul className="space-y-2 sm:space-y-4 text-xs sm:text-sm">
-                            {["Track Order", "Returns & Exchanges", "Shipping Policy", "Contact Us", "FAQ"].map((item) => (
-                                <li key={item}>
-                                    <Link
-                                        href={`/${item.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-")}`}
-                                        className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
-                                    >
-                                        {item}
-                                    </Link>
-                                </li>
-                            ))}
+                            <li>
+                                <Link
+                                    href="/shipping-policy"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Shipping Policy
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/cancellation-refund"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Cancellations & Refunds
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/privacy-policy"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Privacy Policy
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/terms-and-conditions"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Terms & Conditions
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/contact-us"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Contact Us
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 
@@ -152,14 +182,14 @@ export function Footer() {
                 <div className="border-t border-gray-100 pt-6 sm:pt-8 flex flex-col md:flex-row justify-between items-center text-[10px] sm:text-xs text-gray-400 gap-3 sm:gap-4">
                     <p>&copy; {new Date().getFullYear()} Glanz Platform. All rights reserved.</p>
                     <div className="flex gap-4 sm:gap-8">
-                        <Link href="/privacy" className="hover:text-(--primary) transition-colors">
+                        <Link href="/privacy-policy" className="hover:text-(--primary) transition-colors">
                             Privacy Policy
                         </Link>
                         <Link href="/terms-and-conditions" className="hover:text-(--primary) transition-colors">
                             Terms of Service
                         </Link>
-                        <Link href="/accessibility" className="hover:text-(--primary) transition-colors">
-                            Accessibility
+                        <Link href="/contact-us" className="hover:text-(--primary) transition-colors">
+                            Contact Us
                         </Link>
                     </div>
                 </div>
