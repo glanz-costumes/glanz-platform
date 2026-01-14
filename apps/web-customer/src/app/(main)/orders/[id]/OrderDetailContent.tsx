@@ -267,7 +267,27 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
         if (status === "cancelled") {
             return [
                 { key: "placed", label: "Order Placed", date: order.created_at, icon: ClipboardList },
-                { key: "cancelled", label: "Cancelled", date: order.updated_at, icon: XCircle, color: "text-red-600" },
+                {
+                    key: "cancelled",
+                    label: "Order Cancelled",
+                    date: order.updated_at,
+                    icon: XCircle,
+                    color: "text-red-600",
+                },
+            ];
+        }
+
+        // Failed Payment Flow
+        if (status === "failed") {
+            return [
+                {
+                    key: "pending",
+                    label: "Awaiting Payment",
+                    date: order.created_at,
+                    icon: Clock,
+                    color: "text-orange-600",
+                },
+                { key: "failed", label: "Payment Failed", date: order.updated_at, icon: XCircle, color: "text-red-600" },
             ];
         }
 
