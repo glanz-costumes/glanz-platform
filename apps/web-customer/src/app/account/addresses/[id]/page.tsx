@@ -1,8 +1,3 @@
-/**
- * Address Add/Edit Page
- * Form to add or edit a user address
- */
-
 "use client";
 
 import * as React from "react";
@@ -77,13 +72,9 @@ function AddressFormContent() {
     const [isSaving, setIsSaving] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
-    React.useEffect(() => {
-        if (isEdit && user) {
-            fetchAddress();
-        }
-    }, [isEdit, user, addressId]);
+    const fetchAddress = React.useCallback(async () => {
+        if (!user) return;
 
-    const fetchAddress = async () => {
         try {
             setIsLoading(true);
             const supabase = createBrowserClient();
@@ -92,7 +83,7 @@ function AddressFormContent() {
                 .from("addresses")
                 .select("*")
                 .eq("id", addressId)
-                .eq("user_id", user!.id)
+                .eq("user_id", user.id)
                 .single();
 
             if (fetchError) {
@@ -121,14 +112,27 @@ function AddressFormContent() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [addressId, user]);
+
+    React.useEffect(() => {
+        if (isEdit && user) {
+            fetchAddress();
+        }
+    }, [isEdit, user, fetchAddress]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
         // Validation
-        if (!formData.full_name.trim() || !formData.phone.trim() || !formData.address_line1.trim() || !formData.city.trim() || !formData.state.trim() || !formData.pincode.trim()) {
+        if (
+            !formData.full_name.trim() ||
+            !formData.phone.trim() ||
+            !formData.address_line1.trim() ||
+            !formData.city.trim() ||
+            !formData.state.trim() ||
+            !formData.pincode.trim()
+        ) {
             setError("Please fill in all required fields");
             return;
         }
@@ -206,9 +210,9 @@ function AddressFormContent() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
+            <div className="min-h-screen flex items-center justify-center bg-(--background)">
                 <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-gray-200 border-t-[var(--primary)] rounded-full animate-spin mx-auto"></div>
+                    <div className="w-12 h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
                     <p className="mt-4 text-sm text-gray-600">Loading address...</p>
                 </div>
             </div>
@@ -216,27 +220,25 @@ function AddressFormContent() {
     }
 
     return (
-        <div className="min-h-screen bg-[var(--background)] py-8">
+        <div className="min-h-screen bg-(--background) py-8">
             <div className="container mx-auto px-4 max-w-3xl">
                 <div className="mb-6">
-                    <button
-                        onClick={() => router.back()}
-                        className="text-sm text-gray-600 hover:text-[var(--primary)] mb-4"
-                    >
+                    <button onClick={() => router.back()} className="text-sm text-gray-600 hover:text-(--primary) mb-4">
                         ← Back
                     </button>
-                    <h1 className="text-3xl font-bold text-[var(--foreground)]">
+                    <h1 className="text-3xl font-bold text-(--foreground)">
                         {isEdit ? "Edit Address" : "Add New Address"}
                     </h1>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
-                <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
+                <form
+                    onSubmit={handleSubmit}
+                    className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6"
+                >
                     {/* Full Name */}
                     <div>
                         <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
@@ -250,7 +252,7 @@ function AddressFormContent() {
                             onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                             disabled={isSaving}
                             placeholder="Enter full name"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -267,7 +269,7 @@ function AddressFormContent() {
                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                             disabled={isSaving}
                             placeholder="Enter phone number"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -284,7 +286,7 @@ function AddressFormContent() {
                             onChange={(e) => setFormData({ ...formData, address_line1: e.target.value })}
                             disabled={isSaving}
                             placeholder="House/Flat No., Building Name"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -300,7 +302,7 @@ function AddressFormContent() {
                             onChange={(e) => setFormData({ ...formData, address_line2: e.target.value })}
                             disabled={isSaving}
                             placeholder="Street, Area, Colony"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -316,7 +318,7 @@ function AddressFormContent() {
                             onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
                             disabled={isSaving}
                             placeholder="Nearby landmark"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -334,7 +336,7 @@ function AddressFormContent() {
                                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                                 disabled={isSaving}
                                 placeholder="City"
-                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                             />
                         </div>
 
@@ -348,7 +350,7 @@ function AddressFormContent() {
                                 value={formData.state}
                                 onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                                 disabled={isSaving}
-                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                             >
                                 <option value="">Select State</option>
                                 {INDIAN_STATES.map((state) => (
@@ -372,7 +374,7 @@ function AddressFormContent() {
                                 onChange={(e) => setFormData({ ...formData, pincode: e.target.value.replace(/\D/g, "") })}
                                 disabled={isSaving}
                                 placeholder="6 digits"
-                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                             />
                         </div>
                     </div>
@@ -402,7 +404,7 @@ function AddressFormContent() {
                             value={formData.type}
                             onChange={(e) => setFormData({ ...formData, type: e.target.value as AddressType })}
                             disabled={isSaving}
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         >
                             <option value={AddressType.HOME}>Home</option>
                             <option value={AddressType.WORK}>Work</option>
@@ -418,7 +420,7 @@ function AddressFormContent() {
                             checked={formData.is_default}
                             onChange={(e) => setFormData({ ...formData, is_default: e.target.checked })}
                             disabled={isSaving}
-                            className="h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 rounded"
+                            className="h-4 w-4 text-(--primary) focus:ring-(--primary) border-gray-300 rounded"
                         />
                         <label htmlFor="isDefault" className="ml-2 text-sm text-gray-700">
                             Set as default address
@@ -430,7 +432,7 @@ function AddressFormContent() {
                         <button
                             type="submit"
                             disabled={isSaving}
-                            className="px-6 py-2.5 rounded-lg font-medium text-white bg-[var(--primary)] hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
+                            className="px-6 py-2.5 rounded-lg font-medium text-white bg-(--primary) hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
                         >
                             {isSaving ? "Saving..." : isEdit ? "Update Address" : "Add Address"}
                         </button>
@@ -456,4 +458,3 @@ export default function AddressFormPage() {
         </ProtectedRoute>
     );
 }
-
