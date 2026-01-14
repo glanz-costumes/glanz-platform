@@ -30,7 +30,7 @@ export function Footer() {
                         </p>
                         <div className="flex gap-3 sm:gap-4">
                             <Link
-                                href="#"
+                                href="https://www.instagram.com/glanzcostumes" target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
                             >
                                 <svg
@@ -44,7 +44,7 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="#"
+                                href="https://www.facebook.com/jomon.pulikottil.5" target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
                             >
                                 <svg
@@ -58,7 +58,7 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="#"
+                                href="https://wa.me/919539708899" target="_blank"
                                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
                             >
                                 <svg
