@@ -23,7 +23,7 @@ export function NewsletterSection() {
     };
 
     return (
-        <section className="px-3 sm:px-4 md:px-6 pb-16 sm:pb-20">
+        <section className="px-3 sm:px-4 md:px-6 pb-4 sm:pb-20">
             <div className="relative bg-(--primary) rounded-2xl sm:rounded-3xl overflow-hidden p-6 sm:p-8 md:p-12 lg:p-20">
                 {/* Decorative blur circles */}
                 <div className="absolute top-0 right-0 -mr-16 sm:-mr-20 -mt-16 sm:-mt-20 w-48 sm:w-64 md:w-80 h-48 sm:h-64 md:h-80 bg-white/10 rounded-full blur-3xl" />
