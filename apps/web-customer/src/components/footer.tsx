@@ -31,7 +31,7 @@ export function Footer() {
                         <div className="flex gap-3 sm:gap-4">
                             <Link
                                 href="https://www.instagram.com/glanzcostumes" target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -45,7 +45,7 @@ export function Footer() {
 
                             <Link
                                 href="https://www.facebook.com/jomon.pulikottil.5" target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -59,7 +59,7 @@ export function Footer() {
 
                             <Link
                                 href="https://wa.me/919539708899" target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
