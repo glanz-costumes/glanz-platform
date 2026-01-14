@@ -53,7 +53,7 @@ export default async function Home() {
     // Fetch categories, products, and banners in parallel
     // Products filtered by total_stock > 0 at database level for only in-stock items
     const [categoriesResult, newArrivalsResult, bestSellersResult, bannersResult] = await Promise.all([
-        getTopCategories(supabase, 8),
+        getTopCategories(supabase, 4),
         supabase
             .from("products")
             .select(
@@ -190,7 +190,7 @@ export default async function Home() {
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
                 <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
-                    <div className="px-3 sm:px-4 md:px-6">
+                    <div className="container mx-auto px-4 sm:px-6">
                         <PromotionalBanner
                             image={
                                 formattedNewArrivals[0]?.image ||

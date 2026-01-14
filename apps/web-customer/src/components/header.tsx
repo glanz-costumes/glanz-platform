@@ -496,7 +496,7 @@ export function Header() {
                                                 setShowAccountMenu(!showAccountMenu);
                                             }
                                         }}
-                                        className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
+                                        className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 cursor-pointer"
                                         aria-label="Account"
                                     >
                                         <svg
@@ -570,7 +570,7 @@ export function Header() {
                                                         setShowSignOutModal(true);
                                                     }}
                                                     disabled={signOutMutation.isPending}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1"
+                                                    className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1 cursor-pointer"
                                                 >
                                                     <svg
                                                         className="w-4 h-4"
