@@ -157,7 +157,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-gray-50 sm:min-h-screen min-h-[calc(50vh-4rem)]">
             {/* Header / Title Area */}
             <div className="bg-white border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
