@@ -8,10 +8,9 @@ interface ProductGridProps {
     subtitle?: string;
     products: Product[];
     viewAllHref?: string;
-    viewAllLabel?: string;
 }
 
-export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLabel = "View All" }: ProductGridProps) {
+export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductGridProps) {
     if (!products || products.length === 0) {
         return null;
     }

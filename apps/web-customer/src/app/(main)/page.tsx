@@ -7,6 +7,43 @@ import { TrustBadges } from "@/components/trust-badges";
 import { PromotionalBanner } from "@/components/promotional-banner";
 import { NewsletterSection } from "@/components/newsletter-section";
 
+// Type for banner row from database
+interface BannerRow {
+    id: string;
+    image_url: string;
+    mobile_image_url?: string | null;
+    title?: string | null;
+    subtitle?: string | null;
+    button_text?: string | null;
+    link_type?: string | null;
+    link_url?: string | null;
+    category_id?: string | null;
+    product_id?: string | null;
+    vendor_id?: string | null;
+}
+
+// Type for product with variants from database
+interface ProductWithVariants {
+    id: string;
+    name: string;
+    slug: string;
+    base_price: number;
+    compare_at_price?: number | null;
+    primary_image_url?: string | null;
+    image_urls?: string[] | null;
+    created_at: string;
+    categories?: { id: string; name: string; slug: string } | null;
+    product_variants: Array<{
+        id: string;
+        stock_quantity: number;
+        is_available: boolean;
+        price: number;
+        compare_at_price?: number | null;
+        color?: string | null;
+        size?: string | null;
+    }>;
+}
+
 export default async function Home() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
@@ -55,7 +92,7 @@ export default async function Home() {
     const rawBanners = bannersResult.data || [];
 
     // Map banners to component format
-    const banners: HeroBannerData[] = rawBanners.map((b: any) => {
+    const banners: HeroBannerData[] = rawBanners.map((b: BannerRow) => {
         // Build CTA link based on link_type
         let ctaLink = "/products"; // default
         if (b.link_type === "category" && b.category_id) {
@@ -89,7 +126,7 @@ export default async function Home() {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formatProduct = (p: any) => {
+    const formatProduct = (p: ProductWithVariants) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
             (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
@@ -147,13 +184,13 @@ export default async function Home() {
                 subtitle="Discover the latest additions to our exclusive costume collection"
                 products={formattedNewArrivals}
                 viewAllHref="/products"
-                viewAllLabel="View All New Arrivals"
+                // viewAllLabel="View All New Arrivals"
             />
 
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
                 <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
-                    <div className="container mx-auto px-4 sm:px-6">
+                    <div className="px-3 sm:px-4 md:px-6">
                         <PromotionalBanner
                             image={
                                 formattedNewArrivals[0]?.image ||
@@ -174,8 +211,8 @@ export default async function Home() {
                 title="Best Sellers"
                 subtitle="Our most loved costumes, handpicked for you"
                 products={formattedBestSellers}
-                viewAllHref="/products?sort=popular"
-                viewAllLabel="View All Best Sellers"
+                viewAllHref="/products?sort=popularity"
+                // viewAllLabel="View All Best Sellers"
             />
 
             {/* Newsletter Section */}
