@@ -88,7 +88,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 </div>
                             </div>
                         ))}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-black/10 pointer-events-none z-10" />
+                        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/40 to-black/10 pointer-events-none z-10" />
                         <div className="absolute inset-0 flex items-end pointer-events-none z-20">
                             <div className="p-6 sm:p-8 max-w-[90%] sm:max-w-[400px] pointer-events-auto">
                                 {currentBanner.badge && (
@@ -112,7 +112,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 <div>
                                     <Link href={currentBanner.ctaLink || "/products"}>
                                         <Button
-                                            className="!rounded-full !h-12 !px-8 !bg-white !text-gray-900 hover:!bg-gray-50 !font-bold !text-base !shadow-xl hover:!shadow-2xl hover:!scale-105 !transition-all !duration-200 !border-0"
+                                            className="rounded-full! h-12! px-8! bg-white! text-gray-900! hover:bg-gray-50! font-bold! text-base! shadow-xl! hover:shadow-2xl! hover:scale-105! transition-all! duration-200! border-0!"
                                             variant="default"
                                         >
                                             <span className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
             <section className="hidden lg:block relative w-full bg-gray-50">
                 <div className="relative w-full h-[460px] overflow-hidden group" onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
                     {/* Background with gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-[var(--primary)]/10 via-gray-50 to-gray-100" />
+                    <div className="absolute inset-0 bg-linear-to-br from-(--primary)/10 via-gray-50 to-gray-100" />
                     
                     {/* Container */}
                     <div className="relative max-w-7xl mx-auto h-full px-8 xl:px-12 flex items-center justify-between">
@@ -163,7 +163,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             <div className="pt-2">
                                 <Link href={currentBanner.ctaLink || "/products"}>
                                     <Button
-                                        className="h-12 px-8 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white font-semibold text-base shadow-lg hover:shadow-xl transition-all duration-200"
+                                        className="h-12 px-8 rounded-xl bg-(--primary) hover:bg-(--primary)/90 text-white font-semibold text-base shadow-lg hover:shadow-xl transition-all duration-200"
                                         variant="default"
                                     >
                                         {currentBanner.ctaText || "Shop now"}
@@ -235,7 +235,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                         onClick={() => setCurrent(index)}
                                         className={`rounded-full transition-all duration-300 ${
                                             current === index
-                                                ? "bg-[var(--primary)] w-8 h-2 shadow-md"
+                                                ? "bg-(--primary) w-8 h-2 shadow-md"
                                                 : "bg-gray-400 hover:bg-gray-500 w-2 h-2"
                                         }`}
                                         aria-label={`Go to slide ${index + 1}`}
