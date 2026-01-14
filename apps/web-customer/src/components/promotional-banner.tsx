@@ -35,7 +35,7 @@ export function PromotionalBanner({
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div
-                className={`absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent flex flex-col justify-center ${positionClasses[position]}`}
+                className={`absolute inset-0 bg-linear-to-r from-black/60 via-black/40 to-transparent flex flex-col justify-center ${positionClasses[position]}`}
             >
                 <div className="max-w-[85%] sm:max-w-md">
                     <h2 className="text-lg sm:text-xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white mb-1.5 sm:mb-2 md:mb-3 lg:mb-4">

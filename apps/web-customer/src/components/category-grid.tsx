@@ -62,9 +62,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                         ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-400" />
+                            <div className="absolute inset-0 bg-linear-to-br from-gray-200 to-gray-400" />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
+                        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
                         <div className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-4 sm:left-6 md:left-8">
                             <h3 className="text-white text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-1 sm:mb-2">
                                 {first.name}
@@ -89,9 +89,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                         ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-400" />
+                            <div className="absolute inset-0 bg-linear-to-br from-gray-200 to-gray-400" />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                        <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent" />
                         <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 left-3 sm:left-4 md:left-6">
                             <h3 className="text-white text-sm sm:text-base md:text-lg lg:text-xl font-bold">
                                 {second.name}
@@ -115,9 +115,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                         ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-400" />
+                            <div className="absolute inset-0 bg-linear-to-br from-gray-200 to-gray-400" />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                        <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent" />
                         <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 left-3 sm:left-4 md:left-6">
                             <h3 className="text-white text-sm sm:text-base md:text-lg lg:text-xl font-bold">
                                 {third.name}
@@ -130,7 +130,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                 {fourth && (
                     <Link
                         href={`/products?category=${fourth.slug}`}
-                        className="col-span-2 relative overflow-hidden rounded-xl sm:rounded-2xl cursor-pointer group aspect-[2/1] md:aspect-auto"
+                        className="col-span-2 relative overflow-hidden rounded-xl sm:rounded-2xl cursor-pointer group aspect-2/1 md:aspect-auto"
                     >
                         {fourth.image_url ? (
                             <Image
@@ -141,9 +141,9 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                         ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-400" />
+                            <div className="absolute inset-0 bg-linear-to-br from-gray-200 to-gray-400" />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                        <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent" />
                         <div className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-4 sm:left-6 md:left-8">
                             <h3 className="text-white text-base sm:text-lg md:text-xl lg:text-2xl font-bold">
                                 {fourth.name}

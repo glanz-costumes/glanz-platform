@@ -64,18 +64,18 @@ export function ToastContainer() {
     if (toasts.length === 0) return null;
 
     return (
-        <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm">
+        <div className="fixed top-4 right-4 z-9999 flex flex-col gap-2 max-w-sm">
             {toasts.map((toast) => (
                 <div
                     key={toast.id}
                     className="px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-in slide-in-from-right fade-in duration-300"
                     style={{ background: colorMap[toast.type].bg, color: colorMap[toast.type].text }}
                 >
-                    <span className="flex-shrink-0">{iconMap[toast.type]}</span>
+                    <span className="shrink-0">{iconMap[toast.type]}</span>
                     <span className="text-sm font-medium flex-1">{toast.message}</span>
                     <button
                         onClick={() => hideToast(toast.id)}
-                        className="p-1 hover:opacity-80 transition-opacity flex-shrink-0 cursor-pointer"
+                        className="p-1 hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

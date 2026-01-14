@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
-
-import { formatPrice } from "@/lib/formatters";
 
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
@@ -52,11 +50,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
     const { toggleWishlist, isInWishlist } = useWishlistStore();
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+    // Use useSyncExternalStore for hydration-safe client detection
+    // This avoids the "setState in useEffect" lint warning
+    const isMounted = useSyncExternalStore(
+        () => () => {}, // subscribe (noop)
+        () => true, // getSnapshot (client)
+        () => false // getServerSnapshot (server)
+    );
 
     const isWishlisted = isMounted && isInWishlist(String(product.id));
 
@@ -156,8 +156,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                             isHovered ? "md:opacity-100 md:translate-y-0" : ""
                         }`}
                     >
-                        {isOutOfStock ? 
-                        (
+                        {isOutOfStock ? (
                             <button
                                 disabled
                                 className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed sm:flex hidden items-center justify-center gap-2"
@@ -172,8 +171,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                                 </svg>
                                 <span className="hidden md:inline">Out of Stock</span>
                             </button>
-                        ) 
-                        : (
+                        ) : (
                             <button
                                 onClick={handleAddToCart}
                                 disabled={isAdding}

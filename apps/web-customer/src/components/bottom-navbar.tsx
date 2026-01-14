@@ -128,12 +128,12 @@ export function BottomNavbar() {
                             key={`${item.label}-${index}`}
                             href={item.href}
                             className={`flex flex-col items-center justify-center gap-1 flex-1 h-full relative ${
-                                isActive ? "text-[var(--primary)]" : "text-gray-600"
+                                isActive ? "text-(--primary)" : "text-gray-600"
                             }`}
                         >
                             <div className="relative">{isActive ? item.activeIcon : item.icon}</div>
                             <span
-                                className={`text-[10px] font-medium ${isActive ? "text-[var(--primary)]" : "text-gray-600"}`}
+                                className={`text-[10px] font-medium ${isActive ? "text-(--primary)" : "text-gray-600"}`}
                             >
                                 {item.label}
                             </span>
