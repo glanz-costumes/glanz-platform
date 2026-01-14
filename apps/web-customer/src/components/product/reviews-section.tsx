@@ -94,7 +94,7 @@ export function ReviewsSection({ reviews = MOCK_REVIEWS }: ReviewsSectionProps) 
                     <div key={review.id} className="border-b border-gray-100 pb-6 last:border-0">
                         <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center font-bold">
+                                <div className="w-10 h-10 rounded-full bg-(--primary)/10 text-(--primary) flex items-center justify-center font-bold">
                                     {review.author.charAt(0)}
                                 </div>
                                 <div>
