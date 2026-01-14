@@ -159,19 +159,6 @@ export default function ContactUsPage() {
 
                         <div>
                             <h3 className="font-medium text-gray-900 text-sm sm:text-base mb-1">
-                                What is your return policy?
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                                We accept returns within 7 days of delivery for eligible products. Please see our{" "}
-                                <Link href="/cancellation-refund" className="text-(--primary)">
-                                    Cancellation and Refund Policy
-                                </Link>{" "}
-                                for details.
-                            </p>
-                        </div>
-
-                        <div>
-                            <h3 className="font-medium text-gray-900 text-sm sm:text-base mb-1">
                                 Do you offer custom costumes?
                             </h3>
                             <p className="text-sm text-gray-600">
