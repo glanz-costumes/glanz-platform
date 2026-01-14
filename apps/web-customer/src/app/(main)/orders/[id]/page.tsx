@@ -42,14 +42,6 @@ export default async function OrderPage({ params }: OrderPageProps) {
 
     const { data: order, error } = await getOrderDetails(supabase, id);
 
-    console.log("[DEBUG] getOrderDetails Result:", {
-        id,
-        orderFound: !!order,
-        itemsCount: order?.items?.length,
-        shippingAddress: !!order?.shipping_address,
-        error,
-    });
-
     if (error || !order) {
         // Handle error gracefully or redirect
         console.error("Error fetching order:", error);

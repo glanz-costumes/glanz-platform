@@ -20,7 +20,8 @@ interface OrderItemCardProps {
 
 export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const isDelivered = item.status === "delivered";
-    const statusColor = isDelivered ? "bg-green-500" : "bg-primary";
+    const isCancelledOrFailed = item.status === "cancelled" || item.status === "failed";
+    const statusColor = isDelivered ? "bg-green-500" : isCancelledOrFailed ? "bg-red-500" : "bg-primary";
     const deliveryDate = item.delivered_at ? format(new Date(item.delivered_at), "MMM dd, yyyy") : "Tomorrow, by 9pm";
 
     const getStatusDetails = (status: string) => {
@@ -41,11 +42,13 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                     description: "Your item has been delivered successfully",
                 };
             case "cancelled":
-                return { title: "Cancelled", description: "Your order was cancelled" };
+                return { title: "Order Cancelled", description: "Your order was cancelled" };
             case "returned":
                 return { title: "Returned", description: "Your order was returned" };
             case "pending":
                 return { title: "Payment Pending", description: "Your order is pending payment" };
+            case "failed":
+                return { title: "Failed", description: "Your order payment failed" };
             default:
                 return { title: status, description: "Your order status is updated" };
         }
@@ -135,7 +138,9 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
 
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     {/* Status - Highlighted */}
-                    <p className={`text-xs font-semibold ${isDelivered ? "text-gray-900" : "text-green-600"}`}>
+                    <p
+                        className={`text-xs font-semibold ${isCancelledOrFailed ? "text-red-600" : isDelivered ? "text-gray-900" : "text-green-600"}`}
+                    >
                         {statusDetails.title}
                     </p>
 
