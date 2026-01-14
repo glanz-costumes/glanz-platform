@@ -64,7 +64,7 @@ export function ProductCarousel({ title, products, viewAllLink, hideActions = fa
                 {viewAllLink && (
                     <Link
                         href={viewAllLink}
-                        className="text-sm font-semibold text-[var(--primary)] hover:text-[var(--primary)]/80 transition-colors"
+                        className="text-sm font-semibold text-(--primary) hover:text-(--primary)/80 transition-colors"
                     >
                         View All
                     </Link>
@@ -76,7 +76,7 @@ export function ProductCarousel({ title, products, viewAllLink, hideActions = fa
                 {canScrollLeft && (
                     <button
                         onClick={() => scroll("left")}
-                        className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-20 w-12 h-12 bg-white border border-gray-200 shadow-lg rounded-full items-center justify-center text-gray-600 hover:text-[var(--primary)] hover:border-[var(--primary)] transition-all opacity-0 group-hover:opacity-100"
+                        className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-20 w-12 h-12 bg-white border border-gray-200 shadow-lg rounded-full items-center justify-center text-gray-600 hover:text-(--primary) hover:border-(--primary) transition-all opacity-0 group-hover:opacity-100"
                         aria-label="Scroll left"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,10 +88,10 @@ export function ProductCarousel({ title, products, viewAllLink, hideActions = fa
                 {/* Scroll Container */}
                 <div
                     ref={scrollContainerRef}
-                    className="flex overflow-x-auto pb-6 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide gap-4 md:gap-6 snap-x snap-mandatory scroll-smooth"
+                    className="flex overflow-x-auto pb-6 scrollbar-hide gap-4 md:gap-6 snap-x snap-mandatory scroll-smooth"
                 >
                     {products.map((product) => (
-                        <div key={product.id} className="w-[160px] md:w-[220px] flex-shrink-0 snap-start">
+                        <div key={product.id} className="w-[160px] md:w-[220px] shrink-0 snap-start">
                             <ProductCard product={product} hideActions={hideActions} />
                         </div>
                     ))}
@@ -101,7 +101,7 @@ export function ProductCarousel({ title, products, viewAllLink, hideActions = fa
                 {canScrollRight && (
                     <button
                         onClick={() => scroll("right")}
-                        className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-20 w-12 h-12 bg-white border border-gray-200 shadow-lg rounded-full items-center justify-center text-gray-600 hover:text-[var(--primary)] hover:border-[var(--primary)] transition-all opacity-0 group-hover:opacity-100"
+                        className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-20 w-12 h-12 bg-white border border-gray-200 shadow-lg rounded-full items-center justify-center text-gray-600 hover:text-(--primary) hover:border-(--primary) transition-all opacity-0 group-hover:opacity-100"
                         aria-label="Scroll right"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

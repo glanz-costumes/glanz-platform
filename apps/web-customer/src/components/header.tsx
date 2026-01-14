@@ -184,7 +184,7 @@ export function Header() {
             {/* Announcement Bar - Mobile Only */}
             <div className="lg:hidden bg-primary text-white text-xs font-semibold tracking-wider uppercase text-center py-2.5 relative overflow-hidden">
                 <div className="relative z-10">Free Shipping on Orders Over ₹1999</div>
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
             </div>
 
             {/* Main Header */}
@@ -198,8 +198,8 @@ export function Header() {
                     <div className="lg:hidden bg-white">
                         <div className="flex items-center justify-between px-4 py-3.5 h-14">
                             {/* Left: Logo/Text */}
-                            <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
-                                <div className="relative w-9 h-9 flex-shrink-0">
+                            <Link href="/" className="flex items-center gap-2 group shrink-0">
+                                <div className="relative w-9 h-9 shrink-0">
                                     <Image
                                         src="/logo.svg"
                                         alt="Glanz"
@@ -209,7 +209,7 @@ export function Header() {
                                         priority
                                     />
                                 </div>
-                                <span className="font-bold text-xl tracking-tight text-[var(--primary)] transition-colors whitespace-nowrap">
+                                <span className="font-bold text-xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
                                     Glanz
                                 </span>
                             </Link>
@@ -219,7 +219,7 @@ export function Header() {
                                 {/* Search Icon - Opens Search Page */}
                                 <Link
                                     href="/search"
-                                    className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
                                     aria-label="Search"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -235,7 +235,7 @@ export function Header() {
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative"
                                     aria-label="Wishlist"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -256,7 +256,7 @@ export function Header() {
                                 {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-700 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative"
                                     aria-label="Shopping Cart"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -283,8 +283,8 @@ export function Header() {
                     {/* Top Bar - Logo on Left, Search & Actions on Right */}
                     <div className="flex items-center justify-between gap-4 lg:gap-6 py-4">
                         {/* Logo - Left Side */}
-                        <Link href="/" className="flex items-center gap-2 lg:gap-3 group flex-shrink-0">
-                            <div className="relative w-10 h-10 lg:w-12 lg:h-12 flex-shrink-0">
+                        <Link href="/" className="flex items-center gap-2 lg:gap-3 group shrink-0">
+                            <div className="relative w-10 h-10 lg:w-12 lg:h-12 shrink-0">
                                 <Image
                                     src="/logo.svg"
                                     alt="Glanz Costumes"
@@ -294,7 +294,7 @@ export function Header() {
                                     priority
                                 />
                             </div>
-                            <span className="font-bold text-xl lg:text-2xl tracking-tight text-[var(--primary)] transition-colors whitespace-nowrap">
+                            <span className="font-bold text-xl lg:text-2xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
                                 Glanz
                             </span>
                         </Link>
@@ -315,7 +315,7 @@ export function Header() {
                                             setShowSuggestions(true)
                                         }
                                         placeholder="Search..."
-                                        className="w-full pl-11 pr-10 py-2.5 bg-gray-50 border border-gray-300 rounded-md text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all placeholder:text-gray-400"
+                                        className="w-full pl-11 pr-10 py-2.5 bg-gray-50 border border-gray-300 rounded-md text-sm outline-none focus:bg-white focus:border-(--primary) focus:ring-1 focus:ring-(--primary) transition-all placeholder:text-gray-400"
                                     />
                                     <svg
                                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -332,7 +332,7 @@ export function Header() {
                                     </svg>
                                     {isLoadingSuggestions && (
                                         <div className="absolute right-10 top-1/2 -translate-y-1/2">
-                                            <div className="w-4 h-4 border-2 border-gray-300 border-t-[var(--primary)] rounded-full animate-spin"></div>
+                                            <div className="w-4 h-4 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
                                         </div>
                                     )}
                                     {searchQuery && !isLoadingSuggestions && (
@@ -377,7 +377,7 @@ export function Header() {
                                                             onClick={() => handleCategoryClick(category.slug)}
                                                             className="w-full flex items-center gap-2.5 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-8 h-8 relative rounded overflow-hidden bg-gray-100 flex-shrink-0">
+                                                            <div className="w-8 h-8 relative rounded overflow-hidden bg-gray-100 shrink-0">
                                                                 <Image
                                                                     src={category.image}
                                                                     alt={category.name}
@@ -406,7 +406,7 @@ export function Header() {
                                                             onClick={() => handleSuggestionClick(product.slug)}
                                                             className="w-full flex items-center gap-3 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-12 h-12 relative rounded overflow-hidden bg-gray-100 flex-shrink-0">
+                                                            <div className="w-12 h-12 relative rounded overflow-hidden bg-gray-100 shrink-0">
                                                                 <Image
                                                                     src={product.image}
                                                                     alt={product.name}
@@ -419,7 +419,7 @@ export function Header() {
                                                                 <p className="font-medium text-gray-900 text-sm truncate">
                                                                     {product.name}
                                                                 </p>
-                                                                <p className="text-xs text-[var(--primary)] font-semibold mt-0.5">
+                                                                <p className="text-xs text-(--primary) font-semibold mt-0.5">
                                                                     ₹{product.price.toLocaleString()}
                                                                 </p>
                                                             </div>
@@ -433,11 +433,11 @@ export function Header() {
                             </div>
 
                             {/* Right Actions */}
-                            <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
+                            <div className="flex items-center gap-2 lg:gap-3 shrink-0">
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
                                     aria-label="Wishlist"
                                 >
                                     <svg
@@ -463,7 +463,7 @@ export function Header() {
                                 {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
                                     aria-label="Shopping Cart"
                                 >
                                     <svg
@@ -496,7 +496,7 @@ export function Header() {
                                                 setShowAccountMenu(!showAccountMenu);
                                             }
                                         }}
-                                        className="p-2.5 text-gray-600 hover:text-[var(--primary)] hover:bg-gray-50 rounded-full transition-all duration-200"
+                                        className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
                                         aria-label="Account"
                                     >
                                         <svg
