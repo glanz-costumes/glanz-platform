@@ -58,13 +58,15 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
-            {/* Slides */}
-            <div
-                className="flex h-full transition-transform duration-700 ease-out"
-                style={{ transform: `translateX(-${current * 100}%)` }}
-            >
+            {/* Slides - Fade Animation */}
+            <div className="relative w-full h-full">
                 {displayBanners.map((banner, index) => (
-                    <div key={banner.id} className="w-full h-full shrink-0 relative">
+                    <div
+                        key={banner.id}
+                        className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                            index === current ? "opacity-100 z-10" : "opacity-0 z-0"
+                        }`}
+                    >
                         {/* Desktop Image */}
                         <Image
                             src={banner.image}

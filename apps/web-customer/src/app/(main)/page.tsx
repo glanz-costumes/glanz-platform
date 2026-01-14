@@ -153,7 +153,7 @@ export default async function Home() {
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
                 <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
-                    <div className="px-3 sm:px-4 md:px-6">
+                    <div className="container mx-auto px-4 sm:px-6">
                         <PromotionalBanner
                             image={
                                 formattedNewArrivals[0]?.image ||
