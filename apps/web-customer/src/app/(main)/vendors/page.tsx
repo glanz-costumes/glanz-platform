@@ -60,13 +60,40 @@ export default async function VendorsPage({ searchParams }: Props) {
         console.error("Error fetching vendors:", vendorsResult.error);
     }
 
+    // Fetch actual product counts for each vendor
+    const vendorIds = vendors.map((v) => v.id);
+    const productCounts: Record<string, number> = {};
+
+    if (vendorIds.length > 0) {
+        const { data: productCountData } = await supabase
+            .from("products")
+            .select("vendor_id")
+            .in("vendor_id", vendorIds)
+            .eq("is_active", true)
+            .eq("is_deleted", false);
+
+        if (productCountData) {
+            for (const product of productCountData) {
+                if (product.vendor_id) {
+                    productCounts[product.vendor_id] = (productCounts[product.vendor_id] || 0) + 1;
+                }
+            }
+        }
+    }
+
+    // Merge product counts into vendor data
+    const vendorsWithCounts = vendors.map((vendor) => ({
+        ...vendor,
+        active_product_count: productCounts[vendor.id] || 0,
+    }));
+
     // Get unique cities and states
     const uniqueCities = Array.from(new Set(locations.map((l) => l.city).filter(Boolean))).sort();
     const uniqueStates = Array.from(new Set(locations.map((l) => l.state).filter(Boolean))).sort();
 
     return (
         <VendorListing
-            vendors={vendors}
+            vendors={vendorsWithCounts}
             totalCount={totalCount}
             cities={uniqueCities}
             states={uniqueStates}

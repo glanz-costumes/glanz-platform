@@ -55,8 +55,37 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "Failed to fetch vendors" }, { status: 500 });
     }
 
+    // Fetch actual product counts for each vendor
+    const vendorIds = (vendors || []).map((v) => v.id);
+    const productCounts: Record<string, number> = {};
+
+    if (vendorIds.length > 0) {
+        // Get product count for each vendor
+        const { data: productCountData } = await supabase
+            .from("products")
+            .select("vendor_id")
+            .in("vendor_id", vendorIds)
+            .eq("is_active", true)
+            .eq("is_deleted", false);
+
+        if (productCountData) {
+            // Count products per vendor
+            for (const product of productCountData) {
+                if (product.vendor_id) {
+                    productCounts[product.vendor_id] = (productCounts[product.vendor_id] || 0) + 1;
+                }
+            }
+        }
+    }
+
+    // Merge product counts into vendor data
+    const vendorsWithCounts = (vendors || []).map((vendor) => ({
+        ...vendor,
+        active_product_count: productCounts[vendor.id] || 0,
+    }));
+
     return NextResponse.json({
-        vendors: vendors || [],
+        vendors: vendorsWithCounts,
         totalCount: count || 0,
     });
 }

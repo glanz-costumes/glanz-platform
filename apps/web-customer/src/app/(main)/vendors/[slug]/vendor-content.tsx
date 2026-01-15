@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
 import { ProductCard, Product } from "@/components/product-card";
 import { CategoryCard } from "@/components/category-card";
@@ -120,7 +121,15 @@ export function VendorContent({ vendorId, initialProducts, initialCategories, to
             <div>
                 <div className="flex items-center justify-between mb-4 sm:mb-6">
                     <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">All Products</h2>
-                    <span className="text-gray-500 text-xs sm:text-sm">{totalProducts} products</span>
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <span className="text-gray-500 text-xs sm:text-sm">{totalProducts} products</span>
+                        <Link
+                            href={`/products?vendor=${vendorId}`}
+                            className="text-xs sm:text-sm font-medium text-(--primary) hover:underline"
+                        >
+                            View All →
+                        </Link>
+                    </div>
                 </div>
 
                 {products.length > 0 ? (
