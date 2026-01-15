@@ -634,10 +634,10 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     <span className="text-gray-500">Method</span>
                                     <span className="font-medium text-gray-900">
                                         {payment?.payment_method ||
-                                            (order.status === "placed" && !payment ? "COD" : "Online")}
+                                            (order.status === "placed" && !payment ? "Cash On Delivery" : "Online")}
                                     </span>
                                 </div>
-                                <div className="flex justify-between text-xs sm:text-sm">
+                                { payment && payment.gateway!=="cash_on_delivery" && <> <div className="flex justify-between text-xs sm:text-sm">
                                     <span className="text-gray-500">Type</span>
                                     <span className="font-medium text-gray-900">
                                         {payment?.payment_mode ||
@@ -655,7 +655,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     >
                                         {payment?.status === "completed" ? "PAID" : payment?.status || order.status}
                                     </span>
-                                </div>
+                                </div></>}
                                 {/* Details */}
                                 {payment?.card_brand && (
                                     <div className="flex justify-between text-xs sm:text-sm">
