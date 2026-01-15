@@ -173,7 +173,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     // Fetch data in parallel
     const [productsQueryResult, categoriesResult] = await Promise.all([
         productsQuery,
-        getCategories(supabase, undefined, undefined, 6, 0, "product_count"),
+        getCategories(supabase, undefined, undefined, 12, 0, "product_count"),
     ]);
 
     const products = productsQueryResult.data || [];
