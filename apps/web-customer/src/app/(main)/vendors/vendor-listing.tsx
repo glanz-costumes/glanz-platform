@@ -45,13 +45,13 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
         <div className="min-h-screen bg-gray-50 pb-20 lg:pb-0">
             {/* Header */}
             <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
-                <div className="container mx-auto px-4 lg:px-6 py-6 lg:py-8">
-                    <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Shops & Vendors</h1>
-                    <p className="text-gray-600 text-sm lg:text-base">Discover premium costume shops near you</p>
+                <div className="container mx-auto px-4 lg:px-6 py-3 lg:py-8">
+                    <h1 className="text-xl lg:text-4xl font-bold text-gray-900 mb-0.5 lg:mb-2">Shops & Vendors</h1>
+                    <p className="text-gray-600 text-xs lg:text-base">Discover premium costume shops near you</p>
                 </div>
 
                 {/* Filters */}
-                <div className="container mx-auto px-4 lg:px-6 pb-6 space-y-4">
+                <div className="container mx-auto px-4 lg:px-6 pb-3 lg:pb-6 space-y-2 lg:space-y-4">
                     {/* Search Bar */}
                     <div className="relative">
                         <input
@@ -59,11 +59,11 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleFilterChange()}
-                            placeholder="Search shops by name, city, or description..."
-                            className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
+                            placeholder="Search shops..."
+                            className="w-full pl-9 lg:pl-12 pr-10 lg:pr-12 py-2 lg:py-3 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
                         />
                         <svg
-                            className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                            className="w-4 h-4 lg:w-5 lg:h-5 absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -81,21 +81,26 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                                     setSearchQuery("");
                                     handleFilterChange();
                                 }}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors"
+                                className="absolute right-3 lg:right-4 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
                                 </svg>
                             </button>
                         )}
                     </div>
 
                     {/* Location Filters */}
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex flex-row gap-2 lg:gap-3">
                         <select
                             value={selectedState}
                             onChange={(e) => setSelectedState(e.target.value)}
-                            className="flex-1 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
                         >
                             <option value="">All States</option>
                             {states.map((state) => (
@@ -108,11 +113,14 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                         <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
-                            className="flex-1 px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
                         >
                             <option value="">All Cities</option>
                             {cities
-                                .filter((city) => !selectedState || vendors.some((v) => v.city === city && v.state === selectedState))
+                                .filter(
+                                    (city) =>
+                                        !selectedState || vendors.some((v) => v.city === city && v.state === selectedState)
+                                )
                                 .map((city) => (
                                     <option key={city} value={city}>
                                         {city}
@@ -120,65 +128,64 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                                 ))}
                         </select>
 
-                        <div className="flex gap-2">
-                            <button
-                                onClick={handleFilterChange}
-                                className="px-6 py-2.5 bg-[var(--primary)] text-white font-medium rounded-lg hover:bg-[var(--primary)]/90 transition-colors whitespace-nowrap"
-                            >
-                                Apply Filters
-                            </button>
-                            {hasActiveFilters && (
-                                <button
-                                    onClick={handleClearFilters}
-                                    className="px-4 py-2.5 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors whitespace-nowrap"
-                                >
-                                    Clear
-                                </button>
-                            )}
-                        </div>
+                        <button
+                            onClick={handleFilterChange}
+                            className="px-3 lg:px-6 py-2 lg:py-2.5 bg-(--primary) text-white text-xs lg:text-sm font-medium rounded-lg hover:bg-(--primary)/90 transition-colors whitespace-nowrap"
+                        >
+                            Apply
+                        </button>
                     </div>
 
-                    {/* Active Filters Display */}
-                    {hasActiveFilters && (
-                        <div className="flex flex-wrap gap-2 items-center text-sm">
-                            <span className="text-gray-500">Active filters:</span>
-                            {selectedState && (
-                                <span className="px-3 py-1 bg-[var(--primary)]/10 text-[var(--primary)] rounded-full font-medium">
-                                    {selectedState}
+                    {/* Active Filters Display - Only show applied filters from URL */}
+                    {(filters.state || filters.city || filters.search) && (
+                        <div className="flex flex-wrap gap-1.5 lg:gap-2 items-center text-xs lg:text-sm">
+                            <span className="text-gray-500">Filters:</span>
+                            {filters.state && (
+                                <span className="px-2 lg:px-3 py-0.5 lg:py-1 bg-(--primary)/10 text-(--primary) rounded-full font-medium">
+                                    {filters.state}
                                     <button
                                         onClick={() => {
                                             setSelectedState("");
-                                            handleFilterChange();
+                                            const params = new URLSearchParams();
+                                            if (filters.city) params.set("city", filters.city);
+                                            if (filters.search) params.set("search", filters.search);
+                                            router.push(`/vendors?${params.toString()}`);
                                         }}
-                                        className="ml-2 hover:text-[var(--primary)]/70"
+                                        className="ml-1 lg:ml-2 hover:text-(--primary)/70"
                                     >
                                         ×
                                     </button>
                                 </span>
                             )}
-                            {selectedCity && (
-                                <span className="px-3 py-1 bg-[var(--primary)]/10 text-[var(--primary)] rounded-full font-medium">
-                                    {selectedCity}
+                            {filters.city && (
+                                <span className="px-2 lg:px-3 py-0.5 lg:py-1 bg-(--primary)/10 text-(--primary) rounded-full font-medium">
+                                    {filters.city}
                                     <button
                                         onClick={() => {
                                             setSelectedCity("");
-                                            handleFilterChange();
+                                            const params = new URLSearchParams();
+                                            if (filters.state) params.set("state", filters.state);
+                                            if (filters.search) params.set("search", filters.search);
+                                            router.push(`/vendors?${params.toString()}`);
                                         }}
-                                        className="ml-2 hover:text-[var(--primary)]/70"
+                                        className="ml-1 lg:ml-2 hover:text-(--primary)/70"
                                     >
                                         ×
                                     </button>
                                 </span>
                             )}
-                            {searchQuery && (
-                                <span className="px-3 py-1 bg-[var(--primary)]/10 text-[var(--primary)] rounded-full font-medium">
-                                    Search: {searchQuery}
+                            {filters.search && (
+                                <span className="px-2 lg:px-3 py-0.5 lg:py-1 bg-(--primary)/10 text-(--primary) rounded-full font-medium">
+                                    {filters.search}
                                     <button
                                         onClick={() => {
                                             setSearchQuery("");
-                                            handleFilterChange();
+                                            const params = new URLSearchParams();
+                                            if (filters.state) params.set("state", filters.state);
+                                            if (filters.city) params.set("city", filters.city);
+                                            router.push(`/vendors?${params.toString()}`);
                                         }}
-                                        className="ml-2 hover:text-[var(--primary)]/70"
+                                        className="ml-1 lg:ml-2 hover:text-(--primary)/70"
                                     >
                                         ×
                                     </button>
@@ -317,9 +324,7 @@ function VendorCard({ vendor }: VendorCardProps) {
                 </div>
 
                 {/* Description */}
-                {vendor.description && (
-                    <p className="text-sm text-gray-600 line-clamp-2 mb-3">{vendor.description}</p>
-                )}
+                {vendor.description && <p className="text-sm text-gray-600 line-clamp-2 mb-3">{vendor.description}</p>}
 
                 {/* Location */}
                 {location && (
@@ -331,7 +336,12 @@ function VendorCard({ vendor }: VendorCardProps) {
                                 strokeWidth={2}
                                 d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
                             />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
                         </svg>
                         <span className="truncate">{location}</span>
                     </div>

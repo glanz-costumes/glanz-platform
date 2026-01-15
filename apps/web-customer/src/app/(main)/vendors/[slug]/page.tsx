@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { getVendorBySlug, getVendorProducts } from "@glanz/supabase-client";
 import { getCategories } from "@glanz/supabase-client";
 import { ProductCard, Product } from "@/components/product-card";
-import { ProductGrid } from "@/components/product-grid";
-import { CategoryGrid } from "@/components/category-grid";
+import { CategoryCard } from "@/components/category-card";
 import Image from "next/image";
 
 type Props = {
@@ -205,23 +204,36 @@ export default async function VendorStorePage({ params }: Props) {
             </div>
 
             {/* Vendor Content */}
-            <div className="container mx-auto px-0 lg:px-6 py-8">
+            <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-8">
                 {/* Categories Section */}
                 {formattedCategories.length > 0 && (
-                    <div className="mb-12">
-                        <CategoryGrid categories={formattedCategories} />
+                    <div className="mb-8 sm:mb-12">
+                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 mb-4 sm:mb-6">
+                            Shop by Category
+                        </h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-4 md:gap-8">
+                            {formattedCategories.map((category) => (
+                                <CategoryCard key={category.id} category={category} />
+                            ))}
+                        </div>
                     </div>
                 )}
 
                 {/* Products Section */}
-                <div className="px-4 lg:px-0">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold text-gray-900">All Products</h2>
-                        <span className="text-gray-500 text-sm">{formattedProducts.length} products</span>
+                <div>
+                    <div className="flex items-center justify-between mb-4 sm:mb-6">
+                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">
+                            All Products
+                        </h2>
+                        <span className="text-gray-500 text-xs sm:text-sm">{formattedProducts.length} products</span>
                     </div>
 
                     {formattedProducts.length > 0 ? (
-                        <ProductGrid title="" subtitle="" products={formattedProducts} viewAllHref={undefined} />
+                        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 md:gap-6">
+                            {formattedProducts.map((product) => (
+                                <ProductCard key={product.id} product={product} />
+                            ))}
+                        </div>
                     ) : (
                         <div className="bg-white rounded-2xl p-12 text-center border border-gray-100 shadow-sm">
                             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
