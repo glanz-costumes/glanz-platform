@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
     const categorySlugs = searchParams.getAll("category");
     const genders = searchParams.getAll("gender");
     const search = searchParams.get("search");
-    const sort = (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
+    const sort =
+        (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = searchParams.get("min_price");
     const maxPrice = searchParams.get("max_price");
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
@@ -97,6 +98,11 @@ export async function GET(request: NextRequest) {
             query = query.order("base_price", { ascending: false });
             break;
         case "popularity":
+            query = query.order("order_count", { ascending: false });
+            break;
+        case "most_viewed":
+            query = query.order("view_count", { ascending: false });
+            break;
         case "newest":
         default:
             query = query.order("created_at", { ascending: false });

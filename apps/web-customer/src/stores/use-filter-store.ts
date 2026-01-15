@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type SortOption = "newest" | "price_asc" | "price_desc" | "popularity";
+export type SortOption = "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed";
 
 export type GenderOption = "male" | "female" | "unisex";
 

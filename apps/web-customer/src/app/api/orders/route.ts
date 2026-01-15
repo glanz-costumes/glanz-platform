@@ -461,6 +461,27 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
         }
 
+        // For COD orders, increment order_count for each product immediately
+        // For Razorpay orders, this will be done after successful payment verification
+        if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
+            // Increment order_count for each unique product in the order
+            const productIds = [...new Set(orderItemsData.map((item) => item.product_id))];
+            for (const productId of productIds) {
+                const { data: product } = await supabaseAdmin
+                    .from("products")
+                    .select("order_count")
+                    .eq("id", productId)
+                    .single();
+
+                if (product) {
+                    await supabaseAdmin
+                        .from("products")
+                        .update({ order_count: (product.order_count || 0) + 1 })
+                        .eq("id", productId);
+                }
+            }
+        }
+
         // Create payment record
         const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
