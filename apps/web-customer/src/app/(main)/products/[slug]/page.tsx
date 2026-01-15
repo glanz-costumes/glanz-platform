@@ -142,6 +142,24 @@ export default async function ProductDetailsPage({ params }: Props) {
     const variants = (variantsResult.data || []) as any[];
     const categorySlug = categoryResult.data?.slug;
 
+    // Check if user has any variants in cart (server-side)
+    let cartVariantIds: string[] = [];
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+    if (user && variants.length > 0) {
+        const variantIds = variants.map((v) => v.id);
+        const { data: cartItems } = await supabase
+            .from("cart_items")
+            .select("variant_id")
+            .eq("user_id", user.id)
+            .in("variant_id", variantIds);
+
+        if (cartItems) {
+            cartVariantIds = cartItems.map((item) => item.variant_id);
+        }
+    }
+
     // Combine images: Primary image first, then image_urls
     const allImages = [...(product.primary_image_url ? [product.primary_image_url] : []), ...(product.image_urls || [])];
 
@@ -194,6 +212,7 @@ export default async function ProductDetailsPage({ params }: Props) {
                 similarProducts={similarProducts}
                 vendorProducts={vendorProducts}
                 categorySlug={categorySlug}
+                cartVariantIds={cartVariantIds}
             />
         </>
     );

@@ -8,8 +8,11 @@ import type { Vendor } from "@glanz/contracts";
 
 const VENDORS_PER_PAGE = 8;
 
+// Extended vendor type with actual product count from products table
+type VendorWithCount = Vendor & { active_product_count?: number };
+
 interface VendorListingProps {
-    vendors: Vendor[];
+    vendors: VendorWithCount[];
     totalCount: number;
     cities: string[];
     states: string[];
@@ -33,7 +36,7 @@ export function VendorListing({
     const [searchQuery, setSearchQuery] = useState(filters.search || "");
 
     // Infinite scroll state
-    const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
+    const [vendors, setVendors] = useState<VendorWithCount[]>(initialVendors);
     const [totalCount, setTotalCount] = useState(initialTotalCount);
     const [page, setPage] = useState(0);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -454,7 +457,9 @@ function VendorCard({ vendor }: VendorCardProps) {
                                 d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                             />
                         </svg>
-                        <span className="text-xs text-gray-600 font-medium">{vendor.total_products || 0} Products</span>
+                        <span className="text-xs text-gray-600 font-medium">
+                            {(vendor as VendorWithCount).active_product_count ?? vendor.total_products ?? 0} Products
+                        </span>
                     </div>
                     {vendor.total_orders > 0 && (
                         <div className="flex items-center gap-1.5">

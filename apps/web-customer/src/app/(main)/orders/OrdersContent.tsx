@@ -195,17 +195,27 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                     <div>
                                         <h3 className="text-sm font-medium text-gray-900 mb-3">Order Status</h3>
                                         <div className="space-y-2">
-                                            {["On the way", "Delivered", "Cancelled", "Returned"].map((status) => (
-                                                <label key={status} className="flex items-center gap-3 cursor-pointer py-1">
+                                            {[
+                                                { value: "placed", label: "Placed" },
+                                                { value: "shipped", label: "On the way" },
+                                                { value: "delivered", label: "Delivered" },
+                                                { value: "cancelled", label: "Cancelled" },
+                                                { value: "returned", label: "Returned" },
+                                                { value: "failed", label: "Failed" },
+                                            ].map((status) => (
+                                                <label
+                                                    key={status.value}
+                                                    className="flex items-center gap-3 cursor-pointer py-1"
+                                                >
                                                     <div className="relative flex items-center">
                                                         <input
                                                             type="checkbox"
                                                             className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary/20"
-                                                            checked={selectedStatus.includes(status)}
-                                                            onChange={() => toggleStatus(status)}
+                                                            checked={selectedStatus.includes(status.value)}
+                                                            onChange={() => toggleStatus(status.value)}
                                                         />
                                                     </div>
-                                                    <span className="text-sm text-gray-600">{status}</span>
+                                                    <span className="text-sm text-gray-600">{status.label}</span>
                                                 </label>
                                             ))}
                                         </div>

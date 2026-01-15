@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { getCategories } from "@glanz/supabase-client";
 import { ProductListing } from "./product-listing";
 import { Product } from "@glanz/contracts";
+import Link from "next/link";
 
 type ProductWithRelations = Product & {
     categories: { name: string } | null;
@@ -151,10 +152,28 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
 
     productsQuery = productsQuery.limit(12);
 
+    // Fetch vendor info if vendorId is provided
+    let vendorData: { id: string; store_name: string } | null = null;
+    let vendorNotFound = false;
+    if (vendorId) {
+        const { data: vendor } = await supabase
+            .from("vendors")
+            .select("id, store_name")
+            .eq("id", vendorId)
+            .eq("status", "active")
+            .single();
+
+        if (vendor) {
+            vendorData = vendor;
+        } else {
+            vendorNotFound = true;
+        }
+    }
+
     // Fetch data in parallel
     const [productsQueryResult, categoriesResult] = await Promise.all([
         productsQuery,
-        getCategories(supabase, undefined, undefined, 6, 0, "product_count"),
+        getCategories(supabase, undefined, undefined, 12, 0, "product_count"),
     ]);
 
     const products = productsQueryResult.data || [];
@@ -203,15 +222,69 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         };
     });
 
+    // If vendor was requested but not found, show error state
+    if (vendorNotFound) {
+        return (
+            <div className="bg-gray-50 min-h-screen pb-8">
+                <div className="bg-white border-b border-gray-200">
+                    <div className="container mx-auto px-6 py-6">
+                        <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">Vendor Not Found</h1>
+                        <p className="text-gray-500 text-sm md:text-lg">
+                            The vendor you&apos;re looking for doesn&apos;t exist or is no longer available.
+                        </p>
+                    </div>
+                </div>
+                <div className="container mx-auto px-6 py-16">
+                    <div className="text-center py-12 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                        <svg
+                            className="w-16 h-16 mx-auto text-gray-300 mb-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                            />
+                        </svg>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No vendor found</h3>
+                        <p className="text-gray-500 mb-6">The vendor ID provided is invalid or the vendor is inactive.</p>
+                        <Link
+                            href="/products"
+                            className="inline-flex items-center px-6 py-3 bg-(--primary) text-white font-medium rounded-xl hover:bg-(--primary)/90 transition-colors"
+                        >
+                            View All Products
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="bg-gray-50 min-h-screen pb-8">
             {/* Header / Title Area */}
             <div className="bg-white border-b border-gray-200">
                 <div className="container mx-auto px-6 py-6">
-                    <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">All Products</h1>
-                    <p className="text-gray-500 text-sm md:text-lg">
-                        Discover our premium collection of fashion and accessories.
-                    </p>
+                    {vendorData ? (
+                        <>
+                            <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">
+                                Products of {vendorData.store_name}
+                            </h1>
+                            <p className="text-gray-500 text-sm md:text-lg">
+                                Explore the collection from {vendorData.store_name}
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">All Products</h1>
+                            <p className="text-gray-500 text-sm md:text-lg">
+                                Discover our premium collection of fashion and accessories.
+                            </p>
+                        </>
+                    )}
                 </div>
             </div>
 

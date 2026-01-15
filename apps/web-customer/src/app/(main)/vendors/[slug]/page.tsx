@@ -174,7 +174,7 @@ export default async function VendorStorePage({ params }: Props) {
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                                <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-gray-100 to-gray-200">
                                     <span className="text-2xl font-bold text-(--primary)">
                                         {vendor.store_name.charAt(0).toUpperCase()}
                                     </span>
@@ -189,9 +189,9 @@ export default async function VendorStorePage({ params }: Props) {
                         )}
                         {/* Stats Row */}
                         <div className="flex items-center gap-3 text-xs">
-                            {vendor.total_products > 0 && (
+                            {(totalProducts || 0) > 0 && (
                                 <span className="px-2 py-1 bg-gray-100 rounded-full text-gray-600 font-medium">
-                                    {vendor.total_products} products
+                                    {totalProducts} products
                                 </span>
                             )}
                             {vendor.rating_average > 0 && (
@@ -218,7 +218,7 @@ export default async function VendorStorePage({ params }: Props) {
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                                <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-gray-100 to-gray-200">
                                     <span className="text-3xl font-bold text-(--primary)">
                                         {vendor.store_name.charAt(0).toUpperCase()}
                                     </span>
@@ -261,7 +261,7 @@ export default async function VendorStorePage({ params }: Props) {
                                         {vendor.city}, {vendor.state}
                                     </span>
                                 )}
-                                {vendor.total_products > 0 && (
+                                {(totalProducts || 0) > 0 && (
                                     <span className="flex items-center gap-1">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path
@@ -271,7 +271,7 @@ export default async function VendorStorePage({ params }: Props) {
                                                 d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                                             />
                                         </svg>
-                                        {vendor.total_products} Products
+                                        {totalProducts} Products
                                     </span>
                                 )}
                             </div>

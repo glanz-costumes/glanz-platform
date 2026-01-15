@@ -23,6 +23,7 @@ interface ProductDetailsContentProps {
     similarProducts: ProductType[];
     vendorProducts: ProductType[];
     categorySlug?: string;
+    cartVariantIds?: string[];
 }
 
 export function ProductDetailsContent({
@@ -32,6 +33,7 @@ export function ProductDetailsContent({
     similarProducts,
     vendorProducts,
     categorySlug,
+    cartVariantIds = [],
 }: ProductDetailsContentProps) {
     const router = useRouter();
     const { user, isLoading: isAuthLoading } = useAuth();
@@ -53,9 +55,18 @@ export function ProductDetailsContent({
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(uiVariants[0] || null);
     const [quantity, setQuantity] = useState(1);
 
+    // Track variant IDs added to cart during this session (for immediate UI update after add)
+    const [sessionAddedVariants, setSessionAddedVariants] = useState<string[]>([]);
+
     // Check if out of stock: no variants OR no variant with stock, OR selected variant has no stock
     const hasAnyStock = uiVariants.some((v) => v.stock > 0);
     const isOutOfStock = uiVariants.length === 0 || !hasAnyStock || (selectedVariant && selectedVariant.stock === 0);
+
+    // Check if selected variant is already in cart
+    // Use server-side cartVariantIds OR items added during this session
+    const isInCart = selectedVariant
+        ? cartVariantIds.includes(selectedVariant.id) || sessionAddedVariants.includes(selectedVariant.id)
+        : false;
 
     const handleAddToCart = async () => {
         if (!selectedVariant) return;
@@ -90,6 +101,8 @@ export function ProductDetailsContent({
 
         if (success) {
             toast.success(`${product.name} added to cart!`);
+            // Track this variant as added during session
+            setSessionAddedVariants((prev) => [...prev, selectedVariant.id]);
         } else {
             toast.error("Cart is full! Maximum 15 products allowed.");
         }
@@ -201,26 +214,43 @@ export function ProductDetailsContent({
                                 </button>
                             </div>
 
-                            {/* Add to Cart */}
-                            <button
-                                onClick={handleAddToCart}
-                                disabled={!!isOutOfStock}
-                                className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
-                                    isOutOfStock
-                                        ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                        : "border-primary text-primary hover:bg-(--primary)/5"
-                                }`}
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                    />
-                                </svg>
-                                {isOutOfStock ? "Out of Stock" : "Add to Cart"}
-                            </button>
+                            {/* Add to Cart / Go to Cart */}
+                            {isInCart ? (
+                                <button
+                                    onClick={() => router.push("/cart")}
+                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 border-secondary text-secondary hover:bg-secondary hover:text-white"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+                                        />
+                                    </svg>
+                                    Go to Cart
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={handleAddToCart}
+                                    disabled={!!isOutOfStock}
+                                    className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
+                                        isOutOfStock
+                                            ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                            : "border-primary text-primary hover:bg-(--primary)/5"
+                                    }`}
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                        />
+                                    </svg>
+                                    {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                                </button>
+                            )}
 
                             {/* Buy Now (Desktop) */}
                             {!isOutOfStock && (
@@ -363,17 +393,26 @@ export function ProductDetailsContent({
                             />
                         </svg>
                     </button>
-                    <button
-                        onClick={handleAddToCart}
-                        disabled={!!isOutOfStock}
-                        className={`flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all ${
-                            isOutOfStock
-                                ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                : "border-primary text-primary bg-white"
-                        }`}
-                    >
-                        {isOutOfStock ? "Out of Stock" : "Add to Cart"}
-                    </button>
+                    {isInCart ? (
+                        <button
+                            onClick={() => router.push("/cart")}
+                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all border-secondary text-secondary bg-white"
+                        >
+                            Go to Cart
+                        </button>
+                    ) : (
+                        <button
+                            onClick={handleAddToCart}
+                            disabled={!!isOutOfStock}
+                            className={`flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all ${
+                                isOutOfStock
+                                    ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
+                                    : "border-primary text-primary bg-white"
+                            }`}
+                        >
+                            {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                        </button>
+                    )}
 
                     {!isOutOfStock && (
                         <button
