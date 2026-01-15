@@ -52,6 +52,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
     const maxPrice = resolvedSearchParams.max_price ? parseFloat(resolvedSearchParams.max_price as string) : undefined;
+    const vendorId = resolvedSearchParams.vendor as string | undefined;
 
     // Resolve category slugs to IDs if provided
     let categoryIds: string[] = [];
@@ -71,6 +72,11 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         )
         .eq("is_active", true)
         .eq("is_deleted", false);
+
+    // Apply vendor filter if provided
+    if (vendorId) {
+        productsQuery = productsQuery.eq("vendor_id", vendorId);
+    }
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {

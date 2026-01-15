@@ -31,8 +31,16 @@ export function ProductListing({
     const [hasMore, setHasMore] = useState((initialTotalCount || 0) > initialProducts.length);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
-    const { sortOption, setSortOption, selectedCategories, selectedGenders, priceRange, includeOutOfStock, searchQuery } =
-        useFilterStore();
+    const {
+        sortOption,
+        setSortOption,
+        selectedCategories,
+        selectedGenders,
+        priceRange,
+        includeOutOfStock,
+        searchQuery,
+        vendorId,
+    } = useFilterStore();
 
     // Initialize filter sync (URL <-> Store) and get hydration state
     const { isHydratedRef } = useProductFilters();
@@ -45,6 +53,7 @@ export function ProductListing({
         sortOption,
         includeOutOfStock,
         searchQuery,
+        vendorId,
     });
 
     // Track the previous filterKey to avoid duplicate fetches
@@ -80,9 +89,12 @@ export function ProductListing({
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
+            if (vendorId) {
+                params.set("vendor", vendorId);
+            }
             return params;
         },
-        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock, searchQuery]
+        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock, searchQuery, vendorId]
     );
 
     // Load more products (for infinite scroll)

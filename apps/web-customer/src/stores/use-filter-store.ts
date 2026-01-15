@@ -11,6 +11,7 @@ interface FilterState {
     includeOutOfStock: boolean;
     sortOption: SortOption;
     searchQuery: string;
+    vendorId: string | null;
 
     // Actions
     setCategories: (categories: string[]) => void;
@@ -21,6 +22,7 @@ interface FilterState {
     setIncludeOutOfStock: (include: boolean) => void;
     setSortOption: (option: SortOption) => void;
     setSearchQuery: (query: string) => void;
+    setVendorId: (vendorId: string | null) => void;
     resetFilters: () => void;
 }
 
@@ -33,6 +35,7 @@ export const useFilterStore = create<FilterState>((set) => ({
     includeOutOfStock: false,
     sortOption: "newest",
     searchQuery: "",
+    vendorId: null,
 
     setCategories: (categories) => set({ selectedCategories: categories }),
 
@@ -66,6 +69,8 @@ export const useFilterStore = create<FilterState>((set) => ({
 
     setSearchQuery: (query) => set({ searchQuery: query }),
 
+    setVendorId: (vendorId) => set({ vendorId }),
+
     resetFilters: () =>
         set({
             selectedCategories: [],
@@ -73,5 +78,6 @@ export const useFilterStore = create<FilterState>((set) => ({
             priceRange: DEFAULT_PRICE_RANGE,
             includeOutOfStock: false,
             searchQuery: "",
+            vendorId: null,
         }),
 }));

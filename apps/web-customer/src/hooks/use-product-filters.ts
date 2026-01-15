@@ -18,12 +18,14 @@ export function useProductFilters() {
         includeOutOfStock,
         sortOption,
         searchQuery,
+        vendorId,
         setCategories,
         setGenders,
         setPriceRange,
         setIncludeOutOfStock,
         setSortOption,
         setSearchQuery,
+        setVendorId,
     } = useFilterStore();
 
     // 1. Sync from URL to Store on Mount only
@@ -63,11 +65,24 @@ export function useProductFilters() {
         const search = searchParams.get("search");
         setSearchQuery(search || "");
 
+        // Vendor
+        const vendor = searchParams.get("vendor");
+        setVendorId(vendor || null);
+
         isInitialMount.current = false;
 
         // Mark hydration as complete after URL sync
         isHydratedRef.current = true;
-    }, [searchParams, setCategories, setGenders, setPriceRange, setIncludeOutOfStock, setSortOption, setSearchQuery]);
+    }, [
+        searchParams,
+        setCategories,
+        setGenders,
+        setPriceRange,
+        setIncludeOutOfStock,
+        setSortOption,
+        setSearchQuery,
+        setVendorId,
+    ]);
 
     // 2. Sync from Store to URL (skip on initial mount)
     const updateUrl = useCallback(() => {
@@ -98,10 +113,14 @@ export function useProductFilters() {
             params.set("search", searchQuery);
         }
 
+        if (vendorId) {
+            params.set("vendor", vendorId);
+        }
+
         // Mark that we're about to update URL (to skip URL->Store sync)
         isUpdatingUrl.current = true;
         router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, router]);
+    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, vendorId, router]);
 
     // Automatically update URL when state changes (skip initial mount)
     useEffect(() => {

@@ -6,12 +6,18 @@ import type { Category } from "@glanz/supabase-client";
 
 interface CategoryCardProps {
     category: Category;
+    vendorId?: string;
 }
 
-export function CategoryCard({ category }: CategoryCardProps) {
+export function CategoryCard({ category, vendorId }: CategoryCardProps) {
+    // Build URL with optional vendor filter
+    const href = vendorId
+        ? `/products?category=${category.slug}&vendor=${vendorId}`
+        : `/products?category=${category.slug}`;
+
     return (
         <Link
-            href={`/products?category=${category.slug}`}
+            href={href}
             className="group block relative min-w-[150px] md:min-w-0 aspect-3/4 overflow-hidden rounded-2xl bg-gray-100 shadow-md hover:shadow-xl transition-all duration-500"
         >
             {category.image_url && (
