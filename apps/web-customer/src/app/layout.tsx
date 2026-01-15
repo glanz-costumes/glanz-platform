@@ -16,11 +16,11 @@ export const metadata: Metadata = {
     description: "Premium Costume Collections - Discover exclusive costumes for every occasion",
     icons: {
         icon: [
-            { url: "/logo.svg", type: "image/svg+xml" },
-            { url: "/logo.ico", sizes: "any" },
+            { url: "/favicon.ico", type: "image/svg+xml" },
+            { url: "/favicon.ico", sizes: "any" },
         ],
-        apple: "/logo.svg",
-        shortcut: "/logo.ico",
+        apple: "/favicon.ico",
+        shortcut: "/favicon.ico",
     },
 };
 
