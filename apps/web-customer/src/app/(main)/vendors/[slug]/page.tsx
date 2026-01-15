@@ -1,16 +1,16 @@
 import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { getVendorBySlug, getVendorProducts } from "@glanz/supabase-client";
-import { getCategories } from "@glanz/supabase-client";
-import { ProductCard, Product } from "@/components/product-card";
-import { ProductGrid } from "@/components/product-grid";
-import { CategoryGrid } from "@/components/category-grid";
+import { getVendorBySlug } from "@glanz/supabase-client";
+import { Product } from "@/components/product-card";
+import { VendorContent } from "./vendor-content";
 import Image from "next/image";
 
 type Props = {
     params: Promise<{ slug: string }>;
 };
+
+const LIMIT = 8;
 
 export default async function VendorStorePage({ params }: Props) {
     const { slug } = await params;
@@ -30,7 +30,7 @@ export default async function VendorStorePage({ params }: Props) {
         notFound();
     }
 
-    // Fetch vendor products with variants and categories
+    // Fetch initial products with variants and categories (first 8)
     const productsResult = await supabase
         .from("products")
         .select(
@@ -39,24 +39,40 @@ export default async function VendorStorePage({ params }: Props) {
         .eq("vendor_id", vendor.id)
         .eq("is_active", true)
         .eq("is_deleted", false)
-        .order("created_at", { ascending: false })
-        .limit(20);
+        .order("order_count", { ascending: false })
+        .limit(LIMIT);
 
     const products = productsResult.data || [];
 
-    // Get unique category IDs from products
-    const categoryIds = Array.from(new Set(products.map((p: any) => p.category_id).filter(Boolean)));
+    // Get total product count
+    const { count: totalProducts } = await supabase
+        .from("products")
+        .select("*", { count: "exact", head: true })
+        .eq("vendor_id", vendor.id)
+        .eq("is_active", true)
+        .eq("is_deleted", false);
 
-    // Fetch categories for those category IDs
+    // Get unique category IDs from ALL products (not just first page)
+    const { data: allProductCategories } = await supabase
+        .from("products")
+        .select("category_id")
+        .eq("vendor_id", vendor.id)
+        .eq("is_active", true)
+        .eq("is_deleted", false);
+
+    const categoryIds = Array.from(new Set((allProductCategories || []).map((p) => p.category_id).filter(Boolean)));
+
+    // Fetch initial categories (first 10)
+    const CATEGORY_LIMIT = 10;
     const categoriesResult =
         categoryIds.length > 0
             ? await supabase
                   .from("categories")
-                  .select("id, name, slug, image_url, description")
+                  .select("id, name, slug, image_url, description, is_active, is_deleted, created_at, updated_at")
                   .in("id", categoryIds)
                   .eq("is_active", true)
                   .eq("is_deleted", false)
-                  .limit(6)
+                  .limit(CATEGORY_LIMIT)
             : { data: [] };
 
     const categories = categoriesResult.data || [];
@@ -65,11 +81,32 @@ export default async function VendorStorePage({ params }: Props) {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formattedProducts: Product[] = products.map((p: any) => {
+    interface ProductVariant {
+        id: string;
+        stock_quantity: number;
+        is_available: boolean;
+        price: number | null;
+        compare_at_price: number | null;
+        color: string | null;
+        size: string | null;
+    }
+
+    interface ProductData {
+        id: string;
+        name: string;
+        base_price: number;
+        compare_at_price: number | null;
+        primary_image_url: string | null;
+        image_urls: string[] | null;
+        slug: string;
+        created_at: string;
+        product_variants: ProductVariant[];
+        categories: { id: string; name: string; slug: string } | null;
+    }
+
+    const formattedProducts: Product[] = products.map((p: ProductData) => {
         const variants = p.product_variants || [];
-        const availableVariants = variants.filter(
-            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
-        );
+        const availableVariants = variants.filter((v: ProductVariant) => v.stock_quantity > 0 && v.is_available);
 
         let singleVariant = undefined;
         if (availableVariants.length === 1) {
@@ -102,8 +139,8 @@ export default async function VendorStorePage({ params }: Props) {
         };
     });
 
-    // Format categories for CategoryGrid
-    const formattedCategories = categories.map((cat: any) => ({
+    // Format categories
+    const formattedCategories = categories.map((cat) => ({
         id: cat.id,
         name: cat.name,
         slug: cat.slug,
@@ -111,8 +148,8 @@ export default async function VendorStorePage({ params }: Props) {
             cat.image_url ||
             "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
         description: cat.description || undefined,
-        parent_id: cat.parent_id || undefined,
-        event_type: cat.event_type || undefined,
+        parent_id: undefined,
+        event_type: undefined,
         is_active: cat.is_active ?? true,
         is_deleted: cat.is_deleted ?? false,
         created_at: cat.created_at || new Date().toISOString(),
@@ -122,22 +159,67 @@ export default async function VendorStorePage({ params }: Props) {
     return (
         <div className="bg-gray-50 min-h-screen pb-20 lg:pb-0">
             {/* Vendor Header */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="container mx-auto px-4 lg:px-6 py-6 lg:py-8">
-                    <div className="flex flex-col md:flex-row gap-6 items-start md:items-center">
+            <div className="bg-white border-b border-gray-100">
+                <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
+                    {/* Mobile Layout */}
+                    <div className="flex flex-col items-center text-center sm:hidden">
                         {/* Vendor Logo */}
-                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-2 border-gray-200 overflow-hidden bg-gray-100 shrink-0">
+                        <div className="w-20 h-20 rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-sm mb-3">
                             {vendor.logo_url ? (
                                 <Image
                                     src={vendor.logo_url}
                                     alt={vendor.store_name}
-                                    width={128}
-                                    height={128}
+                                    width={80}
+                                    height={80}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <span className="text-4xl font-bold text-[var(--primary)]">
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                                    <span className="text-2xl font-bold text-(--primary)">
+                                        {vendor.store_name.charAt(0).toUpperCase()}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                        <h1 className="text-xl font-bold text-gray-900 mb-1">{vendor.store_name}</h1>
+                        {vendor.city && vendor.state && (
+                            <p className="text-gray-500 text-xs mb-2">
+                                {vendor.city}, {vendor.state}
+                            </p>
+                        )}
+                        {/* Stats Row */}
+                        <div className="flex items-center gap-3 text-xs">
+                            {vendor.total_products > 0 && (
+                                <span className="px-2 py-1 bg-gray-100 rounded-full text-gray-600 font-medium">
+                                    {vendor.total_products} products
+                                </span>
+                            )}
+                            {vendor.rating_average > 0 && (
+                                <span className="flex items-center gap-1 px-2 py-1 bg-yellow-50 rounded-full text-yellow-700 font-medium">
+                                    <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                    </svg>
+                                    {vendor.rating_average.toFixed(1)}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Desktop Layout */}
+                    <div className="hidden sm:flex items-center gap-5">
+                        {/* Vendor Logo */}
+                        <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-sm shrink-0">
+                            {vendor.logo_url ? (
+                                <Image
+                                    src={vendor.logo_url}
+                                    alt={vendor.store_name}
+                                    width={96}
+                                    height={96}
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                                    <span className="text-3xl font-bold text-(--primary)">
                                         {vendor.store_name.charAt(0).toUpperCase()}
                                     </span>
                                 </div>
@@ -145,58 +227,52 @@ export default async function VendorStorePage({ params }: Props) {
                         </div>
 
                         {/* Vendor Info */}
-                        <div className="flex-1">
-                            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">{vendor.store_name}</h1>
-                            {vendor.description && (
-                                <p className="text-gray-600 text-lg mb-4 max-w-2xl">{vendor.description}</p>
-                            )}
-                            <div className="flex flex-wrap gap-4 text-sm text-gray-500">
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 mb-1">
+                                <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">
+                                    {vendor.store_name}
+                                </h1>
+                                {vendor.rating_average > 0 && (
+                                    <span className="flex items-center gap-1 px-2 py-0.5 bg-yellow-50 rounded-full text-yellow-700 text-sm font-medium shrink-0">
+                                        <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
+                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                        </svg>
+                                        {vendor.rating_average.toFixed(1)}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-4 text-sm text-gray-500">
                                 {vendor.city && vendor.state && (
-                                    <div className="flex items-center gap-1">
+                                    <span className="flex items-center gap-1">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
-                                                strokeWidth={2}
+                                                strokeWidth={1.5}
                                                 d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
                                             />
                                             <path
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
-                                                strokeWidth={2}
+                                                strokeWidth={1.5}
                                                 d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                                             />
                                         </svg>
-                                        <span>
-                                            {vendor.city}, {vendor.state}
-                                        </span>
-                                    </div>
+                                        {vendor.city}, {vendor.state}
+                                    </span>
                                 )}
                                 {vendor.total_products > 0 && (
-                                    <div className="flex items-center gap-1">
+                                    <span className="flex items-center gap-1">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
-                                                strokeWidth={2}
+                                                strokeWidth={1.5}
                                                 d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                                             />
                                         </svg>
-                                        <span>{vendor.total_products} Products</span>
-                                    </div>
-                                )}
-                                {vendor.rating_average > 0 && (
-                                    <div className="flex items-center gap-1">
-                                        <svg className="w-4 h-4 text-yellow-500 fill-current" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                        </svg>
-                                        <span className="font-medium text-gray-900">
-                                            {vendor.rating_average.toFixed(1)}
-                                        </span>
-                                        {vendor.rating_count > 0 && (
-                                            <span className="text-gray-500">({vendor.rating_count})</span>
-                                        )}
-                                    </div>
+                                        {vendor.total_products} Products
+                                    </span>
                                 )}
                             </div>
                         </div>
@@ -204,47 +280,13 @@ export default async function VendorStorePage({ params }: Props) {
                 </div>
             </div>
 
-            {/* Vendor Content */}
-            <div className="container mx-auto px-0 lg:px-6 py-8">
-                {/* Categories Section */}
-                {formattedCategories.length > 0 && (
-                    <div className="mb-12">
-                        <CategoryGrid categories={formattedCategories} />
-                    </div>
-                )}
-
-                {/* Products Section */}
-                <div className="px-4 lg:px-0">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-lg sm:text-xl md:text-2xl lg:text-4xl font-bold text-gray-900">All Products</h2>
-                        <span className="text-gray-500 text-sm">{formattedProducts.length} products</span>
-                    </div>
-
-                    {formattedProducts.length > 0 ? (
-                        <ProductGrid title="" subtitle="" products={formattedProducts} viewAllHref={undefined} />
-                    ) : (
-                        <div className="bg-white rounded-2xl p-12 text-center border border-gray-100 shadow-sm">
-                            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <svg
-                                    className="w-8 h-8 text-gray-400"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                    />
-                                </svg>
-                            </div>
-                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No products available</h3>
-                            <p className="text-gray-500">This vendor hasn&apos;t added any products yet.</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+            {/* Vendor Content with Infinite Scroll */}
+            <VendorContent
+                vendorId={vendor.id}
+                initialProducts={formattedProducts}
+                initialCategories={formattedCategories}
+                totalProducts={totalProducts || 0}
+            />
         </div>
     );
 }

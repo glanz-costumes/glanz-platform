@@ -536,6 +536,19 @@ export default function CheckoutContent() {
             });
 
             if (verifyResponse.ok) {
+                // Increment order_count for products in this order
+                try {
+                    await fetch(`/api/orders/${orderId}/increment-order-count`, {
+                        method: "POST",
+                        headers: {
+                            Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                        },
+                    });
+                } catch (err) {
+                    // Non-critical error, log but don't fail the payment flow
+                    console.error("Failed to increment order count:", err);
+                }
+
                 toast.success("Payment successful!");
                 // Clear cart
                 if (isFullCartCheckout) {

@@ -48,9 +48,11 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     const genders = Array.isArray(genderParam) ? genderParam : genderParam ? [genderParam] : [];
     const searchQuery = resolvedSearchParams.search as string | undefined;
     const includeOutOfStock = resolvedSearchParams.include_out_of_stock === "true";
-    const sortParam = (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
+    const sortParam =
+        (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
     const maxPrice = resolvedSearchParams.max_price ? parseFloat(resolvedSearchParams.max_price as string) : undefined;
+    const vendorId = resolvedSearchParams.vendor as string | undefined;
 
     // Resolve category slugs to IDs if provided
     let categoryIds: string[] = [];
@@ -70,6 +72,11 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         )
         .eq("is_active", true)
         .eq("is_deleted", false);
+
+    // Apply vendor filter if provided
+    if (vendorId) {
+        productsQuery = productsQuery.eq("vendor_id", vendorId);
+    }
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {
@@ -131,6 +138,11 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
             productsQuery = productsQuery.order("base_price", { ascending: false });
             break;
         case "popularity":
+            productsQuery = productsQuery.order("order_count", { ascending: false });
+            break;
+        case "most_viewed":
+            productsQuery = productsQuery.order("view_count", { ascending: false });
+            break;
         case "newest":
         default:
             productsQuery = productsQuery.order("created_at", { ascending: false });
@@ -229,7 +241,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
                             {[...Array(6)].map((_, i) => (
                                 <div key={i} className="animate-pulse">
-                                    <div className="aspect-[3/4] bg-gray-200 rounded-2xl mb-4"></div>
+                                    <div className="aspect-3/4 bg-gray-200 rounded-2xl mb-4"></div>
                                     <div className="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
                                     <div className="h-4 bg-gray-200 rounded w-2/3"></div>
                                 </div>

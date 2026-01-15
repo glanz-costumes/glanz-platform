@@ -7,6 +7,7 @@ import { formatProductWithVariants } from "@/lib/formatters";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { buildProductSchema } from "@/lib/seo/productSchema";
+import { ViewTracker } from "@/components/view-tracker";
 
 // Next.js 15: Props type for page
 type Props = {
@@ -185,6 +186,7 @@ export default async function ProductDetailsPage({ params }: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
             />
+            <ViewTracker productSlug={slug} />
             <ProductDetailsContent
                 product={productWithImages}
                 vendor={vendor}
