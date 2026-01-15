@@ -2,6 +2,8 @@ import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { VendorListing } from "./vendor-listing";
 
+const VENDORS_PER_PAGE = 8;
+
 type Props = {
     searchParams: Promise<{
         city?: string;
@@ -15,22 +17,31 @@ export default async function VendorsPage({ searchParams }: Props) {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    // Fetch vendors with filters and locations for filter options
+    // Build vendors query with count for pagination
     let vendorsQuery = supabase
         .from("vendors")
-        .select("*")
+        .select("*", { count: "exact" })
         .eq("status", "active")
         .order("rating_average", { ascending: false, nullsFirst: false })
-        .order("created_at", { ascending: false })
-        .limit(50);
+        .order("created_at", { ascending: false });
 
+    // Apply filters
     if (params.city) {
         vendorsQuery = vendorsQuery.eq("city", params.city);
     }
     if (params.state) {
         vendorsQuery = vendorsQuery.eq("state", params.state);
     }
+    if (params.search && params.search.trim()) {
+        vendorsQuery = vendorsQuery.or(
+            `store_name.ilike.%${params.search}%,business_name.ilike.%${params.search}%,description.ilike.%${params.search}%,city.ilike.%${params.search}%,state.ilike.%${params.search}%`
+        );
+    }
 
+    // Apply initial pagination
+    vendorsQuery = vendorsQuery.limit(VENDORS_PER_PAGE);
+
+    // Fetch locations for filter dropdowns
     const [vendorsResult, locationsResult] = await Promise.all([
         vendorsQuery,
         supabase
@@ -42,8 +53,9 @@ export default async function VendorsPage({ searchParams }: Props) {
     ]);
 
     const vendors = vendorsResult.data || [];
+    const totalCount = vendorsResult.count || 0;
     const locations = locationsResult.data || [];
-    
+
     if (vendorsResult.error) {
         console.error("Error fetching vendors:", vendorsResult.error);
     }
@@ -52,19 +64,13 @@ export default async function VendorsPage({ searchParams }: Props) {
     const uniqueCities = Array.from(new Set(locations.map((l) => l.city).filter(Boolean))).sort();
     const uniqueStates = Array.from(new Set(locations.map((l) => l.state).filter(Boolean))).sort();
 
-    // Filter vendors by search if provided
-    let filteredVendors = vendors;
-    if (params.search) {
-        const searchLower = params.search.toLowerCase();
-        filteredVendors = vendors.filter(
-            (v) =>
-                v.store_name.toLowerCase().includes(searchLower) ||
-                v.business_name?.toLowerCase().includes(searchLower) ||
-                v.description?.toLowerCase().includes(searchLower) ||
-                v.city?.toLowerCase().includes(searchLower) ||
-                v.state?.toLowerCase().includes(searchLower)
-        );
-    }
-
-    return <VendorListing vendors={filteredVendors} cities={uniqueCities} states={uniqueStates} filters={params} />;
+    return (
+        <VendorListing
+            vendors={vendors}
+            totalCount={totalCount}
+            cities={uniqueCities}
+            states={uniqueStates}
+            filters={params}
+        />
+    );
 }

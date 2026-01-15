@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import type { Vendor } from "@glanz/contracts";
 
+const VENDORS_PER_PAGE = 8;
+
 interface VendorListingProps {
     vendors: Vendor[];
+    totalCount: number;
     cities: string[];
     states: string[];
     filters: {
@@ -17,12 +20,94 @@ interface VendorListingProps {
     };
 }
 
-export function VendorListing({ vendors, cities, states, filters }: VendorListingProps) {
+export function VendorListing({
+    vendors: initialVendors,
+    totalCount: initialTotalCount,
+    cities,
+    states,
+    filters,
+}: VendorListingProps) {
     const router = useRouter();
-    const searchParams = useSearchParams();
     const [selectedCity, setSelectedCity] = useState(filters.city || "");
     const [selectedState, setSelectedState] = useState(filters.state || "");
     const [searchQuery, setSearchQuery] = useState(filters.search || "");
+
+    // Infinite scroll state
+    const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
+    const [totalCount, setTotalCount] = useState(initialTotalCount);
+    const [page, setPage] = useState(0);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(initialTotalCount > initialVendors.length);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+
+    // Reset vendors when filters change via URL
+    useEffect(() => {
+        setVendors(initialVendors);
+        setTotalCount(initialTotalCount);
+        setPage(0);
+        setHasMore(initialTotalCount > initialVendors.length);
+    }, [initialVendors, initialTotalCount]);
+
+    // Build URL params for API calls
+    const buildParams = useCallback(
+        (offset: number) => {
+            const params = new URLSearchParams();
+            params.set("limit", VENDORS_PER_PAGE.toString());
+            params.set("offset", offset.toString());
+
+            if (filters.city) params.set("city", filters.city);
+            if (filters.state) params.set("state", filters.state);
+            if (filters.search) params.set("search", filters.search);
+
+            return params;
+        },
+        [filters.city, filters.state, filters.search]
+    );
+
+    // Load more vendors (for infinite scroll)
+    const loadMore = useCallback(async () => {
+        if (isLoadingMore || !hasMore) return;
+
+        setIsLoadingMore(true);
+        const nextPage = page + 1;
+        const offset = nextPage * VENDORS_PER_PAGE;
+
+        try {
+            const params = buildParams(offset);
+            const response = await fetch(`/api/vendors?${params.toString()}`);
+            const data = await response.json();
+
+            if (data.vendors && data.vendors.length > 0) {
+                setVendors((prev) => [...prev, ...data.vendors]);
+                setPage(nextPage);
+                setHasMore(offset + data.vendors.length < (data.totalCount || 0));
+            } else {
+                setHasMore(false);
+            }
+        } catch (error) {
+            console.error("Error loading more vendors:", error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    }, [page, hasMore, isLoadingMore, buildParams]);
+
+    // Intersection Observer for infinite scroll
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    loadMore();
+                }
+            },
+            { rootMargin: "200px" }
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [loadMore, hasMore, isLoadingMore]);
 
     const handleFilterChange = () => {
         const params = new URLSearchParams();
@@ -60,7 +145,7 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleFilterChange()}
                             placeholder="Search shops..."
-                            className="w-full pl-9 lg:pl-12 pr-10 lg:pr-12 py-2 lg:py-3 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all placeholder:text-gray-400"
+                            className="w-full pl-9 lg:pl-12 pr-10 lg:pr-12 py-2 lg:py-3 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all placeholder:text-gray-400"
                         />
                         <svg
                             className="w-4 h-4 lg:w-5 lg:h-5 absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -100,7 +185,7 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                         <select
                             value={selectedState}
                             onChange={(e) => setSelectedState(e.target.value)}
-                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
                         >
                             <option value="">All States</option>
                             {states.map((state) => (
@@ -113,13 +198,14 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                         <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
-                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
                         >
                             <option value="">All Cities</option>
                             {cities
                                 .filter(
                                     (city) =>
-                                        !selectedState || vendors.some((v) => v.city === city && v.state === selectedState)
+                                        !selectedState ||
+                                        initialVendors.some((v) => v.city === city && v.state === selectedState)
                                 )
                                 .map((city) => (
                                     <option key={city} value={city}>
@@ -218,7 +304,7 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                         {hasActiveFilters && (
                             <button
                                 onClick={handleClearFilters}
-                                className="px-6 py-2.5 bg-[var(--primary)] text-white font-medium rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
+                                className="px-6 py-2.5 bg-(--primary) text-white font-medium rounded-lg hover:bg-(--primary)/90 transition-colors"
                             >
                                 Clear All Filters
                             </button>
@@ -228,10 +314,10 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                     <>
                         <div className="mb-6">
                             <p className="text-gray-600 text-sm">
-                                Showing <span className="font-semibold">{vendors.length}</span>{" "}
-                                {vendors.length === 1 ? "shop" : "shops"}
-                                {selectedCity && ` in ${selectedCity}`}
-                                {selectedState && !selectedCity && ` in ${selectedState}`}
+                                Showing <span className="font-semibold">{vendors.length}</span> of{" "}
+                                <span className="font-semibold">{totalCount}</span> {totalCount === 1 ? "shop" : "shops"}
+                                {filters.city && ` in ${filters.city}`}
+                                {filters.state && !filters.city && ` in ${filters.state}`}
                             </p>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -239,6 +325,16 @@ export function VendorListing({ vendors, cities, states, filters }: VendorListin
                                 <VendorCard key={vendor.id} vendor={vendor} />
                             ))}
                         </div>
+
+                        {/* Sentinel element for infinite scroll */}
+                        <div ref={sentinelRef} className="h-4" />
+
+                        {/* Loading more indicator */}
+                        {isLoadingMore && (
+                            <div className="flex justify-center py-8">
+                                <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                        )}
                     </>
                 )}
             </div>
@@ -256,10 +352,10 @@ function VendorCard({ vendor }: VendorCardProps) {
     return (
         <Link
             href={`/vendors/${vendor.store_slug}`}
-            className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-[var(--primary)]/30"
+            className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-(--primary)/30"
         >
             {/* Banner */}
-            <div className="relative w-full h-32 lg:h-40 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+            <div className="relative w-full h-32 lg:h-40 bg-linear-to-br from-gray-100 to-gray-200 overflow-hidden">
                 {vendor.banner_url ? (
                     <Image
                         src={vendor.banner_url}
@@ -286,7 +382,7 @@ function VendorCard({ vendor }: VendorCardProps) {
             <div className="p-5">
                 {/* Logo and Store Name */}
                 <div className="flex items-start gap-3 mb-3">
-                    <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 border-2 border-white shadow-sm -mt-7">
+                    <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-100 shrink-0 border-2 border-white shadow-sm -mt-7">
                         {vendor.logo_url ? (
                             <Image
                                 src={vendor.logo_url}
@@ -304,7 +400,7 @@ function VendorCard({ vendor }: VendorCardProps) {
                         )}
                     </div>
                     <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-lg text-gray-900 mb-1 truncate group-hover:text-[var(--primary)] transition-colors">
+                        <h3 className="font-bold text-lg text-gray-900 mb-1 truncate group-hover:text-(--primary) transition-colors">
                             {vendor.store_name}
                         </h3>
                         {vendor.rating_average > 0 && (
@@ -329,7 +425,7 @@ function VendorCard({ vendor }: VendorCardProps) {
                 {/* Location */}
                 {location && (
                     <div className="flex items-center gap-1.5 text-sm text-gray-500 mb-3">
-                        <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
