@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export function Footer() {
     return (
-        <footer className="bg-white border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-8 sm:pb-10 text-gray-500">
+        <footer className="bg-white border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-20 md:pb-10 text-gray-500">
             <div className="container mx-auto px-4 sm:px-6">
                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 lg:gap-16 mb-10 sm:mb-16">
                     {/* Brand */}
@@ -30,8 +30,9 @@ export function Footer() {
                         </p>
                         <div className="flex gap-3 sm:gap-4">
                             <Link
-                                href="#"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                href="https://www.instagram.com/glanzcostumes"
+                                target="_blank"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -44,8 +45,9 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="#"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                href="https://www.facebook.com/jomon.pulikottil.5"
+                                target="_blank"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -58,8 +60,9 @@ export function Footer() {
                             </Link>
 
                             <Link
-                                href="#"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-1"
+                                href="https://wa.me/919539708899"
+                                target="_blank"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -112,16 +115,46 @@ export function Footer() {
                             Support
                         </h3>
                         <ul className="space-y-2 sm:space-y-4 text-xs sm:text-sm">
-                            {["Track Order", "Returns & Exchanges", "Shipping Policy", "Contact Us", "FAQ"].map((item) => (
-                                <li key={item}>
-                                    <Link
-                                        href={`/${item.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-")}`}
-                                        className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
-                                    >
-                                        {item}
-                                    </Link>
-                                </li>
-                            ))}
+                            <li>
+                                <Link
+                                    href="/shipping-policy"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Shipping Policy
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/cancellation-refund"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Cancellations & Refunds
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/privacy-policy"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Privacy Policy
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/terms-and-conditions"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Terms & Conditions
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/contact-us"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Contact Us
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 
@@ -152,14 +185,14 @@ export function Footer() {
                 <div className="border-t border-gray-100 pt-6 sm:pt-8 flex flex-col md:flex-row justify-between items-center text-[10px] sm:text-xs text-gray-400 gap-3 sm:gap-4">
                     <p>&copy; {new Date().getFullYear()} Glanz Platform. All rights reserved.</p>
                     <div className="flex gap-4 sm:gap-8">
-                        <Link href="/privacy" className="hover:text-(--primary) transition-colors">
+                        <Link href="/privacy-policy" className="hover:text-(--primary) transition-colors">
                             Privacy Policy
                         </Link>
-                        <Link href="/terms" className="hover:text-(--primary) transition-colors">
+                        <Link href="/terms-and-conditions" className="hover:text-(--primary) transition-colors">
                             Terms of Service
                         </Link>
-                        <Link href="/accessibility" className="hover:text-(--primary) transition-colors">
-                            Accessibility
+                        <Link href="/contact-us" className="hover:text-(--primary) transition-colors">
+                            Contact Us
                         </Link>
                     </div>
                 </div>

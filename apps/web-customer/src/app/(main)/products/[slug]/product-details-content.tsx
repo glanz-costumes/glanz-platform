@@ -141,7 +141,7 @@ export function ProductDetailsContent({
     const displayOriginalPrice = selectedVariant ? selectedVariant.originalPrice : product.compare_at_price || undefined;
 
     return (
-        <div className="bg-white min-h-screen pb-20 md:pb-12">
+        <div className="bg-white min-h-screen pb-0 md:pb-12">
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16 mb-6 sm:mb-10 md:mb-16">
                     {/* Left: Gallery */}

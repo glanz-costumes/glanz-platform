@@ -36,9 +36,9 @@ export function TopDealsSection({ products, title = "Top Deals" }: TopDealsSecti
                         <Link
                             key={product.id}
                             href={`/products/${product.slug}`}
-                            className="flex-shrink-0 w-[160px] group"
+                            className="shrink-0 w-[160px] group"
                         >
-                            <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-gray-100 mb-2">
+                            <div className="relative w-full aspect-3/4 rounded-lg overflow-hidden bg-gray-100 mb-2">
                                 <Image
                                     src={product.image}
                                     alt={product.name}

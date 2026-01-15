@@ -8,17 +8,16 @@ interface ProductGridProps {
     subtitle?: string;
     products: Product[];
     viewAllHref?: string;
-    viewAllLabel?: string;
 }
 
-export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLabel = "View All" }: ProductGridProps) {
+export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductGridProps) {
     if (!products || products.length === 0) {
         return null;
     }
 
     return (
         <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-gray-50">
-            <div className="px-3 sm:px-4 md:px-6">
+            <div className="container mx-auto px-4 sm:px-6">
                 <div className="flex flex-row justify-between items-center gap-2 mb-4 sm:mb-6 md:mb-8 lg:mb-12">
                     <div>
                         <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 text-gray-900">

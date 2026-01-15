@@ -1,8 +1,10 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
+import { useRouter } from "next/navigation";
 import {
     Download,
     Home,
@@ -18,10 +20,46 @@ import {
     LucideIcon,
     Check,
     RefreshCcw,
+    Clock,
+    Loader2,
 } from "lucide-react";
 import {} from "@/lib/formatters";
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
+import { PaymentGateway } from "@glanz/contracts";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+
+// Razorpay types
+interface RazorpayPaymentResponse {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
+}
+
+interface RazorpayOptions {
+    key: string | undefined;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    order_id: string;
+    handler: (response: RazorpayPaymentResponse) => void;
+    prefill: {
+        name: string;
+        email: string;
+        contact: string;
+    };
+    theme: {
+        color: string;
+    };
+    modal: {
+        ondismiss: () => void;
+    };
+}
+
+interface RazorpayInstance {
+    open: () => void;
+}
 
 // Extended types to match the query result
 interface PaymentDetail extends Payment {
@@ -66,7 +104,136 @@ interface OrderDetailContentProps {
 }
 
 export default function OrderDetailContent({ order }: OrderDetailContentProps) {
+    const router = useRouter();
     const searchParams = useSearchParams();
+    const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
+
+    // Load Razorpay script
+    React.useEffect(() => {
+        if (order.status === "pending") {
+            const script = document.createElement("script");
+            script.src = "https://checkout.razorpay.com/v1/checkout.js";
+            script.async = true;
+            document.body.appendChild(script);
+            return () => {
+                if (document.body.contains(script)) {
+                    document.body.removeChild(script);
+                }
+            };
+        }
+    }, [order.status]);
+
+    // Verify payment after Razorpay callback
+    const verifyPayment = async (response: RazorpayPaymentResponse, orderId: string) => {
+        try {
+            const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+            const verifyResponse = await fetch(edgeFunctionUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({
+                    action: "verify_payment",
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    order_id: orderId,
+                }),
+            });
+
+            if (verifyResponse.ok) {
+                toast.success("Payment successful!");
+                // Redirect to confirmation page
+                router.push(`/orders/${orderId}/confirmation`);
+            } else {
+                const errorData = await verifyResponse.json();
+                console.error("Verification failed:", errorData);
+                throw new Error(errorData.error || "Payment verification failed");
+            }
+        } catch (err: unknown) {
+            console.error("Verification error:", err);
+            toast.error(err instanceof Error ? err.message : "Failed to verify payment");
+            setIsProcessingPayment(false);
+        }
+    };
+
+    // Handle Pay Now click for pending orders
+    const handlePayNow = async () => {
+        const payment = order.payments && order.payments.length > 0 ? order.payments[0] : null;
+        const paymentMethod = payment?.payment_method || PaymentGateway.RAZORPAY;
+
+        if (paymentMethod === PaymentGateway.RAZORPAY) {
+            try {
+                setIsProcessingPayment(true);
+
+                // Create a new Razorpay order for the pending order
+                const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+                const response = await fetch(edgeFunctionUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                    },
+                    body: JSON.stringify({
+                        action: "create_order",
+                        amount: Number(order.total_amount), // Edge function multiplies by 100
+                        currency: "INR",
+                        receipt: order.order_number || order.id,
+                    }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || "Failed to create payment order");
+                }
+
+                const razorpayOrder = await response.json();
+                const razorpayOrderId = razorpayOrder.id; // Razorpay returns 'id' as the order ID
+
+                if (!razorpayOrderId) {
+                    throw new Error("Failed to initialize payment gateway");
+                }
+
+                const options: RazorpayOptions = {
+                    key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+                    amount: Number(order.total_amount) * 100,
+                    currency: "INR",
+                    name: "Glanz Platform",
+                    description: `Order ${order.order_number}`,
+                    order_id: razorpayOrderId,
+                    handler: function (response: RazorpayPaymentResponse) {
+                        verifyPayment(response, order.id);
+                    },
+                    prefill: {
+                        name: order.shipping_address?.full_name || order.shipping_address?.name || "",
+                        email: "",
+                        contact: order.shipping_address?.phone || "",
+                    },
+                    theme: {
+                        color: "#0424be",
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            setIsProcessingPayment(false);
+                        },
+                    },
+                };
+
+                const rzp = new (
+                    window as unknown as Window & { Razorpay: new (options: RazorpayOptions) => RazorpayInstance }
+                ).Razorpay(options);
+                rzp.open();
+            } catch (err: unknown) {
+                console.error("Payment error:", err);
+                toast.error(err instanceof Error ? err.message : "Failed to initiate payment");
+                setIsProcessingPayment(false);
+            }
+        } else {
+            // For non-Razorpay payments, redirect to checkout
+            router.push(`/checkout?order_id=${order.id}`);
+        }
+    };
     const highlightItemId = searchParams.get("itemId");
 
     // Stepper logic
@@ -79,11 +246,48 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
     }
 
     const getStatusSteps = (status: string): Step[] => {
+        // Pending Payment Flow
+        if (status === "pending") {
+            return [
+                {
+                    key: "pending",
+                    label: "Awaiting Payment",
+                    date: order.created_at,
+                    icon: Clock,
+                    color: "text-orange-600",
+                },
+                { key: "placed", label: "Order Placed", date: undefined, icon: ClipboardList },
+                { key: "confirmed", label: "Order Confirmed", date: undefined, icon: CheckCircle2 },
+                { key: "shipped", label: "Shipped", date: undefined, icon: Truck },
+                { key: "delivered", label: "Delivered", date: undefined, icon: Home },
+            ];
+        }
+
         // Cancelled Flow
         if (status === "cancelled") {
             return [
                 { key: "placed", label: "Order Placed", date: order.created_at, icon: ClipboardList },
-                { key: "cancelled", label: "Cancelled", date: order.updated_at, icon: XCircle, color: "text-red-600" },
+                {
+                    key: "cancelled",
+                    label: "Order Cancelled",
+                    date: order.updated_at,
+                    icon: XCircle,
+                    color: "text-red-600",
+                },
+            ];
+        }
+
+        // Failed Payment Flow
+        if (status === "failed") {
+            return [
+                {
+                    key: "pending",
+                    label: "Awaiting Payment",
+                    date: order.created_at,
+                    icon: Clock,
+                    color: "text-orange-600",
+                },
+                { key: "failed", label: "Payment Failed", date: order.updated_at, icon: XCircle, color: "text-red-600" },
             ];
         }
 
@@ -300,6 +504,37 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                     );
                                 })}
                             </div>
+
+                            {/* Pay Now Button for Pending Orders */}
+                            {order.status === "pending" && (
+                                <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-medium text-orange-600">Payment Pending</p>
+                                            <p className="text-xs text-gray-500">
+                                                Complete your payment to confirm this order
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={handlePayNow}
+                                            disabled={isProcessingPayment}
+                                            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-(--primary) hover:bg-(--primary)/90 text-white font-semibold rounded-lg transition-colors text-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                                        >
+                                            {isProcessingPayment ? (
+                                                <>
+                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                    Processing...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <CreditCard className="w-4 h-4" />
+                                                    Pay Now
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* 3. Other Items (Below Status) */}

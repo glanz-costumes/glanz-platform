@@ -59,7 +59,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                         onClick={() => setActiveIndex(idx)}
                         className={`relative w-20 h-24 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
                             activeIndex === idx
-                                ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20"
+                                ? "border-(--primary) ring-2 ring-(--primary)/20"
                                 : "border-transparent hover:border-gray-200"
                         }`}
                     >
@@ -90,7 +90,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                     className="md:hidden flex overflow-x-auto snap-x snap-mandatory scrollbar-hide w-full h-full"
                 >
                     {images.map((img, idx) => (
-                        <div key={idx} className="w-full h-full flex-shrink-0 snap-center relative">
+                        <div key={idx} className="w-full h-full shrink-0 snap-center relative">
                             <Image
                                 src={img}
                                 alt={`Product view ${idx + 1}`}

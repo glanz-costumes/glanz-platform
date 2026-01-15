@@ -105,7 +105,7 @@ export default function OrderConfirmationPage() {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <div className="text-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-gray-600">Loading order details...</p>
                 </div>
             </div>
@@ -132,7 +132,7 @@ export default function OrderConfirmationPage() {
                     </p>
                     <Link
                         href="/account"
-                        className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[var(--primary)] text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
+                        className="px-5 sm:px-6 py-2.5 sm:py-3 bg-(--primary) text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-(--primary)/90 transition-colors"
                     >
                         Go to My Account
                     </Link>
@@ -150,7 +150,7 @@ export default function OrderConfirmationPage() {
             <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-3xl">
                 {/* Success Header */}
                 <div className="text-center mb-6 sm:mb-8">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 bg-[var(--primary)] rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 bg-(--primary) rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                         <svg
                             className="w-6 h-6 sm:w-8 sm:h-8 text-white"
                             fill="none"

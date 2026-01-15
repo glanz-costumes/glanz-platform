@@ -41,7 +41,7 @@ export function UtilityBar() {
                             {showClickCollect && (
                                 <div className="absolute top-full left-0 mt-2 w-80 bg-white text-gray-900 p-4 rounded-lg shadow-xl z-50 border border-gray-200">
                                     <p className="text-sm mb-2">Order Online And Collect at a Store Of Your Choice For Free.</p>
-                                    <Link href="/click-collect" className="text-sm text-[var(--primary)] hover:underline font-medium">
+                                    <Link href="/click-collect" className="text-sm text-(--primary) hover:underline font-medium">
                                         Learn more
                                     </Link>
                                 </div>

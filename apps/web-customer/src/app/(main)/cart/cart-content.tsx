@@ -157,7 +157,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-gray-50 sm:min-h-screen min-h-[calc(50vh-4rem)]">
             {/* Header / Title Area */}
             <div className="bg-white border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
@@ -176,7 +176,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-gray-100 shadow-sm flex gap-3 sm:gap-4 md:gap-6"
                             >
                                 {/* Image */}
-                                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden bg-gray-100">
+                                <Link href={`/products/${item.slug}`} className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden bg-gray-100">
                                     <Image
                                         src={item.image}
                                         alt={item.name}
@@ -184,7 +184,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                         sizes="(max-width: 640px) 80px, (max-width: 768px) 96px, 128px"
                                         className="object-cover"
                                     />
-                                </div>
+                                </Link>
 
                                 {/* Details */}
                                 <div className="flex-1 flex flex-col justify-between min-w-0">

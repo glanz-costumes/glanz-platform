@@ -558,6 +558,14 @@ export default function CheckoutContent() {
     };
 
     const handlePlaceOrder = async () => {
+        // Re-check store directly to prevent duplicate orders (in case user navigated back)
+        const currentCheckoutItems = useCartStore.getState().checkoutItems;
+        if (currentCheckoutItems.length === 0) {
+            toast.error("Your cart is empty. This order may have already been placed.");
+            router.push("/cart");
+            return;
+        }
+
         if (!selectedAddressId) {
             toast.error("Please select a delivery address");
             setCurrentStep(1);
@@ -595,6 +603,12 @@ export default function CheckoutContent() {
 
             const { order, razorpay_order_id } = await response.json();
 
+            // Clear cart immediately after order creation (even if payment pending)
+            if (isFullCartCheckout) {
+                useCartStore.getState().clearCart();
+            }
+            useCartStore.getState().setCheckoutItems([]);
+
             if (paymentMethod === PaymentGateway.RAZORPAY) {
                 if (!razorpay_order_id) {
                     throw new Error(
@@ -623,6 +637,8 @@ export default function CheckoutContent() {
                     modal: {
                         ondismiss: function () {
                             setProcessing(false);
+                            // Redirect to order details page so user can retry payment
+                            router.push(`/orders/${order.id}`);
                         },
                     },
                 };
@@ -634,13 +650,7 @@ export default function CheckoutContent() {
                 return;
             }
 
-            // Clear cart for non-online payments
-            if (isFullCartCheckout) {
-                useCartStore.getState().clearCart();
-            }
-            useCartStore.getState().setCheckoutItems([]);
-
-            // Redirect to confirmation page
+            // Redirect to confirmation page for non-online payments
             router.push(`/orders/${order.id}/confirmation`);
         } catch (err: unknown) {
             console.error("Checkout error:", err);

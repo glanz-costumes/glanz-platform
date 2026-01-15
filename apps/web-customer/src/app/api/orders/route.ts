@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
@@ -16,7 +16,7 @@ import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 // We set order_number to null to let the trigger handle it
 
 // Helper function to get tax configuration from platform settings
-async function getTaxConfiguration(supabaseAdmin: any) {
+async function getTaxConfiguration(supabaseAdmin: SupabaseClient) {
     try {
         const { data, error } = await supabaseAdmin
             .from("platform_settings")
@@ -58,7 +58,7 @@ async function getTaxConfiguration(supabaseAdmin: any) {
 
 // Helper function to get commission rate from platform settings
 async function getCommissionRate(
-    supabaseAdmin: any,
+    supabaseAdmin: SupabaseClient,
     subscriptionPlan: string,
     paymentMethod: string
 ): Promise<number> {
@@ -75,7 +75,7 @@ async function getCommissionRate(
         }
 
         const commissionMatrix = data.setting_value;
-        
+
         // Normalize plan key
         let planKey = subscriptionPlan?.toLowerCase() || "free";
         if (planKey === "basic") planKey = "free";
@@ -101,11 +101,23 @@ async function getCommissionRate(
     }
 }
 
+// Tax configuration interface
+interface TaxConfiguration {
+    gst_enabled: boolean;
+    default_gst_rate: number;
+    tax_calculation_method: string;
+    vendor_tax_rules?: {
+        apply_gst?: boolean;
+        gst_on_commission?: boolean;
+        gst_on_shipping?: boolean;
+    };
+}
+
 // Helper function to calculate tax for an item
 function calculateItemTax(
     price: number,
     quantity: number,
-    taxConfig: any
+    taxConfig: TaxConfiguration
 ): { taxAmount: number; baseAmount: number; taxRate: number } {
     if (!taxConfig.gst_enabled || !taxConfig.vendor_tax_rules?.apply_gst) {
         return { taxAmount: 0, baseAmount: price * quantity, taxRate: 0 };
@@ -113,7 +125,7 @@ function calculateItemTax(
 
     // Get tax rate - use default if no specific rate is found
     const taxRate = taxConfig.default_gst_rate / 100;
-    
+
     // Price is tax inclusive
     const totalInclusive = price * quantity;
     const taxAmount = totalInclusive - totalInclusive / (1 + taxRate);
@@ -261,10 +273,7 @@ export async function POST(request: NextRequest) {
 
             // Verify all items are from the same vendor
             if (product.vendor_id !== vendorId) {
-                return NextResponse.json(
-                    { error: "All items must be from the same vendor" },
-                    { status: 400 }
-                );
+                return NextResponse.json({ error: "All items must be from the same vendor" }, { status: 400 });
             }
 
             let variantPrice = product.base_price;
@@ -296,7 +305,7 @@ export async function POST(request: NextRequest) {
 
             // Calculate tax dynamically from settings
             const { taxAmount, baseAmount } = calculateItemTax(variantPrice, item.quantity, taxConfig);
-            
+
             const itemTotalInclusive = variantPrice * item.quantity;
             totalInclusivePrice += itemTotalInclusive;
             totalTaxAmount += taxAmount;
@@ -346,11 +355,7 @@ export async function POST(request: NextRequest) {
             paymentMethodForCommission = "cash_on_delivery";
         }
 
-        const commissionRate = await getCommissionRate(
-            supabaseAdmin,
-            vendorSubscriptionPlan,
-            paymentMethodForCommission
-        );
+        const commissionRate = await getCommissionRate(supabaseAdmin, vendorSubscriptionPlan, paymentMethodForCommission);
         // Commission is calculated on total_amount (matching database trigger behavior)
         // The trigger will recalculate this, but we set it here for consistency
         const commissionAmount = (totalAmount * commissionRate) / 100;
@@ -374,7 +379,7 @@ export async function POST(request: NextRequest) {
         let order = null;
         let orderError = null;
         const maxRetries = 5;
-        
+
         for (let retry = 0; retry < maxRetries; retry++) {
             const { data: orderData, error: orderErr } = await supabase
                 .from("orders")
@@ -399,33 +404,34 @@ export async function POST(request: NextRequest) {
                 })
                 .select()
                 .single();
-            
+
             order = orderData;
             orderError = orderErr;
-            
+
             // Check if error is due to duplicate order number (race condition in database)
-            if (orderError && (
-                orderError.code === '23505' || 
-                orderError.message?.includes('duplicate key') || 
-                orderError.message?.includes('unique constraint') ||
-                (orderError.message?.includes('order_number') && orderError.message?.includes('violates'))
-            )) {
+            if (
+                orderError &&
+                (orderError.code === "23505" ||
+                    orderError.message?.includes("duplicate key") ||
+                    orderError.message?.includes("unique constraint") ||
+                    (orderError.message?.includes("order_number") && orderError.message?.includes("violates")))
+            ) {
                 // Database trigger had a race condition, retry after a small delay
                 if (retry < maxRetries - 1) {
                     console.warn(`Duplicate order number detected (retry ${retry + 1}/${maxRetries}), retrying...`);
                     // Wait a bit longer each retry to avoid race condition
-                    await new Promise(resolve => setTimeout(resolve, 50 * (retry + 1)));
+                    await new Promise((resolve) => setTimeout(resolve, 50 * (retry + 1)));
                     continue; // Retry
                 }
             }
-            
+
             // If no error or error is not duplicate, break
             if (!orderError) {
                 break;
             }
-            
+
             // If error is not duplicate, break and return error
-            if (!orderError.message?.includes('duplicate') && !orderError.message?.includes('unique constraint')) {
+            if (!orderError.message?.includes("duplicate") && !orderError.message?.includes("unique constraint")) {
                 break;
             }
         }

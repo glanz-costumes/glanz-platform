@@ -55,7 +55,7 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                                 }}
                                 className={`group relative w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                                     isSelected
-                                        ? "ring-2 ring-[var(--primary)] ring-offset-2"
+                                        ? "ring-2 ring-(--primary) ring-offset-2"
                                         : "hover:ring-1 hover:ring-gray-300"
                                 }`}
                                 title={color.name}
@@ -97,7 +97,7 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                                     py-2.5 text-sm font-medium rounded-lg border transition-all uppercase
                                     ${
                                         isSelected
-                                            ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-md shadow-[var(--primary)]/20"
+                                            ? "border-(--primary) bg-(--primary) text-white shadow-md shadow-(--primary)/20"
                                             : available
                                               ? "border-gray-200 text-gray-900 hover:border-gray-300 bg-white"
                                               : "border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50 bg-diagonal-stripes"

@@ -101,7 +101,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
+        <div className="bg-gray-50 sm:min-h-screen min-h-[calc(50vh-5rem)] pb-6 sm:pb-8">
             {/* Header / Title Area */}
             <div className="bg-white border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
@@ -157,41 +157,40 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                         </div>
                     </aside>
 
-                    {/* Mobile Navigation */}
-                    <div className="lg:hidden">
-                        <div className="flex gap-2 overflow-x-auto pb-3 sm:pb-4 -mx-3 sm:-mx-6 px-3 sm:px-6 hide-scrollbar">
-                            {menuItems.map((item) => {
-                                const isActive = pathname === item.href;
-                                const Icon = item.icon;
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full whitespace-nowrap text-xs sm:text-sm font-medium transition-all border ${
-                                            isActive
-                                                ? "bg-primary text-white border-primary shadow-md shadow-primary/20"
-                                                : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
-                                        }`}
-                                    >
-                                        <Icon
-                                            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? "text-white" : "text-gray-400"}`}
-                                        />
-                                        {item.title}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                        {/* Mobile Logout Button */}
-                        <div className="mt-2 -mx-3 sm:-mx-6 px-3 sm:px-6">
-                            <button
-                                onClick={() => setShowSignOutModal(true)}
-                                disabled={signOutMutation.isPending}
-                                className="w-full flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base text-red-600 bg-white border border-red-200 hover:bg-red-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                            >
-                                <LogOut className="w-4 h-4" />
-                                {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
-                            </button>
-                        </div>
+                    {/* Mobile Navigation - Clean List */}
+                    <div className="lg:hidden bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+                        {menuItems.map((item) => {
+                            const isActive = pathname === item.href;
+                            const Icon = item.icon;
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    className={`flex items-center justify-between px-4 py-3.5 transition-colors ${
+                                        isActive ? "bg-primary/5 text-primary" : "text-gray-700 active:bg-gray-50"
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-gray-400"}`} />
+                                        <span className="text-sm font-medium">{item.title}</span>
+                                    </div>
+                                    <ChevronRight className={`w-4 h-4 ${isActive ? "text-primary" : "text-gray-300"}`} />
+                                </Link>
+                            );
+                        })}
+                        <button
+                            onClick={() => setShowSignOutModal(true)}
+                            disabled={signOutMutation.isPending}
+                            className="w-full flex items-center justify-between px-4 py-3.5 text-red-600 active:bg-red-50 transition-colors disabled:opacity-50"
+                        >
+                            <div className="flex items-center gap-3">
+                                <LogOut className="w-5 h-5" />
+                                <span className="text-sm font-medium">
+                                    {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
+                                </span>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-red-300" />
+                        </button>
                     </div>
 
                     {/* Main Content */}

@@ -22,7 +22,7 @@ export function CategoryIconsRow({ categories }: CategoryIconsRowProps) {
                         href={`/products?category=${category.slug}`}
                         className="flex flex-col items-center gap-2 min-w-[80px] group"
                     >
-                        <div className="relative w-16 h-16 rounded-full overflow-hidden bg-gray-100 border-2 border-gray-200 group-hover:border-[var(--primary)] transition-colors">
+                        <div className="relative w-16 h-16 rounded-full overflow-hidden bg-gray-100 border-2 border-gray-200 group-hover:border-(--primary) transition-colors">
                             {category.image_url ? (
                                 <Image
                                     src={category.image_url}
@@ -44,7 +44,7 @@ export function CategoryIconsRow({ categories }: CategoryIconsRowProps) {
                                 </div>
                             )}
                         </div>
-                        <span className="text-xs text-gray-700 text-center font-medium group-hover:text-[var(--primary)] transition-colors">
+                        <span className="text-xs text-gray-700 text-center font-medium group-hover:text-(--primary) transition-colors">
                             {category.name}
                         </span>
                     </Link>
