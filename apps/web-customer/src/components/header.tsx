@@ -434,6 +434,28 @@ export function Header() {
 
                             {/* Right Actions */}
                             <div className="flex items-center gap-2 lg:gap-3 shrink-0">
+                                {/* Shops */}
+                                <Link
+                                    href="/vendors"
+                                    className="flex items-center gap-1.5 px-3 py-2 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
+                                    aria-label="Shops"
+                                >
+                                    {/* <svg
+                                        className="w-5 h-5 lg:w-6 lg:h-6"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={1.5}
+                                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                                        />
+                                    </svg> */}
+                                    <span className="text-sm font-medium hidden xl:inline">Shops</span>
+                                </Link>
+
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
