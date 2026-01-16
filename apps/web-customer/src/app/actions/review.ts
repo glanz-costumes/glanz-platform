@@ -22,6 +22,14 @@ export async function submitReview(formData: FormData) {
         return { error: "Rating must be between 1 and 5" };
     }
 
+    if (title.length > 30) {
+        return { error: "Title must be 30 characters or less" };
+    }
+
+    if (comment && comment.length > 200) {
+        return { error: "Comment must be 200 characters or less" };
+    }
+
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 

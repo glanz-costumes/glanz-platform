@@ -96,6 +96,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Title"
                     required
+                    maxLength={30}
                     className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-all"
                 />
                 <textarea
@@ -103,6 +104,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                     onChange={(e) => setComment(e.target.value)}
                     placeholder="Tell us more about it (Optional)"
                     rows={2}
+                    maxLength={200}
                     className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-all resize-none"
                 />
             </div>
