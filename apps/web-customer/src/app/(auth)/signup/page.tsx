@@ -101,10 +101,10 @@ function SignupContent() {
             }
 
             toast.success("Account created successfully! Please check your email to verify your account.");
-            
+
             // Small delay to ensure state is synced
-            await new Promise(resolve => setTimeout(resolve, 300));
-            
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
             router.push("/login");
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
@@ -190,7 +190,7 @@ function SignupContent() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isLoading}
-                            placeholder="Create a password (min 8 characters)"
+                            placeholder="8+ chars, 1 upper, 1 lower, 1 number, 1 special"
                             className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
                         />
                     </div>
