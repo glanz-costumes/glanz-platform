@@ -91,3 +91,29 @@ export async function getReviewsForOrder(orderId: string) {
 
     return { data };
 }
+
+export async function getProductReviews(productId: string) {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(cookieStore);
+
+    const { data: reviews, error } = await supabase
+        .from("reviews")
+        .select(
+            `
+            *,
+            user:customer_id (
+                full_name
+            )
+        `
+        )
+        .eq("product_id", productId)
+        .eq("is_approved", true)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Error fetching product reviews:", error);
+        return [];
+    }
+
+    return reviews;
+}

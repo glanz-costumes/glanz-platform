@@ -1,4 +1,5 @@
 import { createServerClient, getProductBySlug, getProductVariants, getVendorById } from "@glanz/supabase-client";
+import { getProductReviews } from "@/app/actions/review";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ProductDetailsContent } from "./product-details-content";
@@ -131,9 +132,10 @@ export default async function ProductDetailsPage({ params }: Props) {
         product.category_id
             ? supabase.from("categories").select("slug").eq("id", product.category_id).single()
             : Promise.resolve({ data: null }),
+        getProductReviews(product.id),
     ]);
 
-    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult] = results;
+    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult, reviews] = results;
 
     const vendor = vendorResult.data;
     const similarProductsRaw = similarProductsResult.data || [];
@@ -213,6 +215,7 @@ export default async function ProductDetailsPage({ params }: Props) {
                 vendorProducts={vendorProducts}
                 categorySlug={categorySlug}
                 cartVariantIds={cartVariantIds}
+                reviews={reviews}
             />
         </>
     );
