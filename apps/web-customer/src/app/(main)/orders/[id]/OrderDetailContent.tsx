@@ -24,6 +24,8 @@ import {
     Loader2,
 } from "lucide-react";
 
+import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
+
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
 import { useSearchParams } from "next/navigation";
@@ -103,13 +105,17 @@ interface OrderDetail extends Order {
 
 interface OrderDetailContentProps {
     order: OrderDetail;
+    initialReviews: Review[];
 }
 
-export default function OrderDetailContent({ order }: OrderDetailContentProps) {
+export default function OrderDetailContent({ order, initialReviews }: OrderDetailContentProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+
+    // We use the initial reviews passed from the server
+    const orderReviews = initialReviews;
 
     // Generate and download invoice on-demand
     const generateInvoice = async () => {
@@ -458,6 +464,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             className="object-cover rounded-2xl"
                                         />
                                     </div>
+
                                     <div className="flex-1 min-w-0 py-0 sm:py-1">
                                         <h3 className="font-medium text-sm sm:text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-1 sm:mb-2">
                                             {mainItem.product_name}
@@ -611,41 +618,85 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 </div>
                                 <div className="divide-y divide-gray-100">
                                     {otherItems.map((item) => (
-                                        <Link
-                                            key={item.id}
-                                            href={
-                                                item.product?.id && order.id
-                                                    ? `/orders/${order.id}?itemId=${item.product.id}`
-                                                    : "#"
-                                            }
-                                            className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
-                                        >
-                                            <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
-                                                <Image
-                                                    src={item.product_image_url || "/placeholder.png"}
-                                                    alt={item.product_name}
-                                                    fill
-                                                    className="object-cover rounded-md"
-                                                />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex justify-between items-start">
-                                                    <div>
-                                                        <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
-                                                            {item.product_name}
-                                                        </h4>
-                                                        <p className="text-xs text-gray-500">
-                                                            {item.variant_name && <span>{item.variant_name} • </span>}
-                                                            Qty: {item.quantity}
-                                                        </p>
-                                                    </div>
-                                                    <p className="font-medium text-gray-900 text-sm">
-                                                        ₹{" "}
-                                                        {Number(String(item.total_price || 0).replace("₹", "")).toFixed(2)}
-                                                    </p>
+                                        <div key={item.id} className="relative group/item">
+                                            <Link
+                                                href={
+                                                    item.product?.id && order.id
+                                                        ? `/orders/${order.id}?itemId=${item.product.id}`
+                                                        : "#"
+                                                }
+                                                className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
+                                            >
+                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
+                                                    <Image
+                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        alt={item.product_name}
+                                                        fill
+                                                        className="object-cover rounded-md"
+                                                    />
                                                 </div>
-                                            </div>
-                                        </Link>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
+                                                                {item.product_name}
+                                                            </h4>
+                                                            <p className="text-xs text-gray-500">
+                                                                {item.variant_name && <span>{item.variant_name} • </span>}
+                                                                Qty: {item.quantity}
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex flex-col items-end gap-2">
+                                                            <p className="font-medium text-gray-900 text-sm">
+                                                                ₹{" "}
+                                                                {Number(
+                                                                    String(item.total_price || 0).replace("₹", "")
+                                                                ).toFixed(2)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    {/* Review Form Section - REMOVED */}
+                                                </div>
+                                            </Link>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 4. Rate your experience (Separate Section) */}
+                        {order.status === "delivered" && (
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-3 sm:p-4 border-b border-gray-100 bg-gray-50">
+                                    <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">
+                                        Rate your experience
+                                    </h3>
+                                </div>
+                                <div className="divide-y divide-gray-100">
+                                    {sortedItems.map((item) => (
+                                        <div key={item.id} className="p-4 sm:p-6">
+                                            {/* <div className="flex gap-4 mb-4">
+                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-200">
+                                                    <Image
+                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        alt={item.product_name}
+                                                        fill
+                                                        className="object-cover"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-medium text-gray-900 text-sm line-clamp-1">
+                                                        {item.product_name}
+                                                    </h4>
+                                                    <p className="text-xs text-gray-500 mt-0.5">{item.variant_name}</p>
+                                                </div>
+                                            </div> */}
+                                            <ReviewForm
+                                                orderId={order.id}
+                                                productId={item.product.id}
+                                                initialData={orderReviews.find((r) => r.product_id === item.product.id)}
+                                            />
+                                        </div>
                                     ))}
                                 </div>
                             </div>
