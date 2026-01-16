@@ -23,7 +23,7 @@ import {
     Clock,
     Loader2,
 } from "lucide-react";
-import {} from "@/lib/formatters";
+
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
 import { useSearchParams } from "next/navigation";
