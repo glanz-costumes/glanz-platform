@@ -182,8 +182,8 @@ export default async function VendorStorePage({ params }: Props) {
                                 <Image
                                     src={vendor.logo_url}
                                     alt={vendor.store_name}
-                                    width={80}
-                                    height={80}
+                                    width={180}
+                                    height={180}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
