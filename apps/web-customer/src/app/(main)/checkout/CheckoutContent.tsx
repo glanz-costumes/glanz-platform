@@ -86,7 +86,12 @@ const initialFormData: AddressForm = {
     is_default: false,
 };
 
-export default function CheckoutContent() {
+interface CheckoutContentProps {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    initialAddresses?: any[];
+}
+
+export default function CheckoutContent({ initialAddresses = [] }: CheckoutContentProps) {
     const router = useRouter();
     const {
         items: cartItems,
@@ -101,18 +106,33 @@ export default function CheckoutContent() {
     const { user, isLoading: authLoading } = useAuth();
     const isAuthenticated = !!user;
 
-    // Steps: 1=Address, 2=OrderSummary, 3=Payment
-    const [currentStep, setCurrentStep] = React.useState(1);
-
     // Data State
-    const [addresses, setAddresses] = React.useState<Address[]>([]);
-    const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(null);
-    const [isLoadingAddresses, setIsLoadingAddresses] = React.useState(true);
+    const [addresses, setAddresses] = React.useState<Address[]>(initialAddresses);
+
+    // Determine initial selected address and step
+    const getInitialSelectedId = () => {
+        if (!initialAddresses || initialAddresses.length === 0) return null;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const defaultAddr = initialAddresses.find((a: any) => a.is_default);
+        return defaultAddr ? defaultAddr.id : initialAddresses[0].id;
+    };
+
+    const initialSelectedId = getInitialSelectedId();
+    const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(initialSelectedId);
+
+    // Start at step 2 if we have an address selected initially
+    const [currentStep, setCurrentStep] = React.useState(initialSelectedId ? 2 : 1);
+
+    // If we have initial data, we aren't loading addresses (unless we want to re-fetch/sync in background)
+    const [isLoadingAddresses, setIsLoadingAddresses] = React.useState(!initialAddresses || initialAddresses.length === 0);
 
     // Address Form State
     const [showAddressForm, setShowAddressForm] = React.useState(false);
     const [formData, setFormData] = React.useState<AddressForm>(initialFormData);
     const [isSavingAddress, setIsSavingAddress] = React.useState(false);
+
+    // Order Success State (to prevent redirect loop)
+    const [isOrderPlaced, setIsOrderPlaced] = React.useState(false);
 
     // Payment State
     const [paymentMethod, setPaymentMethod] = React.useState<string>(PaymentGateway.RAZORPAY);
@@ -148,7 +168,7 @@ export default function CheckoutContent() {
 
     React.useEffect(() => {
         // If no checkout items, try to load from main cart
-        if (!authLoading && items.length === 0) {
+        if (!authLoading && items.length === 0 && !isOrderPlaced) {
             if (cartItems.length > 0) {
                 setCheckoutItems(cartItems);
                 setIsFullCartCheckout(true);
@@ -157,7 +177,7 @@ export default function CheckoutContent() {
                 const timer = setTimeout(() => {
                     // Check directly from store state to get latest value
                     const currentItems = useCartStore.getState().items;
-                    if (currentItems.length === 0) {
+                    if (currentItems.length === 0 && !isOrderPlaced) {
                         router.push("/cart");
                     } else {
                         setCheckoutItems(currentItems);
@@ -167,7 +187,7 @@ export default function CheckoutContent() {
                 return () => clearTimeout(timer);
             }
         }
-    }, [authLoading, items.length, cartItems, router, setCheckoutItems, setIsFullCartCheckout]);
+    }, [authLoading, items.length, cartItems, router, setCheckoutItems, setIsFullCartCheckout, isOrderPlaced]);
 
     // Fetch addresses
     const fetchAddresses = React.useCallback(async () => {
@@ -190,8 +210,13 @@ export default function CheckoutContent() {
             if (!selectedAddressId) {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const defaultAddr = (data as any[])?.find((a) => a.is_default);
-                if (defaultAddr) setSelectedAddressId(defaultAddr.id);
-                else if (data && data.length > 0) setSelectedAddressId(data[0].id);
+                if (defaultAddr) {
+                    setSelectedAddressId(defaultAddr.id);
+                    setCurrentStep(2);
+                } else if (data && data.length > 0) {
+                    setSelectedAddressId(data[0].id);
+                    setCurrentStep(2);
+                }
             }
         } catch (err: unknown) {
             console.error(err);
@@ -256,7 +281,7 @@ export default function CheckoutContent() {
 
     // Show loading only if we have items but auth is still loading
     // Don't block if items are empty - let the redirect handle it
-    if (authLoading && items.length > 0) {
+    if ((authLoading || isLoadingAddresses) && items.length > 0) {
         return (
             <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
                 <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -265,7 +290,7 @@ export default function CheckoutContent() {
     }
 
     // If no items and not loading, show empty state (will redirect)
-    if (!authLoading && items.length === 0) {
+    if (!authLoading && items.length === 0 && !isOrderPlaced) {
         return (
             <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center px-4">
                 <div className="text-center">
@@ -550,6 +575,10 @@ export default function CheckoutContent() {
                 }
 
                 toast.success("Payment successful!");
+
+                // Prevent redirect to cart
+                setIsOrderPlaced(true);
+
                 // Clear cart
                 if (isFullCartCheckout) {
                     useCartStore.getState().clearCart();
@@ -615,6 +644,9 @@ export default function CheckoutContent() {
             }
 
             const { order, razorpay_order_id } = await response.json();
+
+            // Prevent redirect to cart
+            setIsOrderPlaced(true);
 
             // Clear cart immediately after order creation (even if payment pending)
             if (isFullCartCheckout) {

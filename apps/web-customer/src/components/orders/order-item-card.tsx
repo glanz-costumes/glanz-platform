@@ -96,7 +96,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             <span>Qty: {item.quantity}</span>
                         </p>
                         <div className="font-bold text-lg text-gray-900">
-                            ₹ <span className="text-primary">{item.unit_price.toFixed(2)}</span>
+                            ₹ <span className="text-primary">{(item.unit_price * item.quantity).toFixed(2)}</span>
                         </div>
                     </div>
 
@@ -111,7 +111,6 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                                 <p className="text-xs text-gray-500 mt-1 line-clamp-2">{statusDetails.description}</p>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>
@@ -140,7 +139,6 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
 
                     {/* Product Name */}
                     <p className="text-xs text-gray-500 line-clamp-2 leading-snug">{item.product_name}</p>
-
                 </div>
 
                 <div className="shrink-0 self-center">
