@@ -140,42 +140,67 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                 </div>
             </section>
 
-            {/* Desktop Hero Section - Meesho Style (ONLY DESKTOP) */}
-            <section className="hidden lg:block relative w-full bg-gray-50">
+            {/* Desktop Hero Section - Full Width Redesign */}
+            <section className="hidden lg:block relative w-full bg-gray-900 group h-[500px] xl:h-[600px]">
                 <div
-                    className="relative w-full h-[460px] overflow-hidden group"
+                    className="relative w-full h-full overflow-hidden"
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
                 >
-                    {/* Background with gradient */}
-                    <div className="absolute inset-0 bg-linear-to-br from-(--primary)/10 via-gray-50 to-gray-100" />
+                    {/* Background Images - Full Width */}
+                    {displayBanners.map((banner, index) => (
+                        <div
+                            key={banner.id}
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                                index === current ? "opacity-100 z-10" : "opacity-0 z-0"
+                            }`}
+                        >
+                            <Image
+                                src={banner.image}
+                                alt={banner.title}
+                                fill
+                                className="object-cover object-center"
+                                priority={index === 0}
+                                sizes="100vw"
+                                quality={95}
+                            />
+                            {/* Gradient Overlay for Text Readability */}
+                            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent" />
+                        </div>
+                    ))}
 
-                    {/* Container */}
-                    <div className="relative max-w-7xl mx-auto h-full px-8 xl:px-12 flex items-center justify-between">
-                        {/* Left Content - Text */}
-                        <div className="flex-1 max-w-xl space-y-4">
-                            {/* Eyebrow Text (Optional) */}
+                    {/* Content Container - Overlaid on Image */}
+                    <div className="relative z-20 h-full max-w-7xl mx-auto px-8 xl:px-12 flex items-center">
+                        <div className="max-w-xl space-y-6">
+                            {/* Eyebrow Text */}
                             {currentBanner.badge && (
-                                <p className="text-sm font-medium text-gray-600 uppercase tracking-wide">
+                                <Badge
+                                    variant="secondary"
+                                    className="bg-white/10 text-white border-white/20 backdrop-blur-md px-3 py-1 text-sm font-medium tracking-wide uppercase"
+                                >
                                     {currentBanner.badge}
-                                </p>
+                                </Badge>
                             )}
 
-                            {/* Primary Headline */}
-                            <h1 className="text-5xl lg:text-6xl font-bold leading-tight text-gray-900">
-                                {currentBanner.title}
-                            </h1>
+                            <div className="space-y-4">
+                                {/* Primary Headline */}
+                                <h1 className="text-5xl xl:text-7xl font-bold leading-tight text-white drop-shadow-lg">
+                                    {currentBanner.title}
+                                </h1>
 
-                            {/* Subtext */}
-                            {currentBanner.subtitle && (
-                                <p className="text-lg text-gray-600 font-medium">{currentBanner.subtitle}</p>
-                            )}
+                                {/* Subtext */}
+                                {currentBanner.subtitle && (
+                                    <p className="text-lg xl:text-xl text-gray-200 font-medium max-w-lg drop-shadow-md">
+                                        {currentBanner.subtitle}
+                                    </p>
+                                )}
+                            </div>
 
                             {/* CTA Button */}
                             <div className="pt-2">
                                 <Link href={currentBanner.ctaLink || "/products"}>
                                     <Button
-                                        className="h-12 px-8 rounded-xl bg-(--primary) hover:bg-(--primary)/90 text-white font-semibold text-base shadow-lg hover:shadow-xl transition-all duration-200"
+                                        className="h-12 px-8 rounded-full bg-white text-gray-900 hover:bg-gray-100 font-bold text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0"
                                         variant="default"
                                     >
                                         {currentBanner.ctaText || "Shop now"}
@@ -183,46 +208,20 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 </Link>
                             </div>
                         </div>
-
-                        {/* Right Content - Image */}
-                        <div className="flex-1 flex justify-end items-center">
-                            <div className="relative w-full max-w-[500px] lg:max-w-[600px] h-[420px]">
-                                {displayBanners.map((banner, index) => (
-                                    <div
-                                        key={banner.id}
-                                        className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-                                            index === current ? "opacity-100 z-0" : "opacity-0 z-0"
-                                        }`}
-                                    >
-                                        <Image
-                                            src={banner.image}
-                                            alt={banner.title}
-                                            fill
-                                            className="object-contain object-center"
-                                            priority={index === 0}
-                                            sizes="(min-width: 1024px) 600px, 500px"
-                                            quality={95}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
                     </div>
 
-                    {/* Carousel Navigation - Desktop Only */}
+                    {/* Carousel Navigation - Desktop */}
                     {displayBanners.length > 1 && (
                         <>
                             <button
                                 onClick={() => {
                                     setCurrent((prev) => (prev === 0 ? displayBanners.length - 1 : prev - 1));
                                 }}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white backdrop-blur-sm p-2.5 rounded-full text-gray-700 transition-all duration-200 opacity-0 group-hover:opacity-100 z-30 shadow-lg hover:shadow-xl"
+                                className="absolute left-8 top-1/2 -translate-y-1/2 z-30 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white p-3 rounded-full transition-all duration-200 opacity-0 group-hover:opacity-100 border border-white/20"
                                 aria-label="Previous slide"
-                                onMouseEnter={() => setIsPaused(true)}
-                                onMouseLeave={() => setIsPaused(false)}
                             >
                                 <svg
-                                    className="w-5 h-5"
+                                    className="w-6 h-6"
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"
@@ -235,13 +234,11 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 onClick={() => {
                                     setCurrent((prev) => (prev === displayBanners.length - 1 ? 0 : prev + 1));
                                 }}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white backdrop-blur-sm p-2.5 rounded-full text-gray-700 transition-all duration-200 opacity-0 group-hover:opacity-100 z-30 shadow-lg hover:shadow-xl"
+                                className="absolute right-8 top-1/2 -translate-y-1/2 z-30 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white p-3 rounded-full transition-all duration-200 opacity-0 group-hover:opacity-100 border border-white/20"
                                 aria-label="Next slide"
-                                onMouseEnter={() => setIsPaused(true)}
-                                onMouseLeave={() => setIsPaused(false)}
                             >
                                 <svg
-                                    className="w-5 h-5"
+                                    className="w-6 h-6"
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"
@@ -252,15 +249,13 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             </button>
 
                             {/* Indicators */}
-                            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-30">
+                            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-3 z-30">
                                 {displayBanners.map((_, index) => (
                                     <button
                                         key={index}
                                         onClick={() => setCurrent(index)}
-                                        className={`rounded-full transition-all duration-300 ${
-                                            current === index
-                                                ? "bg-(--primary) w-8 h-2 shadow-md"
-                                                : "bg-gray-400 hover:bg-gray-500 w-2 h-2"
+                                        className={`h-1.5 rounded-full transition-all duration-500 ${
+                                            current === index ? "bg-white w-8" : "bg-white/40 w-2 hover:bg-white/60"
                                         }`}
                                         aria-label={`Go to slide ${index + 1}`}
                                     />
