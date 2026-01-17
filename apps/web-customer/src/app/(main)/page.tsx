@@ -187,6 +187,15 @@ export default async function Home() {
                 // viewAllLabel="View All New Arrivals"
             />
 
+            {/* Promotional Section */}
+            <ProductGrid
+                title="Deals of the Week"
+                subtitle="Don't miss out on these amazing deals"
+                products={formattedNewArrivals}
+                viewAllHref="/products"
+            // viewAllLabel="View All New Arrivals"
+            />
+
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
                 <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
