@@ -278,16 +278,31 @@ export const useCartStore = create<CartState>()(
             getCheckoutTotalPrice: () => {
                 return get().checkoutItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
             },
-            updateCheckoutQuantity: (id, delta) =>
+            updateCheckoutQuantity: (id, delta) => {
+                const state = get();
+                const item = state.checkoutItems.find((i) => i.id === id);
+                if (!item) return;
+
+                const newQuantity = Math.max(1, item.quantity + delta);
+
+                // Validate upper bound (stock)
+                // Use default 0 if stock is missing to be safe (prevent infinite add)
+                const maxStock = item.stock ?? 0;
+
+                if (delta > 0 && newQuantity > maxStock) {
+                    toast.error(`Only ${maxStock} items available in stock`);
+                    return; // Do not update
+                }
+
                 set((state) => ({
                     checkoutItems: state.checkoutItems.map((item) => {
                         if (item.id === id) {
-                            const newQuantity = Math.max(1, item.quantity + delta);
                             return { ...item, quantity: newQuantity };
                         }
                         return item;
                     }),
-                })),
+                }));
+            },
             removeCheckoutItem: (id) =>
                 set((state) => ({
                     checkoutItems: state.checkoutItems.filter((item) => item.id !== id),

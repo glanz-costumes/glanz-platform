@@ -263,7 +263,7 @@ export async function POST(request: NextRequest) {
         for (const item of items) {
             const { data: product, error: productError } = await supabase
                 .from("products")
-                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id")
+                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id, total_stock")
                 .eq("id", item.product_id)
                 .single();
 
@@ -285,7 +285,7 @@ export async function POST(request: NextRequest) {
             if (item.variant_id) {
                 const { data: variant, error: variantError } = await supabase
                     .from("product_variants")
-                    .select("id, price, compare_at_price, name, size, color, image_url")
+                    .select("id, price, compare_at_price, name, size, color, image_url, stock_quantity")
                     .eq("id", item.variant_id)
                     .eq("product_id", item.product_id)
                     .single();
@@ -301,6 +301,43 @@ export async function POST(request: NextRequest) {
                 variantOriginalPrice = variant.compare_at_price || product.compare_at_price;
                 variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
                 variantImage = variant.image_url || variantImage;
+
+                // Validate Variant Stock
+                if (item.quantity > (variant.stock_quantity || 0)) {
+                    return NextResponse.json(
+                        {
+                            error: `Insufficient stock for ${product.name} (${variantName}). Available: ${variant.stock_quantity || 0}, Requested: ${item.quantity}`,
+                        },
+                        { status: 400 }
+                    );
+                }
+            } else {
+                // Validate Product Stock (only if no variant selected, or generally check total stock)
+                // If the product tracks inventory and has no variants (or treating as simple product)
+                // For products with variants, total_stock should be sum of variants,
+                // but checking total_stock is safe for both cases if we rely on it being accurate.
+                // However, usually specific variant check is enough for variant products.
+                // For simple products (no variant_id), we MUST check total_stock.
+
+                // If no variant_id is provided, we assume it's a simple product selection
+                if (item.quantity > (product.total_stock || 0)) {
+                    return NextResponse.json(
+                        {
+                            error: `Insufficient stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
+                        },
+                        { status: 400 }
+                    );
+                }
+            }
+
+            // Also check total product stock as a safety net (since the trigger updates both)
+            if (item.quantity > (product.total_stock || 0)) {
+                return NextResponse.json(
+                    {
+                        error: `Insufficient total stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
+                    },
+                    { status: 400 }
+                );
             }
 
             // Calculate tax dynamically from settings
