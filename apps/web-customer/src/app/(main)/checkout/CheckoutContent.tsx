@@ -141,8 +141,8 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     // Calculations
     const subtotal = getTotalPrice();
     const shipping = subtotal > 1999 ? 0 : 99;
-    const tax = Math.round(subtotal * 0.18); // 18% GST
-    const total = subtotal + shipping + tax;
+
+    const total = subtotal + shipping;
     const totalDiscount = items.reduce((acc, item) => {
         const original = item.originalPrice || item.price;
         return acc + (original - item.price) * item.quantity;
@@ -657,7 +657,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
             if (paymentMethod === PaymentGateway.RAZORPAY) {
                 if (!razorpay_order_id) {
                     throw new Error(
-                        "Failed to initialize payment gateway. Please try again or choose another payment method."
+                        "Failed to initialize payment gateway. Please try again or choose another payment method.",
                     );
                 }
 

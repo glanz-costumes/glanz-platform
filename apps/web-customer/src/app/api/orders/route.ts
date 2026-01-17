@@ -60,7 +60,7 @@ async function getTaxConfiguration(supabaseAdmin: SupabaseClient) {
 async function getCommissionRate(
     supabaseAdmin: SupabaseClient,
     subscriptionPlan: string,
-    paymentMethod: string
+    paymentMethod: string,
 ): Promise<number> {
     try {
         const { data, error } = await supabaseAdmin
@@ -117,7 +117,7 @@ interface TaxConfiguration {
 function calculateItemTax(
     price: number,
     quantity: number,
-    taxConfig: TaxConfiguration
+    taxConfig: TaxConfiguration,
 ): { taxAmount: number; baseAmount: number; taxRate: number } {
     if (!taxConfig.gst_enabled || !taxConfig.vendor_tax_rules?.apply_gst) {
         return { taxAmount: 0, baseAmount: price * quantity, taxRate: 0 };
@@ -293,7 +293,7 @@ export async function POST(request: NextRequest) {
                 if (variantError || !variant) {
                     return NextResponse.json(
                         { error: `Variant ${item.variant_id} not found for product ${item.product_id}` },
-                        { status: 400 }
+                        { status: 400 },
                     );
                 }
 
@@ -308,7 +308,7 @@ export async function POST(request: NextRequest) {
                         {
                             error: `Insufficient stock for ${product.name} (${variantName}). Available: ${variant.stock_quantity || 0}, Requested: ${item.quantity}`,
                         },
-                        { status: 400 }
+                        { status: 400 },
                     );
                 }
             } else {
@@ -325,7 +325,7 @@ export async function POST(request: NextRequest) {
                         {
                             error: `Insufficient stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
                         },
-                        { status: 400 }
+                        { status: 400 },
                     );
                 }
             }
@@ -336,7 +336,7 @@ export async function POST(request: NextRequest) {
                     {
                         error: `Insufficient total stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
                     },
-                    { status: 400 }
+                    { status: 400 },
                 );
             }
 
@@ -378,7 +378,7 @@ export async function POST(request: NextRequest) {
 
         // Total amount is sum of inclusive prices + shipping (with tax if applicable) - discount
         // We ensure subtotal (exclusive) + tax + shipping + shipping tax = total
-        const totalAmount = totalInclusivePrice + shippingAmount + shippingTax - discountAmount;
+        const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
         // Calculate commission dynamically from settings
         // Map payment gateway to payment method string for commission lookup
@@ -477,7 +477,7 @@ export async function POST(request: NextRequest) {
             console.error("Order creation error:", orderError);
             return NextResponse.json(
                 { error: `Failed to create order: ${orderError?.message || "Unknown error"}` },
-                { status: 500 }
+                { status: 500 },
             );
         }
 
@@ -583,7 +583,7 @@ export async function POST(request: NextRequest) {
                 {
                     error: "Failed to initialize Razorpay order. Please check server logs or ensure the Edge Function is deployed and configured correctly.",
                 },
-                { status: 500 }
+                { status: 500 },
             );
         }
 
@@ -636,7 +636,7 @@ export async function GET(request: NextRequest) {
             authUser.id,
             status ? { status: status as OrderStatus } : {},
             limit,
-            (page - 1) * limit
+            (page - 1) * limit,
         );
 
         if (error) {
@@ -656,7 +656,7 @@ export async function GET(request: NextRequest) {
                     order_items: itemsResult.data || [],
                     payments: paymentsResult.data || [],
                 };
-            })
+            }),
         );
 
         return NextResponse.json({
