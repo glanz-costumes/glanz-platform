@@ -118,6 +118,16 @@ serve(async (req) => {
 
                 if (orderError) throw orderError;
 
+                // Trigger invoice generation (fire and forget - don't block payment response)
+                fetch(`${supabaseUrl}/functions/v1/generate-invoice`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${supabaseServiceRoleKey}`,
+                    },
+                    body: JSON.stringify({ order_id }),
+                }).catch((err) => console.error("Invoice generation trigger failed:", err));
+
                 return new Response(JSON.stringify({ success: true }), {
                     headers: { ...corsHeaders, "Content-Type": "application/json" },
                     status: 200,

@@ -90,10 +90,7 @@ interface AuthUserInput {
     email_confirmed_at?: string | null;
 }
 
-export async function createUserRecord(
-    supabase: SupabaseClient,
-    authUser: AuthUserInput
-): Promise<UserRecord | null> {
+export async function createUserRecord(supabase: SupabaseClient, authUser: AuthUserInput): Promise<UserRecord | null> {
     try {
         const { data, error } = await supabase
             .from("users")
@@ -112,11 +109,7 @@ export async function createUserRecord(
             // Check if it's a duplicate (user already exists)
             if (error.code === "23505") {
                 console.log("[Auth] User record already exists, fetching...");
-                const { data: existingUser } = await supabase
-                    .from("users")
-                    .select("*")
-                    .eq("id", authUser.id)
-                    .single();
+                const { data: existingUser } = await supabase.from("users").select("*").eq("id", authUser.id).single();
                 return existingUser;
             }
             console.error("[Auth] Failed to create user record:", error);
@@ -135,10 +128,7 @@ export async function createUserRecord(
  * Ensures user record exists - polls first, creates if needed
  * Returns the user record or null if failed
  */
-export async function ensureUserRecord(
-    supabase: SupabaseClient,
-    authUser: AuthUserInput
-): Promise<UserRecord | null> {
+export async function ensureUserRecord(supabase: SupabaseClient, authUser: AuthUserInput): Promise<UserRecord | null> {
     // First, try polling for existing record (database trigger might have created it)
     const existingRecord = await pollForUserRecord(supabase, authUser.id, {
         maxWait: 3000, // Wait 3 seconds for trigger
@@ -184,6 +174,10 @@ export function validatePassword(password: string): { valid: boolean; errors: st
         errors.push("Password must contain at least one number");
     }
 
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+        errors.push("Password must contain at least one special character (e.g., !@#$%)");
+    }
+
     return {
         valid: errors.length === 0,
         errors,
@@ -199,13 +193,16 @@ export async function refreshSessionIfNeeded(
     supabase: SupabaseClient
 ): Promise<{ refreshed: boolean; expiresAt: number | null; isExpired: boolean }> {
     try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
+        const {
+            data: { session },
+            error: sessionError,
+        } = await supabase.auth.getSession();
+
         if (sessionError) {
             console.error("[Auth] Session check error in refreshSessionIfNeeded:", sessionError);
             return { refreshed: false, expiresAt: null, isExpired: true };
         }
-        
+
         if (!session || !session.expires_at) {
             return { refreshed: false, expiresAt: null, isExpired: !session };
         }
@@ -223,22 +220,26 @@ export async function refreshSessionIfNeeded(
 
         // If session expires in less than 5 minutes, refresh it proactively
         if (timeUntilExpiry < fiveMinutes) {
-            const { data: { session: newSession }, error: refreshError } = await supabase.auth.refreshSession();
-            
+            const {
+                data: { session: newSession },
+                error: refreshError,
+            } = await supabase.auth.refreshSession();
+
             if (refreshError) {
                 console.error("[Auth] Session refresh failed:", refreshError);
                 // If refresh fails, check if it's because session is expired
-                const isExpired = refreshError.message?.toLowerCase().includes("expired") || 
-                                 refreshError.message?.toLowerCase().includes("invalid");
+                const isExpired =
+                    refreshError.message?.toLowerCase().includes("expired") ||
+                    refreshError.message?.toLowerCase().includes("invalid");
                 return { refreshed: false, expiresAt: expiresAt, isExpired };
             }
 
             if (newSession && newSession.expires_at) {
                 console.log("[Auth] Session refreshed proactively");
-                return { 
-                    refreshed: true, 
+                return {
+                    refreshed: true,
                     expiresAt: newSession.expires_at * 1000,
-                    isExpired: false
+                    isExpired: false,
                 };
             }
         }

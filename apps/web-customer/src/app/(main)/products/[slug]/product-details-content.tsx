@@ -23,7 +23,10 @@ interface ProductDetailsContentProps {
     similarProducts: ProductType[];
     vendorProducts: ProductType[];
     categorySlug?: string;
+
     cartVariantIds?: string[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    reviews?: any[];
 }
 
 export function ProductDetailsContent({
@@ -34,6 +37,7 @@ export function ProductDetailsContent({
     vendorProducts,
     categorySlug,
     cartVariantIds = [],
+    reviews = [],
 }: ProductDetailsContentProps) {
     const router = useRouter();
     const { user, isLoading: isAuthLoading } = useAuth();
@@ -323,10 +327,7 @@ export function ProductDetailsContent({
                         </div>
                     )}
 
-                    {/* Reviews */}
-                    <div className="max-w-4xl">
-                        <ReviewsSection />
-                    </div>
+                    <div className="max-w-4xl">{reviews.length > 0 ? <ReviewsSection reviews={reviews} /> : null}</div>
 
                     {/* More from Seller */}
                     {vendorProducts.length > 0 && (

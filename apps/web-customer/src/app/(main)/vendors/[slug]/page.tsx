@@ -158,6 +158,19 @@ export default async function VendorStorePage({ params }: Props) {
 
     return (
         <div className="bg-gray-50 min-h-screen pb-20 lg:pb-0">
+            {/* Vendor Banner */}
+            {vendor.banner_url && (
+                <div className="w-full h-32 sm:h-48 md:h-64 relative bg-gray-200">
+                    <Image
+                        src={vendor.banner_url}
+                        alt={`${vendor.store_name} banner`}
+                        fill
+                        className="object-cover"
+                        priority
+                    />
+                </div>
+            )}
+
             {/* Vendor Header */}
             <div className="bg-white border-b border-gray-100">
                 <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
@@ -169,8 +182,8 @@ export default async function VendorStorePage({ params }: Props) {
                                 <Image
                                     src={vendor.logo_url}
                                     alt={vendor.store_name}
-                                    width={80}
-                                    height={80}
+                                    width={180}
+                                    height={180}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (

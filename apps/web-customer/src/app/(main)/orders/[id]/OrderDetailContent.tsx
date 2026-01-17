@@ -23,7 +23,9 @@ import {
     Clock,
     Loader2,
 } from "lucide-react";
-import {} from "@/lib/formatters";
+
+import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
+
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
 import { useSearchParams } from "next/navigation";
@@ -97,16 +99,69 @@ interface OrderDetail extends Order {
         type: string;
     };
     payments?: PaymentDetail[];
+    invoice_number?: string | null;
+    invoice_url?: string | null;
 }
 
 interface OrderDetailContentProps {
     order: OrderDetail;
+    initialReviews: Review[];
 }
 
-export default function OrderDetailContent({ order }: OrderDetailContentProps) {
+export default function OrderDetailContent({ order, initialReviews }: OrderDetailContentProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
+    const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+
+    // We use the initial reviews passed from the server
+    const orderReviews = initialReviews;
+
+    // Generate and download invoice on-demand
+    const generateInvoice = async () => {
+        try {
+            setIsGeneratingInvoice(true);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ order_id: order.id }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                toast.error(errorData.error || "Failed to generate invoice");
+                return;
+            }
+
+            // Get PDF blob
+            const blob = await response.blob();
+            const pdfUrl = URL.createObjectURL(blob);
+
+            // Trigger download
+            const link = document.createElement("a");
+            link.href = pdfUrl;
+            link.download = `Invoice-${order.invoice_number || order.order_number || "draft"}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Attempt to open in new tab (as requested)
+            // Note: This might be blocked by some browsers, but download ensures user gets the file.
+            setTimeout(() => {
+                window.open(pdfUrl, "_blank");
+            }, 100);
+
+            toast.success("Invoice downloaded!");
+        } catch (err) {
+            console.error("Invoice generation error:", err);
+            toast.error("Failed to generate invoice");
+        } finally {
+            setIsGeneratingInvoice(false);
+        }
+    };
 
     // Load Razorpay script
     React.useEffect(() => {
@@ -365,12 +420,27 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                             ID: {order.order_number || order.id?.substring(0, 8)}
                         </p>
                     </div>
-                    <div className="ml-auto hidden sm:block">
-                        <button className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-                            <Download className="w-4 h-4" />
-                            Invoice
-                        </button>
-                    </div>
+                    {payment?.status === "completed" && (
+                        <div className="ml-auto hidden sm:block">
+                            <button
+                                onClick={generateInvoice}
+                                disabled={isGeneratingInvoice}
+                                className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                            >
+                                {isGeneratingInvoice ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Downloading...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Download className="w-4 h-4" />
+                                        Download Invoice
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -394,6 +464,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             className="object-cover rounded-2xl"
                                         />
                                     </div>
+
                                     <div className="flex-1 min-w-0 py-0 sm:py-1">
                                         <h3 className="font-medium text-sm sm:text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-1 sm:mb-2">
                                             {mainItem.product_name}
@@ -547,41 +618,85 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 </div>
                                 <div className="divide-y divide-gray-100">
                                     {otherItems.map((item) => (
-                                        <Link
-                                            key={item.id}
-                                            href={
-                                                item.product?.id && order.id
-                                                    ? `/orders/${order.id}?itemId=${item.product.id}`
-                                                    : "#"
-                                            }
-                                            className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
-                                        >
-                                            <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
-                                                <Image
-                                                    src={item.product_image_url || "/placeholder.png"}
-                                                    alt={item.product_name}
-                                                    fill
-                                                    className="object-cover rounded-md"
-                                                />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex justify-between items-start">
-                                                    <div>
-                                                        <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
-                                                            {item.product_name}
-                                                        </h4>
-                                                        <p className="text-xs text-gray-500">
-                                                            {item.variant_name && <span>{item.variant_name} • </span>}
-                                                            Qty: {item.quantity}
-                                                        </p>
-                                                    </div>
-                                                    <p className="font-medium text-gray-900 text-sm">
-                                                        ₹{" "}
-                                                        {Number(String(item.total_price || 0).replace("₹", "")).toFixed(2)}
-                                                    </p>
+                                        <div key={item.id} className="relative group/item">
+                                            <Link
+                                                href={
+                                                    item.product?.id && order.id
+                                                        ? `/orders/${order.id}?itemId=${item.product.id}`
+                                                        : "#"
+                                                }
+                                                className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
+                                            >
+                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
+                                                    <Image
+                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        alt={item.product_name}
+                                                        fill
+                                                        className="object-cover rounded-md"
+                                                    />
                                                 </div>
-                                            </div>
-                                        </Link>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
+                                                                {item.product_name}
+                                                            </h4>
+                                                            <p className="text-xs text-gray-500">
+                                                                {item.variant_name && <span>{item.variant_name} • </span>}
+                                                                Qty: {item.quantity}
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex flex-col items-end gap-2">
+                                                            <p className="font-medium text-gray-900 text-sm">
+                                                                ₹{" "}
+                                                                {Number(
+                                                                    String(item.total_price || 0).replace("₹", "")
+                                                                ).toFixed(2)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    {/* Review Form Section - REMOVED */}
+                                                </div>
+                                            </Link>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 4. Rate your experience (Separate Section) */}
+                        {order.status === "delivered" && (
+                            <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-3 sm:p-4 border-b border-gray-100 bg-gray-50">
+                                    <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">
+                                        Rate your experience
+                                    </h3>
+                                </div>
+                                <div className="divide-y divide-gray-100">
+                                    {sortedItems.map((item) => (
+                                        <div key={item.id} className="p-4 sm:p-6">
+                                            {/* <div className="flex gap-4 mb-4">
+                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-200">
+                                                    <Image
+                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        alt={item.product_name}
+                                                        fill
+                                                        className="object-cover"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-medium text-gray-900 text-sm line-clamp-1">
+                                                        {item.product_name}
+                                                    </h4>
+                                                    <p className="text-xs text-gray-500 mt-0.5">{item.variant_name}</p>
+                                                </div>
+                                            </div> */}
+                                            <ReviewForm
+                                                orderId={order.id}
+                                                productId={item.product.id}
+                                                initialData={orderReviews.find((r) => r.product_id === item.product.id)}
+                                            />
+                                        </div>
                                     ))}
                                 </div>
                             </div>
@@ -637,25 +752,30 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                             (order.status === "placed" && !payment ? "Cash On Delivery" : "Online")}
                                     </span>
                                 </div>
-                                { payment && payment.gateway!=="cash_on_delivery" && <> <div className="flex justify-between text-xs sm:text-sm">
-                                    <span className="text-gray-500">Type</span>
-                                    <span className="font-medium text-gray-900">
-                                        {payment?.payment_mode ||
-                                            (order.status === "placed" && !payment ? "POST-PAID" : "PRE-PAID")}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between items-center text-xs sm:text-sm">
-                                    <span className="text-gray-500">Status</span>
-                                    <span
-                                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                            payment?.status === "completed" || order.status === "placed"
-                                                ? "bg-green-100 text-green-700"
-                                                : "bg-orange-100 text-orange-700"
-                                        }`}
-                                    >
-                                        {payment?.status === "completed" ? "PAID" : payment?.status || order.status}
-                                    </span>
-                                </div></>}
+                                {payment && payment.gateway !== "cash_on_delivery" && (
+                                    <>
+                                        {" "}
+                                        <div className="flex justify-between text-xs sm:text-sm">
+                                            <span className="text-gray-500">Type</span>
+                                            <span className="font-medium text-gray-900">
+                                                {payment?.payment_mode ||
+                                                    (order.status === "placed" && !payment ? "POST-PAID" : "PRE-PAID")}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-xs sm:text-sm">
+                                            <span className="text-gray-500">Status</span>
+                                            <span
+                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                                    payment?.status === "completed" || order.status === "placed"
+                                                        ? "bg-green-100 text-green-700"
+                                                        : "bg-orange-100 text-orange-700"
+                                                }`}
+                                            >
+                                                {payment?.status === "completed" ? "PAID" : payment?.status || order.status}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
                                 {/* Details */}
                                 {payment?.card_brand && (
                                     <div className="flex justify-between text-xs sm:text-sm">
@@ -722,7 +842,7 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 {order.tax_amount > 0 && (
                                     <div className="flex justify-between text-gray-600">
                                         <span>Tax</span>
-                                        <span className="font-medium text-gray-900">{order.tax_amount}</span>
+                                        <span className="font-medium text-gray-900">{order.tax_amount.toFixed(2)}</span>
                                     </div>
                                 )}
                                 {order.discount_amount > 0 && (
@@ -734,19 +854,34 @@ export default function OrderDetailContent({ order }: OrderDetailContentProps) {
                                 <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-gray-200 mt-2 sm:mt-3">
                                     <span className="font-bold text-sm sm:text-base text-gray-900">Total</span>
                                     <span className="font-bold text-lg sm:text-xl text-[#312e81]">
-                                        {order.total_amount}
+                                        {order.total_amount.toFixed(2)}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Mobile Invoice Button */}
-                        <div className="sm:hidden">
-                            <button className="w-full flex items-center justify-center gap-2 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors">
-                                <Download className="w-4 h-4" />
-                                Download Invoice
-                            </button>
-                        </div>
+                        {payment?.status === "completed" && (
+                            <div className="sm:hidden">
+                                <button
+                                    onClick={generateInvoice}
+                                    disabled={isGeneratingInvoice}
+                                    className="w-full flex items-center justify-center gap-2 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
+                                >
+                                    {isGeneratingInvoice ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                            Generating...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Download className="w-4 h-4" />
+                                            Download Invoice
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

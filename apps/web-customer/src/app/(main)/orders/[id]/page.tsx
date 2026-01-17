@@ -2,6 +2,7 @@ import { createServerClient, getOrderDetails, getUserOrderItems } from "@glanz/s
 import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import OrderDetailContent from "./OrderDetailContent";
+import { getReviewsForOrder } from "@/app/actions/review";
 
 interface OrderPageProps {
     params: Promise<{ id: string }>;
@@ -59,5 +60,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
         );
     }
 
-    return <OrderDetailContent order={order} />;
+    const { data: reviews } = await getReviewsForOrder(id);
+
+    return <OrderDetailContent order={order} initialReviews={reviews || []} />;
 }
