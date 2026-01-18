@@ -834,7 +834,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping</span>
                                     {order.shipping_amount > 0 ? (
-                                        <span className="font-medium text-gray-900">{order.shipping_amount}</span>
+                                        <span className="font-medium text-gray-900">{order.shipping_amount.toFixed(2)}</span>
                                     ) : (
                                         <span className="text-green-600 font-medium">Free</span>
                                     )}
@@ -848,7 +848,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 {order.discount_amount > 0 && (
                                     <div className="flex justify-between text-green-600">
                                         <span>Discount</span>
-                                        <span>-{order.discount_amount}</span>
+                                        <span>-{order.discount_amount.toFixed(2)}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-gray-200 mt-2 sm:mt-3">

@@ -74,7 +74,7 @@ export default async function Home() {
             .eq("is_deleted", false)
             .eq("product_variants.is_available", true)
             .gt("product_variants.stock_quantity", 0)
-            .order("created_at", { ascending: false })
+            .order("order_count", { ascending: false })
             .limit(8),
         supabase
             .from("banners")
@@ -185,6 +185,15 @@ export default async function Home() {
                 products={formattedNewArrivals}
                 viewAllHref="/products"
                 // viewAllLabel="View All New Arrivals"
+            />
+
+            {/* Promotional Section */}
+            <ProductGrid
+                title="Deals of the Week"
+                subtitle="Don't miss out on these amazing deals"
+                products={formattedNewArrivals}
+                viewAllHref="/products"
+            // viewAllLabel="View All New Arrivals"
             />
 
             {/* Promotional Banner */}

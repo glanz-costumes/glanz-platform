@@ -113,7 +113,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
 
     return (
         <div
-            className="group relative transition-all duration-300 hover:-translate-y-2"
+            className="group relative transition-all duration-300 sm:hover:-translate-y-2"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >

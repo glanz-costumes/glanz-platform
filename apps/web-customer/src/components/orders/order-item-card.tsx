@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Star, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 
 interface OrderItemCardProps {
