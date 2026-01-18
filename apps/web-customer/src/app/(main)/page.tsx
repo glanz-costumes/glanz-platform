@@ -117,7 +117,7 @@ export default async function Home() {
             mobileImage: b.mobile_image_url || undefined,
             title: b.title || "Premium Costumes",
             subtitle: b.subtitle || undefined,
-            ctaText: b.button_text || "Shop now",
+            ctaText: b.button_text,
             ctaLink,
             badge: undefined, // Badge field not in database schema yet
         };

@@ -12,7 +12,7 @@ export interface HeroBannerData {
     mobileImage?: string;
     title: string;
     subtitle?: string;
-    ctaText?: string;
+    ctaText?: string | null;
     ctaLink?: string;
     badge?: string;
 }
@@ -109,7 +109,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                         {currentBanner.subtitle}
                                     </p>
                                 )}
-                                <div>
+                                {currentBanner.ctaText && (<div>
                                     <Link href={currentBanner.ctaLink || "/products"}>
                                         <Button
                                             className="rounded-full! h-10! sm:h-11! md:h-12! px-5! sm:px-6! md:px-8! bg-white! text-gray-900! hover:bg-gray-50! font-bold! text-xs! sm:text-sm! md:text-base! shadow-xl! hover:shadow-2xl! hover:scale-105! transition-all! duration-200! border-0!"
@@ -133,7 +133,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                             </span>
                                         </Button>
                                     </Link>
-                                </div>
+                                </div>)}
                             </div>
                         </div>
                     </div>
@@ -197,7 +197,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             </div>
 
                             {/* CTA Button */}
-                            <div className="pt-2">
+                            {currentBanner.ctaText && (<div className="pt-2">
                                 <Link href={currentBanner.ctaLink || "/products"}>
                                     <Button
                                         className="h-12 px-8 rounded-full bg-white text-gray-900 hover:bg-gray-100 font-bold text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0"
@@ -206,7 +206,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                         {currentBanner.ctaText || "Shop now"}
                                     </Button>
                                 </Link>
-                            </div>
+                            </div>)}
                         </div>
                     </div>
 
