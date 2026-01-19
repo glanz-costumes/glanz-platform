@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ interface ProductDetailsContentProps {
     similarProducts: ProductType[];
     vendorProducts: ProductType[];
     categorySlug?: string;
+    categoryName?: string;
 
     cartVariantIds?: string[];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,6 +38,7 @@ export function ProductDetailsContent({
     similarProducts,
     vendorProducts,
     categorySlug,
+    categoryName,
     cartVariantIds = [],
     reviews = [],
 }: ProductDetailsContentProps) {
@@ -98,33 +101,30 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
-            stock: selectedVariant.stock,
+            stock: selectedVariant.stock, // Pass stock limit
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             isAvailable: (product as any).is_active !== false,
         });
 
         if (success) {
-            toast.success(`${product.name} added to cart!`);
-            // Track this variant as added during session
-            setSessionAddedVariants((prev) => [...prev, selectedVariant.id]);
-        } else {
-            toast.error("Cart is full! Maximum 15 products allowed.");
+            setSessionAddedVariants((prev) => [...prev, selectedVariant.id]); // Mark as added in this session
         }
     };
 
-    const handleBuyNow = () => {
+    const handleBuyNow = async () => {
+        // Similar valid check as add to cart
         if (!selectedVariant) return;
 
-        // Check if user is authenticated
         if (!isAuthLoading && !isAuthenticated) {
-            toast.error("Please login to proceed");
-            router.push("/login?redirect=/products/" + product.slug); // Redirect back to product
+            toast.error("Please login to purchase items");
+            router.push("/login");
             return;
         }
 
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        const buyNowItem = {
+        // Add to cart then redirect
+        await addItem({
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
@@ -137,14 +137,11 @@ export function ProductDetailsContent({
             size: selectedVariant.size,
             quantity,
             slug: product.slug,
-            stock: selectedVariant.stock,
+            stock: selectedVariant.stock, // Pass stock limit
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             isAvailable: (product as any).is_active !== false,
-        };
+        });
 
-        // Set checkout items directly
-        useCartStore.getState().setCheckoutItems([buyNowItem]);
-        useCartStore.getState().setIsFullCartCheckout(false);
         router.push("/checkout");
     };
 
@@ -160,7 +157,31 @@ export function ProductDetailsContent({
     return (
         <div className="bg-background min-h-screen pb-0 md:pb-12">
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16">
+                {/* Breadcrumbs */}
+                <nav className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
+                    <Link href="/" className="hover:text-primary transition-colors">
+                        Home
+                    </Link>
+                    <span className="text-gray-300">/</span>
+                    <Link href="/products" className="hover:text-primary transition-colors">
+                        Products
+                    </Link>
+                    {categorySlug && categoryName && (
+                        <>
+                            <span className="text-gray-300">/</span>
+                            <Link
+                                href={`/products?category=${categorySlug}`}
+                                className="hover:text-primary transition-colors"
+                            >
+                                {categoryName}
+                            </Link>
+                        </>
+                    )}
+                    <span className="text-gray-300">/</span>
+                    <span className="font-medium text-gray-900 truncate max-w-[150px] sm:max-w-xs">{product.name}</span>
+                </nav>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16 mb-6 sm:mb-10 md:mb-16">
                     {/* Left: Gallery */}
                     <div className="space-y-3 sm:space-y-4">
                         <ProductGallery images={product.image_urls || []} />

@@ -215,6 +215,7 @@ export default async function ProductDetailsPage({ params }: Props) {
                 similarProducts={similarProducts}
                 vendorProducts={vendorProducts}
                 categorySlug={categorySlug}
+                categoryName={categoryName}
                 cartVariantIds={cartVariantIds}
                 reviews={reviews}
             />
