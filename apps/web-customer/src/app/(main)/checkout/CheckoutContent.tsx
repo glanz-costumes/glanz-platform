@@ -728,7 +728,14 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                     <h4 className="text-gray-900 font-medium text-sm sm:text-base mb-0.5 sm:mb-1 line-clamp-2">
                                         {item.name}
                                     </h4>
-                                    <p className="text-xs sm:text-sm text-gray-500 mb-1.5 sm:mb-2">{item.variant}</p>
+                                    <p className="text-xs sm:text-sm text-gray-500 mb-1.5 sm:mb-2">
+                                        {[
+                                            item.size && `Size: ${item.size}`,
+                                            item.color && item.color !== "Default" && `Color: ${item.color}`,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" | ") || item.variant}
+                                    </p>
 
                                     <div className="flex items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 flex-wrap">
                                         <span className="text-gray-500 text-xs sm:text-sm line-through">

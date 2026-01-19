@@ -158,9 +158,9 @@ export function ProductDetailsContent({
     const displayOriginalPrice = selectedVariant ? selectedVariant.originalPrice : product.compare_at_price || undefined;
 
     return (
-        <div className="bg-white min-h-screen pb-0 md:pb-12">
+        <div className="bg-background min-h-screen pb-0 md:pb-12">
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16 mb-6 sm:mb-10 md:mb-16">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16">
                     {/* Left: Gallery */}
                     <div className="space-y-3 sm:space-y-4">
                         <ProductGallery images={product.image_urls || []} />
@@ -176,13 +176,12 @@ export function ProductDetailsContent({
                                 originalPrice={displayOriginalPrice}
                                 rating={product.rating_average || 0}
                                 reviewCount={product.rating_count || 0}
-                                description={product.description || ""}
                             />
                         </div>
 
                         {/* Variants Block */}
                         {uiVariants.length > 0 && (
-                            <div className="border-t border-b border-gray-100 py-4 sm:py-8 mb-4 sm:mb-8 space-y-4 sm:space-y-8">
+                            <div className="border-t border-b border-gray-100 py-4 sm:py-8 space-y-4 sm:space-y-8">
                                 <ProductVariants
                                     variants={uiVariants}
                                     selectedVariant={selectedVariant}
@@ -194,10 +193,10 @@ export function ProductDetailsContent({
                         {/* Quantity & Actions (Desktop) */}
                         <div className="hidden md:flex items-center gap-4">
                             {/* Quantity */}
-                            <div className="flex items-center border border-gray-200 rounded-xl h-14">
+                            <div className="flex items-center border border-gray-400 rounded-xl h-14">
                                 <button
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="cursor-pointer px-4 text-gray-500 hover:text-primary transition-colors text-xl font-medium"
+                                    className="cursor-pointer px-4 text-gray-500 hover:text-primary transition-colors text-xl font-medium border-r border-gray-400"
                                 >
                                     -
                                 </button>
@@ -212,7 +211,7 @@ export function ProductDetailsContent({
                                             }
                                         }
                                     }}
-                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-primary"
+                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-primary border-l border-gray-400"
                                 >
                                     +
                                 </button>
@@ -322,8 +321,15 @@ export function ProductDetailsContent({
                                 name={vendor.store_name}
                                 logo={vendor.logo_url || undefined}
                                 location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
-                                storeSlug={vendor.store_slug}
                             />
+                        </div>
+                    )}
+
+                    {/* Description */}
+                    {product.description && (
+                        <div className="w-full prose prose-sm sm:prose-base text-gray-600">
+                            <h3 className="text-lg font-bold text-gray-900 mb-2">Description</h3>
+                            <p className="text-xs sm:text-sm whitespace-pre-line">{product.description}</p>
                         </div>
                     )}
 
@@ -358,7 +364,7 @@ export function ProductDetailsContent({
             </div>
 
             {/* Mobile Sticky Action Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-3 sm:p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+            <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-gray-100 p-3 sm:p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                 <div className="flex gap-2 sm:gap-3">
                     <button
                         onClick={() =>
@@ -397,7 +403,7 @@ export function ProductDetailsContent({
                     {isInCart ? (
                         <button
                             onClick={() => router.push("/cart")}
-                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all border-secondary text-secondary bg-white"
+                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all border-secondary text-secondary bg-background"
                         >
                             Go to Cart
                         </button>

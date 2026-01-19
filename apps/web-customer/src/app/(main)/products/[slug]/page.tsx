@@ -130,7 +130,7 @@ export default async function ProductDetailsPage({ params }: Props) {
             .limit(5),
         getProductVariants(supabase, product.id),
         product.category_id
-            ? supabase.from("categories").select("slug").eq("id", product.category_id).single()
+            ? supabase.from("categories").select("name, slug").eq("id", product.category_id).single()
             : Promise.resolve({ data: null }),
         getProductReviews(product.id),
     ]);
@@ -143,6 +143,7 @@ export default async function ProductDetailsPage({ params }: Props) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const variants = (variantsResult.data || []) as any[];
     const categorySlug = categoryResult.data?.slug;
+    const categoryName = categoryResult.data?.name;
 
     // Check if user has any variants in cart (server-side)
     let cartVariantIds: string[] = [];

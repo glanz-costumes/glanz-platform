@@ -55,7 +55,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const isMounted = useSyncExternalStore(
         () => () => {}, // subscribe (noop)
         () => true, // getSnapshot (client)
-        () => false // getServerSnapshot (server)
+        () => false, // getServerSnapshot (server)
     );
 
     const isWishlisted = isMounted && isInWishlist(String(product.id));
