@@ -247,7 +247,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {wishlistItemCount > 0 && (
-                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-white min-w-[14px]">
+                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-background min-w-[14px]">
                                             {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
                                         </span>
                                     )}
@@ -268,7 +268,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {cartItemCount > 0 && (
-                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-white min-w-[14px]">
+                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-background min-w-[14px]">
                                             {cartItemCount > 99 ? "99+" : cartItemCount}
                                         </span>
                                     )}
@@ -476,7 +476,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {wishlistItemCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-white">
+                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
                                             {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
                                         </span>
                                     )}
@@ -502,7 +502,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {cartItemCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-white">
+                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
                                             {cartItemCount > 99 ? "99+" : cartItemCount}
                                         </span>
                                     )}

@@ -230,7 +230,7 @@ export default async function Home() {
             <NewsletterSection />
 
             {/* Bulk Orders CTA */}
-            <section className="py-8 sm:py-12 bg-gray-50 border-t border-gray-100">
+            <section className="py-8 sm:py-12 bg-background border-t border-gray-100">
                 <div className="container mx-auto px-4 text-center">
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Looking for Bulk Orders?</h2>
                     <p className="text-gray-600 mb-6 max-w-2xl mx-auto text-sm sm:text-base">
