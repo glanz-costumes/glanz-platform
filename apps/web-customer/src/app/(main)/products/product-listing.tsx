@@ -36,10 +36,10 @@ export function ProductListing({
         setSortOption,
         selectedCategories,
         selectedGenders,
+        selectedAgeGroups,
         priceRange,
         includeOutOfStock,
         searchQuery,
-        vendorId,
     } = useFilterStore();
 
     // Initialize filter sync (URL <-> Store) and get hydration state
@@ -49,11 +49,11 @@ export function ProductListing({
     const filterKey = JSON.stringify({
         categories: selectedCategories,
         genders: selectedGenders,
+        ageGroups: selectedAgeGroups,
         priceRange,
         sortOption,
         includeOutOfStock,
         searchQuery,
-        vendorId,
     });
 
     // Track the previous filterKey to avoid duplicate fetches
@@ -74,6 +74,9 @@ export function ProductListing({
             if (selectedGenders.length > 0) {
                 selectedGenders.forEach((g) => params.append("gender", g));
             }
+            if (selectedAgeGroups.length > 0) {
+                selectedAgeGroups.forEach((a) => params.append("age_group", a));
+            }
             if (priceRange[0] > 0) {
                 params.set("min_price", priceRange[0].toString());
             }
@@ -89,12 +92,9 @@ export function ProductListing({
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
-            if (vendorId) {
-                params.set("vendor", vendorId);
-            }
             return params;
         },
-        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock, searchQuery, vendorId]
+        [selectedCategories, selectedGenders, selectedAgeGroups, priceRange, sortOption, includeOutOfStock, searchQuery],
     );
 
     // Load more products (for infinite scroll)
@@ -135,7 +135,7 @@ export function ProductListing({
                     loadMore();
                 }
             },
-            { rootMargin: "200px" }
+            { rootMargin: "200px" },
         );
 
         observer.observe(sentinel);

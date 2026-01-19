@@ -102,8 +102,8 @@ export default async function Home() {
             // Link to product - using ID for now (can be enhanced with slug lookup)
             ctaLink = `/products?id=${b.product_id}`;
         } else if (b.link_type === "vendor" && b.vendor_id) {
-            // Link to vendor - using ID for now (can be enhanced with slug lookup)
-            ctaLink = `/vendors?id=${b.vendor_id}`;
+            // Vendor pages removed - redirect to products
+            ctaLink = `/products`;
         } else if (b.link_type === "external" && b.link_url) {
             ctaLink = b.link_url;
         } else {

@@ -29,21 +29,20 @@ export function BottomNavbar() {
             ),
         },
         {
-            label: "Shops",
-            href: "/vendors",
+            label: "Cart",
+            href: "/cart",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h2l2.5 10h9l2-6H6.5" />
+                    <circle cx="9" cy="20" r="1" />
+                    <circle cx="17" cy="20" r="1" />
                 </svg>
             ),
             activeIcon: (
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    <path d="M3 4h2l2.5 10h9l2-6H6.5z" />
+                    <circle cx="9" cy="20" r="1.5" />
+                    <circle cx="17" cy="20" r="1.5" />
                 </svg>
             ),
         },
@@ -119,7 +118,6 @@ export function BottomNavbar() {
                     const isActive =
                         pathname === item.href ||
                         (item.href === "/" && pathname === "/") ||
-                        (item.href === "/vendors" && pathname?.startsWith("/vendors")) ||
                         (item.href === "/categories" && pathname?.startsWith("/categories")) ||
                         (item.href === "/orders" && pathname?.startsWith("/orders")) ||
                         (item.href === "/account" && pathname?.startsWith("/account"));

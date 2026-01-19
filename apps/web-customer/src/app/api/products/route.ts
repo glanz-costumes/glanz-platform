@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
     // Parse query parameters
     const categorySlugs = searchParams.getAll("category");
     const genders = searchParams.getAll("gender");
+    const ageGroups = searchParams.getAll("age_group");
     const search = searchParams.get("search");
     const sort =
         (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
@@ -16,7 +17,6 @@ export async function GET(request: NextRequest) {
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
-    const vendorId = searchParams.get("vendor");
 
     // Create Supabase client
     const cookieStore = await cookies();
@@ -50,11 +50,6 @@ export async function GET(request: NextRequest) {
         .eq("is_active", true)
         .eq("is_deleted", false);
 
-    // Filter by vendor if provided
-    if (vendorId) {
-        query = query.eq("vendor_id", vendorId);
-    }
-
     // Filter by stock at database level (strict variant check)
     if (!includeOutOfStock) {
         query = query.gt("product_variants.stock_quantity", 0).eq("product_variants.is_available", true);
@@ -76,7 +71,7 @@ export async function GET(request: NextRequest) {
         if (matchingCategoryIds.length > 0) {
             // Search in text fields OR match category
             query = query.or(
-                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`
+                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`,
             );
         } else {
             // Just text search
@@ -87,6 +82,11 @@ export async function GET(request: NextRequest) {
     // Apply gender filter (products with any of the selected genders)
     if (genders.length > 0) {
         query = query.overlaps("gender", genders);
+    }
+
+    // Apply age group filter (products with any of the selected age groups)
+    if (ageGroups.length > 0) {
+        query = query.overlaps("age_group", ageGroups);
     }
 
     // Apply sorting

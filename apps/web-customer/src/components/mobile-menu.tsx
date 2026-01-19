@@ -43,7 +43,6 @@ export function MobileMenu() {
         { href: "/", label: "Home" },
         { href: "/products", label: "Products" },
         { href: "/categories", label: "Categories" },
-        { href: "/vendors", label: "Vendors" },
         { href: "/cart", label: "Cart" },
         { href: "/wishlist", label: "Wishlist" },
     ];

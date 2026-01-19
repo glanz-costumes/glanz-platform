@@ -31,14 +31,14 @@ export function SellerInfo({ name, logo, location = "Kerala, India", storeSlug }
             </div>
 
             {/* Action */}
-            {storeSlug && (
+            {/* {storeSlug && (
                 <Link
                     href={`/vendors/${storeSlug}`}
                     className="w-full sm:w-auto text-center px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:border-primary hover:text-primary transition-all sm:bg-transparent"
                 >
                     Visit Store
                 </Link>
-            )}
+            )} */}
         </div>
     );
 }
