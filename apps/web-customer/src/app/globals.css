@@ -9,12 +9,12 @@
 }
 
 :root {
-    --background: #f8f8eb;
+    --background: #eef1fb;
     --foreground: #171717;
 
     /* Glanz Brand Colors */
-    --primary: #2d3394; /* Deep Blue */
-    --secondary: #e11d48; /* Rose Red */
+    --primary: #2d3394;
+    --secondary: #e11d48;
 
     /* Additional semantic overrides if needed */
 }
