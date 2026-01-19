@@ -106,6 +106,14 @@ export function Footer() {
                                     Women
                                 </Link>
                             </li>
+                            <li>
+                                <Link
+                                    href="/products?age_group=child"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Kids
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 

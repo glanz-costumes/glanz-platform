@@ -227,7 +227,7 @@ export function ProductListing({
                             {/* Mobile Filter Toggle */}
                             <button
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-background hover:bg-background/50 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
+                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-background hover:bg-background/50 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center border border-gray-100"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -260,7 +260,7 @@ export function ProductListing({
                             <select
                                 value={sortOption}
                                 onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
+                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-background border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
                             >
                                 <option value="newest">Newest First</option>
                                 <option value="price_asc">Price: Low to High</option>
