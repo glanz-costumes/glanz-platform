@@ -105,8 +105,8 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
             {/* Header / Title Area */}
             <div className="border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
-                    <h1 className="text-xl sm:text-2xl md:text-4xl font-bold text-gray-900">My Account</h1>
-                    <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-1">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-gray-900">My Account</h1>
+                    <p className="text-gray-600 text-xs sm:text-sm md:text-base mt-1">
                         Welcome back, <span className="font-semibold text-gray-700">{user.fullName || user.email}</span>
                     </p>
                 </div>

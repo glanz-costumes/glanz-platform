@@ -23,7 +23,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                 {/* Header */}
                 <div className="flex flex-row justify-between items-center gap-2 mb-6 sm:mb-8 md:mb-12">
                     <div>
-                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 md:mb-3 text-gray-900">
+                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-1 sm:mb-2 md:mb-3 text-gray-900">
                             Shop by Category
                         </h2>
                         <p className="text-gray-500 text-xs sm:text-sm md:text-base">

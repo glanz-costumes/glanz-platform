@@ -134,7 +134,7 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                     loadMore();
                 }
             },
-            { rootMargin: "100px" }
+            { rootMargin: "100px" },
         );
 
         observer.observe(sentinel);
@@ -143,7 +143,9 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
 
     return (
         <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 min-h-[60vh]">
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 sm:mb-8 text-gray-900">My Wishlist</h1>
+            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-4 sm:mb-8 text-gray-900">
+                My Wishlist
+            </h1>
 
             {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 sm:py-20 bg-gray-50 rounded-xl sm:rounded-2xl">

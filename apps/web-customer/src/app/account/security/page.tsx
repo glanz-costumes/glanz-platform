@@ -141,7 +141,9 @@ function SecurityContent() {
                     >
                         ← Back
                     </button>
-                    <h1 className="text-3xl font-bold text-[var(--foreground)]">Security</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-[var(--foreground)]">
+                        Security
+                    </h1>
                     <p className="text-gray-600 mt-2">Manage your account security settings</p>
                 </div>
 

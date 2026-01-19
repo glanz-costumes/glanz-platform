@@ -21,6 +21,7 @@ interface BannerRow {
     category_id?: string | null;
     product_id?: string | null;
     vendor_id?: string | null;
+    categories?: { slug: string } | null;
 }
 
 // Type for product with variants from database
@@ -79,7 +80,7 @@ export default async function Home() {
             .limit(8),
         supabase
             .from("banners")
-            .select("*")
+            .select("*, categories(slug)")
             .eq("is_active", true)
             .is("vendor_id", null)
             .or(`starts_at.is.null,starts_at.lte.${now}`)
@@ -96,9 +97,9 @@ export default async function Home() {
     const banners: HeroBannerData[] = rawBanners.map((b: BannerRow) => {
         // Build CTA link based on link_type
         let ctaLink = "/products"; // default
-        if (b.link_type === "category" && b.category_id) {
-            // Link to category - using ID for now (can be enhanced with slug lookup)
-            ctaLink = `/categories?category=${b.category_id}`;
+        if (b.link_type === "category" && b.categories?.slug) {
+            // Link to category using slug
+            ctaLink = `/products?category=${b.categories.slug}`;
         } else if (b.link_type === "product" && b.product_id) {
             // Link to product - using ID for now (can be enhanced with slug lookup)
             ctaLink = `/products?id=${b.product_id}`;

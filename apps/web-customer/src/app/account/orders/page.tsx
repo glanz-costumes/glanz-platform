@@ -119,7 +119,9 @@ export default function OrdersPage() {
         <div className="bg-gray-50 min-h-screen pb-12">
             <div className="container mx-auto px-6 py-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">My Orders</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-gray-900 mb-2">
+                        My Orders
+                    </h1>
                     <p className="text-gray-600">View and track all your orders</p>
                 </div>
 

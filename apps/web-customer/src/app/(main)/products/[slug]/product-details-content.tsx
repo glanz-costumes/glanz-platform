@@ -157,6 +157,29 @@ export function ProductDetailsContent({
     return (
         <div className="bg-background min-h-screen pb-0 md:pb-12">
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
+                {/* Back Button */}
+                <div className="mb-2 sm:mb-4">
+                    <Link
+                        href="/"
+                        className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium text-gray-500 hover:text-(--primary) transition-colors group"
+                    >
+                        <svg
+                            className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                            />
+                        </svg>
+                        Back to Home
+                    </Link>
+                </div>
+
                 {/* Breadcrumbs */}
                 <nav className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
                     <Link href="/" className="hover:text-primary transition-colors">
@@ -346,11 +369,28 @@ export function ProductDetailsContent({
                         </div>
                     )}
 
-                    {/* Description */}
+                    {/* Description & Details */}
                     {product.description && (
-                        <div className="w-full prose prose-sm sm:prose-base text-gray-600">
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">Description</h3>
-                            <p className="text-xs sm:text-sm whitespace-pre-line">{product.description}</p>
+                        <div className="bg-gray-50 rounded-2xl p-6 sm:p-8">
+                            <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                <svg
+                                    className="w-5 h-5 text-(--primary)"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                    />
+                                </svg>
+                                Product Details
+                            </h3>
+                            <div className="prose prose-sm sm:prose-base text-gray-600 max-w-none">
+                                <p className="whitespace-pre-line leading-relaxed">{product.description}</p>
+                            </div>
                         </div>
                     )}
 
