@@ -17,7 +17,15 @@ const ITEMS_PER_PAGE = 8;
 
 export default function CartContent({ initialItems }: CartContentProps) {
     const router = useRouter();
-    const { items: storeItems, removeItem, updateQuantity, getTotalPrice, setCheckoutItems, fetchCart } = useCartStore();
+    const {
+        items: storeItems,
+        removeItem,
+        updateQuantity,
+        getTotalPrice,
+        setCheckoutItems,
+        fetchCart,
+        isLoading,
+    } = useCartStore();
     const [isCheckingOut, setIsCheckingOut] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
@@ -123,6 +131,59 @@ export default function CartContent({ initialItems }: CartContentProps) {
     const subtotal = getTotalPrice();
     const shipping = subtotal > 1999 ? 0 : 99;
     const total = subtotal + shipping;
+
+    const { isInitialized } = useCartStore();
+
+    if (!isInitialized || (isLoading && storeItems.length === 0)) {
+        return (
+            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10 animate-pulse">
+                {/* Header Skeleton */}
+                <div className="mb-6 sm:mb-8">
+                    <div className="h-8 sm:h-10 bg-gray-200 rounded w-48 sm:w-64 mb-2"></div>
+                    <div className="h-4 sm:h-5 bg-gray-200 rounded w-full max-w-md"></div>
+                </div>
+
+                <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+                    {/* Cart Items Skeleton */}
+                    <div className="flex-1 space-y-4">
+                        {[...Array(3)].map((_, i) => (
+                            <div key={i} className="flex gap-4 p-4 border border-gray-100 rounded-xl sm:rounded-2xl">
+                                <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-200 rounded-lg shrink-0"></div>
+                                <div className="flex-1 space-y-3 py-1">
+                                    <div className="h-5 bg-gray-200 rounded w-3/4"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Order Summary Skeleton */}
+                    <div className="lg:w-96 shrink-0 h-fit">
+                        <div className="bg-gray-50 rounded-xl sm:rounded-2xl p-6 space-y-6">
+                            <div className="h-6 bg-gray-200 rounded w-1/2 mb-4"></div>
+                            <div className="space-y-3">
+                                <div className="flex justify-between">
+                                    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-16"></div>
+                                </div>
+                                <div className="flex justify-between">
+                                    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-16"></div>
+                                </div>
+                            </div>
+                            <div className="h-px bg-gray-200 my-4"></div>
+                            <div className="flex justify-between items-center mb-6">
+                                <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+                                <div className="h-6 bg-gray-200 rounded w-20"></div>
+                            </div>
+                            <div className="h-12 bg-gray-200 rounded-xl w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (storeItems.length === 0) {
         return (
