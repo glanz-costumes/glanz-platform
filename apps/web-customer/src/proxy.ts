@@ -24,7 +24,7 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
     return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     let response = NextResponse.next({
         request: {
             headers: request.headers,
