@@ -162,7 +162,7 @@ export default function PaymentContent() {
     }
 
     return (
-        <div className="bg-[#f1f3f6] min-h-screen pb-12">
+        <div className="min-h-screen pb-12">
             <div className="container mx-auto px-4 py-8">
                 <div className="flex flex-col lg:flex-row gap-6">
                     {/* Left Column */}

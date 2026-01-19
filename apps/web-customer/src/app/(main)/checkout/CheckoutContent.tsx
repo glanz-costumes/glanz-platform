@@ -283,7 +283,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     // Don't block if items are empty - let the redirect handle it
     if ((authLoading || isLoadingAddresses) && items.length > 0) {
         return (
-            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center">
+            <div className="min-h-screen bg-background flex items-center justify-center">
                 <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
             </div>
         );
@@ -292,7 +292,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     // If no items and not loading, show empty state (will redirect)
     if (!authLoading && items.length === 0 && !isOrderPlaced) {
         return (
-            <div className="min-h-screen bg-[#f1f3f6] flex items-center justify-center px-4">
+            <div className="min-h-screen bg-background flex items-center justify-center px-4">
                 <div className="text-center">
                     <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">Your cart is empty</p>
                     <button
@@ -312,10 +312,10 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm">
+                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm">
                     <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
                         <div className="flex gap-2 sm:gap-4">
-                            <div className="bg-gray-100 text-primary font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
+                            <div className="bg-background text-primary font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
                                 1
                             </div>
                             <div>
@@ -339,7 +339,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         </div>
                         <button
                             onClick={() => setCurrentStep(1)} // Changed from 2
-                            className="text-primary font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 hover:shadow-xs transition-shadow uppercase rounded-sm shrink-0"
+                            className="text-primary font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 transition-shadow uppercase rounded-sm shrink-0"
                         >
                             Change
                         </button>
@@ -350,9 +350,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
         // Active View
         return (
-            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
-                    <span className="bg-white text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                    <span className="bg-background text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
                         1
                     </span>
                     <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">Delivery Address</h3>
@@ -426,7 +426,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
                     {/* Add New Form */}
                     {showAddressForm && (
-                        <div className="bg-blue-50/50 p-3 sm:p-4 -mx-2 rounded-sm border border-blue-100">
+                        <div className="p-3 sm:p-4 -mx-2 rounded-sm border border-blue-100">
                             <h4 className="font-semibold text-xs sm:text-sm text-gray-700 mb-3 sm:mb-4 uppercase tracking-wide">
                                 Add New Address
                             </h4>
@@ -437,14 +437,14 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                         placeholder="Name"
                                         value={formData.full_name}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                     <input
                                         name="phone"
                                         placeholder="10-digit mobile number"
                                         value={formData.phone}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
@@ -453,14 +453,14 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                         placeholder="Pincode"
                                         value={formData.pincode}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                     <input
                                         name="city"
                                         placeholder="City/District/Town"
                                         value={formData.city}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                 </div>
                                 <textarea
@@ -469,7 +469,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                     value={formData.address_line1}
                                     onChange={handleInputChange}
                                     rows={3}
-                                    className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm resize-none"
+                                    className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm resize-none"
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
@@ -477,14 +477,14 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                         placeholder="State"
                                         value={formData.state}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                     <input
                                         name="landmark"
                                         placeholder="Landmark (Optional)"
                                         value={formData.landmark}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
                                     />
                                 </div>
 
@@ -707,9 +707,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const renderOrderSummaryStep = () => {
         // Always Expanded View
         return (
-            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
-                    <span className="bg-white text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                    <span className="text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
                         2
                     </span>
                     <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">
@@ -807,7 +807,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm">
+                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm">
                     <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
                         <div className="flex gap-2 sm:gap-4">
                             <div className="bg-gray-100 text-primary font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
@@ -842,7 +842,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
         // Active View
         return (
-            <div className="bg-white mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
                     <span className="bg-white text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
                         3
@@ -919,7 +919,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     };
 
     return (
-        <div className="bg-[#f1f3f6] min-h-screen pb-8 sm:pb-12">
+        <div className="bg-background min-h-screen pb-8 sm:pb-12">
             <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
                 <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Left Column - Steps */}
@@ -931,7 +931,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
                     {/* Right Column - Price Details */}
                     <div className="lg:w-[320px] shrink-0">
-                        <div className="bg-white rounded-sm shadow-sm sticky top-24">
+                        <div className="bg-background rounded-sm shadow-sm sticky top-24">
                             <div className="p-3 sm:p-4 border-b border-gray-100">
                                 <h2 className="text-gray-500 font-bold uppercase tracking-wide text-xs sm:text-sm">
                                     Price Details

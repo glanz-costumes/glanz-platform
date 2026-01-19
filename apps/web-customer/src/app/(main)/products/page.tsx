@@ -225,8 +225,8 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     // If vendor was requested but not found, show error state
     if (vendorNotFound) {
         return (
-            <div className="bg-gray-50 min-h-screen pb-8">
-                <div className="bg-white border-b border-gray-200">
+            <div className="bg-background min-h-screen pb-8">
+                <div className="bg-background border-b border-gray-200">
                     <div className="container mx-auto px-6 py-6">
                         <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">Vendor Not Found</h1>
                         <p className="text-gray-500 text-sm md:text-lg">
@@ -235,7 +235,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
                     </div>
                 </div>
                 <div className="container mx-auto px-6 py-16">
-                    <div className="text-center py-12 bg-white rounded-2xl border border-gray-200 shadow-sm">
+                    <div className="text-center py-12 bg-background rounded-2xl border border-gray-200 shadow-sm">
                         <svg
                             className="w-16 h-16 mx-auto text-gray-300 mb-4"
                             fill="none"
@@ -264,9 +264,9 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-8">
+        <div className="bg-background    min-h-screen pb-8">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-6 py-6">
                     {vendorData ? (
                         <>
@@ -301,8 +301,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     return (
         <Suspense
             fallback={
-                <div className="bg-gray-50 min-h-screen pb-8">
-                    <div className="bg-white border-b border-gray-200">
+                <div className="bg-background min-h-screen pb-8">
+                    <div className="bg-background border-b border-gray-200">
                         <div className="container mx-auto px-6 py-6">
                             <div className="animate-pulse">
                                 <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>

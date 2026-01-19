@@ -76,7 +76,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     if (isLoading) {
         return (
             <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
-                <div className="bg-white border-b border-gray-200">
+                <div className="border-b border-gray-200">
                     <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                         <div className="h-8 sm:h-10 bg-gray-200 rounded w-36 sm:w-48 animate-pulse" />
                     </div>
@@ -101,9 +101,9 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     }
 
     return (
-        <div className="bg-gray-50 sm:min-h-screen min-h-[calc(50vh-5rem)] pb-6 sm:pb-8">
+        <div className="bg-background sm:min-h-screen min-h-[calc(50vh-5rem)] pb-6 sm:pb-8">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-4xl font-bold text-gray-900">My Account</h1>
                     <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-1">
@@ -116,7 +116,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                 <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Desktop Sidebar */}
                     <aside className="hidden lg:block w-72 shrink-0">
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
+                        <div className="rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
                             <div className="p-3 space-y-1">
                                 {menuItems.map((item) => {
                                     const isActive = pathname === item.href;
@@ -128,7 +128,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                             className={`group flex items-center justify-between px-4 py-3.5 rounded-xl font-medium transition-all duration-200 ${
                                                 isActive
                                                     ? "bg-primary text-white shadow-lg shadow-primary/20"
-                                                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                                    : "text-gray-600 hover:text-gray-900"
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
@@ -158,7 +158,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                     </aside>
 
                     {/* Mobile Navigation - Clean List */}
-                    <div className="lg:hidden bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+                    <div className="lg:hidden rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
                         {menuItems.map((item) => {
                             const isActive = pathname === item.href;
                             const Icon = item.icon;
@@ -167,7 +167,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                     key={item.href}
                                     href={item.href}
                                     className={`flex items-center justify-between px-4 py-3.5 transition-colors ${
-                                        isActive ? "bg-primary/5 text-primary" : "text-gray-700 active:bg-gray-50"
+                                        isActive ? "bg-primary/5 text-primary" : "text-gray-700"
                                     }`}
                                 >
                                     <div className="flex items-center gap-3">

@@ -141,7 +141,7 @@ function ResetPasswordContent() {
                             onChange={(e) => setNewPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter new password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                         <p className="mt-1 text-[10px] sm:text-xs text-gray-500">
                             Must be at least 8 characters with uppercase, lowercase, number, and special character
@@ -163,7 +163,7 @@ function ResetPasswordContent() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Confirm new password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 

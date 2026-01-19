@@ -59,7 +59,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
     };
 
     return (
-        <div className="w-full bg-white rounded-2xl border border-gray-100 p-6">
+        <div className="w-full bg-background rounded-2xl border border-gray-100 p-6">
             <div className="flex items-center justify-between mb-6">
                 <h3 className="font-bold text-lg text-gray-900">Filters</h3>
                 <button onClick={resetFilters} className="cursor-pointer text-sm text-(--primary) hover:underline">

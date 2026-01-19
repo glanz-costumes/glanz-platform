@@ -35,7 +35,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
             <h2 className="text-xl md:text-2xl font-bold text-gray-900">Ratings & Reviews</h2>
 
             {/* Summary */}
-            <div className="flex items-center gap-4 sm:gap-8 bg-gray-50 p-4 sm:p-6 rounded-2xl">
+            <div className="flex items-center gap-4 sm:gap-8 p-4 sm:p-6 rounded-2xl">
                 <div className="text-center w-full sm:w-auto">
                     <div className="text-4xl sm:text-5xl font-bold text-gray-900">{averageRating.toFixed(1)}</div>
                     <div className="flex text-yellow-400 justify-center my-1 sm:my-2">
@@ -81,7 +81,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
             {reviews.length > 3 && (
                 <button
                     onClick={() => setShowAll(!showAll)}
-                    className="w-full py-3 bg-white border border-gray-200 text-gray-700 text-sm sm:text-base font-semibold rounded-xl hover:bg-gray-50 transition-colors"
+                    className="w-full py-3 border border-gray-200 text-gray-700 text-sm sm:text-base font-semibold rounded-xl transition-colors"
                 >
                     {showAll ? "Show Less" : "View All Reviews"}
                 </button>

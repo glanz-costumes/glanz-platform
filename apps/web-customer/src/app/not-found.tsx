@@ -10,7 +10,7 @@ export default function NotFound() {
     return (
         <>
             <Header />
-            <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 text-center bg-white">
+            <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 text-center bg-background">
                 {/* 404 Heading */}
                 <h1 className="text-[120px] sm:text-[180px] md:text-[220px] font-black text-[#2b348f] leading-none mb-2 select-none">
                     404

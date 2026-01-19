@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 export default function ShippingPolicyPage() {
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-background min-h-screen">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1">Shipping Policy</h1>
                 </div>
@@ -23,7 +23,7 @@ export default function ShippingPolicyPage() {
 
             {/* Content */}
             <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
-                <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                     <div className="prose prose-gray max-w-none">
                         <p className="text-sm sm:text-base text-gray-600 mb-6">
                             At Glanz Costumes, we are committed to delivering your costumes in a timely and secure manner.
@@ -132,7 +132,8 @@ export default function ShippingPolicyPage() {
                                     <p>
                                         <span className="font-medium">Email:</span>{" "}
                                         <Link
-                                            href="mailto:support@glanzcostumes.com" target="_blank"
+                                            href="mailto:support@glanzcostumes.com"
+                                            target="_blank"
                                             className="text-(--primary)"
                                         >
                                             support@glanzcostumes.com
@@ -146,8 +147,13 @@ export default function ShippingPolicyPage() {
                                     </p>
                                     <p>
                                         <span className="font-medium">Address:</span>{" "}
-                                        <Link href="https://maps.app.goo.gl/JzyC5urBCoUMtYHh8" target="_blank" className="text-(--primary)">
-                                            South star estate, 2nd floor, Parambithara Rd, Panampilly Nagar, Kochi, Kerala 682036
+                                        <Link
+                                            href="https://maps.app.goo.gl/JzyC5urBCoUMtYHh8"
+                                            target="_blank"
+                                            className="text-(--primary)"
+                                        >
+                                            South star estate, 2nd floor, Parambithara Rd, Panampilly Nagar, Kochi, Kerala
+                                            682036
                                         </Link>
                                     </p>
                                 </div>

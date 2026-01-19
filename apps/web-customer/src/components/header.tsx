@@ -135,7 +135,7 @@ export function Header() {
                 setSearchQuery("");
             }
         },
-        [searchQuery, router]
+        [searchQuery, router],
     );
 
     // Handle suggestion click
@@ -145,7 +145,7 @@ export function Header() {
             setSearchQuery("");
             router.push(`/products/${slug}`);
         },
-        [router]
+        [router],
     );
 
     // Handle category click
@@ -155,7 +155,7 @@ export function Header() {
             setSearchQuery("");
             router.push(`/products?category=${slug}`);
         },
-        [router]
+        [router],
     );
 
     // Handle key down for search input
@@ -189,13 +189,13 @@ export function Header() {
 
             {/* Main Header */}
             <header
-                className={`sticky top-0 z-50 w-full bg-white transition-all duration-300 ${
+                className={` bg-background sticky top-0 z-50 w-full transition-all duration-300 ${
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
                 {/* Mobile Header - Hidden on search page */}
                 {!isSearchPage && (
-                    <div className="lg:hidden bg-white">
+                    <div className="lg:hidden">
                         <div className="flex items-center justify-between px-4 py-3.5 h-14">
                             {/* Left: Logo/Text */}
                             <Link href="/" className="flex items-center gap-2 group shrink-0">
@@ -219,7 +219,7 @@ export function Header() {
                                 {/* Search Icon - Opens Search Page */}
                                 <Link
                                     href="/search"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200"
                                     aria-label="Search"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -235,7 +235,7 @@ export function Header() {
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200 relative"
                                     aria-label="Wishlist"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -256,7 +256,7 @@ export function Header() {
                                 {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative"
+                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200 relative"
                                     aria-label="Shopping Cart"
                                 >
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -315,7 +315,7 @@ export function Header() {
                                             setShowSuggestions(true)
                                         }
                                         placeholder="Search..."
-                                        className="w-full pl-11 pr-10 py-2.5 bg-gray-50 border border-gray-300 rounded-md text-sm outline-none focus:bg-white focus:border-(--primary) focus:ring-1 focus:ring-(--primary) transition-all placeholder:text-gray-400"
+                                        className="w-full pl-11 pr-10 py-2.5 border border-gray-300 bg-background rounded-md text-sm outline-none focus:border-(--primary) focus:ring-1 focus:ring-(--primary) transition-all placeholder:text-gray-400"
                                     />
                                     <svg
                                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -364,7 +364,7 @@ export function Header() {
                                 </form>
                                 {/* Search Suggestions Dropdown - Clean & Professional */}
                                 {showSuggestions && (productSuggestions.length > 0 || categorySuggestions.length > 0) && (
-                                    <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50 max-h-[500px] overflow-y-auto">
+                                    <div className="absolute left-0 right-0 top-full mt-2 bg-background rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50 max-h-[500px] overflow-y-auto">
                                         {categorySuggestions.length > 0 && (
                                             <div className="p-3 border-b border-gray-100">
                                                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 py-1.5 mb-1">
@@ -375,9 +375,9 @@ export function Header() {
                                                         <button
                                                             key={category.id}
                                                             onClick={() => handleCategoryClick(category.slug)}
-                                                            className="w-full flex items-center gap-2.5 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
+                                                            className="w-full flex items-center gap-2.5 px-2 py-2 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-8 h-8 relative rounded overflow-hidden bg-gray-100 shrink-0">
+                                                            <div className="w-8 h-8 relative rounded overflow-hidden shrink-0">
                                                                 <Image
                                                                     src={category.image}
                                                                     alt={category.name}
@@ -404,9 +404,9 @@ export function Header() {
                                                         <button
                                                             key={product.id}
                                                             onClick={() => handleSuggestionClick(product.slug)}
-                                                            className="w-full flex items-center gap-3 px-2 py-2 hover:bg-gray-50 rounded transition-colors cursor-pointer text-left"
+                                                            className="w-full flex items-center gap-3 px-2 py-2 rounded transition-colors cursor-pointer text-left"
                                                         >
-                                                            <div className="w-12 h-12 relative rounded overflow-hidden bg-gray-100 shrink-0">
+                                                            <div className="w-12 h-12 relative rounded overflow-hidden shrink-0">
                                                                 <Image
                                                                     src={product.image}
                                                                     alt={product.name}
@@ -437,7 +437,7 @@ export function Header() {
                                 {/* Shops */}
                                 <Link
                                     href="/vendors"
-                                    className="flex items-center gap-1.5 px-3 py-2 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200"
+                                    className="flex items-center gap-1.5 px-3 py-2 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200"
                                     aria-label="Shops"
                                 >
                                     {/* <svg
@@ -459,7 +459,7 @@ export function Header() {
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 relative group"
                                     aria-label="Wishlist"
                                 >
                                     <svg
@@ -485,7 +485,7 @@ export function Header() {
                                 {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 relative group"
                                     aria-label="Shopping Cart"
                                 >
                                     <svg
@@ -518,7 +518,7 @@ export function Header() {
                                                 setShowAccountMenu(!showAccountMenu);
                                             }
                                         }}
-                                        className="p-2.5 text-gray-600 hover:text-(--primary) hover:bg-gray-50 rounded-full transition-all duration-200 cursor-pointer"
+                                        className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 cursor-pointer"
                                         aria-label="Account"
                                     >
                                         <svg
@@ -538,9 +538,9 @@ export function Header() {
 
                                     {/* Account Dropdown Menu */}
                                     {user && showAccountMenu && (
-                                        <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50">
+                                        <div className="absolute right-0 top-full mt-2 w-56 bg-background rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50">
                                             <div className="p-2">
-                                                <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                                                <div className="px-4 py-3 border-b border-gray-100">
                                                     <p className="text-sm font-semibold text-gray-900 truncate">
                                                         {user.fullName || user.email}
                                                     </p>
@@ -549,7 +549,7 @@ export function Header() {
                                                 <Link
                                                     href="/account"
                                                     onClick={() => setShowAccountMenu(false)}
-                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 transition-colors"
                                                 >
                                                     <svg
                                                         className="w-4 h-4"
@@ -569,7 +569,7 @@ export function Header() {
                                                 <Link
                                                     href="/orders"
                                                     onClick={() => setShowAccountMenu(false)}
-                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                                                    className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 transition-colors"
                                                 >
                                                     <svg
                                                         className="w-4 h-4"

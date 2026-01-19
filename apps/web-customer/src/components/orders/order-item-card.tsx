@@ -57,7 +57,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     const statusDetails = getStatusDetails(item.status);
 
     return (
-        <div className="p-3 sm:p-6 hover:bg-gray-50 transition-colors relative group">
+        <div className="p-3 sm:p-6 transition-colors relative group">
             {/* Desktop Overlay Link (covers entire card including padding) */}
             <Link
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
@@ -68,7 +68,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
             {/* Desktop Layout - Preserved */}
             <div className="hidden sm:flex flex-row gap-6">
                 {/* Image */}
-                <div className="relative w-24 h-24 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                <div className="relative w-24 h-24 shrink-0 rounded-md overflow-hidden border border-gray-100">
                     <Image
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}
@@ -89,7 +89,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             </Link>
                         </div>
                         <p className="text-sm text-gray-500 mb-4 flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded bg-gray-100 font-medium text-xs text-gray-700">
+                            <span className="px-2 py-0.5 rounded font-medium text-xs text-gray-700">
                                 {item.variant_name || "Standard"}
                             </span>
                             <span className="w-1 h-1 rounded-full bg-gray-300" />
@@ -120,7 +120,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                 href={`/orders/${orderId}?itemId=${item.product_id}`}
                 className="sm:hidden flex gap-3 items-start relative z-20"
             >
-                <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden border border-gray-100">
                     <Image
                         src={item.product_image_url || "/placeholder.png"}
                         alt={item.product_name}

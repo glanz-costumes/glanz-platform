@@ -31,12 +31,13 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={`${poppins.variable} font-sans cursor-default antialiased`}>
+            <body className={`${poppins.variable} font-sans cursor-default antialiased bg-background`}>
                 <QueryClientProvider>
                     <AuthSync>
                         {children}
                         <Toaster
                             position="top-right"
+                            richColors
                             duration={1000}
                             toastOptions={{
                                 style: {
@@ -49,7 +50,6 @@ export default function RootLayout({
                                     description: "group-[.toast]:text-gray-500",
                                     actionButton: "group-[.toast]:bg-[var(--primary)] group-[.toast]:text-white",
                                     cancelButton: "group-[.toast]:bg-gray-100 group-[.toast]:text-gray-500",
-                                    error: "!text-red-600 !border-red-100 !bg-red-50",
                                 },
                             }}
                         />

@@ -34,7 +34,7 @@ export default async function VendorStorePage({ params }: Props) {
     const productsResult = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+            "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("vendor_id", vendor.id)
         .eq("is_active", true)
@@ -157,7 +157,7 @@ export default async function VendorStorePage({ params }: Props) {
     }));
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-20 lg:pb-0">
+        <div className="bg-background min-h-screen pb-20 lg:pb-0">
             {/* Vendor Banner */}
             {vendor.banner_url && (
                 <div className="w-full h-32 sm:h-48 md:h-64 relative bg-gray-200">
@@ -172,12 +172,12 @@ export default async function VendorStorePage({ params }: Props) {
             )}
 
             {/* Vendor Header */}
-            <div className="bg-white border-b border-gray-100">
+            <div className="bg-background border-b border-gray-100">
                 <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
                     {/* Mobile Layout */}
                     <div className="flex flex-col items-center text-center sm:hidden">
                         {/* Vendor Logo */}
-                        <div className="w-20 h-20 rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-sm mb-3">
+                        <div className="w-20 h-20 rounded-xl border border-gray-200 overflow-hidden bg-background shadow-sm mb-3">
                             {vendor.logo_url ? (
                                 <Image
                                     src={vendor.logo_url}
@@ -221,7 +221,7 @@ export default async function VendorStorePage({ params }: Props) {
                     {/* Desktop Layout */}
                     <div className="hidden sm:flex items-center gap-5">
                         {/* Vendor Logo */}
-                        <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl border border-gray-200 overflow-hidden bg-gray-50 shadow-sm shrink-0">
+                        <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-xl border border-gray-200 overflow-hidden bg-background shadow-sm shrink-0">
                             {vendor.logo_url ? (
                                 <Image
                                     src={vendor.logo_url}

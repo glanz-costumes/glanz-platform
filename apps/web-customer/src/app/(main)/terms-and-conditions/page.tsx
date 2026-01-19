@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 export default function TermsAndConditionsPage() {
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-background min-h-screen">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1">Terms and Conditions</h1>
                 </div>
@@ -23,7 +23,7 @@ export default function TermsAndConditionsPage() {
 
             {/* Content */}
             <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
-                <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                     <div className="prose prose-gray max-w-none">
                         <p className="text-sm sm:text-base text-gray-600 mb-4">
                             Welcome to Glanz Costumes. These Terms and Conditions (&quot;Terms&quot;) govern your access to
@@ -323,11 +323,7 @@ export default function TermsAndConditionsPage() {
                                     </p>
                                     <p>
                                         <span className="font-medium">Phone:</span>{" "}
-                                        <Link
-                                            href="tel:04842996169"
-                                            target="_blank"
-                                            className="text-(--primary)"
-                                        >
+                                        <Link href="tel:04842996169" target="_blank" className="text-(--primary)">
                                             0484 299 6169
                                         </Link>
                                     </p>

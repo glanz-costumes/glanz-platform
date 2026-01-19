@@ -57,7 +57,7 @@ export default async function Home() {
         supabase
             .from("products")
             .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
             )
             .eq("is_active", true)
             .eq("is_deleted", false)
@@ -68,7 +68,7 @@ export default async function Home() {
         supabase
             .from("products")
             .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
             )
             .eq("is_active", true)
             .eq("is_deleted", false)
@@ -129,7 +129,7 @@ export default async function Home() {
     const formatProduct = (p: ProductWithVariants) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
-            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
+            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
         );
 
         // Prepare single variant info if only one variant
@@ -168,7 +168,7 @@ export default async function Home() {
     const formattedBestSellers = bestSellers.map(formatProduct);
 
     return (
-        <main className="min-h-screen bg-white">
+        <main className="min-h-screen bg-background">
             {/* Hero Section - Premium Sales-Optimized Banner */}
             <HeroBanner banners={banners} />
 
@@ -193,12 +193,12 @@ export default async function Home() {
                 subtitle="Don't miss out on these amazing deals"
                 products={formattedNewArrivals}
                 viewAllHref="/products"
-            // viewAllLabel="View All New Arrivals"
+                // viewAllLabel="View All New Arrivals"
             />
 
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
-                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
+                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-background">
                     <div className="container mx-auto px-4 sm:px-6">
                         <PromotionalBanner
                             image={

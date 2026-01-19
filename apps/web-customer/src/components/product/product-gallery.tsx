@@ -70,7 +70,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
 
             {/* Main Display Area */}
             {/* Changed mobile aspect ratio to aspect-square to minimize height as requested */}
-            <div className="relative flex-1 aspect-square md:aspect-auto md:h-[calc(100vh-200px)] md:max-h-[600px] bg-gray-50 rounded-2xl overflow-hidden group">
+            <div className="relative flex-1 aspect-square md:aspect-auto md:h-[calc(100vh-200px)] md:max-h-[600px] rounded-2xl overflow-hidden group">
                 {/* Desktop: Static Image with fade */}
                 <div className="hidden md:block w-full h-full relative">
                     <Image

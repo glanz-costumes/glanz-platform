@@ -103,7 +103,7 @@ export default function OrderConfirmationPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+            <div className="min-h-screen flex items-center justify-center">
                 <div className="text-center">
                     <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-gray-600">Loading order details...</p>
@@ -114,7 +114,7 @@ export default function OrderConfirmationPage() {
 
     if (error || !order) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 sm:p-6">
+            <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
                 <div className="text-center">
                     <div className="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                         <svg
@@ -146,7 +146,7 @@ export default function OrderConfirmationPage() {
     // Calculate estimated delivery (7 days from order)
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-8 sm:pb-12">
+        <div className="min-h-screen pb-8 sm:pb-12">
             <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-3xl">
                 {/* Success Header */}
                 <div className="text-center mb-6 sm:mb-8">
@@ -170,9 +170,9 @@ export default function OrderConfirmationPage() {
                 </div>
 
                 {/* Main Content Card */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-4 sm:mb-6">
+                <div className="bg-background rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-4 sm:mb-6">
                     {/* Order Info Header */}
-                    <div className="flex flex-col sm:flex-row justify-between p-4 sm:p-6 border-b border-gray-100 bg-white">
+                    <div className="flex flex-col sm:flex-row justify-between p-4 sm:p-6 border-b border-gray-100">
                         <div className="mb-3 sm:mb-0">
                             <p className="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5 sm:mb-1">
                                 Order Number
@@ -200,7 +200,7 @@ export default function OrderConfirmationPage() {
                         <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
                             {order.order_items.map((item) => (
                                 <div key={item.id} className="flex gap-3 sm:gap-4">
-                                    <div className="relative w-14 h-16 sm:w-20 sm:h-24 rounded-md overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+                                    <div className="relative w-14 h-16 sm:w-20 sm:h-24 rounded-md overflow-hidden shrink-0 border border-gray-200">
                                         {item.product_image_url ? (
                                             <Image
                                                 src={item.product_image_url}
@@ -252,7 +252,7 @@ export default function OrderConfirmationPage() {
                         </div>
 
                         {/* Summary Section inside the card */}
-                        <div className="bg-gray-50 rounded-lg p-4 sm:p-6">
+                        <div className="rounded-lg p-4 sm:p-6">
                             <h3 className="text-xs sm:text-sm font-bold text-gray-900 mb-3 sm:mb-4">Order Summary</h3>
                             <div className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
                                 <div className="flex justify-between text-gray-600">
@@ -301,7 +301,7 @@ export default function OrderConfirmationPage() {
                 {/* Info Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
                     {/* Shipping Address */}
-                    <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-100 shadow-sm h-full">
+                    <div className="bg-background rounded-xl p-4 sm:p-6 border border-gray-100 shadow-sm h-full">
                         <div className="flex items-center gap-2 mb-3 sm:mb-4">
                             <svg
                                 className="w-4 h-4 sm:w-5 sm:h-5 text-[#312e81]"
@@ -350,7 +350,7 @@ export default function OrderConfirmationPage() {
                     </div>
 
                     {/* Payment Information */}
-                    <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-100 shadow-sm h-full">
+                    <div className="bg-background rounded-xl p-4 sm:p-6 border border-gray-100 shadow-sm h-full">
                         <div className="flex items-center gap-2 mb-3 sm:mb-4">
                             <svg
                                 className="w-4 h-4 sm:w-5 sm:h-5 text-[#312e81]"
@@ -396,7 +396,7 @@ export default function OrderConfirmationPage() {
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                     <Link
                         href="/account/orders"
-                        className="flex-1 px-4 sm:px-6 py-3 sm:py-4 bg-white border-2 border-[#312e81] text-[#312e81] text-sm sm:text-base font-bold rounded-xl hover:bg-gray-50 transition-colors text-center flex items-center justify-center gap-2"
+                        className="flex-1 px-4 sm:px-6 py-3 sm:py-4 border-2 border-[#312e81] text-[#312e81] text-sm sm:text-base font-bold rounded-xl hover:bg-gray-50 transition-colors text-center flex items-center justify-center gap-2"
                     >
                         <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path

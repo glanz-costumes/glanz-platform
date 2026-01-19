@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 
 export default function CancellationRefundPage() {
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-background min-h-screen">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1">Cancellation Policy</h1>
                 </div>
@@ -22,7 +22,7 @@ export default function CancellationRefundPage() {
 
             {/* Content */}
             <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
-                <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                     <div className="prose prose-gray max-w-none">
                         <p className="text-sm sm:text-base text-gray-600 mb-6">
                             At Glanz Costumes, we understand that situations may arise where you need to cancel an order.

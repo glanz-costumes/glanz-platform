@@ -23,7 +23,7 @@ export function TopDealsSection({ products, title = "Top Deals" }: TopDealsSecti
     }
 
     return (
-        <section className="bg-white py-6">
+        <section className="py-6">
             <div className="px-4 mb-4">
                 <div className="flex items-center gap-3">
                     <h2 className="text-lg font-bold text-gray-900">{title}</h2>

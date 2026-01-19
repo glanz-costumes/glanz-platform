@@ -30,9 +30,9 @@ export function CategoryInfiniteList({ initialCategories }: CategoryInfiniteList
     }, [isIntersecting, hasMore, loading, fetchMoreCategories]);
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
+        <div className="bg-background min-h-screen pb-6 sm:pb-8">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-5xl font-semibold text-gray-900 mb-1 sm:mb-2">
                         Shop by Category

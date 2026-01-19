@@ -65,9 +65,9 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
     return (
         <>
             {/* Mobile Hero Section - Keep exactly as is */}
-            <section className="relative w-full bg-white lg:hidden">
+            <section className="relative w-full lg:hidden">
                 <div className="relative w-full aspect-video overflow-hidden group">
-                    <div className="relative w-full h-full bg-gray-100">
+                    <div className="relative w-full h-full">
                         {displayBanners.map((banner, index) => (
                             <div
                                 key={banner.id}
@@ -95,7 +95,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                     <div className="mb-2 sm:mb-3 md:mb-4">
                                         <Badge
                                             variant="secondary"
-                                            className="text-[10px] sm:text-xs md:text-sm font-semibold bg-white/95 text-gray-900 border-0 shadow-lg px-3 sm:px-4 py-1 sm:py-1.5"
+                                            className="text-[10px] sm:text-xs md:text-sm font-semibold bg-background/95 text-gray-900 border-0 shadow-lg px-3 sm:px-4 py-1 sm:py-1.5"
                                         >
                                             {currentBanner.badge}
                                         </Badge>
@@ -109,31 +109,33 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                         {currentBanner.subtitle}
                                     </p>
                                 )}
-                                {currentBanner.ctaText && (<div>
-                                    <Link href={currentBanner.ctaLink || "/products"}>
-                                        <Button
-                                            className="rounded-full! h-10! sm:h-11! md:h-12! px-5! sm:px-6! md:px-8! bg-white! text-gray-900! hover:bg-gray-50! font-bold! text-xs! sm:text-sm! md:text-base! shadow-xl! hover:shadow-2xl! hover:scale-105! transition-all! duration-200! border-0!"
-                                            variant="default"
-                                        >
-                                            <span className="flex items-center gap-1.5 sm:gap-2">
-                                                {currentBanner.ctaText || "Shop now"}
-                                                <svg
-                                                    className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M13 7l5 5m0 0l-5 5m5-5H6"
-                                                    />
-                                                </svg>
-                                            </span>
-                                        </Button>
-                                    </Link>
-                                </div>)}
+                                {currentBanner.ctaText && (
+                                    <div>
+                                        <Link href={currentBanner.ctaLink || "/products"}>
+                                            <Button
+                                                className="rounded-full! h-10! sm:h-11! md:h-12! px-5! sm:px-6! md:px-8! bg-background! text-gray-900! font-bold! text-xs! sm:text-sm! md:text-base! shadow-xl! hover:shadow-2xl! hover:scale-105! transition-all! duration-200! border-0!"
+                                                variant="default"
+                                            >
+                                                <span className="flex items-center gap-1.5 sm:gap-2">
+                                                    {currentBanner.ctaText || "Shop now"}
+                                                    <svg
+                                                        className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M13 7l5 5m0 0l-5 5m5-5H6"
+                                                        />
+                                                    </svg>
+                                                </span>
+                                            </Button>
+                                        </Link>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -141,7 +143,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
             </section>
 
             {/* Desktop Hero Section - Full Width Redesign */}
-            <section className="hidden lg:block relative w-full bg-gray-900 group h-[500px] xl:h-[600px]">
+            <section className="hidden lg:block relative w-full group h-[500px] xl:h-[600px]">
                 <div
                     className="relative w-full h-full overflow-hidden"
                     onMouseEnter={() => setIsPaused(true)}
@@ -197,16 +199,18 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             </div>
 
                             {/* CTA Button */}
-                            {currentBanner.ctaText && (<div className="pt-2">
-                                <Link href={currentBanner.ctaLink || "/products"}>
-                                    <Button
-                                        className="h-12 px-8 rounded-full bg-white text-gray-900 hover:bg-gray-100 font-bold text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0"
-                                        variant="default"
-                                    >
-                                        {currentBanner.ctaText || "Shop now"}
-                                    </Button>
-                                </Link>
-                            </div>)}
+                            {currentBanner.ctaText && (
+                                <div className="pt-2">
+                                    <Link href={currentBanner.ctaLink || "/products"}>
+                                        <Button
+                                            className="h-12 px-8 rounded-full bg-background text-gray-900 font-bold text-base shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 border-0"
+                                            variant="default"
+                                        >
+                                            {currentBanner.ctaText || "Shop now"}
+                                        </Button>
+                                    </Link>
+                                </div>
+                            )}
                         </div>
                     </div>
 

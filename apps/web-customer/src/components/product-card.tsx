@@ -117,7 +117,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
+            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
                 <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}

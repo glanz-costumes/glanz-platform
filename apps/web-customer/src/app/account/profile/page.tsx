@@ -122,9 +122,7 @@ function ProfileContent() {
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
                 {success && (
@@ -133,7 +131,10 @@ function ProfileContent() {
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
+                <form
+                    onSubmit={handleSubmit}
+                    className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6"
+                >
                     {/* Avatar Upload */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Profile Picture</label>
@@ -177,7 +178,7 @@ function ProfileContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isSaving}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-background focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -214,7 +215,7 @@ function ProfileContent() {
                             onChange={(e) => setPhone(e.target.value)}
                             disabled={isSaving}
                             placeholder="Enter your phone number"
-                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                            className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-background focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -249,4 +250,3 @@ export default function ProfilePage() {
         </ProtectedRoute>
     );
 }
-

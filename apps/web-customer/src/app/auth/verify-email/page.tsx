@@ -203,7 +203,7 @@ function VerifyEmailContent() {
                             <button
                                 onClick={handleResendEmail}
                                 disabled={isResending}
-                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-(--primary) border-2 border-(--primary) bg-white hover:bg-(--primary) hover:text-white disabled:opacity-60 transition-colors"
+                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-(--primary) border-2 border-(--primary) hover:bg-(--primary) hover:text-white disabled:opacity-60 transition-colors"
                             >
                                 {isResending ? "Sending..." : "Resend Verification Email"}
                             </button>

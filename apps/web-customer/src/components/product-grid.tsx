@@ -16,7 +16,7 @@ export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductG
     }
 
     return (
-        <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-gray-50">
+        <section className="py-6 sm:py-8 md:py-12 lg:py-20">
             <div className="container mx-auto px-4 sm:px-6">
                 <div className="flex flex-row justify-between items-center gap-2 mb-4 sm:mb-6 md:mb-8 lg:mb-12">
                     <div>

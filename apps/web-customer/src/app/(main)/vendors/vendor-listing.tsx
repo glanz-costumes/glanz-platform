@@ -130,9 +130,9 @@ export function VendorListing({
     const hasActiveFilters = selectedCity || selectedState || searchQuery;
 
     return (
-        <div className="min-h-screen bg-gray-50 pb-20 lg:pb-0">
+        <div className="min-h-screen pb-20 lg:pb-0">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200 sticky top-0 z-40">
+            <div className="border-b border-gray-200 bg-background sticky top-0 z-40">
                 <div className="container mx-auto px-4 lg:px-6 py-3 lg:py-8">
                     <h1 className="text-xl lg:text-4xl font-bold text-gray-900 mb-0.5 lg:mb-2">Shops & Vendors</h1>
                     <p className="text-gray-600 text-xs lg:text-base">Discover premium costume shops near you</p>
@@ -148,7 +148,7 @@ export function VendorListing({
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleFilterChange()}
                             placeholder="Search shops..."
-                            className="w-full pl-9 lg:pl-12 pr-10 lg:pr-12 py-2 lg:py-3 bg-gray-50 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all placeholder:text-gray-400"
+                            className="w-full pl-9 lg:pl-12 pr-10 lg:pr-12 py-2 lg:py-3 border border-gray-300 rounded-lg text-sm outline-none focus:bg-white focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all placeholder:text-gray-400"
                         />
                         <svg
                             className="w-4 h-4 lg:w-5 lg:h-5 absolute left-3 lg:left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -188,7 +188,7 @@ export function VendorListing({
                         <select
                             value={selectedState}
                             onChange={(e) => setSelectedState(e.target.value)}
-                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
                         >
                             <option value="">All States</option>
                             {states.map((state) => (
@@ -201,7 +201,7 @@ export function VendorListing({
                         <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
-                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 bg-white border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
+                            className="flex-1 min-w-0 px-2 lg:px-4 py-2 lg:py-2.5 border border-gray-300 rounded-lg text-xs lg:text-sm outline-none focus:border-(--primary) focus:ring-2 focus:ring-(--primary)/10 transition-all"
                         >
                             <option value="">All Cities</option>
                             {cities
@@ -355,7 +355,7 @@ function VendorCard({ vendor }: VendorCardProps) {
     return (
         <Link
             href={`/vendors/${vendor.store_slug}`}
-            className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-(--primary)/30"
+            className="group bg-background rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-(--primary)/30"
         >
             {/* Banner */}
             <div className="relative w-full h-32 lg:h-40 bg-linear-to-br from-gray-100 to-gray-200 overflow-hidden">

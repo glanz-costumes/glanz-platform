@@ -222,12 +222,12 @@ export function ProductListing({
                 {/* Main Content */}
                 <div className="flex-1">
                     {/* Toolbar */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
+                    <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
                         <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
                             {/* Mobile Filter Toggle */}
                             <button
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
+                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-background hover:bg-background/50 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -328,13 +328,13 @@ export function ProductListing({
 
                 {/* Sidebar Panel */}
                 <div
-                    className={`absolute top-0 left-0 bottom-0 w-[85%] max-w-80 bg-white shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
+                    className={`absolute top-0 left-0 bottom-0 w-[85%] max-w-80 bg-background shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
                 >
                     <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between">
                         <h3 className="font-bold text-lg sm:text-xl">Filters</h3>
                         <button
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="p-1.5 sm:p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-full"
+                            className="p-1.5 sm:p-2 -mr-2 text-gray-500 hover:bg-background/50 rounded-full"
                         >
                             <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path
