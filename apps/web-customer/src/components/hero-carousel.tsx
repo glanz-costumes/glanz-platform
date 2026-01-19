@@ -88,7 +88,7 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
                             quality={85}
                         />
                         {/* Gradient Overlay */}
-                        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-transparent md:bg-linear-to-r md:from-black/70 md:via-black/40 md:to-transparent flex items-end sm:items-center">
+                        <div className="absolute inset-0 bg-linear-to-t from-black/50 via-black/20 to-transparent md:bg-linear-to-r md:from-black/50 md:via-black/20 md:to-transparent flex items-end sm:items-center">
                             <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-16 sm:pb-0">
                                 <div className="max-w-xl md:max-w-2xl lg:max-w-3xl text-white">
                                     <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 sm:mb-3 md:mb-4 leading-tight drop-shadow-lg">

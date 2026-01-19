@@ -199,17 +199,17 @@ export function Header() {
                         <div className="flex items-center justify-between px-4 py-3.5 h-14">
                             {/* Left: Logo/Text */}
                             <Link href="/" className="flex items-center gap-2 group shrink-0">
-                                <div className="relative w-9 h-9 shrink-0">
+                                <div className="relative w-10 h-10 shrink-0">
                                     <Image
                                         src="/logo.svg"
                                         alt="Glanz"
                                         fill
                                         className="bg-transparent object-contain"
-                                        sizes="36px"
+                                        sizes="40px"
                                         priority
                                     />
                                 </div>
-                                <span className="font-bold text-xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
+                                <span className="font-bold text-2xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
                                     Glanz
                                 </span>
                             </Link>
@@ -284,17 +284,17 @@ export function Header() {
                     <div className="flex items-center justify-between gap-4 lg:gap-6 py-4">
                         {/* Logo - Left Side */}
                         <Link href="/" className="flex items-center gap-2 lg:gap-3 group shrink-0">
-                            <div className="relative w-10 h-10 lg:w-12 lg:h-12 shrink-0">
+                            <div className="relative w-12 h-12 lg:w-14 lg:h-14 shrink-0">
                                 <Image
                                     src="/logo.svg"
                                     alt="Glanz Costumes"
                                     fill
                                     className="bg-transparent object-contain"
-                                    sizes="(max-width: 1024px) 40px, 48px"
+                                    sizes="(max-width: 1024px) 48px, 56px"
                                     priority
                                 />
                             </div>
-                            <span className="font-bold text-xl lg:text-2xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
+                            <span className="font-bold text-3xl lg:text-4xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
                                 Glanz
                             </span>
                         </Link>

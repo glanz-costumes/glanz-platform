@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { TrustBadges } from "@/components/trust-badges";
 import { PromotionalBanner } from "@/components/promotional-banner";
 import { NewsletterSection } from "@/components/newsletter-section";
+import Link from "next/link";
 
 // Type for banner row from database
 interface BannerRow {
@@ -226,6 +227,23 @@ export default async function Home() {
 
             {/* Newsletter Section */}
             <NewsletterSection />
+
+            {/* Bulk Orders CTA */}
+            <section className="py-8 sm:py-12 bg-gray-50 border-t border-gray-100">
+                <div className="container mx-auto px-4 text-center">
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Looking for Bulk Orders?</h2>
+                    <p className="text-gray-600 mb-6 max-w-2xl mx-auto text-sm sm:text-base">
+                        For large quantities, corporate events, or custom requirements, please contact our team directly for
+                        special pricing and assistance.
+                    </p>
+                    <Link
+                        href="/contact-us"
+                        className="inline-flex items-center justify-center px-6 sm:px-8 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-white bg-primary rounded-full hover:bg-(--primary)/90 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                    >
+                        Contact Us Directly
+                    </Link>
+                </div>
+            </section>
         </main>
     );
 }
