@@ -88,7 +88,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 </div>
                             </div>
                         ))}
-                        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/40 to-black/10 pointer-events-none z-10" />
+                        {/* <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/40 to-black/10 pointer-events-none z-10" /> */}
                         <div className="absolute inset-0 flex items-end pointer-events-none z-20">
                             <div className="p-4 sm:p-6 md:p-8 max-w-[90%] sm:max-w-[400px] pointer-events-auto">
                                 {currentBanner.badge && (
@@ -167,7 +167,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 quality={95}
                             />
                             {/* Gradient Overlay for Text Readability */}
-                            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent" />
+                            {/* <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent" /> */}
                         </div>
                     ))}
 

@@ -178,7 +178,7 @@ export function Footer() {
                             <input
                                 type="email"
                                 placeholder="Enter your email"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-100 bg-background rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 bg-background rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
                             />
                             <button
                                 type="submit"
