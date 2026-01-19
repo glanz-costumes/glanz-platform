@@ -68,7 +68,7 @@ export function BottomNavbar() {
         },
         {
             label: "Orders",
-            href: user ? "/orders" : "/auth/signin",
+            href: user ? "/orders" : "/login",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -87,7 +87,7 @@ export function BottomNavbar() {
         },
         {
             label: "Profile",
-            href: user ? "/account" : "/auth/signin",
+            href: user ? "/account" : "/login",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -132,9 +132,7 @@ export function BottomNavbar() {
                             }`}
                         >
                             <div className="relative">{isActive ? item.activeIcon : item.icon}</div>
-                            <span
-                                className={`text-[10px] font-medium ${isActive ? "text-(--primary)" : "text-gray-600"}`}
-                            >
+                            <span className={`text-[10px] font-medium ${isActive ? "text-(--primary)" : "text-gray-600"}`}>
                                 {item.label}
                             </span>
                         </Link>

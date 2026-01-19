@@ -335,7 +335,7 @@ function SignupContent() {
                 {/* Sign In Link */}
                 <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-600">
                     Already have an account?{" "}
-                    <Link href="/auth/signin" className="text-(--primary) font-medium hover:underline">
+                    <Link href="/login" className="text-(--primary) font-medium hover:underline">
                         Sign in
                     </Link>
                 </p>

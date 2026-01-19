@@ -33,7 +33,7 @@ function VerifyEmailContent() {
                 setEmail(session.user.email);
             } else if (!email && !emailFromUrl) {
                 // No email available, redirect to signin
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
         }
@@ -56,7 +56,7 @@ function VerifyEmailContent() {
             } = await supabase.auth.getUser();
 
             if (!authUser) {
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
 
@@ -104,7 +104,7 @@ function VerifyEmailContent() {
 
             if (!emailToUse) {
                 toast.error("Email address not found. Please sign in again.");
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
 
@@ -216,7 +216,7 @@ function VerifyEmailContent() {
                                 {isChecking ? "Checking..." : "Check Verification Status"}
                             </button>
 
-                            <Link href="/auth/signin" className="block text-xs sm:text-sm text-(--primary) hover:underline">
+                            <Link href="/login" className="block text-xs sm:text-sm text-(--primary) hover:underline">
                                 Back to Sign In
                             </Link>
                         </div>

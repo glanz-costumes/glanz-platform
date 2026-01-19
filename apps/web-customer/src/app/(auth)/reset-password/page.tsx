@@ -77,7 +77,7 @@ function ResetPasswordContent() {
 
             // Redirect to signin after 2 seconds
             setTimeout(() => {
-                router.push("/auth/signin");
+                router.push("/login");
             }, 2000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
@@ -178,7 +178,7 @@ function ResetPasswordContent() {
 
                 {/* Back to Sign In Link */}
                 <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-600">
-                    <Link href="/auth/signin" className="text-(--primary) font-medium hover:underline">
+                    <Link href="/login" className="text-(--primary) font-medium hover:underline">
                         Back to Sign In
                     </Link>
                 </p>

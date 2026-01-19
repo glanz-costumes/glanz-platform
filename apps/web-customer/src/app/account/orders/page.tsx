@@ -75,9 +75,10 @@ export default function OrdersPage() {
 
                 const data = await response.json();
                 setOrders(data.orders || []);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error("Error fetching orders:", err);
-                setError(err.message || "Failed to load orders");
+                const message = err instanceof Error ? err.message : "Failed to load orders";
+                setError(message);
             } finally {
                 setLoading(false);
             }
@@ -104,7 +105,7 @@ export default function OrdersPage() {
                     <h1 className="text-2xl font-bold text-gray-900 mb-4">Please sign in</h1>
                     <p className="text-gray-500 mb-8">You need to be signed in to view your orders</p>
                     <Link
-                        href="/auth/signin"
+                        href="/login"
                         className="px-6 py-3 bg-[var(--primary)] text-white font-semibold rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
                     >
                         Sign In
@@ -158,7 +159,7 @@ export default function OrdersPage() {
                             </svg>
                         </div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">No orders found</h3>
-                        <p className="text-gray-500 mb-8">You haven't placed any orders yet.</p>
+                        <p className="text-gray-500 mb-8">You haven&apos;t placed any orders yet.</p>
                         <Link
                             href="/products"
                             className="inline-block px-6 py-3 bg-[var(--primary)] text-white font-semibold rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
@@ -187,7 +188,7 @@ export default function OrdersPage() {
                                                 </h3>
                                                 <span
                                                     className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                                                        order.status
+                                                        order.status,
                                                     )}`}
                                                 >
                                                     {formatStatus(order.status)}
@@ -249,4 +250,3 @@ export default function OrdersPage() {
         </div>
     );
 }
-

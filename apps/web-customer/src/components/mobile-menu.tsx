@@ -145,7 +145,7 @@ export function MobileMenu() {
                             </>
                         ) : (
                             <Link
-                                href="/auth/signin"
+                                href="/login"
                                 onClick={() => setIsOpen(false)}
                                 className="block px-3 sm:px-4 py-2 sm:py-2.5 bg-(--primary) text-white text-sm sm:text-base text-center rounded-lg hover:bg-(--primary)/90 transition-colors"
                             >

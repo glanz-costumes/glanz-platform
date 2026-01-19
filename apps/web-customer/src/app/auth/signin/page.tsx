@@ -36,7 +36,7 @@ function SigninContent() {
     // Clear error from URL
     useEffect(() => {
         if (errorParam) {
-            window.history.replaceState({}, "", "/auth/signin");
+            window.history.replaceState({}, "", "/login");
         }
     }, [errorParam]);
 

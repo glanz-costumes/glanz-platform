@@ -513,7 +513,7 @@ export function Header() {
                                     <button
                                         onClick={() => {
                                             if (!authLoading && !user) {
-                                                router.push("/auth/signin?redirect=/account");
+                                                router.push("/login?redirect=/account");
                                             } else {
                                                 setShowAccountMenu(!showAccountMenu);
                                             }
