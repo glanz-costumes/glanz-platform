@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useFilterStore, SortOption, GenderOption } from "@/stores/use-filter-store";
+import { useFilterStore, SortOption, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 
 export function useProductFilters() {
     const router = useRouter();
@@ -14,18 +14,18 @@ export function useProductFilters() {
     const {
         selectedCategories,
         selectedGenders,
+        selectedAgeGroups,
         priceRange,
         includeOutOfStock,
         sortOption,
         searchQuery,
-        vendorId,
         setCategories,
         setGenders,
+        setAgeGroups,
         setPriceRange,
         setIncludeOutOfStock,
         setSortOption,
         setSearchQuery,
-        setVendorId,
     } = useFilterStore();
 
     // 1. Sync from URL to Store on Mount only
@@ -57,6 +57,10 @@ export function useProductFilters() {
         const genders = searchParams.getAll("gender") as GenderOption[];
         setGenders(genders);
 
+        // Age Groups
+        const ageGroups = searchParams.getAll("age_group") as AgeGroupOption[];
+        setAgeGroups(ageGroups);
+
         // Sort
         const sort = searchParams.get("sort");
         setSortOption(sort ? (sort as SortOption) : "newest");
@@ -64,10 +68,6 @@ export function useProductFilters() {
         // Search
         const search = searchParams.get("search");
         setSearchQuery(search || "");
-
-        // Vendor
-        const vendor = searchParams.get("vendor");
-        setVendorId(vendor || null);
 
         isInitialMount.current = false;
 
@@ -77,11 +77,11 @@ export function useProductFilters() {
         searchParams,
         setCategories,
         setGenders,
+        setAgeGroups,
         setPriceRange,
         setIncludeOutOfStock,
         setSortOption,
         setSearchQuery,
-        setVendorId,
     ]);
 
     // 2. Sync from Store to URL (skip on initial mount)
@@ -94,6 +94,10 @@ export function useProductFilters() {
 
         if (selectedGenders.length > 0) {
             selectedGenders.forEach((g) => params.append("gender", g));
+        }
+
+        if (selectedAgeGroups.length > 0) {
+            selectedAgeGroups.forEach((a) => params.append("age_group", a));
         }
 
         if (priceRange[0] > 0 || priceRange[1] < 10000) {
@@ -113,14 +117,19 @@ export function useProductFilters() {
             params.set("search", searchQuery);
         }
 
-        if (vendorId) {
-            params.set("vendor", vendorId);
-        }
-
         // Mark that we're about to update URL (to skip URL->Store sync)
         isUpdatingUrl.current = true;
         router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, vendorId, router]);
+    }, [
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        sortOption,
+        searchQuery,
+        router,
+    ]);
 
     // Automatically update URL when state changes (skip initial mount)
     useEffect(() => {
@@ -134,7 +143,16 @@ export function useProductFilters() {
         }, 100);
 
         return () => clearTimeout(timeout);
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, updateUrl]);
+    }, [
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        sortOption,
+        searchQuery,
+        updateUrl,
+    ]);
 
     return {
         updateUrl,

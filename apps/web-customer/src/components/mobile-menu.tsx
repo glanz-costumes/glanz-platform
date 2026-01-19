@@ -43,7 +43,6 @@ export function MobileMenu() {
         { href: "/", label: "Home" },
         { href: "/products", label: "Products" },
         { href: "/categories", label: "Categories" },
-        { href: "/vendors", label: "Vendors" },
         { href: "/cart", label: "Cart" },
         { href: "/wishlist", label: "Wishlist" },
     ];
@@ -72,7 +71,7 @@ export function MobileMenu() {
 
             {/* Menu Panel */}
             <div
-                className={`fixed top-0 left-0 h-full w-72 max-w-[80vw] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden ${
+                className={`fixed top-0 left-0 h-full w-72 max-w-[80vw] bg-background shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden ${
                     isOpen ? "translate-x-0" : "-translate-x-full"
                 }`}
             >
@@ -109,7 +108,7 @@ export function MobileMenu() {
                                     <Link
                                         href={item.href}
                                         onClick={() => setIsOpen(false)}
-                                        className="block px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base text-gray-700 hover:bg-gray-50 hover:text-(--primary) transition-colors"
+                                        className="block px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base text-gray-700 hover:text-(--primary) transition-colors"
                                     >
                                         {item.label}
                                     </Link>
@@ -125,14 +124,14 @@ export function MobileMenu() {
                                 <Link
                                     href="/account"
                                     onClick={() => setIsOpen(false)}
-                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 rounded-lg transition-colors"
                                 >
                                     My Account
                                 </Link>
                                 <Link
                                     href="/orders"
                                     onClick={() => setIsOpen(false)}
-                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 rounded-lg transition-colors"
                                 >
                                     My Orders
                                 </Link>
@@ -145,7 +144,7 @@ export function MobileMenu() {
                             </>
                         ) : (
                             <Link
-                                href="/auth/signin"
+                                href="/login"
                                 onClick={() => setIsOpen(false)}
                                 className="block px-3 sm:px-4 py-2 sm:py-2.5 bg-(--primary) text-white text-sm sm:text-base text-center rounded-lg hover:bg-(--primary)/90 transition-colors"
                             >

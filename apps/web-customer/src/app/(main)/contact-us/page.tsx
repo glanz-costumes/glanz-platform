@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 
 export default function ContactUsPage() {
     return (
-        <div className="bg-gray-50 min-h-screen">
+        <div className="bg-background min-h-screen">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
                     <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-1">Contact Us</h1>
                     <p className="text-gray-500 text-xs sm:text-sm">We&apos;re here to help you</p>
@@ -26,7 +26,7 @@ export default function ContactUsPage() {
             <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Contact Information */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                    <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                         <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Get in Touch</h2>
                         <p className="text-sm sm:text-base text-gray-600 mb-6">
                             Have questions about our costumes, orders, or anything else? We&apos;d love to hear from you.
@@ -109,7 +109,7 @@ export default function ContactUsPage() {
                     </div>
 
                     {/* Map or Additional Info */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                    <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                         <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Visit Our Store</h2>
                         <p className="text-sm sm:text-base text-gray-600 mb-4">
                             Come visit us at our store in Kochi. We&apos;d love to help you find the perfect costume!
@@ -143,7 +143,7 @@ export default function ContactUsPage() {
                 </div>
 
                 {/* FAQ Section */}
-                <div className="mt-6 bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
+                <div className="mt-6 bg-background rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 lg:p-8">
                     <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Frequently Asked Questions</h2>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

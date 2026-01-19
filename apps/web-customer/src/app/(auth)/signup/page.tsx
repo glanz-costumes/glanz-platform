@@ -133,8 +133,8 @@ function SignupContent() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 py-12">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background py-12">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl">
                 {/* Header */}
                 <div className="text-center mb-8">
                     <Link href="/" className="inline-block mb-4">
@@ -275,18 +275,18 @@ function SignupContent() {
 // Loading fallback
 function SignupSkeleton() {
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl animate-pulse">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl animate-pulse">
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-200 mb-4" />
-                    <div className="h-6 bg-gray-200 rounded w-32 mx-auto mb-2" />
-                    <div className="h-4 bg-gray-200 rounded w-48 mx-auto" />
+                    <div className="h-6 bg-background rounded w-32 mx-auto mb-2" />
+                    <div className="h-4 bg-background rounded w-48 mx-auto" />
                 </div>
                 <div className="space-y-4">
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
                 </div>
             </div>
         </div>

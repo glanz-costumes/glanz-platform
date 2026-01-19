@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import { getCategories } from "@glanz/supabase-client";
 import { ProductListing } from "./product-listing";
 import { Product } from "@glanz/contracts";
-import Link from "next/link";
 
 type ProductWithRelations = Product & {
     categories: { name: string } | null;
@@ -47,13 +46,14 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     const categorySlugs = Array.isArray(categoryParam) ? categoryParam : categoryParam ? [categoryParam] : [];
     const genderParam = resolvedSearchParams.gender;
     const genders = Array.isArray(genderParam) ? genderParam : genderParam ? [genderParam] : [];
+    const ageGroupParam = resolvedSearchParams.age_group;
+    const ageGroups = Array.isArray(ageGroupParam) ? ageGroupParam : ageGroupParam ? [ageGroupParam] : [];
     const searchQuery = resolvedSearchParams.search as string | undefined;
     const includeOutOfStock = resolvedSearchParams.include_out_of_stock === "true";
     const sortParam =
         (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
     const maxPrice = resolvedSearchParams.max_price ? parseFloat(resolvedSearchParams.max_price as string) : undefined;
-    const vendorId = resolvedSearchParams.vendor as string | undefined;
 
     // Resolve category slugs to IDs if provided
     let categoryIds: string[] = [];
@@ -69,15 +69,10 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         .from("products")
         .select(
             `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`,
-            { count: "exact" }
+            { count: "exact" },
         )
         .eq("is_active", true)
         .eq("is_deleted", false);
-
-    // Apply vendor filter if provided
-    if (vendorId) {
-        productsQuery = productsQuery.eq("vendor_id", vendorId);
-    }
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {
@@ -100,12 +95,12 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         if (matchingCategoryIds.length > 0) {
             // Search in text fields OR match category
             productsQuery = productsQuery.or(
-                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%,category_id.in.(${matchingCategoryIds.join(",")})`
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%,category_id.in.(${matchingCategoryIds.join(",")})`,
             );
         } else {
             // Just text search
             productsQuery = productsQuery.or(
-                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`,
             );
         }
     }
@@ -113,6 +108,11 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     // Apply gender filter
     if (genders.length > 0) {
         productsQuery = productsQuery.overlaps("gender", genders);
+    }
+
+    // Apply age group filter
+    if (ageGroups.length > 0) {
+        productsQuery = productsQuery.overlaps("age_group", ageGroups);
     }
 
     // Apply category filter
@@ -152,24 +152,6 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
 
     productsQuery = productsQuery.limit(12);
 
-    // Fetch vendor info if vendorId is provided
-    let vendorData: { id: string; store_name: string } | null = null;
-    let vendorNotFound = false;
-    if (vendorId) {
-        const { data: vendor } = await supabase
-            .from("vendors")
-            .select("id, store_name")
-            .eq("id", vendorId)
-            .eq("status", "active")
-            .single();
-
-        if (vendor) {
-            vendorData = vendor;
-        } else {
-            vendorNotFound = true;
-        }
-    }
-
     // Fetch data in parallel
     const [productsQueryResult, categoriesResult] = await Promise.all([
         productsQuery,
@@ -186,7 +168,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     const formattedProducts = products.map((p: ProductWithRelations) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
-            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
+            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
         );
         const hasStock = availableVariants.length > 0;
 
@@ -222,69 +204,17 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         };
     });
 
-    // If vendor was requested but not found, show error state
-    if (vendorNotFound) {
-        return (
-            <div className="bg-gray-50 min-h-screen pb-8">
-                <div className="bg-white border-b border-gray-200">
-                    <div className="container mx-auto px-6 py-6">
-                        <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">Vendor Not Found</h1>
-                        <p className="text-gray-500 text-sm md:text-lg">
-                            The vendor you&apos;re looking for doesn&apos;t exist or is no longer available.
-                        </p>
-                    </div>
-                </div>
-                <div className="container mx-auto px-6 py-16">
-                    <div className="text-center py-12 bg-white rounded-2xl border border-gray-200 shadow-sm">
-                        <svg
-                            className="w-16 h-16 mx-auto text-gray-300 mb-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                            />
-                        </svg>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No vendor found</h3>
-                        <p className="text-gray-500 mb-6">The vendor ID provided is invalid or the vendor is inactive.</p>
-                        <Link
-                            href="/products"
-                            className="inline-flex items-center px-6 py-3 bg-(--primary) text-white font-medium rounded-xl hover:bg-(--primary)/90 transition-colors"
-                        >
-                            View All Products
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
     return (
-        <div className="bg-gray-50 min-h-screen pb-8">
+        <div className="bg-background min-h-screen pb-8">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="bg-background border-b border-gray-200">
                 <div className="container mx-auto px-6 py-6">
-                    {vendorData ? (
-                        <>
-                            <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">
-                                Products of {vendorData.store_name}
-                            </h1>
-                            <p className="text-gray-500 text-sm md:text-lg">
-                                Explore the collection from {vendorData.store_name}
-                            </p>
-                        </>
-                    ) : (
-                        <>
-                            <h1 className="text-2xl md:text-5xl font-bold text-gray-900 mb-2">All Products</h1>
-                            <p className="text-gray-500 text-sm md:text-lg">
-                                Discover our premium collection of fashion and accessories.
-                            </p>
-                        </>
-                    )}
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-1 sm:mb-2 text-gray-900">
+                        All Products
+                    </h1>
+                    <p className="text-gray-600 text-xs sm:text-sm md:text-base">
+                        Discover our premium collection of fashion and accessories.
+                    </p>
                 </div>
             </div>
 
@@ -301,8 +231,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     return (
         <Suspense
             fallback={
-                <div className="bg-gray-50 min-h-screen pb-8">
-                    <div className="bg-white border-b border-gray-200">
+                <div className="bg-background min-h-screen pb-8">
+                    <div className="bg-background border-b border-gray-200">
                         <div className="container mx-auto px-6 py-6">
                             <div className="animate-pulse">
                                 <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>

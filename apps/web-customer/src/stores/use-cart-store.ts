@@ -50,6 +50,10 @@ interface CartState {
     removeCheckoutItem: (id: string) => void;
     isFullCartCheckout: boolean;
     setIsFullCartCheckout: (isFull: boolean) => void;
+
+    isLoading: boolean;
+    isInitialized: boolean;
+    setInitialized: (val: boolean) => void;
 }
 
 const MAX_CART_ITEMS = parseInt(process.env.MAX_CART_ITEMS || "15");
@@ -72,7 +76,7 @@ export const useCartStore = create<CartState>()(
                     const newQuantity = existingItem.quantity + newItem.quantity;
                     set({
                         items: state.items.map((item) =>
-                            item.id === newItem.id ? { ...item, quantity: newQuantity, synced: !!user } : item
+                            item.id === newItem.id ? { ...item, quantity: newQuantity, synced: !!user } : item,
                         ),
                     });
 
@@ -181,18 +185,25 @@ export const useCartStore = create<CartState>()(
             },
 
             fetchCart: async () => {
+                set({ isLoading: true });
                 const supabase = createBrowserClient();
                 const {
                     data: { user },
                 } = await supabase.auth.getUser();
-                if (!user) return;
+                if (!user) {
+                    set({ isLoading: false });
+                    return;
+                }
 
                 const { data: cartItems, error } = await supabase
                     .from("cart_items")
                     .select("*, product:products(*), variant:product_variants(*)")
                     .eq("user_id", user.id);
 
-                if (error || !cartItems) return;
+                if (error || !cartItems) {
+                    set({ isLoading: false });
+                    return;
+                }
 
                 // Transform to local CartItem format
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -219,7 +230,7 @@ export const useCartStore = create<CartState>()(
                     isAvailable: dbItem.product.is_active && (!dbItem.variant || dbItem.variant.is_available),
                 }));
 
-                set({ items });
+                set({ items, isLoading: false });
             },
 
             mergeLocalWithRemote: async () => {
@@ -309,10 +320,21 @@ export const useCartStore = create<CartState>()(
                 })),
             isFullCartCheckout: false,
             setIsFullCartCheckout: (isFull) => set({ isFullCartCheckout: isFull }),
+
+            isLoading: false,
+            isInitialized: false,
+            setInitialized: (val) => set({ isInitialized: val }),
         }),
         {
             name: "glanz-cart-storage",
             version: 1,
-        }
-    )
+            partialize: (state) => ({
+                items: state.items,
+                checkoutItems: state.checkoutItems,
+            }),
+            onRehydrateStorage: () => (state) => {
+                state?.setInitialized(true);
+            },
+        },
+    ),
 );

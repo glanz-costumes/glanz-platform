@@ -574,8 +574,8 @@ function LoginContent() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 py-12">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl">{renderContent()}</div>
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background py-12">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl">{renderContent()}</div>
         </div>
     );
 }

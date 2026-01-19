@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export function Footer() {
     return (
-        <footer className="bg-white border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-20 md:pb-10 text-gray-500">
+        <footer className="border-t border-gray-100 pt-8 sm:pt-10 md:pt-20 pb-20 md:pb-10 text-gray-500">
             <div className="container mx-auto px-4 sm:px-6">
                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 lg:gap-16 mb-10 sm:mb-16">
                     {/* Brand */}
@@ -32,7 +32,7 @@ export function Footer() {
                             <Link
                                 href="https://www.instagram.com/glanzcostumes"
                                 target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -47,7 +47,7 @@ export function Footer() {
                             <Link
                                 href="https://www.facebook.com/jomon.pulikottil.5"
                                 target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -62,7 +62,7 @@ export function Footer() {
                             <Link
                                 href="https://wa.me/919539708899"
                                 target="_blank"
-                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
+                                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center  text-(--primary) hover:bg-(--primary) hover:text-white transition-all duration-300 shadow-sm hover:shadow-lg"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -104,6 +104,14 @@ export function Footer() {
                                     className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
                                 >
                                     Women
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/products?age_group=child"
+                                    className="hover:text-(--primary) transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Kids
                                 </Link>
                             </li>
                         </ul>
@@ -170,7 +178,7 @@ export function Footer() {
                             <input
                                 type="email"
                                 placeholder="Enter your email"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-gray-50 border border-gray-100 rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 bg-background rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
                             />
                             <button
                                 type="submit"

@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { TrustBadges } from "@/components/trust-badges";
 import { PromotionalBanner } from "@/components/promotional-banner";
 import { NewsletterSection } from "@/components/newsletter-section";
+import Link from "next/link";
 
 // Type for banner row from database
 interface BannerRow {
@@ -20,6 +21,7 @@ interface BannerRow {
     category_id?: string | null;
     product_id?: string | null;
     vendor_id?: string | null;
+    categories?: { slug: string } | null;
 }
 
 // Type for product with variants from database
@@ -57,7 +59,7 @@ export default async function Home() {
         supabase
             .from("products")
             .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
             )
             .eq("is_active", true)
             .eq("is_deleted", false)
@@ -68,7 +70,7 @@ export default async function Home() {
         supabase
             .from("products")
             .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)"
+                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
             )
             .eq("is_active", true)
             .eq("is_deleted", false)
@@ -78,7 +80,7 @@ export default async function Home() {
             .limit(8),
         supabase
             .from("banners")
-            .select("*")
+            .select("*, categories(slug)")
             .eq("is_active", true)
             .is("vendor_id", null)
             .or(`starts_at.is.null,starts_at.lte.${now}`)
@@ -95,15 +97,15 @@ export default async function Home() {
     const banners: HeroBannerData[] = rawBanners.map((b: BannerRow) => {
         // Build CTA link based on link_type
         let ctaLink = "/products"; // default
-        if (b.link_type === "category" && b.category_id) {
-            // Link to category - using ID for now (can be enhanced with slug lookup)
-            ctaLink = `/categories?category=${b.category_id}`;
+        if (b.link_type === "category" && b.categories?.slug) {
+            // Link to category using slug
+            ctaLink = `/products?category=${b.categories.slug}`;
         } else if (b.link_type === "product" && b.product_id) {
             // Link to product - using ID for now (can be enhanced with slug lookup)
             ctaLink = `/products?id=${b.product_id}`;
         } else if (b.link_type === "vendor" && b.vendor_id) {
-            // Link to vendor - using ID for now (can be enhanced with slug lookup)
-            ctaLink = `/vendors?id=${b.vendor_id}`;
+            // Vendor pages removed - redirect to products
+            ctaLink = `/products`;
         } else if (b.link_type === "external" && b.link_url) {
             ctaLink = b.link_url;
         } else {
@@ -117,7 +119,7 @@ export default async function Home() {
             mobileImage: b.mobile_image_url || undefined,
             title: b.title || "Premium Costumes",
             subtitle: b.subtitle || undefined,
-            ctaText: b.button_text || "Shop now",
+            ctaText: b.button_text,
             ctaLink,
             badge: undefined, // Badge field not in database schema yet
         };
@@ -129,7 +131,7 @@ export default async function Home() {
     const formatProduct = (p: ProductWithVariants) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
-            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available
+            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
         );
 
         // Prepare single variant info if only one variant
@@ -168,7 +170,7 @@ export default async function Home() {
     const formattedBestSellers = bestSellers.map(formatProduct);
 
     return (
-        <main className="min-h-screen bg-white">
+        <main className="min-h-screen bg-background">
             {/* Hero Section - Premium Sales-Optimized Banner */}
             <HeroBanner banners={banners} />
 
@@ -193,12 +195,12 @@ export default async function Home() {
                 subtitle="Don't miss out on these amazing deals"
                 products={formattedNewArrivals}
                 viewAllHref="/products"
-            // viewAllLabel="View All New Arrivals"
+                // viewAllLabel="View All New Arrivals"
             />
 
             {/* Promotional Banner */}
             {formattedNewArrivals.length > 0 && (
-                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-white">
+                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-background">
                     <div className="container mx-auto px-4 sm:px-6">
                         <PromotionalBanner
                             image={
@@ -226,6 +228,23 @@ export default async function Home() {
 
             {/* Newsletter Section */}
             <NewsletterSection />
+
+            {/* Bulk Orders CTA */}
+            <section className="py-8 sm:py-12 bg-background border-t border-gray-100">
+                <div className="container mx-auto px-4 text-center">
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Looking for Bulk Orders?</h2>
+                    <p className="text-gray-600 mb-6 max-w-2xl mx-auto text-sm sm:text-base">
+                        For large quantities, corporate events, or custom requirements, please contact our team directly for
+                        special pricing and assistance.
+                    </p>
+                    <Link
+                        href="/contact-us"
+                        className="inline-flex items-center justify-center px-6 sm:px-8 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-white bg-primary rounded-full hover:bg-(--primary)/90 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+                    >
+                        Contact Us Directly
+                    </Link>
+                </div>
+            </section>
         </main>
     );
 }

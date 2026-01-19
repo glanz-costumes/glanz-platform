@@ -17,7 +17,15 @@ const ITEMS_PER_PAGE = 8;
 
 export default function CartContent({ initialItems }: CartContentProps) {
     const router = useRouter();
-    const { items: storeItems, removeItem, updateQuantity, getTotalPrice, setCheckoutItems, fetchCart } = useCartStore();
+    const {
+        items: storeItems,
+        removeItem,
+        updateQuantity,
+        getTotalPrice,
+        setCheckoutItems,
+        fetchCart,
+        isLoading,
+    } = useCartStore();
     const [isCheckingOut, setIsCheckingOut] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
@@ -112,7 +120,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                     loadMore();
                 }
             },
-            { rootMargin: "100px" }
+            { rootMargin: "100px" },
         );
 
         observer.observe(sentinel);
@@ -124,10 +132,63 @@ export default function CartContent({ initialItems }: CartContentProps) {
     const shipping = subtotal > 1999 ? 0 : 99;
     const total = subtotal + shipping;
 
+    const { isInitialized } = useCartStore();
+
+    if (!isInitialized || (isLoading && storeItems.length === 0)) {
+        return (
+            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10 animate-pulse">
+                {/* Header Skeleton */}
+                <div className="mb-6 sm:mb-8">
+                    <div className="h-8 sm:h-10 bg-gray-200 rounded w-48 sm:w-64 mb-2"></div>
+                    <div className="h-4 sm:h-5 bg-gray-200 rounded w-full max-w-md"></div>
+                </div>
+
+                <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+                    {/* Cart Items Skeleton */}
+                    <div className="flex-1 space-y-4">
+                        {[...Array(3)].map((_, i) => (
+                            <div key={i} className="flex gap-4 p-4 border border-gray-100 rounded-xl sm:rounded-2xl">
+                                <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-200 rounded-lg shrink-0"></div>
+                                <div className="flex-1 space-y-3 py-1">
+                                    <div className="h-5 bg-gray-200 rounded w-3/4"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Order Summary Skeleton */}
+                    <div className="lg:w-96 shrink-0 h-fit">
+                        <div className="bg-gray-50 rounded-xl sm:rounded-2xl p-6 space-y-6">
+                            <div className="h-6 bg-gray-200 rounded w-1/2 mb-4"></div>
+                            <div className="space-y-3">
+                                <div className="flex justify-between">
+                                    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-16"></div>
+                                </div>
+                                <div className="flex justify-between">
+                                    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+                                    <div className="h-4 bg-gray-200 rounded w-16"></div>
+                                </div>
+                            </div>
+                            <div className="h-px bg-gray-200 my-4"></div>
+                            <div className="flex justify-between items-center mb-6">
+                                <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+                                <div className="h-6 bg-gray-200 rounded w-20"></div>
+                            </div>
+                            <div className="h-12 bg-gray-200 rounded-xl w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     if (storeItems.length === 0) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center p-4 sm:p-6 text-center">
-                <div className="w-16 h-16 sm:w-24 sm:h-24 bg-gray-50 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 sm:mb-6">
                     <svg
                         className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300"
                         fill="none"
@@ -157,12 +218,14 @@ export default function CartContent({ initialItems }: CartContentProps) {
     }
 
     return (
-        <div className="bg-gray-50 sm:min-h-screen min-h-[calc(50vh-4rem)]">
+        <div className="bg-background sm:min-h-screen min-h-[calc(50vh-4rem)]">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
+            <div className="border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
-                    <h1 className="text-xl sm:text-2xl md:text-5xl font-bold text-gray-900 mb-1 sm:mb-2">Shopping Cart</h1>
-                    <p className="text-gray-500 text-xs sm:text-sm md:text-lg">Review and manage your selected items.</p>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-gray-900 mb-1 sm:mb-2">
+                        Shopping Cart
+                    </h1>
+                    <p className="text-gray-600 text-xs sm:text-sm md:text-base">Review and manage your selected items.</p>
                 </div>
             </div>
 
@@ -173,10 +236,13 @@ export default function CartContent({ initialItems }: CartContentProps) {
                         {visibleItems.map((item) => (
                             <div
                                 key={item.id}
-                                className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-gray-100 shadow-sm flex gap-3 sm:gap-4 md:gap-6"
+                                className="bg-background rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-gray-100 shadow-sm flex gap-3 sm:gap-4 md:gap-6"
                             >
                                 {/* Image */}
-                                <Link href={`/products/${item.slug}`} className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden bg-gray-100">
+                                <Link
+                                    href={`/products/${item.slug}`}
+                                    className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden"
+                                >
                                     <Image
                                         src={item.image}
                                         alt={item.name}
@@ -309,7 +375,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
                     {/* Order Summary */}
                     <div className="lg:w-80 xl:lg:w-96 shrink-0">
-                        <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-sm sticky top-24">
+                        <div className="bg-background rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-sm sticky top-24">
                             <h2 className="font-bold text-base sm:text-lg text-gray-900 mb-4 sm:mb-6">Order Summary</h2>
 
                             <div className="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
@@ -369,7 +435,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
             {/* Delete Confirmation Modal */}
             {itemToDelete && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
-                    <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200">
+                    <div className="bg-background rounded-xl sm:rounded-2xl p-4 sm:p-6 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200">
                         <div className="flex flex-col items-center text-center">
                             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-red-50 flex items-center justify-center mb-3 sm:mb-4 text-red-500">
                                 <Trash2 className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -381,7 +447,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                             <div className="flex gap-2 sm:gap-3 w-full">
                                 <button
                                     onClick={() => setItemToDelete(null)}
-                                    className="cursor-pointer flex-1 px-3 sm:px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm sm:text-base font-medium rounded-lg sm:rounded-xl transition-colors"
+                                    className="cursor-pointer flex-1 px-3 sm:px-4 py-2 bg-transparent border border-gray-200 hover:bg-background/70 text-gray-700 text-sm sm:text-base font-medium rounded-lg sm:rounded-xl transition-colors"
                                 >
                                     Cancel
                                 </button>

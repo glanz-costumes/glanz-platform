@@ -74,14 +74,14 @@ function SettingsContent() {
                     >
                         ← Back
                     </button>
-                    <h1 className="text-3xl font-bold text-[var(--foreground)]">Settings</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-[var(--foreground)]">
+                        Settings
+                    </h1>
                     <p className="text-gray-600 mt-2">Manage your account preferences</p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
                 {success && (
@@ -90,7 +90,10 @@ function SettingsContent() {
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
+                <form
+                    onSubmit={handleSubmit}
+                    className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6"
+                >
                     {/* Notification Preferences */}
                     <div>
                         <h2 className="text-lg font-semibold text-[var(--foreground)] mb-4">Notification Preferences</h2>
@@ -179,4 +182,3 @@ export default function SettingsPage() {
         </ProtectedRoute>
     );
 }
-

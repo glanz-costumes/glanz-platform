@@ -79,10 +79,6 @@ function SearchPageContent() {
         }
     };
 
-    const handleSuggestionClick = (slug: string) => {
-        router.push(`/products/${slug}`);
-    };
-
     const handleCategoryClick = (slug: string) => {
         router.push(`/products?category=${slug}`);
     };
@@ -92,13 +88,13 @@ function SearchPageContent() {
     };
 
     return (
-        <div className="min-h-screen bg-white pb-16 sm:pb-20">
+        <div className="min-h-screen pb-16 sm:pb-20">
             {/* Search Header - Without duplicate */}
-            <div className="sticky top-0 z-40 bg-white border-b border-gray-200 lg:hidden">
+            <div className="sticky top-0 z-40 border-b border-gray-200 lg:hidden">
                 <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-3.5">
                     <button
                         onClick={handleBack}
-                        className="p-1.5 sm:p-2 -ml-1 sm:-ml-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-full transition-all"
+                        className="p-1.5 sm:p-2 -ml-1 sm:-ml-2 text-gray-600 hover:text-gray-900 rounded-full transition-all"
                         aria-label="Go back"
                     >
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,7 +108,7 @@ function SearchPageContent() {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search for products..."
-                            className="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-2 sm:py-2.5 bg-gray-100 border-0 rounded-md text-xs sm:text-sm outline-none focus:bg-white focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500"
+                            className="w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-2 sm:py-2.5 border-0 bg-background rounded-md text-xs sm:text-sm outline-none focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500"
                         />
                         <svg
                             className="w-4 h-4 sm:w-4.5 sm:h-4.5 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
@@ -212,9 +208,9 @@ function SearchPageContent() {
                                 <button
                                     key={category.id}
                                     onClick={() => handleCategoryClick(category.slug)}
-                                    className="w-full flex items-center gap-2.5 sm:gap-3 px-2 sm:px-3 py-2.5 sm:py-3 hover:bg-gray-50 active:bg-gray-100 transition-colors text-left border-b border-gray-50 last:border-b-0"
+                                    className="w-full flex items-center gap-2.5 sm:gap-3 px-2 sm:px-3 py-2.5 sm:py-3 active:bg-gray-100 transition-colors text-left border-b border-gray-50 last:border-b-0"
                                 >
-                                    <div className="w-10 h-10 sm:w-12 sm:h-12 relative rounded overflow-hidden bg-gray-100 shrink-0">
+                                    <div className="w-10 h-10 sm:w-12 sm:h-12 relative rounded overflow-hidden shrink-0">
                                         <Image
                                             src={category.image}
                                             alt={category.name}
@@ -254,9 +250,9 @@ function SearchPageContent() {
                                 <Link
                                     key={product.id}
                                     href={`/products/${product.slug}`}
-                                    className="w-full flex items-center gap-2.5 sm:gap-3 px-2 sm:px-3 py-2.5 sm:py-3 hover:bg-gray-50 active:bg-gray-100 transition-colors text-left border-b border-gray-50 last:border-b-0"
+                                    className="w-full flex items-center gap-2.5 sm:gap-3 px-2 sm:px-3 py-2.5 sm:py-3 active:bg-gray-100 transition-colors text-left border-b border-gray-50 last:border-b-0"
                                 >
-                                    <div className="w-12 h-12 sm:w-16 sm:h-16 relative rounded overflow-hidden bg-gray-100 shrink-0">
+                                    <div className="w-12 h-12 sm:w-16 sm:h-16 relative rounded overflow-hidden shrink-0">
                                         <Image
                                             src={product.image}
                                             alt={product.name}
@@ -300,7 +296,7 @@ export default function SearchPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen bg-white pb-16 sm:pb-20 flex items-center justify-center">
+                <div className="min-h-screen pb-16 sm:pb-20 flex items-center justify-center">
                     <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
                 </div>
             }

@@ -320,7 +320,7 @@ export default function AddressesPage() {
 
             {/* Add/Edit Form */}
             {isEditing && (
-                <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+                <div className="rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
                     <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">
                         {editingAddress ? "Edit Address" : "Add New Address"}
                     </h3>
@@ -335,7 +335,7 @@ export default function AddressesPage() {
                                     name="type"
                                     value={formData.type}
                                     onChange={handleInputChange}
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 >
                                     <option value="home">Home</option>
                                     <option value="work">Work</option>
@@ -352,7 +352,7 @@ export default function AddressesPage() {
                                     value={formData.full_name}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 />
                             </div>
                         </div>
@@ -367,7 +367,7 @@ export default function AddressesPage() {
                                 value={formData.phone}
                                 onChange={handleInputChange}
                                 required
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                             />
                         </div>
 
@@ -382,7 +382,7 @@ export default function AddressesPage() {
                                 onChange={handleInputChange}
                                 required
                                 placeholder="House/Flat No., Building, Street"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                             />
                         </div>
 
@@ -396,7 +396,7 @@ export default function AddressesPage() {
                                 value={formData.address_line2}
                                 onChange={handleInputChange}
                                 placeholder="Area, Locality (Optional)"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                             />
                         </div>
 
@@ -410,7 +410,7 @@ export default function AddressesPage() {
                                 value={formData.landmark}
                                 onChange={handleInputChange}
                                 placeholder="Near landmark (Optional)"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                             />
                         </div>
 
@@ -425,7 +425,7 @@ export default function AddressesPage() {
                                     value={formData.city}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 />
                             </div>
                             <div>
@@ -438,7 +438,7 @@ export default function AddressesPage() {
                                     value={formData.state}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 />
                             </div>
                         </div>
@@ -454,7 +454,7 @@ export default function AddressesPage() {
                                     value={formData.country}
                                     onChange={handleInputChange}
                                     disabled
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-gray-50 text-gray-500 text-sm sm:text-base"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background text-gray-500 text-sm sm:text-base"
                                 />
                             </div>
                             <div>
@@ -468,7 +468,7 @@ export default function AddressesPage() {
                                     onChange={handleInputChange}
                                     required
                                     maxLength={6}
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 />
                             </div>
                         </div>
@@ -511,7 +511,7 @@ export default function AddressesPage() {
                     <div className="h-28 sm:h-32 bg-gray-200 rounded-lg sm:rounded-xl animate-pulse" />
                 </div>
             ) : addresses.length === 0 ? (
-                <div className="text-center py-8 sm:py-12 bg-white rounded-xl sm:rounded-2xl border border-gray-100">
+                <div className="text-center py-8 sm:py-12 rounded-xl sm:rounded-2xl border border-gray-100">
                     <svg
                         className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-gray-300 mb-3 sm:mb-4"
                         fill="none"
@@ -546,7 +546,7 @@ export default function AddressesPage() {
                     {addresses.map((address) => (
                         <div
                             key={address.id}
-                            className={`bg-white rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${
+                            className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${
                                 address.is_default ? "border-(--primary) ring-1 ring-(--primary)" : "border-gray-100"
                             }`}
                         >

@@ -4,25 +4,29 @@ export type SortOption = "newest" | "price_asc" | "price_desc" | "popularity" | 
 
 export type GenderOption = "male" | "female" | "unisex";
 
+export type AgeGroupOption = "child" | "teen" | "adult";
+
 interface FilterState {
     selectedCategories: string[];
     selectedGenders: GenderOption[];
+    selectedAgeGroups: AgeGroupOption[];
     priceRange: [number, number];
     includeOutOfStock: boolean;
     sortOption: SortOption;
     searchQuery: string;
-    vendorId: string | null;
 
     // Actions
     setCategories: (categories: string[]) => void;
     toggleCategory: (category: string) => void;
     setGenders: (genders: GenderOption[]) => void;
     toggleGender: (gender: GenderOption) => void;
+    setAgeGroups: (ageGroups: AgeGroupOption[]) => void;
+    toggleAgeGroup: (ageGroup: AgeGroupOption) => void;
     setPriceRange: (range: [number, number]) => void;
     setIncludeOutOfStock: (include: boolean) => void;
     setSortOption: (option: SortOption) => void;
     setSearchQuery: (query: string) => void;
-    setVendorId: (vendorId: string | null) => void;
+
     resetFilters: () => void;
 }
 
@@ -31,11 +35,11 @@ const DEFAULT_PRICE_RANGE: [number, number] = [0, 10000];
 export const useFilterStore = create<FilterState>((set) => ({
     selectedCategories: [],
     selectedGenders: [],
+    selectedAgeGroups: [],
     priceRange: DEFAULT_PRICE_RANGE,
     includeOutOfStock: false,
     sortOption: "newest",
     searchQuery: "",
-    vendorId: null,
 
     setCategories: (categories) => set({ selectedCategories: categories }),
 
@@ -61,6 +65,18 @@ export const useFilterStore = create<FilterState>((set) => ({
             };
         }),
 
+    setAgeGroups: (ageGroups) => set({ selectedAgeGroups: ageGroups }),
+
+    toggleAgeGroup: (ageGroup) =>
+        set((state) => {
+            const isSelected = state.selectedAgeGroups.includes(ageGroup);
+            return {
+                selectedAgeGroups: isSelected
+                    ? state.selectedAgeGroups.filter((a) => a !== ageGroup)
+                    : [...state.selectedAgeGroups, ageGroup],
+            };
+        }),
+
     setPriceRange: (range) => set({ priceRange: range }),
 
     setIncludeOutOfStock: (include) => set({ includeOutOfStock: include }),
@@ -69,15 +85,13 @@ export const useFilterStore = create<FilterState>((set) => ({
 
     setSearchQuery: (query) => set({ searchQuery: query }),
 
-    setVendorId: (vendorId) => set({ vendorId }),
-
     resetFilters: () =>
         set({
             selectedCategories: [],
             selectedGenders: [],
+            selectedAgeGroups: [],
             priceRange: DEFAULT_PRICE_RANGE,
             includeOutOfStock: false,
             searchQuery: "",
-            vendorId: null,
         }),
 }));

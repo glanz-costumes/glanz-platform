@@ -36,10 +36,10 @@ export function ProductListing({
         setSortOption,
         selectedCategories,
         selectedGenders,
+        selectedAgeGroups,
         priceRange,
         includeOutOfStock,
         searchQuery,
-        vendorId,
     } = useFilterStore();
 
     // Initialize filter sync (URL <-> Store) and get hydration state
@@ -49,11 +49,11 @@ export function ProductListing({
     const filterKey = JSON.stringify({
         categories: selectedCategories,
         genders: selectedGenders,
+        ageGroups: selectedAgeGroups,
         priceRange,
         sortOption,
         includeOutOfStock,
         searchQuery,
-        vendorId,
     });
 
     // Track the previous filterKey to avoid duplicate fetches
@@ -74,6 +74,9 @@ export function ProductListing({
             if (selectedGenders.length > 0) {
                 selectedGenders.forEach((g) => params.append("gender", g));
             }
+            if (selectedAgeGroups.length > 0) {
+                selectedAgeGroups.forEach((a) => params.append("age_group", a));
+            }
             if (priceRange[0] > 0) {
                 params.set("min_price", priceRange[0].toString());
             }
@@ -89,12 +92,9 @@ export function ProductListing({
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
-            if (vendorId) {
-                params.set("vendor", vendorId);
-            }
             return params;
         },
-        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock, searchQuery, vendorId]
+        [selectedCategories, selectedGenders, selectedAgeGroups, priceRange, sortOption, includeOutOfStock, searchQuery],
     );
 
     // Load more products (for infinite scroll)
@@ -135,7 +135,7 @@ export function ProductListing({
                     loadMore();
                 }
             },
-            { rootMargin: "200px" }
+            { rootMargin: "200px" },
         );
 
         observer.observe(sentinel);
@@ -222,12 +222,12 @@ export function ProductListing({
                 {/* Main Content */}
                 <div className="flex-1">
                     {/* Toolbar */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
+                    <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
                         <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
                             {/* Mobile Filter Toggle */}
                             <button
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
+                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-background hover:bg-background/50 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center border border-gray-100"
                             >
                                 <svg
                                     className="w-4 h-4 sm:w-5 sm:h-5"
@@ -260,7 +260,7 @@ export function ProductListing({
                             <select
                                 value={sortOption}
                                 onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
+                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-background border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
                             >
                                 <option value="newest">Newest First</option>
                                 <option value="price_asc">Price: Low to High</option>
@@ -328,13 +328,13 @@ export function ProductListing({
 
                 {/* Sidebar Panel */}
                 <div
-                    className={`absolute top-0 left-0 bottom-0 w-[85%] max-w-80 bg-white shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
+                    className={`absolute top-0 left-0 bottom-0 w-[85%] max-w-80 bg-background shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
                 >
                     <div className="p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between">
                         <h3 className="font-bold text-lg sm:text-xl">Filters</h3>
                         <button
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="p-1.5 sm:p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-full"
+                            className="p-1.5 sm:p-2 -mr-2 text-gray-500 hover:bg-background/50 rounded-full"
                         >
                             <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path

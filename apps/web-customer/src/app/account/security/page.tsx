@@ -141,14 +141,14 @@ function SecurityContent() {
                     >
                         ← Back
                     </button>
-                    <h1 className="text-3xl font-bold text-[var(--foreground)]">Security</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-[var(--foreground)]">
+                        Security
+                    </h1>
                     <p className="text-gray-600 mt-2">Manage your account security settings</p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
                 {success && (
@@ -174,7 +174,7 @@ function SecurityContent() {
                                     onChange={(e) => setCurrentPassword(e.target.value)}
                                     disabled={isChangingPassword}
                                     placeholder="Enter current password"
-                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-background focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
                                 />
                             </div>
 
@@ -190,7 +190,7 @@ function SecurityContent() {
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     disabled={isChangingPassword}
                                     placeholder="Enter new password"
-                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-background focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
                                 />
                                 <p className="text-xs text-gray-500 mt-1">
                                     Must be at least 8 characters with uppercase, lowercase, number, and special character
@@ -209,7 +209,7 @@ function SecurityContent() {
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     disabled={isChangingPassword}
                                     placeholder="Confirm new password"
-                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
+                                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-background focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent disabled:opacity-50"
                                 />
                             </div>
 
@@ -309,4 +309,3 @@ export default function SecurityPage() {
         </ProtectedRoute>
     );
 }
-

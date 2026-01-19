@@ -407,9 +407,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     if (!mainItem) return null; // Should not happen given page checks
 
     return (
-        <div className="min-h-screen bg-[#f1f3f6] pb-8 sm:pb-12">
+        <div className="min-h-screen pb-8 sm:pb-12">
             {/* Header */}
-            <div className="bg-white shadow-sm sticky top-0 z-20 w-full mb-4 sm:mb-6">
+            <div className="shadow-sm sticky top-0 z-20 w-full mb-4 sm:mb-6">
                 <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center gap-3 sm:gap-4">
                     <Link href="/orders" className="p-2 -ml-2 text-gray-500 hover:text-[#1e1b4b] transition-colors">
                         <ArrowLeft className="w-5 h-5" />
@@ -425,7 +425,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             <button
                                 onClick={generateInvoice}
                                 disabled={isGeneratingInvoice}
-                                className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                                className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-background/70 transition-colors disabled:opacity-50"
                             >
                                 {isGeneratingInvoice ? (
                                     <>
@@ -450,13 +450,13 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     {/* LEFT COLUMN (Span 2) */}
                     <div className="lg:col-span-2 space-y-4 sm:space-y-6">
                         {/* 1. Main Ordered Item */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="p-3 sm:p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="p-3 sm:p-4 border-b border-gray-100 flex justify-between items-center">
                                 <h2 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">Ordered Item</h2>
                             </div>
                             <div className="p-4 sm:p-6">
                                 <Link href={`/products/${mainItem.product.slug}`} className="flex gap-4 sm:gap-6 group">
-                                    <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-100">
+                                    <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-md overflow-hidden border border-gray-100">
                                         <Image
                                             src={mainItem.product_image_url || "/placeholder.png"}
                                             alt={mainItem.product_name}
@@ -469,7 +469,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         <h3 className="font-medium text-sm sm:text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-1 sm:mb-2">
                                             {mainItem.product_name}
                                         </h3>
-                                        <p className="text-xs sm:text-sm text-gray-500 mb-2 sm:mb-4 bg-gray-100 inline-block px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
+                                        <p className="text-xs sm:text-sm text-gray-500 mb-2 sm:mb-4 inline-block px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                                             {mainItem.variant_name || "Standard Size"}
                                         </p>
                                         <div className="flex flex-col mt-1 sm:mt-2">
@@ -485,8 +485,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                                 ₹
                                                                 {Number(
                                                                     String(
-                                                                        mainItem.original_price * mainItem.quantity || 0
-                                                                    ).replace("₹", "")
+                                                                        mainItem.original_price * mainItem.quantity || 0,
+                                                                    ).replace("₹", ""),
                                                                 ).toFixed(2)}
                                                             </span>
                                                             <span className="text-sm font-bold text-green-600">
@@ -494,7 +494,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                                     ((mainItem.original_price * mainItem.quantity -
                                                                         mainItem.total_price) /
                                                                         (mainItem.original_price * mainItem.quantity)) *
-                                                                        100
+                                                                        100,
                                                                 )}
                                                                 % off
                                                             </span>
@@ -514,7 +514,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         </div>
 
                         {/* 2. Order Status (Below Main Item) */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6">
+                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6">
                             <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b] mb-4 sm:mb-6">Order Status</h3>
 
                             <div className="relative pl-2">
@@ -544,7 +544,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                 {isCompleted ? (
                                                     <div
                                                         className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center ${
-                                                            step.color ? "bg-red-50" : "bg-secondary"
+                                                            step.color ? "" : "bg-secondary"
                                                         }`}
                                                     >
                                                         <step.icon
@@ -552,7 +552,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center">
+                                                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 flex items-center justify-center">
                                                         <step.icon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-gray-300" />
                                                     </div>
                                                 )}
@@ -610,8 +610,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 3. Other Items (Below Status) */}
                         {otherItems.length > 0 && (
-                            <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                                <div className="p-3 sm:p-4 bg-gray-50 border-b border-gray-100">
+                            <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-3 sm:p-4 border-b border-gray-100">
                                     <h3 className="font-semibold text-gray-600 text-xs sm:text-sm capitalize tracking-wider">
                                         Other Items In This Order
                                     </h3>
@@ -625,9 +625,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                         ? `/orders/${order.id}?itemId=${item.product.id}`
                                                         : "#"
                                                 }
-                                                className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-gray-50/50 transition-colors"
+                                                className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-background/70 transition-colors"
                                             >
-                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-white border border-gray-200">
+                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden border border-gray-200">
                                                     <Image
                                                         src={item.product_image_url || "/placeholder.png"}
                                                         alt={item.product_name}
@@ -650,7 +650,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                             <p className="font-medium text-gray-900 text-sm">
                                                                 ₹{" "}
                                                                 {Number(
-                                                                    String(item.total_price || 0).replace("₹", "")
+                                                                    String(item.total_price || 0).replace("₹", ""),
                                                                 ).toFixed(2)}
                                                             </p>
                                                         </div>
@@ -666,8 +666,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 4. Rate your experience (Separate Section) */}
                         {order.status === "delivered" && (
-                            <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                                <div className="p-3 sm:p-4 border-b border-gray-100 bg-gray-50">
+                            <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-3 sm:p-4 border-b border-gray-100">
                                     <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">
                                         Rate your experience
                                     </h3>
@@ -706,9 +706,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     {/* RIGHT COLUMN (Span 1) */}
                     <div className="space-y-4 sm:space-y-6">
                         {/* 1. Shipping Address */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
                             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                <div className="p-1.5 sm:p-2 bg-blue-50 rounded-full text-blue-600">
+                                <div className="p-1.5 sm:p-2 bg-background rounded-full text-blue-600">
                                     <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
                                 <h3 className="font-bold text-sm sm:text-base text-gray-900">Shipping Address</h3>
@@ -737,9 +737,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         </div>
 
                         {/* 2. Payment Information */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
                             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                <div className="p-1.5 sm:p-2 bg-purple-50 rounded-full text-purple-600">
+                                <div className="p-1.5 sm:p-2 bg-background rounded-full text-purple-600">
                                     <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
                                 <h3 className="font-bold text-sm sm:text-base text-gray-900">Payment Information</h3>
@@ -807,7 +807,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         </div>
 
                         {/* 3. Price Details */}
-                        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
+                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
                             <h3 className="font-bold text-sm sm:text-base text-gray-900 mb-3 sm:mb-4 pb-2 sm:pb-3 border-b border-gray-100">
                                 Price Details
                             </h3>
@@ -834,7 +834,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping</span>
                                     {order.shipping_amount > 0 ? (
-                                        <span className="font-medium text-gray-900">{order.shipping_amount.toFixed(2)}</span>
+                                        <span className="font-medium text-gray-900">
+                                            {order.shipping_amount.toFixed(2)}
+                                        </span>
                                     ) : (
                                         <span className="text-green-600 font-medium">Free</span>
                                     )}
@@ -866,7 +868,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <button
                                     onClick={generateInvoice}
                                     disabled={isGeneratingInvoice}
-                                    className="w-full flex items-center justify-center gap-2 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
+                                    className="w-full flex items-center justify-center gap-2 py-3 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-background hover:bg-gray-50 transition-colors disabled:opacity-50"
                                 >
                                     {isGeneratingInvoice ? (
                                         <>

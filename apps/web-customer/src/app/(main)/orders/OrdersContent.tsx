@@ -27,7 +27,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
     // Local state for immediate UI feedback
     const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
     const [selectedStatus, setSelectedStatus] = useState<string[]>(
-        searchParams.get("status")?.split(",").filter(Boolean) || []
+        searchParams.get("status")?.split(",").filter(Boolean) || [],
     );
     const [showMobileFilters, setShowMobileFilters] = useState(false);
 
@@ -56,7 +56,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
             }
             router.push(`${pathname}?${params.toString()}`);
         },
-        [pathname, router, searchParams]
+        [pathname, router, searchParams],
     );
 
     // Simple custom debounce
@@ -141,7 +141,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                     loadMore();
                 }
             },
-            { rootMargin: "100px" }
+            { rootMargin: "100px" },
         );
 
         observer.observe(sentinel);
@@ -149,7 +149,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
     }, [loadMore, hasMore, isLoadingMore]);
 
     return (
-        <div className="min-h-screen bg-gray-50 py-3 sm:py-4 lg:py-8">
+        <div className="min-h-screen py-3 sm:py-4 lg:py-8">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
                 <div className="flex gap-4 sm:gap-8">
                     {/* Left Sidebar - Filters */}
@@ -161,7 +161,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                     >
                         <div
                             className={`
-                            ${showMobileFilters ? "" : "bg-white rounded-lg border border-gray-200 shadow-sm sticky top-24 overflow-hidden"}
+                            ${showMobileFilters ? "" : "rounded-lg border border-gray-200 shadow-sm sticky top-24 overflow-hidden"}
                         `}
                         >
                             {/* Mobile Close Header */}
@@ -257,7 +257,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                 <input
                                     type="text"
                                     placeholder="Search your orders..."
-                                    className="block w-full pl-10 sm:pl-11 pr-3 sm:pr-4 py-2 sm:py-2.5 bg-white border border-gray-200 rounded-lg text-sm shadow-sm placeholder-gray-400
+                                    className="block w-full pl-10 sm:pl-11 pr-3 sm:pr-4 py-2 sm:py-2.5 border border-gray-200 bg-background rounded-lg text-sm shadow-sm placeholder-gray-400
                                              focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -267,7 +267,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                             {/* Mobile Filters Button */}
                             <button
                                 onClick={() => setShowMobileFilters(true)}
-                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-sm whitespace-nowrap active:bg-gray-50"
+                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-sm whitespace-nowrap active:bg-gray-50"
                             >
                                 <Filter className="w-4 h-4" />
                                 <span className="hidden xs:inline">Filters</span>
@@ -278,7 +278,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                         <div className="space-y-3 sm:space-y-4">
                             {items.length > 0 ? (
                                 <>
-                                    <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                                    <div className="bg-background rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                                         <div className="divide-y divide-gray-100">
                                             {items.map((item, idx) => (
                                                 <OrderItemCard
@@ -303,8 +303,8 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                     </div>
                                 </>
                             ) : (
-                                <div className="bg-white rounded-lg border border-gray-200 p-8 sm:p-12 text-center shadow-sm">
-                                    <div className="w-14 h-14 sm:w-16 sm:h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                                <div className="rounded-lg border border-gray-200 p-8 sm:p-12 text-center shadow-sm">
+                                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                                         <Search className="w-6 h-6 sm:w-8 sm:h-8 text-gray-300" />
                                     </div>
                                     <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-1">No orders found</h3>
