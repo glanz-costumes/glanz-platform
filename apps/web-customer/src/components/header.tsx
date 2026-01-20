@@ -201,7 +201,7 @@ export function Header() {
                             <Link href="/" className="flex items-center gap-2 group shrink-0">
                                 <div className="relative w-10 h-10 shrink-0">
                                     <Image
-                                        src="/logo.svg"
+                                        src="/logo.png"
                                         alt="Glanz"
                                         fill
                                         className="bg-transparent object-contain"
@@ -209,8 +209,8 @@ export function Header() {
                                         priority
                                     />
                                 </div>
-                                <span className="font-bold text-2xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
-                                    Glanz
+                                <span className="font-bold font-playfair-custom text-2xl tracking-tight text-[#cd8f40] transition-colors whitespace-nowrap">
+                                    GLANZ
                                 </span>
                             </Link>
 
@@ -286,7 +286,7 @@ export function Header() {
                         <Link href="/" className="flex items-center gap-2 lg:gap-3 group shrink-0">
                             <div className="relative w-12 h-12 lg:w-14 lg:h-14 shrink-0">
                                 <Image
-                                    src="/logo.svg"
+                                    src="/logo.png"
                                     alt="Glanz Costumes"
                                     fill
                                     className="bg-transparent object-contain"
@@ -294,8 +294,8 @@ export function Header() {
                                     priority
                                 />
                             </div>
-                            <span className="font-bold text-3xl lg:text-4xl tracking-tight text-(--primary) transition-colors whitespace-nowrap">
-                                Glanz
+                            <span className="font-semibold font-playfair-custom text-3xl lg:text-4xl tracking-tight text-[#cd8f40] transition-colors whitespace-nowrap">
+                                GLANZ
                             </span>
                         </Link>
 
