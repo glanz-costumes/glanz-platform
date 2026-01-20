@@ -158,7 +158,7 @@ export function ProductDetailsContent({
         <div className="bg-background min-h-screen pb-0 md:pb-12">
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-12">
                 {/* Back Button */}
-                <div className="mb-2 sm:mb-4">
+                {/* <div className="mb-2 sm:mb-4">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium text-gray-500 hover:text-(--primary) transition-colors group"
@@ -178,7 +178,7 @@ export function ProductDetailsContent({
                         </svg>
                         Back to Home
                     </Link>
-                </div>
+                </div> */}
 
                 {/* Breadcrumbs */}
                 <nav className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
