@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { QueryClientProvider } from "@/providers/query-provider";
@@ -9,6 +9,12 @@ const poppins = Poppins({
     variable: "--font-poppins",
     subsets: ["latin"],
     weight: ["300", "400", "500", "600", "700"],
+});
+
+const playfairDisplay = Playfair_Display({
+    variable: "--font-playfair-display",
+    subsets: ["latin"],
+    weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 export const metadata: Metadata = {
@@ -31,7 +37,9 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={`${poppins.variable} font-sans cursor-default antialiased bg-background`}>
+            <body
+                className={`${poppins.variable} ${playfairDisplay.variable} font-sans cursor-default antialiased bg-background`}
+            >
                 <QueryClientProvider>
                     <AuthSync>
                         {children}
