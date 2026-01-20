@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const showDeals = searchParams.get("deals") === "true";
 
     // Create Supabase client
     const cookieStore = await cookies();
@@ -40,15 +41,25 @@ export async function GET(request: NextRequest) {
 
     // Build query - filter stock at database level for correct pagination
     // Conditionally use !inner join to enforce strict stock availability when needed
-    const selectQuery = includeOutOfStock
+    // Conditionally use !inner join to enforce strict stock availability when needed
+    let selectQuery = includeOutOfStock
         ? "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
         : "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)";
+
+    if (showDeals) {
+        selectQuery += ", promotions!inner(id)";
+    }
 
     let query = supabase
         .from("products")
         .select(selectQuery, { count: "exact" })
         .eq("is_active", true)
+        .eq("is_active", true)
         .eq("is_deleted", false);
+
+    if (showDeals) {
+        query = query.eq("promotions.is_active", true);
+    }
 
     // Filter by stock at database level (strict variant check)
     if (!includeOutOfStock) {
@@ -133,7 +144,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error }, { status: 500 });
     }
 
-    const products = rawProducts || [];
+    const products = (rawProducts || []) as unknown as ProductRow[];
 
     // Format products for frontend
     const thirtyDaysAgo = new Date();

@@ -46,6 +46,11 @@ interface ProductWithVariants {
     }>;
 }
 
+interface PromotionRow {
+    id: string;
+    products: ProductWithVariants;
+}
+
 export default async function Home() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
@@ -54,7 +59,7 @@ export default async function Home() {
 
     // Fetch categories, products, and banners in parallel
     // Products filtered by total_stock > 0 at database level for only in-stock items
-    const [categoriesResult, newArrivalsResult, bestSellersResult, bannersResult] = await Promise.all([
+    const [categoriesResult, newArrivalsResult, bestSellersResult, bannersResult, promotionsResult] = await Promise.all([
         getTopCategories(supabase, 4),
         supabase
             .from("products")
@@ -86,12 +91,32 @@ export default async function Home() {
             .or(`starts_at.is.null,starts_at.lte.${now}`)
             .or(`ends_at.is.null,ends_at.gt.${now}`)
             .order("position", { ascending: true }),
+        supabase
+            .from("promotions")
+            .select(
+                `
+                id,
+                products!inner(
+                    *,
+                    categories(id, name, slug),
+                    product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                )
+            `,
+            )
+            .eq("is_active", true)
+            .eq("products.is_active", true)
+            .eq("products.is_deleted", false)
+            .eq("products.product_variants.is_available", true)
+            .gt("products.product_variants.stock_quantity", 0)
+            .order("created_at", { ascending: false })
+            .limit(8),
     ]);
 
     const categories = categoriesResult.data || [];
     const newArrivals = newArrivalsResult.data || [];
     const bestSellers = bestSellersResult.data || [];
     const rawBanners = bannersResult.data || [];
+    const rawPromotions = promotionsResult.data || [];
 
     // Map banners to component format
     const banners: HeroBannerData[] = rawBanners.map((b: BannerRow) => {
@@ -168,6 +193,10 @@ export default async function Home() {
 
     const formattedNewArrivals = newArrivals.map(formatProduct);
     const formattedBestSellers = bestSellers.map(formatProduct);
+    const formattedPromotions = (rawPromotions as unknown as PromotionRow[])
+        .map((p: PromotionRow) => p.products)
+        .filter((p): p is ProductWithVariants => !!p)
+        .map((p: ProductWithVariants) => formatProduct(p));
 
     return (
         <main className="min-h-screen bg-background">
@@ -193,8 +222,8 @@ export default async function Home() {
             <ProductGrid
                 title="Deals of the Week"
                 subtitle="Don't miss out on these amazing deals"
-                products={formattedNewArrivals}
-                viewAllHref="/products"
+                products={formattedPromotions}
+                viewAllHref="/products?deals=true"
                 // viewAllLabel="View All New Arrivals"
             />
 

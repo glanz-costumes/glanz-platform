@@ -12,6 +12,7 @@ interface FilterState {
     selectedAgeGroups: AgeGroupOption[];
     priceRange: [number, number];
     includeOutOfStock: boolean;
+    showDeals: boolean;
     sortOption: SortOption;
     searchQuery: string;
 
@@ -24,6 +25,7 @@ interface FilterState {
     toggleAgeGroup: (ageGroup: AgeGroupOption) => void;
     setPriceRange: (range: [number, number]) => void;
     setIncludeOutOfStock: (include: boolean) => void;
+    setShowDeals: (show: boolean) => void;
     setSortOption: (option: SortOption) => void;
     setSearchQuery: (query: string) => void;
 
@@ -38,6 +40,7 @@ export const useFilterStore = create<FilterState>((set) => ({
     selectedAgeGroups: [],
     priceRange: DEFAULT_PRICE_RANGE,
     includeOutOfStock: false,
+    showDeals: false,
     sortOption: "newest",
     searchQuery: "",
 
@@ -81,6 +84,8 @@ export const useFilterStore = create<FilterState>((set) => ({
 
     setIncludeOutOfStock: (include) => set({ includeOutOfStock: include }),
 
+    setShowDeals: (show) => set({ showDeals: show }),
+
     setSortOption: (option) => set({ sortOption: option }),
 
     setSearchQuery: (query) => set({ searchQuery: query }),
@@ -92,6 +97,7 @@ export const useFilterStore = create<FilterState>((set) => ({
             selectedAgeGroups: [],
             priceRange: DEFAULT_PRICE_RANGE,
             includeOutOfStock: false,
+            showDeals: false,
             searchQuery: "",
         }),
 }));

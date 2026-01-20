@@ -54,6 +54,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
     const maxPrice = resolvedSearchParams.max_price ? parseFloat(resolvedSearchParams.max_price as string) : undefined;
+    const showDeals = resolvedSearchParams.deals === "true";
 
     // Resolve category slugs to IDs if provided
     let categoryIds: string[] = [];
@@ -65,14 +66,21 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     }
 
     // Build products query with all filters applied
+    let selectQuery = `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`;
+
+    if (showDeals) {
+        selectQuery += ", promotions!inner(id)";
+    }
+
     let productsQuery = supabase
         .from("products")
-        .select(
-            `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`,
-            { count: "exact" },
-        )
+        .select(selectQuery, { count: "exact" })
         .eq("is_active", true)
         .eq("is_deleted", false);
+
+    if (showDeals) {
+        productsQuery = productsQuery.eq("promotions.is_active", true);
+    }
 
     // Apply stock filter at database level
     if (!includeOutOfStock) {
@@ -158,7 +166,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         getCategories(supabase, undefined, undefined, 12, 0, "product_count"),
     ]);
 
-    const products = productsQueryResult.data || [];
+    const products = (productsQueryResult.data || []) as unknown as ProductWithRelations[];
     const totalCount = productsQueryResult.count;
     const categories = categoriesResult.data || [];
 

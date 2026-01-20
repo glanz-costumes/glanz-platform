@@ -3,9 +3,4 @@
  * Re-exports from @glanz/supabase-client
  */
 
-export {
-  createBrowserClient,
-  createServerClient,
-  createClient,
-} from "@glanz/supabase-client";
-
+export { createBrowserClient, createServerClient, createClient, createAdminClient } from "@glanz/supabase-client";

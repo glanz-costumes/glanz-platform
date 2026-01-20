@@ -39,6 +39,7 @@ export function ProductListing({
         selectedAgeGroups,
         priceRange,
         includeOutOfStock,
+        showDeals,
         searchQuery,
     } = useFilterStore();
 
@@ -53,6 +54,7 @@ export function ProductListing({
         priceRange,
         sortOption,
         includeOutOfStock,
+        showDeals,
         searchQuery,
     });
 
@@ -89,12 +91,24 @@ export function ProductListing({
             if (includeOutOfStock) {
                 params.set("include_out_of_stock", "true");
             }
+            if (showDeals) {
+                params.set("deals", "true");
+            }
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
             return params;
         },
-        [selectedCategories, selectedGenders, selectedAgeGroups, priceRange, sortOption, includeOutOfStock, searchQuery],
+        [
+            selectedCategories,
+            selectedGenders,
+            selectedAgeGroups,
+            priceRange,
+            sortOption,
+            includeOutOfStock,
+            showDeals,
+            searchQuery,
+        ],
     );
 
     // Load more products (for infinite scroll)
