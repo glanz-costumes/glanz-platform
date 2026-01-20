@@ -17,6 +17,7 @@ export function useProductFilters() {
         selectedAgeGroups,
         priceRange,
         includeOutOfStock,
+        showDeals,
         sortOption,
         searchQuery,
         setCategories,
@@ -24,6 +25,7 @@ export function useProductFilters() {
         setAgeGroups,
         setPriceRange,
         setIncludeOutOfStock,
+        setShowDeals,
         setSortOption,
         setSearchQuery,
     } = useFilterStore();
@@ -53,6 +55,10 @@ export function useProductFilters() {
         const includeOos = searchParams.get("include_out_of_stock");
         setIncludeOutOfStock(includeOos === "true");
 
+        // Deals
+        const deals = searchParams.get("deals");
+        setShowDeals(deals === "true");
+
         // Gender
         const genders = searchParams.getAll("gender") as GenderOption[];
         setGenders(genders);
@@ -80,6 +86,7 @@ export function useProductFilters() {
         setAgeGroups,
         setPriceRange,
         setIncludeOutOfStock,
+        setShowDeals,
         setSortOption,
         setSearchQuery,
     ]);
@@ -109,6 +116,10 @@ export function useProductFilters() {
             params.set("include_out_of_stock", "true");
         }
 
+        if (showDeals) {
+            params.set("deals", "true");
+        }
+
         if (sortOption !== "newest") {
             params.set("sort", sortOption);
         }
@@ -126,6 +137,7 @@ export function useProductFilters() {
         selectedAgeGroups,
         priceRange,
         includeOutOfStock,
+        showDeals,
         sortOption,
         searchQuery,
         router,
@@ -149,6 +161,7 @@ export function useProductFilters() {
         selectedAgeGroups,
         priceRange,
         includeOutOfStock,
+        showDeals,
         sortOption,
         searchQuery,
         updateUrl,

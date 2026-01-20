@@ -223,7 +223,7 @@ export default async function Home() {
                 title="Deals of the Week"
                 subtitle="Don't miss out on these amazing deals"
                 products={formattedPromotions}
-                viewAllHref="/products"
+                viewAllHref="/products?deals=true"
                 // viewAllLabel="View All New Arrivals"
             />
 
