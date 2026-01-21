@@ -526,9 +526,13 @@ function ProductGridCard({
                 </span>
             </div>
             <div className="p-4">
-                <h3 className="font-medium text-sm mb-1 truncate" style={{ color: "var(--admin-text)" }}>
+                <Link
+                    href={`/dashboard/products/${product.id}`}
+                    className="font-medium text-sm mb-1 truncate hover:underline block"
+                    style={{ color: "var(--admin-text)" }}
+                >
                     {product.name}
-                </h3>
+                </Link>
                 <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
                     {product.category?.name || "Uncategorized"}
                 </p>

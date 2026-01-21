@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Product } from "@/stores/use-products-store";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./dropdown-menu";
 
@@ -155,9 +156,14 @@ export function ProductsTable({
 
                                         {/* Name and SKU */}
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-sm truncate" style={{ color: "var(--admin-text)" }}>
+                                            <Link
+                                                href={`/dashboard/products/${product.id}`}
+                                                className="font-medium text-sm truncate hover:underline block"
+                                                style={{ color: "var(--admin-text)" }}
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
                                                 {product.name}
-                                            </div>
+                                            </Link>
                                             {product.variants && product.variants.length > 0 && (
                                                 <div className="text-xs mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
                                                     {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
