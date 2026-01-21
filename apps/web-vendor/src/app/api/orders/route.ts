@@ -4,39 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-// Create admin client for server-side operations
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-    });
-}
-
-/**
- * Get vendor ID from authenticated user via vendor_members
- */
-async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
-    // First check vendor_members (for all team members including owner)
-    const { data: membership, error: membershipError } = await supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    if (membership && !membershipError) return membership.vendor_id;
-
-    // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor, error: vendorError } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    return vendor?.id || null;
-}
+import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
 
 /**
  * Valid order status values
@@ -57,26 +25,10 @@ const VALID_ORDER_STATUSES = [
  */
 export async function GET(request: NextRequest) {
     try {
-        const supabase = createAdminClient();
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
@@ -90,12 +42,31 @@ export async function GET(request: NextRequest) {
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
 
-        // Build query
+        // Build query - optimized to fetch only essential fields
         let query = supabase
             .from("orders")
             .select(
                 `
-                *,
+                id,
+                order_number,
+                status,
+                total_amount,
+                subtotal,
+                tax_amount,
+                shipping_amount,
+                discount_amount,
+                commission_amount,
+                estimated_delivery_date,
+                shipped_at,
+                delivered_at,
+                tracking_number,
+                tracking_url,
+                courier_partner_name,
+                awb_id,
+                customer_notes,
+                vendor_notes,
+                created_at,
+                updated_at,
                 order_items (
                     id,
                     product_id,

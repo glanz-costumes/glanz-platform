@@ -6,7 +6,7 @@
 "use client";
 
 import * as React from "react";
-import type { OrderStatus } from "@/stores/use-orders-store";
+import type { OrderStatus } from "@/domain/orders";
 
 interface OrderStatusBadgeProps {
     status: OrderStatus;

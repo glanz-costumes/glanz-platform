@@ -6,107 +6,38 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { calculateCommission } from "@/lib/commission-calculator";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { PaymentStatusBadge } from "@/components/orders/payment-status-badge";
-import { formatCurrency, formatDate } from "@/components/orders/utils";
-
-interface OrderItem {
-  id: string;
-  product_name: string;
-  variant_name: string | null;
-  product_image_url: string | null;
-  unit_price: number;
-  quantity: number;
-  total_price: number;
-  is_returned: boolean;
-}
-
-// Payment type extends Order["payments"][0] with additional fields used in this component
-type Payment = {
-  id: string;
-  amount: number;
-  status: string;
-  gateway: string;
-  gateway_payment_id: string | null;
-  transaction_id: string | null;
-  paid_at: string | null;
-  receipt_url?: string | null;
-}
-
-interface Order {
-  id: string;
-  order_number: string;
-  status: string;
-  total_amount: number;
-  subtotal: number;
-  tax_amount: number;
-  shipping_amount: number;
-  discount_amount: number;
-  commission_amount: number;
-  commission_rate: number | null;
-  vendor_payable: number;
-  plan_at_order_time: string | null;
-  payment_method_at_order_time: string | null;
-  settlement_status: string | null;
-  settlement_id: string | null;
-  payout_reference: string | null;
-  shipping_address: any;
-  customer_notes: string | null;
-  vendor_notes: string | null;
-  admin_notes: string | null;
-  created_at: string;
-  shipped_at: string | null;
-  delivered_at: string | null;
-  tracking_number: string | null;
-  tracking_url: string | null;
-  courier_partner_name: string | null;
-  awb_id: string | null;
-  courier_notes: string | null;
-  vendor: {
-    id: string;
-    store_name: string;
-    business_name: string;
-    email: string;
-    phone: string;
-    subscription_plan: string;
-    subscription_status: string | null;
-  };
-  customer: {
-    id: string;
-    full_name: string;
-    email: string;
-    phone: string;
-  };
-  settlement: {
-    id: string;
-    settlement_period_start?: string | null;
-    settlement_period_end?: string | null;
-    settlement_status: string;
-    net_settlement_amount: number;
-  } | null;
-  items: OrderItem[];
-  payments: Payment[];
-}
+import { formatCurrency, formatDate, formatCurrencyPDF, formatInvoiceDate } from "@/domain/orders/utils";
+import { useOrderDetail } from "@/domain/orders/hooks/use-order-detail";
+import type { Order, Payment, OrderItem } from "@/domain/orders/types";
 
 
 export default function OrderDetailPage() {
-  const router = useRouter();
   const params = useParams();
   const orderId = params.id as string;
 
-  const [order, setOrder] = React.useState<Order | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [updating, setUpdating] = React.useState(false);
+  const {
+    order,
+    loading,
+    error,
+    updating,
+    verifyingPayment,
+    refetch,
+    updateStatus,
+    updateSettlement,
+    verifyPayment,
+  } = useOrderDetail({ orderId });
+
+  // UI state
   const [showStatusModal, setShowStatusModal] = React.useState(false);
   const [showSettlementModal, setShowSettlementModal] = React.useState(false);
   const [newStatus, setNewStatus] = React.useState("");
   const [adminNotes, setAdminNotes] = React.useState("");
-  const [verifyingPayment, setVerifyingPayment] = React.useState<string | null>(null);
   
   // Settlement form state
   const [settlementStatus, setSettlementStatus] = React.useState("");
@@ -120,15 +51,14 @@ export default function OrderDetailPage() {
   const [awbId, setAwbId] = React.useState("");
   const [courierNotes, setCourierNotes] = React.useState("");
 
+  // Initialize form values when order loads
   React.useEffect(() => {
-    fetchOrder();
-  }, [orderId]);
-
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
+    if (order) {
+      setAdminNotes(order.admin_notes || "");
+      setSettlementStatus(order.settlement_status || "pending");
+      setSettlementReference(order.payout_reference || "");
+    }
+  }, [order]);
 
   const generateInvoicePDF = async () => {
     if (!order) return;
@@ -165,22 +95,7 @@ export default function OrderDetailPage() {
       const colorBorder = [229, 231, 235];    // #E5E7EB
       const colorBgHeader = [249, 250, 251];  // #F9FAFB
 
-      // Helper function to format date for invoice
-      const formatInvoiceDate = (dateString: string): string => {
-        return new Date(dateString).toLocaleDateString("en-IN", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        });
-      };
-
-      // Helper function to format currency (with "Rs" prefix)
-      const formatCurrencyPDF = (amount: number): string => {
-        return "Rs " + new Intl.NumberFormat("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }).format(amount);
-      };
+      // Use domain utils for formatting
 
       // ===== HEADER SECTION =====
       // TOP HEADER ROW: Left block (logo) + Right block (metadata)
@@ -265,12 +180,12 @@ export default function OrderDetailPage() {
       metadataY += 4 + metadataRowSpacing;
 
       // Payment Method
-      const paymentMethod = order.payment_method_at_order_time;
-      const paymentMethodDisplay = paymentMethod === "cod" || paymentMethod === "cash_on_delivery"
+      const paymentMethodForHeader = order.payment_method_at_order_time;
+      const paymentMethodDisplayForHeader = paymentMethodForHeader === "cod" || paymentMethodForHeader === "cash_on_delivery"
         ? "Cash on Delivery"
-        : paymentMethod === "razorpay" || paymentMethod === "online"
+        : paymentMethodForHeader === "razorpay" || paymentMethodForHeader === "online"
         ? "Online Payment"
-        : paymentMethod?.toUpperCase() || "N/A";
+        : paymentMethodForHeader?.toUpperCase() || "N/A";
       
       doc.setFontSize(fontSize11);
       doc.setFont("helvetica", "normal");
@@ -279,11 +194,11 @@ export default function OrderDetailPage() {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-      doc.text(paymentMethodDisplay, headerRightX, metadataY + 4, { align: "right" });
+      doc.text(paymentMethodDisplayForHeader, headerRightX, metadataY + 4, { align: "right" });
       metadataY += 4 + metadataRowSpacing;
 
       // Order Type
-      const orderType = paymentMethod === "cod" || paymentMethod === "cash_on_delivery" ? "COD" : "UPI";
+      const orderType = paymentMethodForHeader === "cod" || paymentMethodForHeader === "cash_on_delivery" ? "COD" : "UPI";
       doc.setFontSize(fontSize11);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(colorMuted[0], colorMuted[1], colorMuted[2]);
@@ -569,9 +484,15 @@ export default function OrderDetailPage() {
       const paymentRowSpacing = 4.2; // 16px row spacing
       let paymentY = yPosition;
       
-      const primaryPayment = order.payments?.[0] || null;
-      const paymentStatus = primaryPayment?.status || (paymentMethod === "cod" || paymentMethod === "cash_on_delivery" ? "Pending" : "pending");
+      const primaryPaymentForPDF = order.payments?.[0] || null;
+      const paymentMethodForPDF = order.payment_method_at_order_time;
+      const paymentStatus = primaryPaymentForPDF?.status || (paymentMethodForPDF === "cod" || paymentMethodForPDF === "cash_on_delivery" ? "Pending" : "pending");
       const paymentStatusDisplay = paymentStatus.charAt(0).toUpperCase() + paymentStatus.slice(1);
+      const paymentMethodDisplayForPDF = paymentMethodForPDF === "cod" || paymentMethodForPDF === "cash_on_delivery"
+        ? "Cash on Delivery"
+        : paymentMethodForPDF === "razorpay" || paymentMethodForPDF === "online"
+        ? "Online Payment"
+        : paymentMethodForPDF?.toUpperCase() || "N/A";
       
       // LEFT COLUMN: Payment Method, Payment Status
       doc.setFont("helvetica", "normal");
@@ -581,7 +502,7 @@ export default function OrderDetailPage() {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-      doc.text(paymentMethodDisplay, paymentCol1X, paymentY + 4.5);
+      doc.text(paymentMethodDisplayForPDF, paymentCol1X, paymentY + 4.5);
       
       paymentY += 4.5 + paymentRowSpacing;
       
@@ -661,89 +582,25 @@ export default function OrderDetailPage() {
     }
   };
 
-  const fetchOrder = async () => {
-    try {
-      setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch(`/api/orders/${orderId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch order");
-      }
-
-      const data = await response.json();
-      setOrder(data.order);
-      setAdminNotes(data.order.admin_notes || "");
-      
-      // Initialize settlement form with current values
-      if (data.order) {
-        setSettlementStatus(data.order.settlement_status || "pending");
-        setSettlementReference(data.order.payout_reference || "");
-      }
-    } catch (err: any) {
-      toast.error("Failed to load order", { description: err.message });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleStatusUpdate = async () => {
     if (!newStatus || !order) return;
 
     try {
-      setUpdating(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const updatePayload: any = {
+      await updateStatus({
         status: newStatus,
-        admin_notes: adminNotes || undefined,
-      };
-
-      // Include courier fields if status is shipped
-      if (newStatus === "shipped") {
-        if (courierPartnerName) updatePayload.courier_partner_name = courierPartnerName;
-        if (awbId) updatePayload.awb_id = awbId;
-        if (courierNotes) updatePayload.courier_notes = courierNotes;
-      }
-
-      const response = await fetch(`/api/orders/${orderId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(updatePayload),
+        adminNotes: adminNotes || undefined,
+        courierPartnerName: courierPartnerName || undefined,
+        awbId: awbId || undefined,
+        courierNotes: courierNotes || undefined,
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to update order");
-      }
-
-      toast.success("Order updated successfully");
       setShowStatusModal(false);
       setNewStatus("");
       setAdminNotes("");
       setCourierPartnerName("");
       setAwbId("");
       setCourierNotes("");
-      fetchOrder(); // Refresh order data
-    } catch (err: any) {
-      toast.error("Failed to update order", { description: err.message });
-    } finally {
-      setUpdating(false);
+    } catch (err) {
+      // Error already handled in hook
     }
   };
 
@@ -751,138 +608,16 @@ export default function OrderDetailPage() {
     if (!order) return;
 
     try {
-      setUpdating(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      // Validate settlement amount based on payment method
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
-      const expectedAmount = isCOD 
-        ? (order.commission_amount || 0)  // COD: Vendor owes commission
-        : (order.vendor_payable || 0);     // Online: Admin owes vendor
-
-      if (settlementAmount) {
-        const amount = parseFloat(settlementAmount);
-        if (isNaN(amount) || amount <= 0) {
-          toast.error("Invalid amount", { description: "Please enter a valid positive number" });
-          return;
-        }
-        
-        // Allow 1% tolerance for rounding
-        const tolerance = expectedAmount * 0.01;
-        if (amount < (expectedAmount - tolerance) || amount > (expectedAmount + tolerance)) {
-          const expectedDisplay = formatCurrency(expectedAmount);
-          const direction = isCOD 
-            ? `Vendor should pay commission of ${expectedDisplay} to admin`
-            : `Admin should pay ${expectedDisplay} to vendor`;
-          toast.error("Invalid settlement amount", { 
-            description: `Expected: ${expectedDisplay}. ${direction}` 
-          });
-          return;
-        }
-      }
-
-      const updatePayload: any = {
-        settlement_status: settlementStatus,
-        payout_reference: settlementReference || null,
-      };
-
-      // Add settlement details if provided
-      if (settlementAmount) {
-        updatePayload.settlement_amount = parseFloat(settlementAmount);
-      }
-      if (settlementTransactionType) {
-        updatePayload.settlement_transaction_type = settlementTransactionType;
-      }
-      if (settlementNotes) {
-        updatePayload.settlement_notes = settlementNotes;
-      }
-
-      const response = await fetch(`/api/orders/${orderId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(updatePayload),
+      await updateSettlement({
+        settlementStatus,
+        settlementAmount: settlementAmount || undefined,
+        settlementTransactionType: settlementTransactionType || undefined,
+        settlementReference: settlementReference || undefined,
+        settlementNotes: settlementNotes || undefined,
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to update settlement");
-      }
-
-      toast.success("Settlement updated successfully");
       setShowSettlementModal(false);
-      fetchOrder(); // Refresh order data
-    } catch (err: any) {
-      toast.error("Failed to update settlement", { description: err.message });
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleVerifyPayment = async (payment: Payment) => {
-    if (!payment.gateway_payment_id || payment.gateway !== "razorpay") {
-      toast.error("Invalid payment", { description: "This payment cannot be verified" });
-      return;
-    }
-
-    try {
-      setVerifyingPayment(payment.id);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch(`/api/payments/razorpay/verify`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          payment_id: payment.gateway_payment_id,
-          order_id: orderId,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to verify payment");
-      }
-
-      const data = await response.json();
-      
-      if (data.status === "captured") {
-        toast.success("Payment verified successfully", { 
-          description: `Payment of ₹${(data.amount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })} has been captured` 
-        });
-      } else if (data.status === "authorized") {
-        toast.info("Payment authorized but not captured", { 
-          description: "Payment is authorized but may need manual capture" 
-        });
-      } else if (data.status === "failed") {
-        toast.error("Payment verification failed", { 
-          description: "This payment has failed according to Razorpay" 
-        });
-      } else {
-        toast.info("Payment status checked", { 
-          description: `Current status: ${data.status}` 
-        });
-      }
-
-      // Refresh order to get updated payment status
-      fetchOrder();
-    } catch (err: any) {
-      toast.error("Failed to verify payment", { description: err.message });
-    } finally {
-      setVerifyingPayment(null);
+    } catch (err) {
+      // Error already handled in hook
     }
   };
 
@@ -1278,7 +1013,7 @@ export default function OrderDetailPage() {
                   
                   {payment.gateway === "razorpay" && payment.gateway_payment_id && (
                     <button
-                      onClick={() => handleVerifyPayment(payment)}
+                      onClick={() => verifyPayment(payment)}
                       disabled={verifyingPayment === payment.id}
                       className="mt-3 px-4 py-2 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                       style={{ background: "var(--admin-secondary)" }}

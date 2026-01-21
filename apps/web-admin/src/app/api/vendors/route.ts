@@ -117,19 +117,32 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Create user record
-        const { error: userError } = await supabase.from("users").insert({
-            id: authData.user.id,
-            email,
-            phone,
-            full_name: ownerName,
-            role: "vendor",
-        });
+        // Update user record
+        // NOTE:
+        // - A database trigger (public.handle_new_user) already auto-creates a users row
+        //   whenever an auth user is created.
+        // - Trying to insert again here causes a unique/PK conflict and results in:
+        //   "Failed to create user record".
+        // - Instead, we update the existing row to set the correct vendor details.
+        const { error: userError } = await supabase
+            .from("users")
+            .update({
+                email,
+                phone,
+                full_name: ownerName,
+                role: "vendor",
+                updated_at: new Date().toISOString(),
+            })
+            .eq("id", authData.user.id);
 
         if (userError) {
+            // Roll back auth user if we couldn't sync the profile
             await supabase.auth.admin.deleteUser(authData.user.id);
-            console.error("User record creation error:", userError);
-            return NextResponse.json({ error: "Failed to create user record" }, { status: 500 });
+            console.error("User record update error:", userError);
+            return NextResponse.json(
+                { error: "Failed to create user record" },
+                { status: 500 },
+            );
         }
 
         // Generate store slug

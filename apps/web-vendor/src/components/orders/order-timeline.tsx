@@ -6,7 +6,7 @@
 "use client";
 
 import * as React from "react";
-import type { OrderWithRelations, OrderStatus } from "@/stores/use-orders-store";
+import type { OrderWithRelations, OrderStatus } from "@/domain/orders";
 
 interface OrderTimelineProps {
     order: OrderWithRelations;

@@ -1,28 +1,35 @@
 /**
- * Resend Email Client
+ * Gmail SMTP Email Client
  *
- * Initializes and exports the Resend client for sending emails
+ * Uses nodemailer to send emails via Gmail SMTP
  */
 
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { getPasswordResetEmailHtml, getPasswordResetEmailText } from "./templates/password-reset";
 
-// Lazy-initialized Resend client (avoids build-time errors when API key is not set)
-let resendClient: Resend | null = null;
+// Lazy-initialized nodemailer transporter
+let transporter: nodemailer.Transporter | null = null;
 
-function getResendClient(): Resend {
-    if (!resendClient) {
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-            throw new Error("RESEND_API_KEY environment variable is not set");
-        }
-        resendClient = new Resend(apiKey);
+function getTransporter(): nodemailer.Transporter {
+    if (!transporter) {
+        // NOTE: For this environment we bind directly to the configured Gmail account.
+        // In production, these should always come from environment variables.
+        const gmailUser = process.env.GMAIL_USER || "rentorent2025@gmail.com";
+        const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || "hmeifdekknmytezq";
+
+        transporter = nodemailer.createTransport({
+            service: "gmail",
+            auth: {
+                user: gmailUser,
+                pass: gmailAppPassword,
+            },
+        });
     }
-    return resendClient;
+    return transporter;
 }
 
-// Default sender email (update this to your verified domain)
-const DEFAULT_FROM = process.env.RESEND_FROM_EMAIL || "Glanz <noreply@glanz.com>";
+// Default sender email
+const DEFAULT_FROM = process.env.GMAIL_FROM_EMAIL || process.env.GMAIL_USER || "Glanz <noreply@gmail.com>";
 
 export interface SendEmailOptions {
     to: string;
@@ -33,27 +40,25 @@ export interface SendEmailOptions {
 }
 
 /**
- * Send an email using Resend
+ * Send an email using Gmail SMTP
  */
 export async function sendEmail(options: SendEmailOptions) {
     const { to, subject, html, text, from = DEFAULT_FROM } = options;
 
     try {
-        const resend = getResendClient();
-        const { data, error } = await resend.emails.send({
+        const mailTransporter = getTransporter();
+
+        const mailOptions = {
             from,
             to,
             subject,
             html,
-            text,
-        });
+            text: text || html.replace(/<[^>]*>/g, ""),
+        };
 
-        if (error) {
-            console.error("Failed to send email:", error);
-            return { success: false, error: error.message };
-        }
+        const info = await mailTransporter.sendMail(mailOptions);
 
-        return { success: true, messageId: data?.id };
+        return { success: true, messageId: info.messageId };
     } catch (error) {
         console.error("Email sending error:", error);
         return {

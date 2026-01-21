@@ -6,25 +6,14 @@
 "use client";
 
 import * as React from "react";
-import type { OrderWithRelations, OrderStatus, OrderUpdateInput } from "@/stores/use-orders-store";
+import type { OrderWithRelations, OrderStatus, OrderUpdateInput } from "@/domain/orders";
+import { VALID_STATUS_TRANSITIONS } from "@/domain/orders";
 
 interface UpdateOrderStatusFormProps {
     order: OrderWithRelations;
     onUpdate: (updates: OrderUpdateInput) => Promise<void>;
     isLoading?: boolean;
 }
-
-// Valid status transitions
-const VALID_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-    pending: ["confirmed", "cancelled"],
-    confirmed: ["processing", "cancelled"],
-    processing: ["shipped", "cancelled"],
-    shipped: ["delivered", "returned"],
-    delivered: ["returned"],
-    cancelled: [],
-    returned: ["refunded"],
-    refunded: [],
-};
 
 // Status labels
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -42,6 +31,9 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
     const [selectedStatus, setSelectedStatus] = React.useState<OrderStatus | "">(order.status);
     const [trackingNumber, setTrackingNumber] = React.useState(order.tracking_number || "");
     const [trackingUrl, setTrackingUrl] = React.useState(order.tracking_url || "");
+    const [awbId, setAwbId] = React.useState(order.awb_id || "");
+    const [courierPartner, setCourierPartner] = React.useState(order.courier_partner_name || "");
+    const [courierNotes, setCourierNotes] = React.useState(order.courier_notes || "");
     const [estimatedDelivery, setEstimatedDelivery] = React.useState(
         order.estimated_delivery_date?.split("T")[0] || ""
     );
@@ -62,8 +54,8 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
         setError(null);
 
         // Validation
-        if (selectedStatus === "shipped" && !trackingNumber.trim()) {
-            setError("Tracking number is required when marking as shipped");
+        if (selectedStatus === "shipped" && !trackingNumber.trim() && !awbId.trim()) {
+            setError("Tracking number or AWB ID is required when marking as shipped");
             return;
         }
 
@@ -74,16 +66,25 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
             updates.status = selectedStatus;
         }
         if (trackingNumber !== (order.tracking_number || "")) {
-            updates.tracking_number = trackingNumber;
+            updates.tracking_number = trackingNumber || undefined;
         }
         if (trackingUrl !== (order.tracking_url || "")) {
-            updates.tracking_url = trackingUrl;
+            updates.tracking_url = trackingUrl || undefined;
+        }
+        if (awbId !== (order.awb_id || "")) {
+            updates.awb_id = awbId || undefined;
+        }
+        if (courierPartner !== (order.courier_partner_name || "")) {
+            updates.courier_partner_name = courierPartner || undefined;
+        }
+        if (courierNotes !== (order.courier_notes || "")) {
+            updates.courier_notes = courierNotes || undefined;
         }
         if (estimatedDelivery !== (order.estimated_delivery_date?.split("T")[0] || "")) {
             updates.estimated_delivery_date = estimatedDelivery || undefined;
         }
         if (vendorNotes !== (order.vendor_notes || "")) {
-            updates.vendor_notes = vendorNotes;
+            updates.vendor_notes = vendorNotes || undefined;
         }
 
         // Check if there are any updates
@@ -126,7 +127,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                         <option value={order.status}>{STATUS_LABELS[order.status]} (Current)</option>
                         {validNextStatuses.map((status) => (
                             <option key={status} value={status}>
-                                {STATUS_LABELS[status]}
+                                {STATUS_LABELS[status as OrderStatus]}
                             </option>
                         ))}
                     </select>
@@ -143,8 +144,38 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
             {showShippingFields && (
                 <>
                     <div>
+                        <label htmlFor="courier_partner" className="block text-sm font-medium text-gray-700 mb-1">
+                            Courier Partner
+                        </label>
+                        <input
+                            type="text"
+                            id="courier_partner"
+                            value={courierPartner}
+                            onChange={(e) => setCourierPartner(e.target.value)}
+                            placeholder="e.g., BlueDart, FedEx, etc."
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={isLoading || submitting}
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="awb_id" className="block text-sm font-medium text-gray-700 mb-1">
+                            AWB ID
+                        </label>
+                        <input
+                            type="text"
+                            id="awb_id"
+                            value={awbId}
+                            onChange={(e) => setAwbId(e.target.value)}
+                            placeholder="Enter AWB ID"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={isLoading || submitting}
+                        />
+                    </div>
+
+                    <div>
                         <label htmlFor="tracking_number" className="block text-sm font-medium text-gray-700 mb-1">
-                            Tracking Number {selectedStatus === "shipped" && <span className="text-red-500">*</span>}
+                            Tracking Number {selectedStatus === "shipped" && !awbId && <span className="text-red-500">*</span>}
                         </label>
                         <input
                             type="text"
@@ -168,6 +199,21 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                             onChange={(e) => setTrackingUrl(e.target.value)}
                             placeholder="https://..."
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            disabled={isLoading || submitting}
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="courier_notes" className="block text-sm font-medium text-gray-700 mb-1">
+                            Courier Notes
+                        </label>
+                        <textarea
+                            id="courier_notes"
+                            value={courierNotes}
+                            onChange={(e) => setCourierNotes(e.target.value)}
+                            placeholder="Additional notes about shipping..."
+                            rows={2}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
                             disabled={isLoading || submitting}
                         />
                     </div>

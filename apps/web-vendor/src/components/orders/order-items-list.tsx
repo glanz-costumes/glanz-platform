@@ -6,7 +6,7 @@
 "use client";
 
 import * as React from "react";
-import type { OrderItem } from "@/stores/use-orders-store";
+import type { OrderItem } from "@/domain/orders";
 
 interface OrderItemsListProps {
     items: OrderItem[];

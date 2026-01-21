@@ -1,5 +1,6 @@
 /**
  * Vendor Members Store - Zustand-based state management for team members
+ * Thin layer that delegates business logic to MembersService
  *
  * Note: All vendor users (including owner) are stored in vendor_members.
  * Roles: owner, admin, basic
@@ -7,27 +8,13 @@
 
 import { create } from "zustand";
 import { toast } from "@/stores/use-toast-store";
-
-// Member role type
-export type MemberRole = "owner" | "admin" | "basic";
-
-// Vendor member with user details
-export interface VendorMemberWithUser {
-    id: string;
-    vendor_id: string;
-    user_id: string;
-    role: MemberRole;
-    permissions: Record<string, unknown>;
-    created_at: string;
-    updated_at: string;
-    // Joined user info
-    user?: {
-        id: string;
-        email: string;
-        full_name: string | null;
-        avatar_url: string | null;
-    };
-}
+import { MembersService } from "@/domain/members";
+import type {
+    VendorMemberWithUser,
+    MemberRole,
+    CreateMemberInput,
+    UpdateMemberInput,
+} from "@/domain/members";
 
 interface MembersState {
     members: VendorMemberWithUser[];
@@ -58,16 +45,11 @@ export const useMembersStore = create<MembersState>((set, get) => ({
         try {
             set({ isLoading: true, error: null });
 
-            const response = await fetch("/api/members");
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to fetch members");
-            }
+            const response = await MembersService.fetchMembers();
 
             set({
-                members: data.members || [],
-                currentUserRole: data.currentUserRole || null,
+                members: response.members || [],
+                currentUserRole: response.currentUserRole || null,
                 isLoading: false,
             });
         } catch (error) {
@@ -81,26 +63,14 @@ export const useMembersStore = create<MembersState>((set, get) => ({
         try {
             set({ isLoading: true, error: null });
 
-            const response = await fetch("/api/members", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, role, fullName, password }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                const errorMsg = data.error || data.details || "Failed to add member";
-                console.error("Add member API error:", data);
-                throw new Error(errorMsg);
-            }
+            const response = await MembersService.addMember({ email, role, fullName, password });
 
             // Add new member to state
-            if (data.member) {
+            if (response.member) {
                 // Process member to ensure user is a single object
                 const processedMember = {
-                    ...data.member,
-                    user: Array.isArray(data.member.user) ? data.member.user[0] : data.member.user,
+                    ...response.member,
+                    user: Array.isArray(response.member.user) ? response.member.user[0] : response.member.user,
                 };
                 set((state) => ({
                     members: [...state.members, processedMember],
@@ -111,7 +81,9 @@ export const useMembersStore = create<MembersState>((set, get) => ({
                 await get().fetchMembers();
             }
 
-            const message = data.isNewUser ? "New user created and added as team member" : "Member added successfully";
+            const message = response.isNewUser
+                ? "New user created and added as team member"
+                : "Member added successfully";
             toast.success(message);
             return true;
         } catch (error) {
@@ -130,22 +102,12 @@ export const useMembersStore = create<MembersState>((set, get) => ({
         try {
             set({ isLoading: true, error: null });
 
-            const response = await fetch(`/api/members/${memberId}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(updates),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to update member");
-            }
+            const member = await MembersService.updateMember(memberId, updates);
 
             // Update local state with returned member data
-            if (data.member) {
+            if (member) {
                 set((state) => ({
-                    members: state.members.map((m) => (m.id === memberId ? data.member : m)),
+                    members: state.members.map((m) => (m.id === memberId ? member : m)),
                     isLoading: false,
                 }));
             } else {
@@ -166,15 +128,7 @@ export const useMembersStore = create<MembersState>((set, get) => ({
         try {
             set({ isLoading: true, error: null });
 
-            const response = await fetch(`/api/members/${memberId}`, {
-                method: "DELETE",
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to remove member");
-            }
+            await MembersService.removeMember(memberId);
 
             // Update local state
             set((state) => ({
@@ -196,3 +150,6 @@ export const useMembersStore = create<MembersState>((set, get) => ({
     setError: (error: string | null) => set({ error }),
     reset: () => set({ members: [], isLoading: false, error: null, currentUserRole: null }),
 }));
+
+// Re-export types for backward compatibility
+export type { VendorMemberWithUser, MemberRole } from "@/domain/members";
