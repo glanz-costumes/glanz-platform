@@ -67,25 +67,25 @@ export const useProductsStore = create<ProductsState>((set, get) => ({
     setSearch: (search) => set({ search }),
 
     setDebouncedSearch: (debouncedSearch) => {
+        // Only update state, don't fetch here - let component handle debouncing
         if (debouncedSearch !== get().debouncedSearch) {
             set({ debouncedSearch, currentPage: 1 });
-            get().fetchProducts();
         }
     },
 
     setCategoryFilter: (categoryFilter) => {
         set({ categoryFilter, currentPage: 1 });
-        get().fetchProducts();
+        // Fetch will be triggered by useEffect in component after state update
     },
 
     setStatusFilter: (statusFilter) => {
         set({ statusFilter, currentPage: 1 });
-        get().fetchProducts();
+        // Fetch will be triggered by useEffect in component after state update
     },
 
     setCurrentPage: (currentPage) => {
         set({ currentPage });
-        get().fetchProducts();
+        // Fetch will be triggered by useEffect in component after state update
     },
 
     fetchCategories: async () => {

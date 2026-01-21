@@ -24,6 +24,7 @@ export default function ProductsPage() {
         loading,
         categories,
         search,
+        debouncedSearch,
         categoryFilter,
         statusFilter,
         currentPage,
@@ -47,19 +48,23 @@ export default function ProductsPage() {
     const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
     const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
 
-    // Debounce search
+    // Optimized debounce search with proper cleanup
     React.useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search);
-        }, 300);
+        }, 500); // Increased debounce time for better performance
         return () => clearTimeout(timer);
     }, [search, setDebouncedSearch]);
 
-    // Initial fetch
+    // Fetch products when filters change (debounced search, category, status, page)
     React.useEffect(() => {
         fetchProducts();
+    }, [debouncedSearch, categoryFilter, statusFilter, currentPage, fetchProducts]);
+
+    // Initial fetch for categories only once
+    React.useEffect(() => {
         fetchCategories();
-    }, [fetchProducts, fetchCategories]);
+    }, [fetchCategories]);
 
     // Clear selection when filters change
     React.useEffect(() => {

@@ -43,23 +43,18 @@ export async function getAuthenticatedUser(request: NextRequest) {
 
 /**
  * Get vendor ID from authenticated user via vendor_members
+ * Optimized: Uses parallel queries for better performance
  */
 export async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string): Promise<string | null> {
-    // First check vendor_members (for all team members including owner)
-    const { data: membership, error: membershipError } = await supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", userId)
-        .maybeSingle();
+    // Parallel queries for better performance (both queries execute simultaneously)
+    const [membershipRes, vendorRes] = await Promise.all([
+        supabase.from("vendor_members").select("vendor_id").eq("user_id", userId).maybeSingle(),
+        supabase.from("vendors").select("id").eq("user_id", userId).maybeSingle(),
+    ]);
 
-    if (membership && !membershipError) return membership.vendor_id;
+    // Return first found result
+    if (membershipRes.data && !membershipRes.error) return membershipRes.data.vendor_id;
+    if (vendorRes.data && !vendorRes.error) return vendorRes.data.id;
 
-    // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor, error: vendorError } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-    return vendor?.id || null;
+    return null;
 }

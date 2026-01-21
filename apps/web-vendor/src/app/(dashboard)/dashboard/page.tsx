@@ -9,6 +9,7 @@ import * as React from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { useAuth } from "@/lib/auth-provider";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 
 interface DashboardStats {
     totalProducts: number;
@@ -26,8 +27,8 @@ interface RecentOrder {
     created_at: string;
 }
 
-// Stats Card Component with Icon
-function StatsCard({
+// Stats Card Component with Icon - Memoized for performance
+const StatsCard = React.memo(function StatsCard({
     title,
     value,
     subtitle,
@@ -73,10 +74,13 @@ function StatsCard({
             </div>
         </div>
     );
-}
+});
 
 export default function DashboardPage() {
     const { user } = useAuth();
+    const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+    
     const [stats, setStats] = React.useState<DashboardStats>({
         totalProducts: 0,
         activeProducts: 0,
@@ -87,61 +91,80 @@ export default function DashboardPage() {
     const [recentOrders, setRecentOrders] = React.useState<RecentOrder[]>([]);
     const [loading, setLoading] = React.useState(true);
 
-    React.useEffect(() => {
-        fetchDashboardData();
-    }, []);
-
-    const fetchDashboardData = async () => {
+    // Optimized fetch function with memoization
+    const fetchDashboardData = React.useCallback(async () => {
         try {
             const supabase = createBrowserClient();
 
-            // Get vendor ID for current user (check members first, then owner)
-            let vendorId: string | null = null;
-
-            const { data: membership } = await supabase
-                .from("vendor_members")
-                .select("vendor_id")
-                .eq("user_id", user?.id)
-                .single();
-
-            if (membership) {
-                vendorId = membership.vendor_id;
-            } else {
-                const { data: vendorData } = await supabase.from("vendors").select("id").eq("user_id", user?.id).single();
-
-                vendorId = vendorData?.id || null;
-            }
-
-            if (!vendorId) {
+            // Use cached vendor ID or fetch if not available
+            const currentVendorId = vendorId || (await fetchVendorId());
+            
+            if (!currentVendorId) {
                 setLoading(false);
                 return;
             }
 
-            // Fetch all data in parallel
-            const [productsRes, ordersRes, recentOrdersRes] = await Promise.all([
+            // Optimized parallel queries - using count-only queries and aggregations
+            const [
+                totalProductsRes,
+                activeProductsRes,
+                totalOrdersRes,
+                pendingOrdersRes,
+                revenueRes,
+                recentOrdersRes,
+            ] = await Promise.all([
+                // Total products count (head: true = count only, no data)
                 supabase
                     .from("products")
-                    .select("id, is_active", { count: "exact" })
-                    .eq("vendor_id", vendorId)
+                    .select("*", { count: "exact", head: true })
+                    .eq("vendor_id", currentVendorId)
                     .eq("is_deleted", false),
-                supabase.from("orders").select("id, status, total_amount", { count: "exact" }).eq("vendor_id", vendorId),
+                
+                // Active products count
+                supabase
+                    .from("products")
+                    .select("*", { count: "exact", head: true })
+                    .eq("vendor_id", currentVendorId)
+                    .eq("is_active", true)
+                    .eq("is_deleted", false),
+                
+                // Total orders count
+                supabase
+                    .from("orders")
+                    .select("*", { count: "exact", head: true })
+                    .eq("vendor_id", currentVendorId),
+                
+                // Pending orders count
+                supabase
+                    .from("orders")
+                    .select("*", { count: "exact", head: true })
+                    .eq("vendor_id", currentVendorId)
+                    .eq("status", "pending"),
+                
+                // Revenue aggregation - only fetch total_amount column
+                supabase
+                    .from("orders")
+                    .select("total_amount")
+                    .eq("vendor_id", currentVendorId),
+                
+                // Recent orders (limited to 5)
                 supabase
                     .from("orders")
                     .select("id, order_number, status, total_amount, created_at")
-                    .eq("vendor_id", vendorId)
+                    .eq("vendor_id", currentVendorId)
                     .order("created_at", { ascending: false })
                     .limit(5),
             ]);
 
-            const products = productsRes.data || [];
-            const orders = ordersRes.data || [];
+            // Calculate total revenue from fetched amounts
+            const totalRevenue = revenueRes.data?.reduce((sum, o) => sum + (o.total_amount || 0), 0) || 0;
 
             setStats({
-                totalProducts: productsRes.count || 0,
-                activeProducts: products.filter((p) => p.is_active === true).length,
-                totalOrders: ordersRes.count || 0,
-                pendingOrders: orders.filter((o) => o.status === "pending").length,
-                totalRevenue: orders.reduce((sum, o) => sum + (o.total_amount || 0), 0),
+                totalProducts: totalProductsRes.count || 0,
+                activeProducts: activeProductsRes.count || 0,
+                totalOrders: totalOrdersRes.count || 0,
+                pendingOrders: pendingOrdersRes.count || 0,
+                totalRevenue,
             });
 
             setRecentOrders(recentOrdersRes.data || []);
@@ -150,23 +173,39 @@ export default function DashboardPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [vendorId, fetchVendorId]);
 
-    const formatDate = (date: string) => {
+    // Fetch vendor ID on mount, then fetch dashboard data
+    React.useEffect(() => {
+        const loadData = async () => {
+            await fetchVendorId();
+        };
+        loadData();
+    }, [fetchVendorId]);
+
+    // Fetch dashboard data when vendor ID is available
+    React.useEffect(() => {
+        if (vendorId) {
+            fetchDashboardData();
+        }
+    }, [vendorId, fetchDashboardData]);
+
+    // Memoize formatters to avoid recreation on every render
+    const formatDate = React.useCallback((date: string) => {
         return new Date(date).toLocaleDateString("en-IN", {
             day: "numeric",
             month: "short",
             year: "numeric",
         });
-    };
+    }, []);
 
-    const formatCurrency = (amount: number) => {
+    const formatCurrency = React.useCallback((amount: number) => {
         return new Intl.NumberFormat("en-IN", {
             style: "currency",
             currency: "INR",
             maximumFractionDigits: 0,
         }).format(amount);
-    };
+    }, []);
 
     if (loading) {
         return (
@@ -278,6 +317,7 @@ export default function DashboardPage() {
                         </h2>
                         <Link
                             href="/dashboard/orders"
+                            prefetch={true}
                             className="text-sm font-medium hover:underline transition-all"
                             style={{ color: "var(--admin-secondary)" }}
                         >
@@ -346,6 +386,7 @@ export default function DashboardPage() {
                     <div className="space-y-3">
                         <Link
                             href="/dashboard/products/new"
+                            prefetch={true}
                             className="flex items-center gap-3 p-4 rounded-lg transition-all hover:shadow-md active:scale-[0.98]"
                             style={{ 
                                 background: "var(--admin-secondary)", 
@@ -364,6 +405,7 @@ export default function DashboardPage() {
 
                         <Link
                             href="/dashboard/orders"
+                            prefetch={true}
                             className="flex items-center gap-3 p-4 rounded-lg transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.98] border"
                             style={{ 
                                 background: "var(--admin-bg-card)", 
@@ -390,6 +432,7 @@ export default function DashboardPage() {
 
                         <Link
                             href="/dashboard/store"
+                            prefetch={true}
                             className="flex items-center gap-3 p-4 rounded-lg transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.98] border"
                             style={{ 
                                 background: "var(--admin-bg-card)", 

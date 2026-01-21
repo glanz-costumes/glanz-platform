@@ -8,6 +8,35 @@ import type { OrderWithRelations, OrderFilters, OrderListResponse, OrderUpdateIn
 
 const API_BASE = "/api/orders";
 
+export interface CreateOrderInput {
+    customerEmail: string;
+    customerPhone: string;
+    customerName?: string;
+    items: Array<{
+        product_id: string;
+        variant_id?: string;
+        quantity: number;
+        unit_price: number;
+    }>;
+    shippingAddress: {
+        full_name: string;
+        phone: string;
+        address_line1: string;
+        address_line2?: string;
+        landmark?: string;
+        city: string;
+        state: string;
+        pincode: string;
+        country?: string;
+    };
+    shippingAmount?: number;
+    taxAmount?: number;
+    discountAmount?: number;
+    customerNotes?: string;
+    vendorNotes?: string;
+    paymentGateway?: "razorpay" | "stripe" | "cash_on_delivery";
+}
+
 /**
  * Orders Service
  */
@@ -39,6 +68,17 @@ export class OrdersService {
             console.error("Failed to fetch order:", error);
             return null;
         }
+    }
+
+    /**
+     * Create a new order
+     */
+    static async createOrder(input: CreateOrderInput): Promise<OrderWithRelations> {
+        const response = await apiRequest<{ order: OrderWithRelations; success: boolean }>(API_BASE, {
+            method: "POST",
+            body: JSON.stringify(input),
+        });
+        return response.order;
     }
 
     /**

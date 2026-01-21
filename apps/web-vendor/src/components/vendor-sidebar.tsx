@@ -9,9 +9,12 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { usePrefetchOrders } from "@/lib/hooks/use-orders-query";
+import { usePrefetchProducts } from "@/lib/hooks/use-products-query";
 
 // Sub-navigation items for Analytics
 const analyticsSubItems = [
@@ -65,20 +68,6 @@ const navItems = [
                     strokeLinejoin="round"
                     strokeWidth={2}
                     d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                />
-            </svg>
-        ),
-    },
-    {
-        name: "Banners",
-        href: "/dashboard/banners",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                 />
             </svg>
         ),
@@ -140,6 +129,10 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     const [isLoggingOut, setIsLoggingOut] = React.useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
     const [vendorRole, setVendorRole] = React.useState<string | null>(null);
+    
+    // Prefetch hooks for sidebar hover
+    const prefetchOrders = usePrefetchOrders();
+    const prefetchProducts = usePrefetchProducts();
 
     // Fetch user's vendor role
     React.useEffect(() => {
@@ -256,6 +249,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                             <div key={item.name}>
                                 <Link
                                     href={item.href}
+                                    prefetch={true}
                                     onClick={handleNavClick}
                                     className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
                                     style={{
@@ -265,6 +259,12 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                     onMouseEnter={(e) => {
                                         if (!isActive) {
                                             e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+                                        }
+                                        // Prefetch data on hover for faster navigation
+                                        if (item.href === "/dashboard/orders") {
+                                            prefetchOrders({ page: 1, limit: 20 });
+                                        } else if (item.href === "/dashboard/products") {
+                                            prefetchProducts({ page: 1, limit: 12 });
                                         }
                                     }}
                                     onMouseLeave={(e) => {
@@ -300,6 +300,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                                 <Link
                                                     key={subItem.name}
                                                     href={subItem.href}
+                                                    prefetch={true}
                                                     onClick={handleNavClick}
                                                     className="block px-3 py-2 rounded-lg text-sm transition-all"
                                                     style={{
