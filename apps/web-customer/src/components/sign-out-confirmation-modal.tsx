@@ -36,7 +36,7 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
             onClick={onClose}
         >
             <div
-                className={`bg-white rounded-xl sm:rounded-2xl w-full max-w-[90%] sm:max-w-sm shadow-2xl overflow-hidden transition-all duration-300 transform border border-gray-100 ${
+                className={`bg-background rounded-xl sm:rounded-2xl w-full max-w-[90%] sm:max-w-sm shadow-2xl overflow-hidden transition-all duration-300 transform border border-gray-100 ${
                     isOpen ? "scale-100 translate-y-0 opacity-100" : "scale-95 translate-y-4 opacity-0"
                 }`}
                 onClick={(e) => e.stopPropagation()}
@@ -44,7 +44,7 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
                 <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
                     <button
                         onClick={onClose}
-                        className="p-1.5 sm:p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full transition-all cursor-pointer"
+                        className="p-1.5 sm:p-2 text-gray-400 hover:text-gray-600 hover:bg-background/70 rounded-full transition-all cursor-pointer"
                     >
                         <X className="w-4 h-4 sm:w-5 sm:h-5" />
                     </button>

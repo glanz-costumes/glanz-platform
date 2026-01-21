@@ -8,14 +8,16 @@ export async function GET(request: NextRequest) {
     // Parse query parameters
     const categorySlugs = searchParams.getAll("category");
     const genders = searchParams.getAll("gender");
+    const ageGroups = searchParams.getAll("age_group");
     const search = searchParams.get("search");
-    const sort = (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity") || "newest";
+    const sort =
+        (searchParams.get("sort") as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
     const minPrice = searchParams.get("min_price");
     const maxPrice = searchParams.get("max_price");
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
-    const vendorId = searchParams.get("vendor");
+    const showDeals = searchParams.get("deals") === "true";
 
     // Create Supabase client
     const cookieStore = await cookies();
@@ -39,19 +41,24 @@ export async function GET(request: NextRequest) {
 
     // Build query - filter stock at database level for correct pagination
     // Conditionally use !inner join to enforce strict stock availability when needed
-    const selectQuery = includeOutOfStock
+    // Conditionally use !inner join to enforce strict stock availability when needed
+    let selectQuery = includeOutOfStock
         ? "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
         : "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)";
+
+    if (showDeals) {
+        selectQuery += ", promotions!inner(id)";
+    }
 
     let query = supabase
         .from("products")
         .select(selectQuery, { count: "exact" })
         .eq("is_active", true)
+        .eq("is_active", true)
         .eq("is_deleted", false);
 
-    // Filter by vendor if provided
-    if (vendorId) {
-        query = query.eq("vendor_id", vendorId);
+    if (showDeals) {
+        query = query.eq("promotions.is_active", true);
     }
 
     // Filter by stock at database level (strict variant check)
@@ -75,7 +82,7 @@ export async function GET(request: NextRequest) {
         if (matchingCategoryIds.length > 0) {
             // Search in text fields OR match category
             query = query.or(
-                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`
+                `name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%,category_id.in.(${matchingCategoryIds.join(",")})`,
             );
         } else {
             // Just text search
@@ -88,6 +95,11 @@ export async function GET(request: NextRequest) {
         query = query.overlaps("gender", genders);
     }
 
+    // Apply age group filter (products with any of the selected age groups)
+    if (ageGroups.length > 0) {
+        query = query.overlaps("age_group", ageGroups);
+    }
+
     // Apply sorting
     switch (sort) {
         case "price_asc":
@@ -97,6 +109,11 @@ export async function GET(request: NextRequest) {
             query = query.order("base_price", { ascending: false });
             break;
         case "popularity":
+            query = query.order("order_count", { ascending: false });
+            break;
+        case "most_viewed":
+            query = query.order("view_count", { ascending: false });
+            break;
         case "newest":
         default:
             query = query.order("created_at", { ascending: false });
@@ -127,7 +144,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error }, { status: 500 });
     }
 
-    const products = rawProducts || [];
+    const products = (rawProducts || []) as unknown as ProductRow[];
 
     // Format products for frontend
     const thirtyDaysAgo = new Date();

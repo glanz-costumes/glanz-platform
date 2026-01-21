@@ -28,7 +28,7 @@ export default async function CategoriesPage() {
     const { data: initialCategories } = await getCategories(supabase, null, undefined, PAGE_SIZE, 0, "product_count");
 
     return (
-        <main className="min-h-screen bg-[var(--background)]">
+        <main className="min-h-screen bg-background">
             <CategoryInfiniteList initialCategories={initialCategories || []} />
         </main>
     );

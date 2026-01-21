@@ -10,14 +10,14 @@ export function MobileSearchBar() {
     };
 
     return (
-        <div className="relative bg-white px-3 py-2.5 border-b border-gray-100">
+        <div className="relative bg-background px-3 py-2.5 border-b border-gray-100">
             <div className="relative">
                 <input
                     type="text"
                     onFocus={handleFocus}
                     placeholder="Search for products..."
                     readOnly
-                    className="w-full pl-10 pr-10 py-2.5 bg-gray-100 border-0 rounded-md text-sm outline-none focus:bg-white focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500 cursor-pointer"
+                    className="w-full pl-10 pr-10 py-2.5 border-0 bg-background rounded-md text-sm outline-none focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500 cursor-pointer"
                 />
                 <svg
                     className="w-4.5 h-4.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"

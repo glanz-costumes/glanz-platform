@@ -5,10 +5,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
+import { sendOrderEmail } from "@/lib/email";
 
 // Order number generation is handled by database trigger
 // The database automatically generates unique sequential order numbers
@@ -16,7 +17,7 @@ import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 // We set order_number to null to let the trigger handle it
 
 // Helper function to get tax configuration from platform settings
-async function getTaxConfiguration(supabaseAdmin: any) {
+async function getTaxConfiguration(supabaseAdmin: SupabaseClient) {
     try {
         const { data, error } = await supabaseAdmin
             .from("platform_settings")
@@ -58,9 +59,9 @@ async function getTaxConfiguration(supabaseAdmin: any) {
 
 // Helper function to get commission rate from platform settings
 async function getCommissionRate(
-    supabaseAdmin: any,
+    supabaseAdmin: SupabaseClient,
     subscriptionPlan: string,
-    paymentMethod: string
+    paymentMethod: string,
 ): Promise<number> {
     try {
         const { data, error } = await supabaseAdmin
@@ -75,7 +76,7 @@ async function getCommissionRate(
         }
 
         const commissionMatrix = data.setting_value;
-        
+
         // Normalize plan key
         let planKey = subscriptionPlan?.toLowerCase() || "free";
         if (planKey === "basic") planKey = "free";
@@ -101,11 +102,23 @@ async function getCommissionRate(
     }
 }
 
+// Tax configuration interface
+interface TaxConfiguration {
+    gst_enabled: boolean;
+    default_gst_rate: number;
+    tax_calculation_method: string;
+    vendor_tax_rules?: {
+        apply_gst?: boolean;
+        gst_on_commission?: boolean;
+        gst_on_shipping?: boolean;
+    };
+}
+
 // Helper function to calculate tax for an item
 function calculateItemTax(
     price: number,
     quantity: number,
-    taxConfig: any
+    taxConfig: TaxConfiguration,
 ): { taxAmount: number; baseAmount: number; taxRate: number } {
     if (!taxConfig.gst_enabled || !taxConfig.vendor_tax_rules?.apply_gst) {
         return { taxAmount: 0, baseAmount: price * quantity, taxRate: 0 };
@@ -113,7 +126,7 @@ function calculateItemTax(
 
     // Get tax rate - use default if no specific rate is found
     const taxRate = taxConfig.default_gst_rate / 100;
-    
+
     // Price is tax inclusive
     const totalInclusive = price * quantity;
     const taxAmount = totalInclusive - totalInclusive / (1 + taxRate);
@@ -251,7 +264,7 @@ export async function POST(request: NextRequest) {
         for (const item of items) {
             const { data: product, error: productError } = await supabase
                 .from("products")
-                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id")
+                .select("id, name, base_price, compare_at_price, primary_image_url, vendor_id, total_stock")
                 .eq("id", item.product_id)
                 .single();
 
@@ -261,10 +274,7 @@ export async function POST(request: NextRequest) {
 
             // Verify all items are from the same vendor
             if (product.vendor_id !== vendorId) {
-                return NextResponse.json(
-                    { error: "All items must be from the same vendor" },
-                    { status: 400 }
-                );
+                return NextResponse.json({ error: "All items must be from the same vendor" }, { status: 400 });
             }
 
             let variantPrice = product.base_price;
@@ -276,7 +286,7 @@ export async function POST(request: NextRequest) {
             if (item.variant_id) {
                 const { data: variant, error: variantError } = await supabase
                     .from("product_variants")
-                    .select("id, price, compare_at_price, name, size, color, image_url")
+                    .select("id, price, compare_at_price, name, size, color, image_url, stock_quantity")
                     .eq("id", item.variant_id)
                     .eq("product_id", item.product_id)
                     .single();
@@ -284,7 +294,7 @@ export async function POST(request: NextRequest) {
                 if (variantError || !variant) {
                     return NextResponse.json(
                         { error: `Variant ${item.variant_id} not found for product ${item.product_id}` },
-                        { status: 400 }
+                        { status: 400 },
                     );
                 }
 
@@ -292,11 +302,48 @@ export async function POST(request: NextRequest) {
                 variantOriginalPrice = variant.compare_at_price || product.compare_at_price;
                 variantName = [variant.size, variant.color].filter(Boolean).join(" / ") || null;
                 variantImage = variant.image_url || variantImage;
+
+                // Validate Variant Stock
+                if (item.quantity > (variant.stock_quantity || 0)) {
+                    return NextResponse.json(
+                        {
+                            error: `Insufficient stock for ${product.name} (${variantName}). Available: ${variant.stock_quantity || 0}, Requested: ${item.quantity}`,
+                        },
+                        { status: 400 },
+                    );
+                }
+            } else {
+                // Validate Product Stock (only if no variant selected, or generally check total stock)
+                // If the product tracks inventory and has no variants (or treating as simple product)
+                // For products with variants, total_stock should be sum of variants,
+                // but checking total_stock is safe for both cases if we rely on it being accurate.
+                // However, usually specific variant check is enough for variant products.
+                // For simple products (no variant_id), we MUST check total_stock.
+
+                // If no variant_id is provided, we assume it's a simple product selection
+                if (item.quantity > (product.total_stock || 0)) {
+                    return NextResponse.json(
+                        {
+                            error: `Insufficient stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
+                        },
+                        { status: 400 },
+                    );
+                }
+            }
+
+            // Also check total product stock as a safety net (since the trigger updates both)
+            if (item.quantity > (product.total_stock || 0)) {
+                return NextResponse.json(
+                    {
+                        error: `Insufficient total stock for ${product.name}. Available: ${product.total_stock || 0}, Requested: ${item.quantity}`,
+                    },
+                    { status: 400 },
+                );
             }
 
             // Calculate tax dynamically from settings
             const { taxAmount, baseAmount } = calculateItemTax(variantPrice, item.quantity, taxConfig);
-            
+
             const itemTotalInclusive = variantPrice * item.quantity;
             totalInclusivePrice += itemTotalInclusive;
             totalTaxAmount += taxAmount;
@@ -332,7 +379,7 @@ export async function POST(request: NextRequest) {
 
         // Total amount is sum of inclusive prices + shipping (with tax if applicable) - discount
         // We ensure subtotal (exclusive) + tax + shipping + shipping tax = total
-        const totalAmount = totalInclusivePrice + shippingAmount + shippingTax - discountAmount;
+        const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
         // Calculate commission dynamically from settings
         // Map payment gateway to payment method string for commission lookup
@@ -346,11 +393,7 @@ export async function POST(request: NextRequest) {
             paymentMethodForCommission = "cash_on_delivery";
         }
 
-        const commissionRate = await getCommissionRate(
-            supabaseAdmin,
-            vendorSubscriptionPlan,
-            paymentMethodForCommission
-        );
+        const commissionRate = await getCommissionRate(supabaseAdmin, vendorSubscriptionPlan, paymentMethodForCommission);
         // Commission is calculated on total_amount (matching database trigger behavior)
         // The trigger will recalculate this, but we set it here for consistency
         const commissionAmount = (totalAmount * commissionRate) / 100;
@@ -374,7 +417,7 @@ export async function POST(request: NextRequest) {
         let order = null;
         let orderError = null;
         const maxRetries = 5;
-        
+
         for (let retry = 0; retry < maxRetries; retry++) {
             const { data: orderData, error: orderErr } = await supabase
                 .from("orders")
@@ -399,33 +442,34 @@ export async function POST(request: NextRequest) {
                 })
                 .select()
                 .single();
-            
+
             order = orderData;
             orderError = orderErr;
-            
+
             // Check if error is due to duplicate order number (race condition in database)
-            if (orderError && (
-                orderError.code === '23505' || 
-                orderError.message?.includes('duplicate key') || 
-                orderError.message?.includes('unique constraint') ||
-                (orderError.message?.includes('order_number') && orderError.message?.includes('violates'))
-            )) {
+            if (
+                orderError &&
+                (orderError.code === "23505" ||
+                    orderError.message?.includes("duplicate key") ||
+                    orderError.message?.includes("unique constraint") ||
+                    (orderError.message?.includes("order_number") && orderError.message?.includes("violates")))
+            ) {
                 // Database trigger had a race condition, retry after a small delay
                 if (retry < maxRetries - 1) {
                     console.warn(`Duplicate order number detected (retry ${retry + 1}/${maxRetries}), retrying...`);
                     // Wait a bit longer each retry to avoid race condition
-                    await new Promise(resolve => setTimeout(resolve, 50 * (retry + 1)));
+                    await new Promise((resolve) => setTimeout(resolve, 50 * (retry + 1)));
                     continue; // Retry
                 }
             }
-            
+
             // If no error or error is not duplicate, break
             if (!orderError) {
                 break;
             }
-            
+
             // If error is not duplicate, break and return error
-            if (!orderError.message?.includes('duplicate') && !orderError.message?.includes('unique constraint')) {
+            if (!orderError.message?.includes("duplicate") && !orderError.message?.includes("unique constraint")) {
                 break;
             }
         }
@@ -434,7 +478,7 @@ export async function POST(request: NextRequest) {
             console.error("Order creation error:", orderError);
             return NextResponse.json(
                 { error: `Failed to create order: ${orderError?.message || "Unknown error"}` },
-                { status: 500 }
+                { status: 500 },
             );
         }
 
@@ -453,6 +497,56 @@ export async function POST(request: NextRequest) {
             // Attempt to delete the created order since items failed
             await supabase.from("orders").delete().eq("id", order.id);
             return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
+        }
+
+        // For COD orders, increment order_count for each product immediately
+        // For Razorpay orders, this will be done after successful payment verification
+        if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
+            // Increment order_count for each unique product in the order
+            const productIds = [...new Set(orderItemsData.map((item) => item.product_id))];
+            for (const productId of productIds) {
+                const { data: product } = await supabaseAdmin
+                    .from("products")
+                    .select("order_count")
+                    .eq("id", productId)
+                    .single();
+
+                if (product) {
+                    await supabaseAdmin
+                        .from("products")
+                        .update({ order_count: (product.order_count || 0) + 1 })
+                        .eq("id", productId);
+                }
+            }
+
+            // Send confirmation email for COD
+            // We do this in background to not block response
+            try {
+                const emailPromise = sendOrderEmail(
+                    authUser.email || "",
+                    order.order_number || order.id,
+                    totalAmount,
+                    orderItemsData,
+                    {
+                        full_name: address.full_name,
+                        address_line1: address.address_line1,
+                        address_line2: address.address_line2,
+                        city: address.city,
+                        state: address.state,
+                        pincode: address.pincode,
+                        phone: address.phone,
+                    },
+                    "placed",
+                    shippingAmount,
+                );
+                // We don't await this to keep response fast, or we can await if we want to ensure it sent.
+                // Vercel serverless functions might kill background tasks if we don't await.
+                // Safest to await or use waitUntil (if available in Next 15/latest).
+                // Next.js App Router API routes: await is safe.
+                await emailPromise;
+            } catch (err) {
+                console.error("Failed to send COD confirmation email:", err);
+            }
         }
 
         // Create payment record
@@ -519,7 +613,7 @@ export async function POST(request: NextRequest) {
                 {
                     error: "Failed to initialize Razorpay order. Please check server logs or ensure the Edge Function is deployed and configured correctly.",
                 },
-                { status: 500 }
+                { status: 500 },
             );
         }
 
@@ -572,7 +666,7 @@ export async function GET(request: NextRequest) {
             authUser.id,
             status ? { status: status as OrderStatus } : {},
             limit,
-            (page - 1) * limit
+            (page - 1) * limit,
         );
 
         if (error) {
@@ -592,7 +686,7 @@ export async function GET(request: NextRequest) {
                     order_items: itemsResult.data || [],
                     payments: paymentsResult.data || [],
                 };
-            })
+            }),
         );
 
         return NextResponse.json({

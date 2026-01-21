@@ -2,35 +2,70 @@
 @import "@glanz/ui/src/styles/tailwind.css";
 
 @theme {
-  --color-primary: var(--primary);
-  --color-secondary: var(--secondary);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+    --color-primary: var(--primary);
+    --color-secondary: var(--secondary);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --font-playfair: var(--font-playfair-display), "Playfair Display", serif;
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  
-  /* Glanz Brand Colors */
-  --primary: #2d3394; /* Deep Blue */
-  --secondary: #e11d48; /* Rose Red */
-  
-  /* Additional semantic overrides if needed */
+    --background: #eef1fb;
+    --foreground: #171717;
+
+    /* Glanz Brand Colors */
+    --primary: #2d3394;
+    --secondary: #e11d48;
+
+    /* Additional semantic overrides if needed */
 }
 
-
+body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+        var(--font-poppins),
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
+}
 
 /* Custom Utilities */
 .hide-scrollbar::-webkit-scrollbar {
-  display: none;
+    display: none;
 }
 
 .hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }
 
 .safe-area-pb {
-  padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes deep-bounce {
+    0%,
+    100% {
+        transform: translateY(-250%);
+        animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+    }
+    50% {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+    }
+}
+
+.animate-deep-bounce {
+    animation: deep-bounce 1s infinite;
+}
+
+.font-playfair-custom {
+    font-family: var(--font-playfair-display), "Playfair Display", serif;
 }

@@ -23,7 +23,7 @@ export function TopDealsSection({ products, title = "Top Deals" }: TopDealsSecti
     }
 
     return (
-        <section className="bg-white py-6">
+        <section className="py-6">
             <div className="px-4 mb-4">
                 <div className="flex items-center gap-3">
                     <h2 className="text-lg font-bold text-gray-900">{title}</h2>
@@ -36,9 +36,9 @@ export function TopDealsSection({ products, title = "Top Deals" }: TopDealsSecti
                         <Link
                             key={product.id}
                             href={`/products/${product.slug}`}
-                            className="flex-shrink-0 w-[160px] group"
+                            className="shrink-0 w-[160px] group"
                         >
-                            <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-gray-100 mb-2">
+                            <div className="relative w-full aspect-3/4 rounded-lg overflow-hidden bg-gray-100 mb-2">
                                 <Image
                                     src={product.image}
                                     alt={product.name}

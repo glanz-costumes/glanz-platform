@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
                         Please check your inbox and click the link to reset your password. The link will expire in 1 hour.
                     </p>
                     <Link
-                        href="/auth/signin"
+                        href="/login"
                         className="inline-block py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg font-medium text-sm sm:text-base text-white bg-(--primary) hover:bg-[#0320a0] transition-colors"
                     >
                         Back to Sign In
@@ -109,7 +109,7 @@ export default function ForgotPasswordPage() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
                         />
                     </div>
 
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
                 {/* Back to Sign In Link */}
                 <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-600">
                     Remember your password?{" "}
-                    <Link href="/auth/signin" className="text-(--primary) font-medium hover:underline">
+                    <Link href="/login" className="text-(--primary) font-medium hover:underline">
                         Sign in
                     </Link>
                 </p>

@@ -34,7 +34,6 @@ function SignupContent() {
     const [confirmPassword, setConfirmPassword] = React.useState("");
     const [fullName, setFullName] = React.useState("");
     const [acceptTerms, setAcceptTerms] = React.useState(false);
-    const [error, setError] = React.useState<string | null>(null);
 
     // Redirect if already authenticated
     useEffect(() => {
@@ -51,19 +50,15 @@ function SignupContent() {
             return;
         }
 
-        setError(null);
-
         // Validation
         if (!email || !password || !confirmPassword || !fullName) {
             const msg = "All fields are required";
-            setError(msg);
             toast.error(msg);
             return;
         }
 
         if (!acceptTerms) {
             const msg = "Please accept the terms and conditions";
-            setError(msg);
             toast.error(msg);
             return;
         }
@@ -72,7 +67,6 @@ function SignupContent() {
         const trimmedEmail = email.trim().toLowerCase();
         if (!trimmedEmail) {
             const msg = "Please enter a valid email address";
-            setError(msg);
             toast.error(msg);
             return;
         }
@@ -81,7 +75,6 @@ function SignupContent() {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(trimmedEmail)) {
             const msg = "Please enter a valid email address";
-            setError(msg);
             toast.error(msg);
             return;
         }
@@ -90,7 +83,6 @@ function SignupContent() {
         const trimmedFullName = fullName.trim();
         if (!trimmedFullName || trimmedFullName.length < 2) {
             const msg = "Please enter your full name (at least 2 characters)";
-            setError(msg);
             toast.error(msg);
             return;
         }
@@ -98,14 +90,12 @@ function SignupContent() {
         const passwordValidation = validatePassword(password);
         if (!passwordValidation.valid) {
             const msg = passwordValidation.errors[0] || "Invalid password";
-            setError(msg);
             toast.error(msg);
             return;
         }
 
         if (password !== confirmPassword) {
             const msg = "Passwords do not match";
-            setError(msg);
             toast.error(msg);
             return;
         }
@@ -117,7 +107,7 @@ function SignupContent() {
                     // Handle email confirmation requirement
                     if (data.requiresEmailVerification || (!data.session && !data.user)) {
                         toast.success(
-                            "Account created successfully! Please check your email to verify your account before signing in."
+                            "Account created successfully! Please check your email to verify your account before signing in.",
                         );
                         router.push("/auth/verify-email?email=" + encodeURIComponent(trimmedEmail));
                     } else if (data.session && data.user) {
@@ -157,10 +147,9 @@ function SignupContent() {
                         errorMessage = "Invalid input. Please check all fields and try again.";
                     }
 
-                    setError(errorMessage);
                     toast.error(errorMessage);
                 },
-            }
+            },
         );
     };
 
@@ -171,10 +160,9 @@ function SignupContent() {
                 onError: (error: unknown) => {
                     const err = error as { message?: string };
                     const errorMessage = err.message || "Failed to sign in with Google";
-                    setError(errorMessage);
                     toast.error(errorMessage);
                 },
-            }
+            },
         );
     };
 
@@ -188,13 +176,6 @@ function SignupContent() {
                     <h1 className="text-2xl sm:text-3xl font-bold text-(--foreground) mb-1.5 sm:mb-2">Create Account</h1>
                     <p className="text-sm sm:text-base text-gray-600">Sign up to start shopping</p>
                 </div>
-
-                {/* Error Message */}
-                {error && (
-                    <div className="mb-3 sm:mb-4 p-2.5 sm:p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs sm:text-sm">
-                        {error}
-                    </div>
-                )}
 
                 {/* Email/Password Form */}
                 <form onSubmit={handleEmailSignup} className="space-y-3 sm:space-y-4">
@@ -210,7 +191,7 @@ function SignupContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -226,7 +207,7 @@ function SignupContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -242,7 +223,7 @@ function SignupContent() {
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Create a password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <p className="mt-1 text-[10px] sm:text-xs text-gray-500">
                             Must be at least 8 characters with uppercase, lowercase, number, and special character
@@ -264,7 +245,7 @@ function SignupContent() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Confirm your password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -322,7 +303,7 @@ function SignupContent() {
                     type="button"
                     onClick={handleGoogleSignup}
                     disabled={isLoading}
-                    className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
+                    className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
                 >
                     {googleSignInMutation.isPending ? (
                         <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
@@ -354,7 +335,7 @@ function SignupContent() {
                 {/* Sign In Link */}
                 <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-600">
                     Already have an account?{" "}
-                    <Link href="/auth/signin" className="text-(--primary) font-medium hover:underline">
+                    <Link href="/login" className="text-(--primary) font-medium hover:underline">
                         Sign in
                     </Link>
                 </p>

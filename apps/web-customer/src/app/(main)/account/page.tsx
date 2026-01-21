@@ -38,7 +38,7 @@ export default function ProfilePage() {
     // Show loading if auth is still loading
     if (isLoading || !user) {
         return (
-            <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+            <div className="rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
                 <div className="space-y-3 sm:space-y-4">
                     <div className="h-5 sm:h-6 bg-gray-200 rounded w-36 sm:w-48 animate-pulse" />
                     <div className="h-9 sm:h-10 bg-gray-200 rounded animate-pulse" />
@@ -138,7 +138,7 @@ export default function ProfilePage() {
     return (
         <div className="space-y-4 sm:space-y-6">
             {/* Profile Form */}
-            <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+            <div className="bg-background rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
                 <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">Personal Information</h2>
 
                 <form onSubmit={handleSaveProfile} className="space-y-3 sm:space-y-4">
@@ -156,7 +156,7 @@ export default function ProfilePage() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isSaving}
                             placeholder="Enter your full name"
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
@@ -172,7 +172,7 @@ export default function ProfilePage() {
                             type="email"
                             value={email}
                             disabled
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-gray-50 text-gray-500 text-sm sm:text-base cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background text-gray-500 text-sm sm:text-base cursor-not-allowed"
                         />
                         <p className="text-[10px] sm:text-xs text-gray-400 mt-1">Email cannot be changed</p>
                     </div>
@@ -191,7 +191,7 @@ export default function ProfilePage() {
                             onChange={(e) => setPhone(e.target.value)}
                             disabled={isSaving}
                             placeholder="Enter your phone number"
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
@@ -206,7 +206,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Change Password */}
-            <div className="bg-white rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
+            <div className="rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
                 <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">Change Password</h2>
 
                 <form onSubmit={handleChangePassword} className="space-y-3 sm:space-y-4">

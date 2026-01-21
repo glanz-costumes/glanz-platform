@@ -3,7 +3,7 @@
   "outputDirectory": ".next",
   "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs",
-  "rootDirectory": "apps/web-customer",
+
   "rewrites": [
     {
       "source": "/(.*)",

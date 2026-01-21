@@ -101,10 +101,10 @@ function SignupContent() {
             }
 
             toast.success("Account created successfully! Please check your email to verify your account.");
-            
+
             // Small delay to ensure state is synced
-            await new Promise(resolve => setTimeout(resolve, 300));
-            
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
             router.push("/login");
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
@@ -133,8 +133,8 @@ function SignupContent() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 py-12">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background py-12">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl">
                 {/* Header */}
                 <div className="text-center mb-8">
                     <Link href="/" className="inline-block mb-4">
@@ -158,7 +158,7 @@ function SignupContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
@@ -174,7 +174,7 @@ function SignupContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
@@ -190,8 +190,8 @@ function SignupContent() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isLoading}
-                            placeholder="Create a password (min 8 characters)"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            placeholder="8+ chars, 1 upper, 1 lower, 1 number, 1 special"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
@@ -208,14 +208,14 @@ function SignupContent() {
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Confirm your password"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                         />
                     </div>
 
                     <button
                         type="submit"
                         disabled={isLoading || isGoogleLoading}
-                        className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90 mt-2"
+                        className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90 mt-2"
                     >
                         {isLoading ? "Creating account..." : "Create Account"}
                     </button>
@@ -263,7 +263,7 @@ function SignupContent() {
                 {/* Login link */}
                 <p className="mt-6 text-center text-sm text-gray-500">
                     Already have an account?{" "}
-                    <Link href="/login" className="font-semibold text-[var(--primary)] hover:underline">
+                    <Link href="/login" className="font-semibold text-(--primary) hover:underline">
                         Sign in
                     </Link>
                 </p>
@@ -275,18 +275,18 @@ function SignupContent() {
 // Loading fallback
 function SignupSkeleton() {
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl animate-pulse">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl animate-pulse">
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-200 mb-4" />
-                    <div className="h-6 bg-gray-200 rounded w-32 mx-auto mb-2" />
-                    <div className="h-4 bg-gray-200 rounded w-48 mx-auto" />
+                    <div className="h-6 bg-background rounded w-32 mx-auto mb-2" />
+                    <div className="h-4 bg-background rounded w-48 mx-auto" />
                 </div>
                 <div className="space-y-4">
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
                 </div>
             </div>
         </div>

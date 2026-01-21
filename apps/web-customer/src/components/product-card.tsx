@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
-
-import { formatPrice } from "@/lib/formatters";
 
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
@@ -52,11 +50,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
     const { toggleWishlist, isInWishlist } = useWishlistStore();
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+    // Use useSyncExternalStore for hydration-safe client detection
+    // This avoids the "setState in useEffect" lint warning
+    const isMounted = useSyncExternalStore(
+        () => () => {}, // subscribe (noop)
+        () => true, // getSnapshot (client)
+        () => false, // getServerSnapshot (server)
+    );
 
     const isWishlisted = isMounted && isInWishlist(String(product.id));
 
@@ -113,11 +113,11 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
 
     return (
         <div
-            className="group relative transition-all duration-300 hover:-translate-y-2"
+            className="group relative transition-all duration-300 sm:hover:-translate-y-2"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
+            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
                 <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}
@@ -138,13 +138,13 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                         </span>
                     )}
                     {product.isNew && !isOutOfStock && (
-                        <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
+                        <span className="px-3 py-1 w-max bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
                             New
                         </span>
                     )}
                     {product.originalPrice && (
                         <span className="px-3 w-max py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% Off
                         </span>
                     )}
                 </div>
@@ -156,8 +156,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                             isHovered ? "md:opacity-100 md:translate-y-0" : ""
                         }`}
                     >
-                        {isOutOfStock ? 
-                        (
+                        {isOutOfStock ? (
                             <button
                                 disabled
                                 className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed sm:flex hidden items-center justify-center gap-2"
@@ -172,8 +171,7 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                                 </svg>
                                 <span className="hidden md:inline">Out of Stock</span>
                             </button>
-                        ) 
-                        : (
+                        ) : (
                             <button
                                 onClick={handleAddToCart}
                                 disabled={isAdding}
@@ -254,9 +252,9 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
                     </h3>
                 </Link>
                 <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-gray-900">₹{formatPrice(product.price)}</span>
+                    <span className="font-bold text-sm md:text-base text-primary">₹{product.price.toFixed(2)}</span>
                     {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">₹{formatPrice(product.originalPrice)}</span>
+                        <span className="text-sm text-gray-400 line-through">₹{product.originalPrice.toFixed(2)}</span>
                     )}
                 </div>
             </div>

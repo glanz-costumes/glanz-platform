@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useFilterStore, GenderOption } from "@/stores/use-filter-store";
+import { useFilterStore, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 import { Category } from "@glanz/contracts";
 import { createBrowserClient } from "@supabase/ssr";
 import { getCategories } from "@glanz/supabase-client";
@@ -17,14 +17,22 @@ const GENDER_OPTIONS: { value: GenderOption; label: string }[] = [
     { value: "unisex", label: "Unisex" },
 ];
 
+const AGE_GROUP_OPTIONS: { value: AgeGroupOption; label: string }[] = [
+    { value: "child", label: "Kids" },
+    { value: "teen", label: "Teens" },
+    { value: "adult", label: "Adults" },
+];
+
 export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
     const {
         selectedCategories,
         selectedGenders,
+        selectedAgeGroups,
         priceRange,
         includeOutOfStock,
         toggleCategory,
         toggleGender,
+        toggleAgeGroup,
         setPriceRange,
         setIncludeOutOfStock,
         resetFilters,
@@ -40,7 +48,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
         setIsLoadingMore(true);
         const supabase = createBrowserClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         );
 
         const limit = 6;
@@ -59,10 +67,10 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
     };
 
     return (
-        <div className="w-full bg-white rounded-2xl border border-gray-100 p-6">
+        <div className="w-full bg-background rounded-2xl border border-gray-100 p-6">
             <div className="flex items-center justify-between mb-6">
                 <h3 className="font-bold text-lg text-gray-900">Filters</h3>
-                <button onClick={resetFilters} className="cursor-pointer text-sm text-[var(--primary)] hover:underline">
+                <button onClick={resetFilters} className="cursor-pointer text-sm text-(--primary) hover:underline">
                     Clear All
                 </button>
             </div>
@@ -78,11 +86,11 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                                     type="checkbox"
                                     checked={selectedCategories.includes(cat.slug)}
                                     onChange={() => toggleCategory(cat.slug)}
-                                    className="peer h-5 w-5 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]/20 transition-all"
+                                    className="peer h-5 w-5 rounded border-gray-300 text-(--primary) focus:ring-(--primary)/20 transition-all"
                                 />
                             </div>
                             <span
-                                className={`transition-colors ${selectedCategories.includes(cat.slug) ? "text-[var(--primary)] font-medium" : "text-gray-600 group-hover:text-[var(--primary)]"}`}
+                                className={`transition-colors ${selectedCategories.includes(cat.slug) ? "text-(--primary) font-medium" : "text-gray-600 group-hover:text-(--primary)"}`}
                             >
                                 {cat.name}
                             </span>
@@ -93,7 +101,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                     <button
                         onClick={loadMoreCategories}
                         disabled={isLoadingMore}
-                        className="mt-4 text-sm font-medium text-[var(--primary)] hover:underline disabled:opacity-50"
+                        className="mt-4 text-sm font-medium text-(--primary) hover:underline disabled:opacity-50"
                     >
                         {isLoadingMore ? "Loading..." : "Show More"}
                     </button>
@@ -110,10 +118,32 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                                 type="checkbox"
                                 checked={selectedGenders.includes(option.value)}
                                 onChange={() => toggleGender(option.value)}
-                                className="h-5 w-5 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]/20 transition-all"
+                                className="h-5 w-5 rounded border-gray-300 text-(--primary) focus:ring-(--primary)/20 transition-all"
                             />
                             <span
-                                className={`transition-colors ${selectedGenders.includes(option.value) ? "text-[var(--primary)] font-medium" : "text-gray-600 group-hover:text-[var(--primary)]"}`}
+                                className={`transition-colors ${selectedGenders.includes(option.value) ? "text-(--primary) font-medium" : "text-gray-600 group-hover:text-(--primary)"}`}
+                            >
+                                {option.label}
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </div>
+
+            {/* Age Group */}
+            <div className="mb-8">
+                <h4 className="font-semibold text-sm text-gray-900 mb-4 uppercase tracking-wide">Age Group</h4>
+                <div className="space-y-3">
+                    {AGE_GROUP_OPTIONS.map((option) => (
+                        <label key={option.value} className="flex items-center gap-3 cursor-pointer group">
+                            <input
+                                type="checkbox"
+                                checked={selectedAgeGroups.includes(option.value)}
+                                onChange={() => toggleAgeGroup(option.value)}
+                                className="h-5 w-5 rounded border-gray-300 text-(--primary) focus:ring-(--primary)/20 transition-all"
+                            />
+                            <span
+                                className={`transition-colors ${selectedAgeGroups.includes(option.value) ? "text-(--primary) font-medium" : "text-gray-600 group-hover:text-(--primary)"}`}
                             >
                                 {option.label}
                             </span>
@@ -133,7 +163,7 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                         step="100"
                         value={priceRange[1]}
                         onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
-                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-(--primary)"
                     />
                     <div className="flex items-center justify-between text-sm text-gray-500">
                         <span>₹{priceRange[0]}</span>
@@ -150,9 +180,9 @@ export function FilterSidebar({ initialCategories = [] }: FilterSidebarProps) {
                         type="checkbox"
                         checked={includeOutOfStock}
                         onChange={(e) => setIncludeOutOfStock(e.target.checked)}
-                        className="peer h-5 w-5 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]/20 transition-all"
+                        className="peer h-5 w-5 rounded border-gray-300 text-(--primary) focus:ring-(--primary)/20 transition-all"
                     />
-                    <span className="text-gray-600 group-hover:text-[var(--primary)] transition-colors">
+                    <span className="text-gray-600 group-hover:text-(--primary) transition-colors">
                         Include out of stock
                     </span>
                 </label>

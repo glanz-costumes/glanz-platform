@@ -1,15 +1,30 @@
 /**
  * Next.js Middleware for Supabase Auth
  *
- * This middleware handles authentication cookie management for:
+ * This middleware handles:
  * - Session refresh on each request
  * - PKCE code verifier storage during OAuth flows
+ * - Protected route redirects (unauthenticated users → login)
+ * - Auth page redirects (authenticated users → home)
  */
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
+// Routes that require authentication
+const protectedRoutes = ["/account", "/orders", "/checkout", "/wishlist", "/cart"];
+
+// Auth routes that should redirect to home if already authenticated
+const authRoutes = ["/login", "/signup"];
+
+/**
+ * Check if the current path matches any of the specified routes
+ */
+function matchesRoute(pathname: string, routes: string[]): boolean {
+    return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
+
+export async function proxy(request: NextRequest) {
     let response = NextResponse.next({
         request: {
             headers: request.headers,
@@ -28,7 +43,13 @@ export async function middleware(request: NextRequest) {
             getAll() {
                 return request.cookies.getAll();
             },
-            setAll(cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }>) {
+            setAll(
+                cookiesToSet: Array<{
+                    name: string;
+                    value: string;
+                    options?: Record<string, unknown>;
+                }>
+            ) {
                 // First set cookies on the request (for downstream)
                 cookiesToSet.forEach(({ name, value }) => {
                     request.cookies.set(name, value);
@@ -53,9 +74,28 @@ export async function middleware(request: NextRequest) {
         },
     });
 
-    // Refresh session if expired - required for Server Components
-    // This also handles the PKCE flow by storing the code verifier in cookies
-    await supabase.auth.getUser();
+    // Get the current user session
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+
+    const { pathname } = request.nextUrl;
+
+    // Protected routes: redirect unauthenticated users to login
+    if (matchesRoute(pathname, protectedRoutes) && !user) {
+        const loginUrl = new URL("/login", request.url);
+        // Store the original URL to redirect back after login
+        loginUrl.searchParams.set("returnTo", pathname);
+        return NextResponse.redirect(loginUrl);
+    }
+
+    // Auth routes: redirect authenticated users to home
+    if (matchesRoute(pathname, authRoutes) && user) {
+        // Check if there's a returnTo parameter
+        const returnTo = request.nextUrl.searchParams.get("returnTo");
+        const redirectUrl = new URL(returnTo || "/", request.url);
+        return NextResponse.redirect(redirectUrl);
+    }
 
     return response;
 }
@@ -72,6 +112,4 @@ export const config = {
          */
         "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
     ],
-    // Don't block public routes - let components handle redirects
 };
-

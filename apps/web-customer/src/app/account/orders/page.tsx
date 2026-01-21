@@ -75,9 +75,10 @@ export default function OrdersPage() {
 
                 const data = await response.json();
                 setOrders(data.orders || []);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error("Error fetching orders:", err);
-                setError(err.message || "Failed to load orders");
+                const message = err instanceof Error ? err.message : "Failed to load orders";
+                setError(message);
             } finally {
                 setLoading(false);
             }
@@ -90,7 +91,7 @@ export default function OrdersPage() {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                     <p className="text-gray-600">Loading orders...</p>
                 </div>
             </div>
@@ -104,8 +105,8 @@ export default function OrdersPage() {
                     <h1 className="text-2xl font-bold text-gray-900 mb-4">Please sign in</h1>
                     <p className="text-gray-500 mb-8">You need to be signed in to view your orders</p>
                     <Link
-                        href="/auth/signin"
-                        className="px-6 py-3 bg-[var(--primary)] text-white font-semibold rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
+                        href="/login"
+                        className="px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors"
                     >
                         Sign In
                     </Link>
@@ -118,7 +119,9 @@ export default function OrdersPage() {
         <div className="bg-gray-50 min-h-screen pb-12">
             <div className="container mx-auto px-6 py-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">My Orders</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-gray-900 mb-2">
+                        My Orders
+                    </h1>
                     <p className="text-gray-600">View and track all your orders</p>
                 </div>
 
@@ -127,7 +130,7 @@ export default function OrdersPage() {
                     <select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--primary)] focus:border-[var(--primary)]"
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
                     >
                         <option value="">All Orders</option>
                         <option value="pending">Pending</option>
@@ -158,10 +161,10 @@ export default function OrdersPage() {
                             </svg>
                         </div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2">No orders found</h3>
-                        <p className="text-gray-500 mb-8">You haven't placed any orders yet.</p>
+                        <p className="text-gray-500 mb-8">You haven&apos;t placed any orders yet.</p>
                         <Link
                             href="/products"
-                            className="inline-block px-6 py-3 bg-[var(--primary)] text-white font-semibold rounded-lg hover:bg-[var(--primary)]/90 transition-colors"
+                            className="inline-block px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors"
                         >
                             Start Shopping
                         </Link>
@@ -187,7 +190,7 @@ export default function OrdersPage() {
                                                 </h3>
                                                 <span
                                                     className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                                                        order.status
+                                                        order.status,
                                                     )}`}
                                                 >
                                                     {formatStatus(order.status)}
@@ -249,4 +252,3 @@ export default function OrdersPage() {
         </div>
     );
 }
-

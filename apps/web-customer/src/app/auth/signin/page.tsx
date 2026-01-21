@@ -36,7 +36,7 @@ function SigninContent() {
     // Clear error from URL
     useEffect(() => {
         if (errorParam) {
-            window.history.replaceState({}, "", "/auth/signin");
+            window.history.replaceState({}, "", "/login");
         }
     }, [errorParam]);
 
@@ -108,7 +108,7 @@ function SigninContent() {
                     setError(errorMessage);
                     toast.error(errorMessage);
                 },
-            }
+            },
         );
     };
 
@@ -122,7 +122,7 @@ function SigninContent() {
                     setError(errorMessage);
                     toast.error(errorMessage);
                 },
-            }
+            },
         );
     };
 
@@ -158,7 +158,7 @@ function SigninContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -182,7 +182,7 @@ function SigninContent() {
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -218,7 +218,7 @@ function SigninContent() {
                     type="button"
                     onClick={handleGoogleSignin}
                     disabled={isLoading}
-                    className="w-full cursor-pointer py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
+                    className="w-full cursor-pointer py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
                 >
                     {googleSignInMutation.isPending ? (
                         <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>

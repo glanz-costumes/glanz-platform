@@ -4,7 +4,7 @@ export function TrustBadges() {
     const badges = [
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -14,25 +14,11 @@ export function TrustBadges() {
                 </svg>
             ),
             title: "Secure Payment",
-            description: "100% Secure & Safe",
+            description: "100% Encrypted",
         },
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-                    />
-                </svg>
-            ),
-            title: "Easy Returns",
-            description: "7 Days Return Policy",
-        },
-        {
-            icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -42,38 +28,49 @@ export function TrustBadges() {
                 </svg>
             ),
             title: "Free Shipping",
-            description: "On Orders Over ₹1999",
+            description: "On orders over ₹1999",
         },
         {
             icon: (
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <rect x="3" y="6" width="18" height="12" rx="2" ry="2" strokeWidth="1.5" />
+                    <circle cx="12" cy="12" r="3" strokeWidth="1.5" />
+                    <path d="M7 10h.01M17 14h.01" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            ),
+            title: "Cash on Delivery",
+            description: "Pay when it arrives",
+        },
+        {
+            icon: (
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={1.5}
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
                     />
                 </svg>
             ),
             title: "24/7 Support",
-            description: "Dedicated Customer Care",
+            description: "Dedicated assistance",
         },
     ];
 
     return (
-        <section className="py-4 md:py-6 bg-pink-50 border-y border-gray-100">
-            <div className="container mx-auto px-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8">
-                    {badges.map((badge, index) => (
-                        <div key={index} className="flex items-center gap-3 md:justify-center">
-                            <div className="text-[var(--primary)] flex-shrink-0">{badge.icon}</div>
-                            <div>
-                                <h3 className="font-semibold text-sm md:text-base text-gray-900">{badge.title}</h3>
-                                <p className="text-xs md:text-sm text-gray-600 hidden md:block">{badge.description}</p>
-                            </div>
+        <section className="py-6 sm:py-8 md:py-10 lg:py-12 border-b border-gray-100">
+            <div className="container mx-auto px-4 sm:px-6 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
+                {badges.map((badge, index) => (
+                    <div key={index} className="flex items-center gap-3 sm:gap-4">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-(--primary)/10 flex items-center justify-center text-(--primary) shrink-0">
+                            {badge.icon}
                         </div>
-                    ))}
-                </div>
+                        <div>
+                            <h4 className="font-bold text-xs sm:text-sm text-gray-900">{badge.title}</h4>
+                            <p className="text-[10px] sm:text-xs text-gray-500">{badge.description}</p>
+                        </div>
+                    </div>
+                ))}
             </div>
         </section>
     );

@@ -33,7 +33,7 @@ function VerifyEmailContent() {
                 setEmail(session.user.email);
             } else if (!email && !emailFromUrl) {
                 // No email available, redirect to signin
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
         }
@@ -56,7 +56,7 @@ function VerifyEmailContent() {
             } = await supabase.auth.getUser();
 
             if (!authUser) {
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
 
@@ -104,7 +104,7 @@ function VerifyEmailContent() {
 
             if (!emailToUse) {
                 toast.error("Email address not found. Please sign in again.");
-                router.push("/auth/signin");
+                router.push("/login");
                 return;
             }
 
@@ -203,7 +203,7 @@ function VerifyEmailContent() {
                             <button
                                 onClick={handleResendEmail}
                                 disabled={isResending}
-                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-(--primary) border-2 border-(--primary) bg-white hover:bg-(--primary) hover:text-white disabled:opacity-60 transition-colors"
+                                className="w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-xs sm:text-sm text-(--primary) border-2 border-(--primary) hover:bg-(--primary) hover:text-white disabled:opacity-60 transition-colors"
                             >
                                 {isResending ? "Sending..." : "Resend Verification Email"}
                             </button>
@@ -216,7 +216,7 @@ function VerifyEmailContent() {
                                 {isChecking ? "Checking..." : "Check Verification Status"}
                             </button>
 
-                            <Link href="/auth/signin" className="block text-xs sm:text-sm text-(--primary) hover:underline">
+                            <Link href="/login" className="block text-xs sm:text-sm text-(--primary) hover:underline">
                                 Back to Sign In
                             </Link>
                         </div>

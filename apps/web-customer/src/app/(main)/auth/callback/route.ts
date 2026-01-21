@@ -19,15 +19,15 @@ export async function GET(request: NextRequest) {
         console.error("OAuth error:", error, error_description);
         return NextResponse.redirect(
             new URL(
-                `/auth/signin?error=${encodeURIComponent(error_description || "Authentication cancelled")}`,
-                requestUrl.origin
-            )
+                `/login?error=${encodeURIComponent(error_description || "Authentication cancelled")}`,
+                requestUrl.origin,
+            ),
         );
     }
 
     // No code provided
     if (!code) {
-        return NextResponse.redirect(new URL("/auth/signin?error=No+authorization+code+provided", requestUrl.origin));
+        return NextResponse.redirect(new URL("/login?error=No+authorization+code+provided", requestUrl.origin));
     }
 
     // Create a response first so we can modify its cookies
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
         if (exchangeError) {
             console.error("Code exchange error:", exchangeError);
             return NextResponse.redirect(
-                new URL(`/auth/signin?error=${encodeURIComponent(exchangeError.message)}`, requestUrl.origin)
+                new URL(`/login?error=${encodeURIComponent(exchangeError.message)}`, requestUrl.origin),
             );
         }
 
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
         } = await supabase.auth.getUser();
 
         if (!authUser) {
-            return NextResponse.redirect(new URL("/auth/signin?error=Authentication+failed", requestUrl.origin));
+            return NextResponse.redirect(new URL("/login?error=Authentication+failed", requestUrl.origin));
         }
 
         // Check if user exists in users table (with professional polling)
@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
                     console.error("[Auth] OAuth callback: Failed to create user record:", createError);
                     await supabase.auth.signOut();
                     return NextResponse.redirect(
-                        new URL("/auth/signin?error=Account+setup+failed.+Please+try+again.", requestUrl.origin)
+                        new URL("/login?error=Account+setup+failed.+Please+try+again.", requestUrl.origin),
                     );
                 }
             } else {
@@ -139,9 +139,8 @@ export async function GET(request: NextRequest) {
         // Success! User is authenticated and has a user record
         // Response already has the redirect URL and cookies set
         return response;
-
     } catch (err) {
         console.error("Callback error:", err);
-        return NextResponse.redirect(new URL("/auth/signin?error=Authentication+failed", requestUrl.origin));
+        return NextResponse.redirect(new URL("/login?error=Authentication+failed", requestUrl.origin));
     }
 }

@@ -29,21 +29,20 @@ export function BottomNavbar() {
             ),
         },
         {
-            label: "Shops",
-            href: "/vendors",
+            label: "Cart",
+            href: "/cart",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h2l2.5 10h9l2-6H6.5" />
+                    <circle cx="9" cy="20" r="1" />
+                    <circle cx="17" cy="20" r="1" />
                 </svg>
             ),
             activeIcon: (
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    <path d="M3 4h2l2.5 10h9l2-6H6.5z" />
+                    <circle cx="9" cy="20" r="1.5" />
+                    <circle cx="17" cy="20" r="1.5" />
                 </svg>
             ),
         },
@@ -68,7 +67,7 @@ export function BottomNavbar() {
         },
         {
             label: "Orders",
-            href: user ? "/orders" : "/auth/signin",
+            href: user ? "/orders" : "/login",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -87,7 +86,7 @@ export function BottomNavbar() {
         },
         {
             label: "Profile",
-            href: user ? "/account" : "/auth/signin",
+            href: user ? "/account" : "/login",
             icon: (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -113,13 +112,12 @@ export function BottomNavbar() {
     }
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 lg:hidden safe-area-bottom">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-gray-200 lg:hidden safe-area-bottom">
             <div className="flex items-center justify-around h-16">
                 {navItems.map((item, index) => {
                     const isActive =
                         pathname === item.href ||
                         (item.href === "/" && pathname === "/") ||
-                        (item.href === "/vendors" && pathname?.startsWith("/vendors")) ||
                         (item.href === "/categories" && pathname?.startsWith("/categories")) ||
                         (item.href === "/orders" && pathname?.startsWith("/orders")) ||
                         (item.href === "/account" && pathname?.startsWith("/account"));
@@ -128,13 +126,11 @@ export function BottomNavbar() {
                             key={`${item.label}-${index}`}
                             href={item.href}
                             className={`flex flex-col items-center justify-center gap-1 flex-1 h-full relative ${
-                                isActive ? "text-[var(--primary)]" : "text-gray-600"
+                                isActive ? "text-(--primary)" : "text-gray-600"
                             }`}
                         >
                             <div className="relative">{isActive ? item.activeIcon : item.icon}</div>
-                            <span
-                                className={`text-[10px] font-medium ${isActive ? "text-[var(--primary)]" : "text-gray-600"}`}
-                            >
+                            <span className={`text-[10px] font-medium ${isActive ? "text-(--primary)" : "text-gray-600"}`}>
                                 {item.label}
                             </span>
                         </Link>

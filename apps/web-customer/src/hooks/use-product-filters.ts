@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useFilterStore, SortOption, GenderOption } from "@/stores/use-filter-store";
+import { useFilterStore, SortOption, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 
 export function useProductFilters() {
     const router = useRouter();
@@ -14,14 +14,18 @@ export function useProductFilters() {
     const {
         selectedCategories,
         selectedGenders,
+        selectedAgeGroups,
         priceRange,
         includeOutOfStock,
+        showDeals,
         sortOption,
         searchQuery,
         setCategories,
         setGenders,
+        setAgeGroups,
         setPriceRange,
         setIncludeOutOfStock,
+        setShowDeals,
         setSortOption,
         setSearchQuery,
     } = useFilterStore();
@@ -51,9 +55,17 @@ export function useProductFilters() {
         const includeOos = searchParams.get("include_out_of_stock");
         setIncludeOutOfStock(includeOos === "true");
 
+        // Deals
+        const deals = searchParams.get("deals");
+        setShowDeals(deals === "true");
+
         // Gender
         const genders = searchParams.getAll("gender") as GenderOption[];
         setGenders(genders);
+
+        // Age Groups
+        const ageGroups = searchParams.getAll("age_group") as AgeGroupOption[];
+        setAgeGroups(ageGroups);
 
         // Sort
         const sort = searchParams.get("sort");
@@ -67,7 +79,17 @@ export function useProductFilters() {
 
         // Mark hydration as complete after URL sync
         isHydratedRef.current = true;
-    }, [searchParams, setCategories, setGenders, setPriceRange, setIncludeOutOfStock, setSortOption, setSearchQuery]);
+    }, [
+        searchParams,
+        setCategories,
+        setGenders,
+        setAgeGroups,
+        setPriceRange,
+        setIncludeOutOfStock,
+        setShowDeals,
+        setSortOption,
+        setSearchQuery,
+    ]);
 
     // 2. Sync from Store to URL (skip on initial mount)
     const updateUrl = useCallback(() => {
@@ -81,6 +103,10 @@ export function useProductFilters() {
             selectedGenders.forEach((g) => params.append("gender", g));
         }
 
+        if (selectedAgeGroups.length > 0) {
+            selectedAgeGroups.forEach((a) => params.append("age_group", a));
+        }
+
         if (priceRange[0] > 0 || priceRange[1] < 10000) {
             params.set("min_price", priceRange[0].toString());
             params.set("max_price", priceRange[1].toString());
@@ -88,6 +114,10 @@ export function useProductFilters() {
 
         if (includeOutOfStock) {
             params.set("include_out_of_stock", "true");
+        }
+
+        if (showDeals) {
+            params.set("deals", "true");
         }
 
         if (sortOption !== "newest") {
@@ -101,7 +131,17 @@ export function useProductFilters() {
         // Mark that we're about to update URL (to skip URL->Store sync)
         isUpdatingUrl.current = true;
         router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, router]);
+    }, [
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        showDeals,
+        sortOption,
+        searchQuery,
+        router,
+    ]);
 
     // Automatically update URL when state changes (skip initial mount)
     useEffect(() => {
@@ -115,7 +155,17 @@ export function useProductFilters() {
         }, 100);
 
         return () => clearTimeout(timeout);
-    }, [selectedCategories, selectedGenders, priceRange, includeOutOfStock, sortOption, searchQuery, updateUrl]);
+    }, [
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        showDeals,
+        sortOption,
+        searchQuery,
+        updateUrl,
+    ]);
 
     return {
         updateUrl,

@@ -50,16 +50,16 @@ export function ProductGallery({ images }: ProductGalleryProps) {
     };
 
     return (
-        <div className="flex flex-col-reverse md:flex-row gap-4 h-full">
+        <div className="flex flex-col-reverse md:flex-row gap-4">
             {/* Thumbnails (Desktop) */}
-            <div className="hidden md:flex flex-col gap-3 w-20 overflow-y-auto scrollbar-hide h-[calc(100vh-200px)] max-h-[600px]">
+            <div className="hidden md:flex flex-col gap-3 w-20 overflow-y-auto scrollbar-hide max-h-[400px]">
                 {images.map((img, idx) => (
                     <button
                         key={idx}
                         onClick={() => setActiveIndex(idx)}
-                        className={`relative w-20 h-24 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                        className={`relative w-20 aspect-4/3 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
                             activeIndex === idx
-                                ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20"
+                                ? "border-(--primary) ring-2 ring-(--primary)/20"
                                 : "border-transparent hover:border-gray-200"
                         }`}
                     >
@@ -69,8 +69,8 @@ export function ProductGallery({ images }: ProductGalleryProps) {
             </div>
 
             {/* Main Display Area */}
-            {/* Changed mobile aspect ratio to aspect-square to minimize height as requested */}
-            <div className="relative flex-1 aspect-square md:aspect-auto md:h-[calc(100vh-200px)] md:max-h-[600px] bg-gray-50 rounded-2xl overflow-hidden group">
+            {/* 4:3 aspect ratio (landscape - width > height) for all screen sizes */}
+            <div className="relative flex-1 aspect-4/3 rounded-2xl overflow-hidden group">
                 {/* Desktop: Static Image with fade */}
                 <div className="hidden md:block w-full h-full relative">
                     <Image
@@ -90,7 +90,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                     className="md:hidden flex overflow-x-auto snap-x snap-mandatory scrollbar-hide w-full h-full"
                 >
                     {images.map((img, idx) => (
-                        <div key={idx} className="w-full h-full flex-shrink-0 snap-center relative">
+                        <div key={idx} className="w-full h-full shrink-0 snap-center relative">
                             <Image
                                 src={img}
                                 alt={`Product view ${idx + 1}`}
