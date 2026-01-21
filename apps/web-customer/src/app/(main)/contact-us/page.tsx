@@ -16,7 +16,7 @@ export default function ContactUsPage() {
         <div className="bg-background min-h-screen">
             {/* Minimal Header */}
             <div className="pt-8 pb-6 md:pt-20 md:pb-16 text-center px-4">
-                <h1 className="text-2xl md:text-5xl font-bold font-playfair-custom text-gray-900 mb-3 md:mb-6 tracking-tight">
+                <h1 className="text-2xl md:text-5xl font-bold  text-primary mb-3 md:mb-6 tracking-tight">
                     Get in Touch
                 </h1>
                 <p className="text-gray-500 max-w-lg mx-auto text-sm md:text-lg font-light leading-relaxed">
@@ -33,7 +33,7 @@ export default function ContactUsPage() {
                         <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-primary text-white shadow-sm md:shadow-none flex items-center justify-center mb-4 md:mb-6 transition-all duration-500">
                             <Phone className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
-                        <h3 className="text-base md:text-xl font-medium font-playfair-custom text-gray-900 mb-2 md:mb-4">
+                        <h3 className="text-base md:text-xl font-medium  text-gray-900 mb-2 md:mb-4">
                             Phone Support
                         </h3>
                         <div className="space-y-1.5 md:space-y-3">
@@ -63,7 +63,7 @@ export default function ContactUsPage() {
                         <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-primary text-white shadow-sm md:shadow-none flex items-center justify-center mb-4 md:mb-6 transition-all duration-500">
                             <Mail className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
-                        <h3 className="text-base md:text-xl font-medium font-playfair-custom text-gray-900 mb-2 md:mb-4">
+                        <h3 className="text-base md:text-xl font-medium  text-gray-900 mb-2 md:mb-4">
                             Email
                         </h3>
                         <p className="text-gray-500 mb-3 md:mb-4 font-light text-xs md:text-base">
@@ -82,7 +82,7 @@ export default function ContactUsPage() {
                         <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-primary text-white shadow-sm md:shadow-none flex items-center justify-center mb-4 md:mb-6 transition-all duration-500">
                             <Clock className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
-                        <h3 className="text-base md:text-xl font-medium font-playfair-custom text-gray-900 mb-2 md:mb-4">
+                        <h3 className="text-base md:text-xl font-medium  text-gray-900 mb-2 md:mb-4">
                             Opening Hours
                         </h3>
                         <div className="space-y-1.5 md:space-y-2 text-gray-600 text-xs md:text-base">
@@ -97,10 +97,10 @@ export default function ContactUsPage() {
                 <div className="mb-10 md:mb-24">
                     <div className="flex flex-col md:flex-row justify-between items-center md:items-end mb-6 md:mb-12 px-2 border-b border-gray-100 pb-4 md:pb-6 text-center md:text-left">
                         <div className="w-full md:w-auto">
-                            <span className="text-(--primary) text-[10px] md:text-sm font-bold tracking-widest uppercase mb-1.5 md:mb-2 block">
+                            <span className="text-secondary text-[10px] md:text-sm font-bold tracking-widest uppercase mb-1.5 md:mb-2 block">
                                 Visit Us
                             </span>
-                            <h2 className="text-xl md:text-4xl font-playfair-custom text-gray-900">Our Boutiques</h2>
+                            <h2 className="text-xl md:text-4xl  text-primary">Our Boutiques</h2>
                         </div>
                     </div>
 
@@ -122,7 +122,7 @@ export default function ContactUsPage() {
                             </div>
                             <div className="px-2">
                                 <div className="flex justify-between items-start mb-2 md:mb-4">
-                                    <h3 className="text-lg md:text-2xl font-playfair-custom text-gray-900">
+                                    <h3 className="text-lg md:text-2xl  text-gray-900">
                                         Panampilly Nagar
                                     </h3>
                                     <span className="bg-gray-900 text-white text-[10px] uppercase tracking-wider px-2 py-1">
@@ -139,7 +139,7 @@ export default function ContactUsPage() {
                                 <Link
                                     href="https://maps.app.goo.gl/JzyC5urBCoUMtYHh8"
                                     target="_blank"
-                                    className="inline-flex items-center text-(--primary) hover:text-gray-900 transition-colors uppercase text-[10px] md:text-xs font-bold tracking-widest group-hover:translate-x-1 duration-300"
+                                    className="inline-flex items-center text-(--primary) hover:text-secondary transition-all uppercase text-[10px] md:text-xs font-bold tracking-widest group-hover:translate-x-1 duration-300"
                                 >
                                     Get Directions <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-2" />
                                 </Link>
@@ -154,7 +154,7 @@ export default function ContactUsPage() {
                             </div>
                             <div className="px-2">
                                 <div className="flex justify-between items-start mb-2 md:mb-4">
-                                    <h3 className="text-lg md:text-2xl font-playfair-custom text-gray-900">Thampanoor</h3>
+                                    <h3 className="text-lg md:text-2xl  text-gray-900">Thampanoor</h3>
                                     <span className="bg-gray-100 text-gray-600 text-[10px] uppercase tracking-wider px-2 py-1">
                                         Branch
                                     </span>
@@ -176,7 +176,7 @@ export default function ContactUsPage() {
 
                 {/* FAQ Section */}
                 <div className="max-w-3xl mx-auto border-t border-gray-100 pt-8 md:pt-16">
-                    <h2 className="text-xl md:text-3xl font-playfair-custom text-gray-900 mb-6 md:mb-10 text-center">
+                    <h2 className="text-xl md:text-3xl  text-gray-900 mb-6 md:mb-10 text-center">
                         Frequently Asked
                     </h2>
                     <div className="space-y-5 md:space-y-8">
