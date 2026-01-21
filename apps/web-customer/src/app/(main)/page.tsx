@@ -75,6 +75,12 @@ export const metadata: Metadata = {
         "fashion accessories",
         "party wear",
         "buy costumes online",
+        "trending party wear",
+        "designer accessories",
+        "boutique costumes online",
+        "custom made costumes kerala",
+        "costume stitching service",
+        "bulk costume suppliers",
     ],
     openGraph: {
         type: "website",
