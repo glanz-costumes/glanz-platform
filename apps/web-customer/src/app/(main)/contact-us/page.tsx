@@ -29,7 +29,7 @@ export default function ContactUsPage() {
                 {/* Contact Methods Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mb-16 md:mb-24">
                     {/* Phone Column */}
-                    <div className="bg-gray-50 md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
+                    <div className="bg-background md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
                         <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-white md:bg-primary text-primary md:text-white shadow-sm md:shadow-none flex items-center justify-center mb-6 transition-all duration-500">
                             <Phone className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
@@ -59,7 +59,7 @@ export default function ContactUsPage() {
                     </div>
 
                     {/* Email Column */}
-                    <div className="bg-gray-50 md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
+                    <div className="bg-background md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
                         <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-white md:bg-primary text-primary md:text-white shadow-sm md:shadow-none flex items-center justify-center mb-6 transition-all duration-500">
                             <Mail className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
@@ -76,7 +76,7 @@ export default function ContactUsPage() {
                     </div>
 
                     {/* Hours Column */}
-                    <div className="bg-gray-50 md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
+                    <div className="bg-background md:bg-transparent p-8 md:p-0 rounded-2xl md:rounded-none flex flex-col items-center text-center group transition-colors">
                         <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-white md:bg-primary text-primary md:text-white shadow-sm md:shadow-none flex items-center justify-center mb-6 transition-all duration-500">
                             <Clock className="w-5 h-5 md:w-6 md:h-6" />
                         </div>
