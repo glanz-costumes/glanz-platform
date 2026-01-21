@@ -574,6 +574,12 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     console.error("Failed to increment order count:", err);
                 }
 
+                // Send confirmation email
+                // Fire and forget - don't block UI
+                fetch(`/api/orders/${orderId}/confirmation-email`, {
+                    method: "POST",
+                }).catch((err) => console.error("Failed to send confirmation email:", err));
+
                 toast.success("Payment successful!");
 
                 // Prevent redirect to cart

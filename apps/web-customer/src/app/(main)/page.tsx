@@ -7,6 +7,8 @@ import { TrustBadges } from "@/components/trust-badges";
 import { PromotionalBanner } from "@/components/promotional-banner";
 import { NewsletterSection } from "@/components/newsletter-section";
 import Link from "next/link";
+import type { Metadata } from "next";
+import Script from "next/script";
 
 // Type for banner row from database
 interface BannerRow {
@@ -50,12 +52,62 @@ interface PromotionRow {
     id: string;
     products: ProductWithVariants;
 }
+const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
+
+export const metadata: Metadata = {
+    title: "Glanz Costumes | Premium Costumes & Accessories Online",
+    description:
+        "Discover Glanz Costumes for premium quality costumes, accessories, and fashion. Shop our exclusive collection for every occasion. Fast shipping & easy returns.",
+    keywords: [
+        "costumes",
+        "costumes kerala",
+        "costumes kochi",
+        "costumes ernakulam",
+        "costumes trivandrum",
+        "costumes thiruvananthapuram",
+        "fashion kerala",
+        "fashion kochi",
+        "fashion ernakulam",
+        "fashion trivandrum",
+        "fashion thiruvananthapuram",
+        "premium costumes",
+        "glanz costumes",
+        "fashion accessories",
+        "party wear",
+        "buy costumes online",
+        "trending party wear",
+        "designer accessories",
+        "boutique costumes online",
+        "custom made costumes kerala",
+        "costume stitching service",
+        "bulk costume suppliers",
+    ],
+    openGraph: {
+        type: "website",
+        url: PUBLIC_SITE_URL,
+        title: "Glanz Costumes | Premium Costumes & Accessories",
+        description: "Discover Glanz Costumes for premium quality costumes and accessories. Shop our exclusive collection.",
+    },
+};
 
 export default async function Home() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
     const now = new Date().toISOString();
+
+    // Schema Markup for Organization/Website
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "Glanz Costumes",
+        url: "https://glanzcostumes.com",
+        potentialAction: {
+            "@type": "SearchAction",
+            target: "https://glanzcostumes.com/products?search={search_term_string}",
+            "query-input": "required name=search_term_string",
+        },
+    };
 
     // Fetch categories, products, and banners in parallel
     // Products filtered by total_stock > 0 at database level for only in-stock items
@@ -200,6 +252,11 @@ export default async function Home() {
 
     return (
         <main className="min-h-screen bg-background">
+            <Script
+                id="json-ld-website"
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
             {/* Hero Section - Premium Sales-Optimized Banner */}
             <HeroBanner banners={banners} />
 

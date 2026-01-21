@@ -9,6 +9,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
+import { sendOrderEmail } from "@/lib/email";
 
 // Order number generation is handled by database trigger
 // The database automatically generates unique sequential order numbers
@@ -516,6 +517,35 @@ export async function POST(request: NextRequest) {
                         .update({ order_count: (product.order_count || 0) + 1 })
                         .eq("id", productId);
                 }
+            }
+
+            // Send confirmation email for COD
+            // We do this in background to not block response
+            try {
+                const emailPromise = sendOrderEmail(
+                    authUser.email || "",
+                    order.order_number || order.id,
+                    totalAmount,
+                    orderItemsData,
+                    {
+                        full_name: address.full_name,
+                        address_line1: address.address_line1,
+                        address_line2: address.address_line2,
+                        city: address.city,
+                        state: address.state,
+                        pincode: address.pincode,
+                        phone: address.phone,
+                    },
+                    "placed",
+                    shippingAmount,
+                );
+                // We don't await this to keep response fast, or we can await if we want to ensure it sent.
+                // Vercel serverless functions might kill background tasks if we don't await.
+                // Safest to await or use waitUntil (if available in Next 15/latest).
+                // Next.js App Router API routes: await is safe.
+                await emailPromise;
+            } catch (err) {
+                console.error("Failed to send COD confirmation email:", err);
             }
         }
 

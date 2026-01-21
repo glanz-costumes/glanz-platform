@@ -115,6 +115,11 @@ export function ProductDetailsContent({
         // Similar valid check as add to cart
         if (!selectedVariant) return;
 
+        if (selectedVariant.stock < quantity) {
+            toast.error("Product is out of stock");
+            return;
+        }
+
         if (!isAuthLoading && !isAuthenticated) {
             toast.error("Please login to purchase items");
             router.push("/login");
@@ -124,7 +129,7 @@ export function ProductDetailsContent({
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
         // Add to cart then redirect
-        await addItem({
+        const success = await addItem({
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
@@ -142,7 +147,9 @@ export function ProductDetailsContent({
             isAvailable: (product as any).is_active !== false,
         });
 
-        router.push("/checkout");
+        if (success) {
+            router.push("/checkout");
+        }
     };
 
     const handleVariantChange = (variant: Variant) => {
