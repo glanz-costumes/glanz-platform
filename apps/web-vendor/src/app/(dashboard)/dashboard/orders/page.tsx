@@ -1,15 +1,18 @@
 /**
  * Orders List Page
  * View and manage customer orders with filtering and pagination
+ * Optimized with TanStack Query for fast navigation and caching
  */
 
 "use client";
 
 import * as React from "react";
 import Link from "next/link";
-import { useOrdersStore } from "@/stores/use-orders-store";
+import { useOrdersQuery } from "@/lib/hooks/use-orders-query";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
+import { usePagePerformance } from "@/lib/hooks/use-page-performance";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
-import type { OrderStatus } from "@/domain/orders";
+import type { OrderStatus, OrderFilters } from "@/domain/orders";
 
 // Format currency
 function formatCurrency(amount: number): string {
@@ -44,7 +47,7 @@ const STATUS_OPTIONS: { value: OrderStatus | ""; label: string }[] = [
 ];
 
 // Stats Card Component
-function StatsCard({
+const StatsCard = React.memo(function StatsCard({
     title,
     value,
     icon,
@@ -71,7 +74,7 @@ function StatsCard({
             </div>
         </div>
     );
-}
+});
 
 // Loading Skeleton
 function OrdersSkeleton() {
@@ -113,36 +116,53 @@ function EmptyState() {
 }
 
 export default function OrdersPage() {
-    const { orders, loading, filters, pagination, fetchOrders, setFilters, setPage } = useOrdersStore();
+    // Track page performance
+    usePagePerformance();
 
-    const [searchInput, setSearchInput] = React.useState(filters.search);
-    const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
-    // Fetch orders on mount
+    // Fetch vendor ID on mount
+    const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
     React.useEffect(() => {
-        fetchOrders();
-    }, [fetchOrders]);
+        fetchVendorId();
+    }, [fetchVendorId]);
 
-    // Debounced search
+    // Local filter state (debounced)
+    const [searchInput, setSearchInput] = React.useState("");
+    const [statusFilter, setStatusFilter] = React.useState<OrderStatus | undefined>(undefined);
+    const [dateFrom, setDateFrom] = React.useState<string | undefined>(undefined);
+    const [dateTo, setDateTo] = React.useState<string | undefined>(undefined);
+    const [page, setPage] = React.useState(1);
+
+    // Debounce search input
+    const [debouncedSearch, setDebouncedSearch] = React.useState<string | undefined>(undefined);
     React.useEffect(() => {
-        if (searchTimeoutRef.current) {
-            clearTimeout(searchTimeoutRef.current);
-        }
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput || undefined);
+            setPage(1); // Reset to first page on search change
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
 
-        searchTimeoutRef.current = setTimeout(() => {
-            if (searchInput !== filters.search) {
-                setFilters({ search: searchInput });
-            }
-        }, 300);
+    // Build filters object
+    const filters: OrderFilters = React.useMemo(
+        () => ({
+            status: statusFilter,
+            search: debouncedSearch,
+            dateFrom,
+            dateTo,
+            page,
+            limit: 20,
+        }),
+        [statusFilter, debouncedSearch, dateFrom, dateTo, page]
+    );
 
-        return () => {
-            if (searchTimeoutRef.current) {
-                clearTimeout(searchTimeoutRef.current);
-            }
-        };
-    }, [searchInput, filters.search, setFilters]);
+    // Use TanStack Query for data fetching (cached, optimized)
+    const { data, isLoading, error, isPlaceholderData } = useOrdersQuery(filters);
 
-    // Calculate stats from current orders (simplified - in production would come from API)
+    const orders = data?.orders || [];
+    const pagination = data?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 };
+    const loading = isLoading || isPlaceholderData;
+
+    // Calculate stats from current orders
     const stats = React.useMemo(() => {
         const pendingCount = orders.filter((o) => o.status === "pending").length;
         const processingCount = orders.filter((o) => o.status === "processing").length;
@@ -161,24 +181,49 @@ export default function OrdersPage() {
     }, [orders, pagination.total]);
 
     // Clear filters
-    const handleClearFilters = () => {
+    const handleClearFilters = React.useCallback(() => {
         setSearchInput("");
-        setFilters({
-            status: undefined,
-            search: "",
-            dateFrom: undefined,
-            dateTo: undefined,
-        });
-    };
+        setStatusFilter(undefined);
+        setDateFrom(undefined);
+        setDateTo(undefined);
+        setPage(1);
+    }, []);
 
-    const hasActiveFilters = filters.status || filters.search || filters.dateFrom || filters.dateTo;
+    const hasActiveFilters = statusFilter || searchInput || dateFrom || dateTo;
+
+    // Error state
+    if (error) {
+        return (
+            <div className="bg-white rounded-xl border border-red-200 p-12 text-center">
+                <h3 className="text-lg font-semibold text-red-900 mb-1">Failed to load orders</h3>
+                <p className="text-red-600">{error instanceof Error ? error.message : "Unknown error occurred"}</p>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Orders</h1>
-                <p className="text-gray-500 mt-1">Manage and track customer orders</p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Orders</h1>
+                    <p className="text-gray-500 mt-1">Manage and track customer orders</p>
+                </div>
+                <Link
+                    href="/dashboard/orders/create"
+                    className="px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors"
+                    style={{
+                        background: "var(--admin-secondary)",
+                    }}
+                    onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "var(--admin-secondary-hover)";
+                    }}
+                    onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "var(--admin-secondary)";
+                    }}
+                >
+                    Create Order
+                </Link>
             </div>
 
             {/* Stats Cards */}
@@ -274,8 +319,11 @@ export default function OrdersPage() {
 
                     {/* Status Filter */}
                     <select
-                        value={filters.status || ""}
-                        onChange={(e) => setFilters({ status: e.target.value ? (e.target.value as OrderStatus) : undefined })}
+                        value={statusFilter || ""}
+                        onChange={(e) => {
+                            setStatusFilter(e.target.value ? (e.target.value as OrderStatus) : undefined);
+                            setPage(1);
+                        }}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     >
                         {STATUS_OPTIONS.map((option) => (
@@ -288,8 +336,11 @@ export default function OrdersPage() {
                     {/* Date From */}
                     <input
                         type="date"
-                        value={filters.dateFrom || ""}
-                        onChange={(e) => setFilters({ dateFrom: e.target.value || undefined })}
+                        value={dateFrom || ""}
+                        onChange={(e) => {
+                            setDateFrom(e.target.value || undefined);
+                            setPage(1);
+                        }}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         placeholder="From date"
                     />
@@ -297,8 +348,11 @@ export default function OrdersPage() {
                     {/* Date To */}
                     <input
                         type="date"
-                        value={filters.dateTo || ""}
-                        onChange={(e) => setFilters({ dateTo: e.target.value || undefined })}
+                        value={dateTo || ""}
+                        onChange={(e) => {
+                            setDateTo(e.target.value || undefined);
+                            setPage(1);
+                        }}
                         className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         placeholder="To date"
                     />
@@ -444,8 +498,8 @@ export default function OrdersPage() {
                             </p>
                             <div className="flex items-center gap-2">
                                 <button
-                                    onClick={() => setPage(pagination.page - 1)}
-                                    disabled={pagination.page === 1}
+                                    onClick={() => setPage(page - 1)}
+                                    disabled={page === 1}
                                     className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Previous
@@ -454,8 +508,8 @@ export default function OrdersPage() {
                                     {pagination.page}
                                 </span>
                                 <button
-                                    onClick={() => setPage(pagination.page + 1)}
-                                    disabled={pagination.page === pagination.totalPages}
+                                    onClick={() => setPage(page + 1)}
+                                    disabled={page >= pagination.totalPages}
                                     className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Next

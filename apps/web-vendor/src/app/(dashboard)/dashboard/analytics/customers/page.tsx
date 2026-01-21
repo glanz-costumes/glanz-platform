@@ -9,6 +9,7 @@ import * as React from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { useAuth } from "@/lib/auth-provider";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 
 interface CustomerStats {
     totalCustomers: number;
@@ -78,6 +79,9 @@ function StatsCard({
 
 export default function CustomerInsightsPage() {
     const { user } = useAuth();
+    const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+    
     const [stats, setStats] = React.useState<CustomerStats>({
         totalCustomers: 0,
         repeatCustomers: 0,
@@ -88,18 +92,20 @@ export default function CustomerInsightsPage() {
     const [cityStats, setCityStats] = React.useState<CityStats[]>([]);
     const [loading, setLoading] = React.useState(true);
 
+    // Fetch vendor ID on mount
     React.useEffect(() => {
-        fetchCustomerInsights();
-    }, []);
+        fetchVendorId();
+    }, [fetchVendorId]);
 
-    const fetchCustomerInsights = async () => {
+    // Fetch customer insights when vendor ID is available
+    const fetchCustomerInsights = React.useCallback(async () => {
         try {
             const supabase = createBrowserClient();
 
-            // Get vendor ID for current user
-            const { data: vendorData } = await supabase.from("vendors").select("id").eq("user_id", user?.id).single();
+            // Use cached vendor ID or fetch if not available
+            const currentVendorId = vendorId || (await fetchVendorId());
 
-            if (!vendorData) {
+            if (!currentVendorId) {
                 setLoading(false);
                 return;
             }
@@ -119,7 +125,7 @@ export default function CustomerInsightsPage() {
                         email
                     )
                 `)
-                .eq("vendor_id", vendorData.id)
+                .eq("vendor_id", currentVendorId)
                 .order("created_at", { ascending: false });
 
             if (!orders || orders.length === 0) {
@@ -204,7 +210,14 @@ export default function CustomerInsightsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [vendorId, fetchVendorId]);
+
+    // Fetch customer insights when vendor ID is available
+    React.useEffect(() => {
+        if (vendorId) {
+            fetchCustomerInsights();
+        }
+    }, [vendorId, fetchCustomerInsights]);
 
     // Mask customer name for privacy (show first 2 chars + ***)
     const maskName = (name: string): string => {

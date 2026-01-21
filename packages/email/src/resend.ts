@@ -6,6 +6,13 @@
 
 import nodemailer from "nodemailer";
 import { getPasswordResetEmailHtml, getPasswordResetEmailText } from "./templates/password-reset";
+import {
+    getOrderCreatedEmailHtml,
+    getOrderCreatedEmailText,
+    getOrderStatusUpdateEmailHtml,
+    getOrderStatusUpdateEmailText,
+    type OrderEmailData,
+} from "./templates/order-notifications";
 
 // Lazy-initialized nodemailer transporter
 let transporter: nodemailer.Transporter | null = null;
@@ -78,6 +85,52 @@ export async function sendPasswordResetOTP(email: string, otp: string) {
 
     return sendEmail({
         to: email,
+        subject,
+        html,
+        text,
+    });
+}
+
+/**
+ * Send order confirmation email
+ */
+export async function sendOrderConfirmationEmail(data: OrderEmailData) {
+    const subject = `Order Confirmed - ${data.orderNumber} - Glanz Costumes`;
+    const html = getOrderCreatedEmailHtml(data);
+    const text = getOrderCreatedEmailText(data);
+
+    return sendEmail({
+        to: data.customerEmail,
+        subject,
+        html,
+        text,
+    });
+}
+
+/**
+ * Send order status update email
+ */
+export async function sendOrderStatusUpdateEmail(
+    data: OrderEmailData,
+    status: string
+) {
+    const statusMessages: Record<string, string> = {
+        confirmed: "Order Confirmed",
+        processing: "Order Processing",
+        shipped: "Order Shipped",
+        delivered: "Order Delivered",
+        cancelled: "Order Cancelled",
+        returned: "Order Returned",
+        refunded: "Order Refunded",
+    };
+
+    const statusMessage = statusMessages[status.toLowerCase()] || "Order Status Updated";
+    const subject = `${statusMessage} - ${data.orderNumber} - Glanz Costumes`;
+    const html = getOrderStatusUpdateEmailHtml(data, status, statusMessage);
+    const text = getOrderStatusUpdateEmailText(data, status, statusMessage);
+
+    return sendEmail({
+        to: data.customerEmail,
         subject,
         html,
         text,

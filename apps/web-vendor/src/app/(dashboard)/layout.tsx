@@ -6,28 +6,38 @@
 "use client";
 
 import * as React from "react";
+import { Suspense } from "react";
 import { VendorSidebar, MobileHeader } from "@/components/vendor-sidebar";
 import { ProtectedRoute } from "@/components/protected-route";
+import { QueryProvider } from "@/lib/query-client";
+import DashboardLoading from "./loading";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
     return (
         <ProtectedRoute>
-            <div className="min-h-screen" style={{ background: "var(--admin-bg)" }}>
-                {/* Mobile Header */}
-                <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
+            {/* QueryClientProvider at layout level - persists across navigation */}
+            <QueryProvider>
+                <div className="min-h-screen" style={{ background: "var(--admin-bg)" }}>
+                    {/* Mobile Header */}
+                    <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
 
-                {/* Sidebar */}
-                <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+                    {/* Sidebar - persistent across navigation */}
+                    <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-                {/* Main Content */}
-                <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
-                    <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
-                        <div className="p-4 md:p-6">{children}</div>
-                    </div>
-                </main>
-            </div>
+                    {/* Main Content with Suspense for better loading states */}
+                    <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
+                        <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
+                            <div className="p-4 md:p-6">
+                                <Suspense fallback={<DashboardLoading />}>
+                                    {children}
+                                </Suspense>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            </QueryProvider>
         </ProtectedRoute>
     );
 }

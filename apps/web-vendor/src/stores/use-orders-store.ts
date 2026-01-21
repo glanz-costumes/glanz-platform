@@ -137,14 +137,15 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
             filters: { ...state.filters, ...filters },
             pagination: { ...state.pagination, page: 1 },
         }));
-        get().fetchOrders();
+        // Fetch will be triggered by useEffect in component after state update
+        // This prevents multiple rapid calls when multiple filters change
     },
 
     setPage: (page: number) => {
         set((state) => ({
             pagination: { ...state.pagination, page },
         }));
-        get().fetchOrders();
+        // Fetch will be triggered by useEffect in component after state update
     },
 
     clearError: () => set({ error: null }),

@@ -6,7 +6,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
+import { createAdminClient } from "@glanz/supabase-client";
 import { isValidStatusTransition, VALID_STATUS_TRANSITIONS } from "@/domain/orders";
+import { sendOrderStatusUpdateEmail, type OrderEmailData } from "@glanz/email";
 
 /**
  * Get single order with all relations
@@ -259,6 +261,88 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (updateError) {
             console.error("Order update error:", updateError);
             return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+        }
+
+        // Send status update email if status changed
+        if (status && status !== currentOrder.status) {
+            try {
+                const adminClient = createAdminClient();
+                
+                // Fetch customer and shipping address for email
+                const { data: customerData } = await adminClient
+                    .from("users")
+                    .select("email, full_name")
+                    .eq("id", updatedOrder.customer_id)
+                    .single();
+
+                const { data: addressData } = await adminClient
+                    .from("addresses")
+                    .select("*")
+                    .eq("id", updatedOrder.shipping_address_id)
+                    .single();
+
+                if (customerData?.email) {
+                    const emailData: OrderEmailData = {
+                        orderNumber: updatedOrder.order_number,
+                        customerName: customerData.full_name || "Customer",
+                        customerEmail: customerData.email,
+                        orderDate: new Date(updatedOrder.created_at).toLocaleDateString("en-IN", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                        }),
+                        totalAmount: updatedOrder.total_amount,
+                        items: updatedOrder.order_items?.map((item: any) => ({
+                            productName: item.product_name,
+                            variantName: item.variant_name || undefined,
+                            quantity: item.quantity,
+                            unitPrice: parseFloat(item.unit_price.toString()),
+                            totalPrice: parseFloat(item.total_price.toString()),
+                        })) || [],
+                        shippingAddress: addressData
+                            ? {
+                                  fullName: addressData.full_name,
+                                  phone: addressData.phone,
+                                  addressLine1: addressData.address_line1,
+                                  addressLine2: addressData.address_line2 || undefined,
+                                  landmark: addressData.landmark || undefined,
+                                  city: addressData.city,
+                                  state: addressData.state,
+                                  pincode: addressData.pincode,
+                                  country: addressData.country,
+                              }
+                            : {
+                                  fullName: "N/A",
+                                  phone: "N/A",
+                                  addressLine1: "N/A",
+                                  city: "N/A",
+                                  state: "N/A",
+                                  pincode: "N/A",
+                                  country: "N/A",
+                              },
+                        trackingNumber: updatedOrder.tracking_number || undefined,
+                        trackingUrl: updatedOrder.tracking_url || undefined,
+                        estimatedDeliveryDate: updatedOrder.estimated_delivery_date
+                            ? new Date(updatedOrder.estimated_delivery_date).toLocaleDateString("en-IN", {
+                                  year: "numeric",
+                                  month: "long",
+                                  day: "numeric",
+                              })
+                            : undefined,
+                    };
+
+                    const emailResult = await sendOrderStatusUpdateEmail(emailData, status);
+                    if (emailResult.success) {
+                        console.log(`[PATCH /api/orders/${id}] Status update email sent successfully for status: ${status}`);
+                    } else {
+                        console.error(`[PATCH /api/orders/${id}] Failed to send status update email:`, emailResult.error);
+                        // Don't fail the order update if email fails
+                    }
+                }
+            } catch (emailError) {
+                console.error(`[PATCH /api/orders/${id}] Error sending status update email:`, emailError);
+                // Don't fail the order update if email fails
+            }
         }
 
         return NextResponse.json({
