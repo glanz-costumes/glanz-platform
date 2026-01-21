@@ -552,32 +552,43 @@ export async function POST(request: NextRequest) {
     }
 
     // Create payment record
-    const paymentData: any = {
-      order_id: order.id,
-      amount: totalAmount,
-      status: PaymentStatus.PENDING,
-      gateway: paymentGateway,
-      payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
-      payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
-    };
+    // For COD orders, don't create payment record yet - it will be created when order is delivered
+    // For online payments, create payment record with pending status
+    let payment = null;
+    
+    if (paymentGateway !== PaymentGateway.CASH_ON_DELIVERY) {
+      const paymentData: any = {
+        order_id: order.id,
+        amount: totalAmount,
+        status: PaymentStatus.PENDING,
+        gateway: paymentGateway,
+        payment_mode: "PRE-PAID",
+        payment_method: null,
+      };
 
-    // Store Razorpay payment link ID in gateway_order_id field
-    if (paymentLinkId) {
-      paymentData.gateway_order_id = paymentLinkId;
-    }
+      // Store Razorpay payment link ID in gateway_order_id field
+      if (paymentLinkId) {
+        paymentData.gateway_order_id = paymentLinkId;
+      }
 
-    const { data: payment, error: paymentError } = await supabase
-      .from("payments")
-      .insert(paymentData)
-      .select()
-      .single();
+      const { data: createdPayment, error: paymentError } = await supabase
+        .from("payments")
+        .insert(paymentData)
+        .select()
+        .single();
 
-    if (paymentError || !payment) {
-      console.error("Payment creation error:", paymentError);
-      // Rollback order and items
-      await supabase.from("order_items").delete().eq("order_id", order.id);
-      await supabase.from("orders").delete().eq("id", order.id);
-      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+      if (paymentError || !createdPayment) {
+        console.error("Payment creation error:", paymentError);
+        // Rollback order and items
+        await supabase.from("order_items").delete().eq("order_id", order.id);
+        await supabase.from("orders").delete().eq("id", order.id);
+        return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+      }
+      
+      payment = createdPayment;
+    } else {
+      // COD orders: Payment record will be created when order is marked as delivered
+      console.log(`[COD Order Created] Order ${order.order_number}: Payment record will be created when order is delivered.`);
     }
 
     return NextResponse.json({

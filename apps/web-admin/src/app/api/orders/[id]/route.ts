@@ -252,6 +252,25 @@ export async function PATCH(
     const changes: Record<string, { from: any; to: any }> = {};
 
     if (status && status !== currentOrder.status) {
+      // Validate required fields when status is "shipped"
+      if (status === "shipped") {
+        // Require courier partner name OR AWB ID (at least one must be provided)
+        const hasCourierInfo = (courier_partner_name && courier_partner_name.trim()) || 
+                               (awb_id && awb_id.trim()) ||
+                               (currentOrder.courier_partner_name && currentOrder.courier_partner_name.trim()) ||
+                               (currentOrder.awb_id && currentOrder.awb_id.trim());
+        
+        if (!hasCourierInfo) {
+          return NextResponse.json(
+            { 
+              error: "Shipping information required", 
+              details: "Courier partner name or AWB ID is required when marking order as shipped" 
+            },
+            { status: 400 }
+          );
+        }
+      }
+      
       updateData.status = status;
       
       // Set timestamps based on status
@@ -268,22 +287,58 @@ export async function PATCH(
                      currentOrder.payment_method_at_order_time === "cash_on_delivery";
         
         if (isCOD) {
-          // Update payment status to completed
-          const { error: paymentUpdateError } = await supabase
+          // For COD orders, check if payment record exists
+          // If not, create it with completed status (payment was collected at delivery)
+          // If it exists, update it to completed
+          const { data: existingPayment } = await supabase
             .from("payments")
-            .update({
-              status: "completed",
-              paid_at: now,
-              updated_at: now,
-            })
+            .select("id, status")
             .eq("order_id", id)
-            .eq("gateway", "cash_on_delivery");
+            .eq("gateway", "cash_on_delivery")
+            .maybeSingle();
           
-          if (paymentUpdateError) {
-            console.error("Failed to update COD payment status:", paymentUpdateError);
-            // Don't fail the order update if payment update fails, but log it
+          if (!existingPayment) {
+            // Create payment record with completed status (vendor collected cash at delivery)
+            const { error: paymentCreateError } = await supabase
+              .from("payments")
+              .insert({
+                order_id: id,
+                amount: currentOrder.total_amount,
+                status: "completed",
+                gateway: "cash_on_delivery",
+                payment_mode: "POST-PAID",
+                payment_method: "COD",
+                paid_at: now,
+                created_at: now,
+                updated_at: now,
+              });
+            
+            if (paymentCreateError) {
+              console.error("Failed to create COD payment record:", paymentCreateError);
+              // Don't fail the order update if payment creation fails, but log it
+            } else {
+              changes.payment_status = { from: null, to: "completed" };
+              console.log(`[COD Order Delivered] Order ${currentOrder.order_number}: Vendor collected cash payment of ₹${currentOrder.total_amount}. Payment record created with completed status.`);
+            }
           } else {
-            changes.payment_status = { from: "pending", to: "completed" };
+            // Update existing payment record to completed
+            const { error: paymentUpdateError } = await supabase
+              .from("payments")
+              .update({
+                status: "completed",
+                paid_at: now,
+                updated_at: now,
+              })
+              .eq("order_id", id)
+              .eq("gateway", "cash_on_delivery");
+            
+            if (paymentUpdateError) {
+              console.error("Failed to update COD payment status:", paymentUpdateError);
+              // Don't fail the order update if payment update fails, but log it
+            } else {
+              changes.payment_status = { from: existingPayment.status || "pending", to: "completed" };
+              console.log(`[COD Order Delivered] Order ${currentOrder.order_number}: Vendor collected cash payment of ₹${currentOrder.total_amount}. Payment status updated to completed.`);
+            }
           }
         }
       }
@@ -308,20 +363,44 @@ export async function PATCH(
     }
 
     // Handle courier information (for shipping)
-    if (courier_partner_name !== undefined && courier_partner_name !== currentOrder.courier_partner_name) {
-      updateData.courier_partner_name = courier_partner_name || null;
-      changes.courier_partner_name = {
-        from: currentOrder.courier_partner_name ?? null,
-        to: courier_partner_name || null,
-      };
-    }
+    // If status is being changed to shipped, ensure courier info is saved
+    if (status === "shipped") {
+      // Use provided values or keep existing ones
+      const finalCourierName = courier_partner_name !== undefined ? courier_partner_name : currentOrder.courier_partner_name;
+      const finalAwbId = awb_id !== undefined ? awb_id : currentOrder.awb_id;
+      
+      if (finalCourierName !== currentOrder.courier_partner_name) {
+        updateData.courier_partner_name = finalCourierName || null;
+        changes.courier_partner_name = {
+          from: currentOrder.courier_partner_name ?? null,
+          to: finalCourierName || null,
+        };
+      }
+      
+      if (finalAwbId !== currentOrder.awb_id) {
+        updateData.awb_id = finalAwbId || null;
+        changes.awb_id = {
+          from: currentOrder.awb_id ?? null,
+          to: finalAwbId || null,
+        };
+      }
+    } else {
+      // For non-shipped status changes, update if explicitly provided
+      if (courier_partner_name !== undefined && courier_partner_name !== currentOrder.courier_partner_name) {
+        updateData.courier_partner_name = courier_partner_name || null;
+        changes.courier_partner_name = {
+          from: currentOrder.courier_partner_name ?? null,
+          to: courier_partner_name || null,
+        };
+      }
 
-    if (awb_id !== undefined && awb_id !== currentOrder.awb_id) {
-      updateData.awb_id = awb_id || null;
-      changes.awb_id = {
-        from: currentOrder.awb_id ?? null,
-        to: awb_id || null,
-      };
+      if (awb_id !== undefined && awb_id !== currentOrder.awb_id) {
+        updateData.awb_id = awb_id || null;
+        changes.awb_id = {
+          from: currentOrder.awb_id ?? null,
+          to: awb_id || null,
+        };
+      }
     }
 
     if (courier_notes !== undefined && courier_notes !== currentOrder.courier_notes) {

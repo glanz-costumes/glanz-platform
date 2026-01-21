@@ -218,6 +218,26 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
     fetchOrders();
   }, [fetchOrders]);
 
+  // Listen for order status updates from detail page
+  useEffect(() => {
+    const handleOrderUpdate = (event: Event) => {
+      // Refetch orders when order status is updated on detail page
+      // This ensures the list reflects the latest order status
+      fetchOrders();
+    };
+
+    // Listen for custom event when order is updated on detail page
+    if (typeof window !== "undefined") {
+      window.addEventListener("order-status-updated", handleOrderUpdate);
+    }
+
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("order-status-updated", handleOrderUpdate);
+      }
+    };
+  }, [fetchOrders]);
+
   return {
     orders,
     vendors,

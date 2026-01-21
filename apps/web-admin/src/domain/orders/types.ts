@@ -5,6 +5,8 @@
 
 export interface OrderItem {
   id: string;
+  product_id: string;
+  variant_id: string | null;
   product_name: string;
   variant_name: string | null;
   product_image_url: string | null;

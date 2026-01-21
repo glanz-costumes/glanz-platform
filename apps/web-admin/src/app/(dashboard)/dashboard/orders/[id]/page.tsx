@@ -585,6 +585,21 @@ export default function OrderDetailPage() {
   const handleStatusUpdate = async () => {
     if (!newStatus || !order) return;
 
+    // Validate required fields when status is "shipped"
+    if (newStatus === "shipped") {
+      const hasCourierInfo = (courierPartnerName && courierPartnerName.trim()) || 
+                             (awbId && awbId.trim()) ||
+                             (order.courier_partner_name && order.courier_partner_name.trim()) ||
+                             (order.awb_id && order.awb_id.trim());
+      
+      if (!hasCourierInfo) {
+        toast.error("Shipping information required", {
+          description: "Please provide at least Courier Partner Name or AWB ID when marking order as shipped"
+        });
+        return;
+      }
+    }
+
     try {
       await updateStatus({
         status: newStatus,
@@ -943,9 +958,26 @@ export default function OrderDetailPage() {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm mb-1" style={{ color: "var(--admin-text)" }}>
-                      {item.product_name}
-                    </p>
+                    {item.product_id ? (
+                      <Link
+                        href={`/dashboard/products/${item.product_id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-sm mb-1 hover:underline block transition-colors"
+                        style={{ color: "var(--admin-secondary)" }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.opacity = "0.8";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.opacity = "1";
+                        }}
+                      >
+                        {item.product_name}
+                      </Link>
+                    ) : (
+                      <p className="font-medium text-sm mb-1" style={{ color: "var(--admin-text)" }}>
+                        {item.product_name}
+                      </p>
+                    )}
                     {item.variant_name && (
                       <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
                         {item.variant_name}
@@ -1418,7 +1450,7 @@ export default function OrderDetailPage() {
                   className="w-full px-3 py-2 rounded-lg border outline-none"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
                 >
-                  <option value="pending">Pending</option>
+                  <option value="pending">Placed / Pending</option>
                   <option value="confirmed">Confirmed</option>
                   <option value="processing">Processing</option>
                   <option value="shipped">Shipped</option>
@@ -1427,13 +1459,36 @@ export default function OrderDetailPage() {
                   <option value="returned">Returned</option>
                   <option value="refunded">Refunded</option>
                 </select>
+                {/* COD Warning for Delivered Status */}
+                {newStatus === "delivered" && isCOD && (
+                  <div className="mt-2 p-3 rounded-lg text-sm" style={{ 
+                    background: "var(--admin-warning-light)", 
+                    color: "var(--admin-warning-dark)",
+                    border: "1px solid var(--admin-warning)"
+                  }}>
+                    <p className="font-semibold mb-1">💰 Cash on Delivery Order</p>
+                    <p className="text-xs">
+                      Marking this order as "Delivered" means the vendor has collected cash payment (₹{formatCurrency(order.total_amount)}) from the customer. 
+                      The payment status will be automatically updated to "Completed".
+                    </p>
+                  </div>
+                )}
               </div>
               {newStatus === "shipped" && (
                 <>
+                  <div className="p-3 rounded-lg mb-4 text-sm" style={{ 
+                    background: "var(--admin-info-light)", 
+                    color: "var(--admin-info-dark)",
+                    border: "1px solid var(--admin-info)"
+                  }}>
+                    <p className="font-semibold mb-1">📦 Shipping Information Required</p>
+                    <p className="text-xs">Please provide at least one of the following: Courier Partner Name or AWB ID</p>
+                  </div>
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
                       Courier Partner Name
-                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Recommended)</span>
+                      <span className="text-xs ml-1 font-normal text-red-500">*</span>
+                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Required if AWB ID not provided)</span>
                     </label>
                     <input
                       type="text"
@@ -1441,13 +1496,14 @@ export default function OrderDetailPage() {
                       onChange={(e) => setCourierPartnerName(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border outline-none"
                       style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="e.g., FedEx, DHL, India Post, BlueDart"
+                      placeholder="e.g., FedEx, DHL, India Post, BlueDart, Delhivery, DTDC"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
                       AWB ID / Tracking Number
-                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Recommended)</span>
+                      <span className="text-xs ml-1 font-normal text-red-500">*</span>
+                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Required if Courier Name not provided)</span>
                     </label>
                     <input
                       type="text"
@@ -1508,8 +1564,16 @@ export default function OrderDetailPage() {
               </button>
               <button
                 onClick={handleStatusUpdate}
-                disabled={!newStatus || updating}
-                className="flex-1 px-4 py-2.5 rounded-lg font-medium text-white disabled:opacity-60"
+                disabled={
+                  !newStatus || 
+                  updating || 
+                  (newStatus === "shipped" && 
+                    !courierPartnerName.trim() && 
+                    !awbId.trim() && 
+                    !order.courier_partner_name && 
+                    !order.awb_id)
+                }
+                className="flex-1 px-4 py-2.5 rounded-lg font-medium text-white disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{ background: "var(--admin-secondary)" }}
               >
                 {updating ? "Updating..." : "Update Status"}

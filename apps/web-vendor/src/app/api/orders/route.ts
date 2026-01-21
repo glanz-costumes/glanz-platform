@@ -441,19 +441,26 @@ export async function POST(request: NextRequest) {
         console.log("[POST /api/orders] Successfully created", insertedItems?.length || 0, "order items");
 
         // Create payment record
-        const { error: paymentError } = await adminClient
-            .from("payments")
-            .insert({
-                order_id: order.id,
-                amount: totalAmount,
-                status: paymentGateway === "cash_on_delivery" ? "pending" : "pending",
-                gateway: paymentGateway,
-                transaction_id: null,
-            });
+        // For COD orders, don't create payment record yet - it will be created when order is delivered
+        // For online payments, create payment record with pending status
+        if (paymentGateway !== "cash_on_delivery") {
+            const { error: paymentError } = await adminClient
+                .from("payments")
+                .insert({
+                    order_id: order.id,
+                    amount: totalAmount,
+                    status: "pending",
+                    gateway: paymentGateway,
+                    transaction_id: null,
+                });
 
-        if (paymentError) {
-            console.error("Payment creation error:", paymentError);
-            // Non-critical - order still created
+            if (paymentError) {
+                console.error("Payment creation error:", paymentError);
+                // Non-critical - order still created
+            }
+        } else {
+            // COD orders: Payment record will be created when order is marked as delivered
+            console.log(`[COD Order Created] Order ${order.order_number}: Payment record will be created when order is delivered.`);
         }
 
         // Fetch complete order with relations
