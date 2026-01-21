@@ -598,7 +598,23 @@ export default function CreateOrderPage() {
                         />
                       )}
                       <div className="flex-1">
-                        <p className="font-medium text-sm">{item.product_name}</p>
+                        {item.product_id ? (
+                          <Link
+                            href={`/dashboard/products/${item.product_id}`}
+                            className="font-medium text-sm hover:underline block transition-colors"
+                            style={{ color: "var(--admin-secondary)" }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.opacity = "0.8";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.opacity = "1";
+                            }}
+                          >
+                            {item.product_name}
+                          </Link>
+                        ) : (
+                          <p className="font-medium text-sm">{item.product_name}</p>
+                        )}
                         {item.variant_name && (
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
                             {item.variant_name}

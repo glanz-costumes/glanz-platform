@@ -154,8 +154,31 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         throw new Error(errorData.error || "Failed to update order");
       }
 
-      toast.success("Order updated successfully");
+      // Check if this is a COD order being marked as delivered
+      const isCOD = order.payment_method_at_order_time === "cod" || 
+                    order.payment_method_at_order_time === "cash_on_delivery";
+      const isMarkedDelivered = data.status === "delivered" && order.status !== "delivered";
+      
+      if (isCOD && isMarkedDelivered) {
+        toast.success("Order marked as delivered", {
+          description: `Payment of ₹${new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 0,
+          }).format(order.total_amount)} collected by vendor. Payment status updated to completed.`
+        });
+      } else {
+        toast.success("Order updated successfully");
+      }
+      
       await fetchData(); // Refresh order data
+      
+      // Notify orders list page to refetch
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("order-status-updated", { 
+          detail: { orderId } 
+        }));
+      }
     } catch (err: any) {
       toast.error("Failed to update order", { description: err.message });
       throw err;
@@ -245,6 +268,13 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
 
       toast.success("Settlement updated successfully");
       await fetchData(); // Refresh order data
+      
+      // Notify orders list page to refetch
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("order-status-updated", { 
+          detail: { orderId } 
+        }));
+      }
     } catch (err: any) {
       toast.error("Failed to update settlement", { description: err.message });
       throw err;
