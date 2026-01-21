@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { sendOrderPlacedEmail } from "@/lib/email";
+import { sendOrderEmail } from "@/lib/email";
 import { PaymentStatus } from "@glanz/contracts";
 
 // Helper interfaces for type safety
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         // Handle order items type
         const orderItems = (order.order_items || []) as unknown as OrderItemRow[];
 
-        await sendOrderPlacedEmail(
+        await sendOrderEmail(
             authUser.email || "",
             order.order_number || order.id,
             order.total_amount,
@@ -114,6 +114,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 pincode: shippingAddress.pincode || "",
                 phone: shippingAddress.phone || "",
             },
+            "placed",
             order.shipping_amount,
         );
 

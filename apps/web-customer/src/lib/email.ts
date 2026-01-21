@@ -2,7 +2,7 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
-interface OrderItem {
+export interface OrderItem {
     product_name: string;
     variant_name?: string | null;
     quantity: number;
@@ -10,7 +10,7 @@ interface OrderItem {
     product_image_url?: string | null;
 }
 
-interface OrderAddress {
+export interface OrderAddress {
     full_name: string;
     address_line1: string;
     address_line2?: string | null;
@@ -20,13 +20,17 @@ interface OrderAddress {
     phone: string;
 }
 
-export async function sendOrderPlacedEmail(
+export type OrderEmailStatus = "placed" | "confirmed" | "shipped" | "delivered" | "cancelled" | "failed";
+
+export async function sendOrderEmail(
     email: string,
     orderNumber: string,
     totalAmount: number,
     items: OrderItem[],
     shippingAddress: OrderAddress,
+    status: OrderEmailStatus,
     shippingAmount?: number,
+    trackingNumber?: string,
 ) {
     if (!process.env.RESEND_API_KEY) {
         console.warn("RESEND_API_KEY is not set. Skipping email.");
@@ -35,11 +39,46 @@ export async function sendOrderPlacedEmail(
 
     const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
+    const config = {
+        placed: {
+            subject: `Order Placed #${orderNumber}`,
+            title: "Order Placed!",
+            message: "Thank you for shopping with Glanz Costumes. We have received your order.",
+        },
+        confirmed: {
+            subject: `Order Confirmed #${orderNumber}`,
+            title: "Order Confirmed!",
+            message: "Your order has been confirmed and is being processed.",
+        },
+        shipped: {
+            subject: `Order Shipped #${orderNumber}`,
+            title: "Order Shipped!",
+            message: "Your order is on its way!",
+        },
+        delivered: {
+            subject: `Order Delivered #${orderNumber}`,
+            title: "Order Delivered!",
+            message: "Your order has been delivered. We hope you enjoy it!",
+        },
+        cancelled: {
+            subject: `Order Cancelled #${orderNumber}`,
+            title: "Order Cancelled",
+            message: "Your order has been cancelled.",
+        },
+        failed: {
+            subject: `Payment Failed #${orderNumber}`,
+            title: "Payment Failed",
+            message: "We encountered an issue with your payment. Please try again.",
+        },
+    };
+
+    const { subject, title, message } = config[status];
+
     try {
         const { data, error } = await resend.emails.send({
             from: `Glanz Costumes <${fromEmail}>`,
             to: email,
-            subject: `Order Placed #${orderNumber}`,
+            subject: subject,
             html: `
         <!DOCTYPE html>
         <html>
@@ -61,8 +100,8 @@ export async function sendOrderPlacedEmail(
         <body>
             <div class="container">
                 <div class="header">
-                    <h1>Order Placed!</h1>
-                    <p>Thank you for shopping with Glanz Costumes.</p>
+                    <h1>${title}</h1>
+                    <p>${message}</p>
                 </div>
 
                 <div class="order-info">
@@ -74,6 +113,7 @@ export async function sendOrderPlacedEmail(
                     ${shippingAddress.city}, ${shippingAddress.state} - ${shippingAddress.pincode}<br>
                     Phone: ${shippingAddress.phone}
                     </p>
+                    ${trackingNumber ? `<p><strong>Tracking Number:</strong> ${trackingNumber}</p>` : ""}
                 </div>
 
                 <table class="items">

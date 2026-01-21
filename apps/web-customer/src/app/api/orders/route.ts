@@ -9,7 +9,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
-import { sendOrderPlacedEmail } from "@/lib/email";
+import { sendOrderEmail } from "@/lib/email";
 
 // Order number generation is handled by database trigger
 // The database automatically generates unique sequential order numbers
@@ -522,7 +522,7 @@ export async function POST(request: NextRequest) {
             // Send confirmation email for COD
             // We do this in background to not block response
             try {
-                const emailPromise = sendOrderPlacedEmail(
+                const emailPromise = sendOrderEmail(
                     authUser.email || "",
                     order.order_number || order.id,
                     totalAmount,
@@ -536,6 +536,7 @@ export async function POST(request: NextRequest) {
                         pincode: address.pincode,
                         phone: address.phone,
                     },
+                    "placed",
                     shippingAmount,
                 );
                 // We don't await this to keep response fast, or we can await if we want to ensure it sent.
