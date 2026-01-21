@@ -290,7 +290,7 @@ function LoginContent() {
         "--tw-ring-offset-color": "var(--admin-bg-card)",
     } as React.CSSProperties;
 
-    // Render different views
+    // Render different views (login + forgot flows)
     const renderContent = () => {
         switch (currentView) {
             case "forgot-email":
@@ -564,26 +564,29 @@ function LoginContent() {
                 return (
                     <>
                         {/* Header */}
-                        <div className="text-center mb-10">
-                            <div className="inline-flex items-center justify-center mb-6">
+                        <div className="mb-7">
+                            <div className="mb-4 flex flex-col items-center gap-2.5">
                                 <Image
                                     src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
                                     alt="Glanz Logo"
-                                    width={64}
-                                    height={64}
-                                    className="object-contain"
+                                    width={104}
+                                    height={28}
+                                    className="h-7 w-auto"
+                                    priority
                                 />
                             </div>
-                            <h1 className="text-3xl font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
-                                Sign in to your store
+                            <h1 className="text-2xl font-semibold text-center mb-1.5"
+                                style={{ color: "var(--admin-text)" }}
+                            >
+                                Access your store dashboard
                             </h1>
-                            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                                Enter your credentials to access the vendor portal
+                            <p className="text-[11px] text-center" style={{ color: "var(--admin-text-muted)" }}>
+                                Vendor login for approved Glanz sellers
                             </p>
                         </div>
 
                         {/* Form */}
-                        <form onSubmit={handleLogin} className="space-y-6">
+                        <form onSubmit={handleLogin} className="space-y-5">
                             <div>
                                 <label
                                     htmlFor="email"
@@ -599,7 +602,7 @@ function LoginContent() {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={isLoading}
-                                    placeholder="you@example.com"
+                                    placeholder="you@store.com"
                                     className="w-full px-4 py-3 rounded-lg border outline-none transition-all focus:ring-2 focus:border-transparent text-base"
                                     style={inputStyle}
                                 />
@@ -631,7 +634,7 @@ function LoginContent() {
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         disabled={isLoading}
-                                        placeholder="Enter your password"
+                                        placeholder="••••••••"
                                         className="w-full px-4 py-3 pr-12 rounded-lg border outline-none transition-all focus:ring-2 focus:border-transparent text-base"
                                         style={inputStyle}
                                     />
@@ -659,22 +662,25 @@ function LoginContent() {
                             <button
                                 type="submit"
                                 disabled={isLoading || isGoogleLoading}
-                                className="w-full py-3.5 rounded-lg font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-lg active:scale-[0.99]"
-                                style={{ 
+                                className="w-full h-12 rounded-lg font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-lg active:scale-[0.99]"
+                                style={{
                                     background: "var(--admin-secondary)",
-                                    boxShadow: isLoading || isGoogleLoading ? "none" : "0 1px 3px rgba(45, 51, 148, 0.2), 0 1px 2px rgba(45, 51, 148, 0.1)"
+                                    boxShadow:
+                                        isLoading || isGoogleLoading
+                                            ? "none"
+                                            : "0 1px 3px rgba(45, 51, 148, 0.2), 0 1px 2px rgba(45, 51, 148, 0.1)",
                                 }}
                             >
-                                {isLoading ? "Signing in..." : "Sign in"}
+                                {isLoading ? "Signing you in…" : "Sign in to dashboard"}
                             </button>
                         </form>
 
                         {/* Divider */}
-                        <div className="relative my-8">
+                        <div className="relative my-7">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t" style={{ borderColor: "var(--admin-border)" }} />
+                                <div className="w-full border-t" style={{ borderColor: "var(--admin-border-light)" }} />
                             </div>
-                            <div className="relative flex justify-center text-sm">
+                            <div className="relative flex justify-center text-xs">
                                 <span
                                     className="px-4"
                                     style={{ background: "var(--admin-bg-card)", color: "var(--admin-text-muted)" }}
@@ -685,54 +691,85 @@ function LoginContent() {
                         </div>
 
                         {/* Google Sign In Button */}
-                        <button
-                            type="button"
-                            onClick={handleGoogleSignIn}
-                            disabled={isLoading || isGoogleLoading}
-                            className="w-full py-3.5 rounded-lg font-medium border flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99] text-base"
-                            style={{
-                                borderColor: "var(--admin-border)",
-                                color: "var(--admin-text)",
-                                background: "var(--admin-bg-card)",
-                            }}
-                        >
-                            {/* Google Icon */}
-                            <svg width="20" height="20" viewBox="0 0 24 24">
-                                <path
-                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                                    fill="#4285F4"
-                                />
-                                <path
-                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                    fill="#34A853"
-                                />
-                                <path
-                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                                    fill="#FBBC05"
-                                />
-                                <path
-                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                                    fill="#EA4335"
-                                />
-                            </svg>
-                            {isGoogleLoading ? "Signing in..." : "Google"}
-                        </button>
+                        <div className="space-y-2.5">
+                            <button
+                                type="button"
+                                onClick={handleGoogleSignIn}
+                                disabled={isLoading || isGoogleLoading}
+                                className="w-full h-10 rounded-md font-medium border flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99] text-[13px]"
+                                style={{
+                                    borderColor: "var(--admin-border)",
+                                    color: "var(--admin-text)",
+                                    background: "var(--admin-bg-card)",
+                                }}
+                            >
+                                {/* Google Icon */}
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                        fill="#4285F4"
+                                    />
+                                    <path
+                                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                        fill="#34A853"
+                                    />
+                                    <path
+                                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                        fill="#FBBC05"
+                                    />
+                                    <path
+                                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                        fill="#EA4335"
+                                    />
+                                </svg>
+                                {isGoogleLoading ? "Signing in with Google…" : "Sign in with Google"}
+                            </button>
+                            <p className="text-[11px] text-center" style={{ color: "var(--admin-text-muted)" }}>
+                                Use Google only if your vendor account has been provisioned for it
+                            </p>
+
+                            <p className="mt-1.5 text-[11px] text-center" style={{ color: "var(--admin-text-muted)" }}>
+                                🔒 Secure vendor-only access
+                            </p>
+                        </div>
                     </>
                 );
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ background: "var(--admin-bg)" }}>
-            <div
-                className="w-full max-w-md p-10 rounded-lg border"
-                style={{
-                    background: "var(--admin-bg-card)",
-                    boxShadow: "var(--admin-shadow-md)",
-                    borderColor: "var(--admin-border-light)",
-                }}
-            >
-                {renderContent()}
+        <div
+            className="min-h-screen flex items-center justify-center px-4 py-8"
+            style={{ background: "var(--admin-bg)" }}
+        >
+            <div className="w-full max-w-sm md:max-w-md lg:max-w-lg mx-auto">
+                <div
+                    className="rounded-lg border px-6 py-7 sm:px-8 sm:py-8"
+                    style={{
+                        background: "var(--admin-bg-card)",
+                        borderColor: "var(--admin-border-light)",
+                        boxShadow: "var(--admin-shadow-md)",
+                    }}
+                >
+                    {renderContent()}
+                </div>
+
+                <p
+                    className="mt-4 text-center text-xs leading-relaxed"
+                    style={{ color: "var(--admin-text-muted)" }}
+                >
+                    Having trouble logging in?{" "}
+                    <span className="font-medium" style={{ color: "var(--admin-secondary)" }}>
+                        Contact Glanz support
+                    </span>
+                    .{" "}
+                    <span className="mx-1 text-[10px]" style={{ color: "var(--admin-text-muted)" }}>
+                        |
+                    </span>
+                    <span className="text-[10px]" style={{ color: "var(--admin-text-muted)" }}>
+                        © {new Date().getFullYear()} Glanz Costumes
+                    </span>
+                </p>
             </div>
         </div>
     );
@@ -741,31 +778,36 @@ function LoginContent() {
 // Loading fallback
 function LoginSkeleton() {
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ background: "var(--admin-bg)" }}>
-            <div
-                className="w-full max-w-md p-10 rounded-lg border animate-pulse"
-                style={{
-                    background: "var(--admin-bg-card)",
-                    boxShadow: "var(--admin-shadow-md)",
-                    borderColor: "var(--admin-border-light)",
-                }}
-            >
-                <div className="text-center mb-10">
-                    <div className="w-16 h-16 mx-auto bg-gray-200 rounded mb-6" />
-                    <div className="h-8 bg-gray-200 rounded w-48 mx-auto mb-2" />
-                    <div className="h-4 bg-gray-200 rounded w-64 mx-auto" />
-                </div>
-                <div className="space-y-6">
-                    <div>
-                        <div className="h-4 bg-gray-200 rounded w-24 mb-2" />
-                        <div className="h-12 bg-gray-200 rounded" />
+        <div
+            className="min-h-screen flex items-center justify-center px-4 py-8"
+            style={{ background: "var(--admin-bg)" }}
+        >
+            <div className="w-full max-w-sm md:max-w-md lg:max-w-lg mx-auto animate-pulse">
+                <div
+                    className="rounded-lg border px-6 py-7 sm:px-8 sm:py-8"
+                    style={{
+                        background: "var(--admin-bg-card)",
+                        borderColor: "var(--admin-border-light)",
+                        boxShadow: "var(--admin-shadow-md)",
+                    }}
+                >
+                    <div className="space-y-5 sm:space-y-6">
+                        <div className="mb-2 space-y-3 text-center">
+                            <div className="h-7 w-28 rounded bg-gray-800/20 mx-auto" />
+                            <div className="h-5 w-40 rounded bg-gray-800/10 mx-auto" />
+                        </div>
+                        <div>
+                            <div className="h-4 bg-gray-800/20 rounded w-24 mb-2" />
+                            <div className="h-10 bg-gray-800/10 rounded" />
+                        </div>
+                        <div>
+                            <div className="h-4 bg-gray-800/20 rounded w-20 mb-2" />
+                            <div className="h-10 bg-gray-800/10 rounded" />
+                        </div>
+                        <div className="h-10 bg-gray-800/10 rounded" />
                     </div>
-                    <div>
-                        <div className="h-4 bg-gray-200 rounded w-20 mb-2" />
-                        <div className="h-12 bg-gray-200 rounded" />
-                    </div>
-                    <div className="h-12 bg-gray-200 rounded" />
                 </div>
+                <div className="mt-4 h-3 bg-gray-800/10 rounded w-48 mx-auto" />
             </div>
         </div>
     );
