@@ -1,4 +1,4 @@
-import { createServerClient, getTopCategories } from "@glanz/supabase-client";
+import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { HeroBanner, type HeroBannerData } from "@/components/home/hero-banner";
 import { CategoryGrid } from "@/components/category-grid";
@@ -10,48 +10,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Script from "next/script";
 
-// Type for banner row from database
-interface BannerRow {
-    id: string;
-    image_url: string;
-    mobile_image_url?: string | null;
-    title?: string | null;
-    subtitle?: string | null;
-    button_text?: string | null;
-    link_type?: string | null;
-    link_url?: string | null;
-    category_id?: string | null;
-    product_id?: string | null;
-    vendor_id?: string | null;
-    categories?: { slug: string } | null;
-}
+// Import types from centralized types directory
+import type { BannerRow, PromotionRow, ProductWithVariants } from "@/types";
 
-// Type for product with variants from database
-interface ProductWithVariants {
-    id: string;
-    name: string;
-    slug: string;
-    base_price: number;
-    compare_at_price?: number | null;
-    primary_image_url?: string | null;
-    image_urls?: string[] | null;
-    created_at: string;
-    categories?: { id: string; name: string; slug: string } | null;
-    product_variants: Array<{
-        id: string;
-        stock_quantity: number;
-        is_available: boolean;
-        price: number;
-        compare_at_price?: number | null;
-        color?: string | null;
-        size?: string | null;
-    }>;
-}
+// Import services
+import { getBanners, getNewArrivals, getBestSellers, getPromotions, getTopCategories } from "@/services";
 
-interface PromotionRow {
-    id: string;
-    products: ProductWithVariants;
-}
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
@@ -94,8 +58,6 @@ export default async function Home() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    const now = new Date().toISOString();
-
     // Schema Markup for Organization/Website
     const jsonLd = {
         "@context": "https://schema.org",
@@ -109,66 +71,14 @@ export default async function Home() {
         },
     };
 
-    // Fetch categories, products, and banners in parallel
-    // Products filtered by total_stock > 0 at database level for only in-stock items
-    const [categoriesResult, newArrivalsResult, bestSellersResult, bannersResult, promotionsResult] = await Promise.all([
-        getTopCategories(supabase, 4),
-        supabase
-            .from("products")
-            .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
-            )
-            .eq("is_active", true)
-            .eq("is_deleted", false)
-            .eq("product_variants.is_available", true)
-            .gt("product_variants.stock_quantity", 0)
-            .order("created_at", { ascending: false })
-            .limit(8),
-        supabase
-            .from("products")
-            .select(
-                "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
-            )
-            .eq("is_active", true)
-            .eq("is_deleted", false)
-            .eq("product_variants.is_available", true)
-            .gt("product_variants.stock_quantity", 0)
-            .order("order_count", { ascending: false })
-            .limit(8),
-        supabase
-            .from("banners")
-            .select("*, categories(slug)")
-            .eq("is_active", true)
-            .is("vendor_id", null)
-            .or(`starts_at.is.null,starts_at.lte.${now}`)
-            .or(`ends_at.is.null,ends_at.gt.${now}`)
-            .order("position", { ascending: true }),
-        supabase
-            .from("promotions")
-            .select(
-                `
-                id,
-                products!inner(
-                    *,
-                    categories(id, name, slug),
-                    product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
-                )
-            `,
-            )
-            .eq("is_active", true)
-            .eq("products.is_active", true)
-            .eq("products.is_deleted", false)
-            .eq("products.product_variants.is_available", true)
-            .gt("products.product_variants.stock_quantity", 0)
-            .order("created_at", { ascending: false })
-            .limit(8),
+    // Fetch categories, products, and banners in parallel using services
+    const [categories, newArrivals, bestSellers, rawBanners, rawPromotions] = await Promise.all([
+        getTopCategories(supabase, 4).then((res) => res.data || []),
+        getNewArrivals(supabase, 8),
+        getBestSellers(supabase, 8),
+        getBanners(supabase),
+        getPromotions(supabase, 8),
     ]);
-
-    const categories = categoriesResult.data || [];
-    const newArrivals = newArrivalsResult.data || [];
-    const bestSellers = bestSellersResult.data || [];
-    const rawBanners = bannersResult.data || [];
-    const rawPromotions = promotionsResult.data || [];
 
     // Map banners to component format
     const banners: HeroBannerData[] = rawBanners.map((b: BannerRow) => {
@@ -246,7 +156,7 @@ export default async function Home() {
     const formattedNewArrivals = newArrivals.map(formatProduct);
     const formattedBestSellers = bestSellers.map(formatProduct);
     const formattedPromotions = (rawPromotions as unknown as PromotionRow[])
-        .map((p: PromotionRow) => p.products)
+        .flatMap((p: PromotionRow) => p.products)
         .filter((p): p is ProductWithVariants => !!p)
         .map((p: ProductWithVariants) => formatProduct(p));
 
