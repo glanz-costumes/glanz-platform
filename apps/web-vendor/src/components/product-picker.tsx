@@ -14,14 +14,25 @@ interface ProductPickerProps {
     products: Product[];
     isLoading?: boolean;
     onSelectProduct: (product: Product, variant?: ProductVariant) => void;
+    onSearchChange?: (query: string) => void; // Optional callback for search-based loading
 }
 
-export function ProductPicker({ products, isLoading = false, onSelectProduct }: ProductPickerProps) {
+export function ProductPicker({ products, isLoading = false, onSelectProduct, onSearchChange }: ProductPickerProps) {
     const [searchQuery, setSearchQuery] = React.useState("");
     const [selectedProductId, setSelectedProductId] = React.useState<string | null>(null);
     const [filteredProducts, setFilteredProducts] = React.useState<Product[]>(products);
 
-    // Filter products based on search
+    // Debounce search for server-side filtering
+    React.useEffect(() => {
+        const timer = setTimeout(() => {
+            if (onSearchChange) {
+                onSearchChange(searchQuery);
+            }
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery, onSearchChange]);
+
+    // Filter products based on search (client-side fallback)
     React.useEffect(() => {
         if (!searchQuery.trim()) {
             setFilteredProducts(products);
