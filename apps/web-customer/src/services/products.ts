@@ -1,0 +1,182 @@
+/**
+ * Products data fetching services
+ */
+
+import { createServerClient, getCategories } from "@glanz/supabase-client";
+import type { ProductWithRelations } from "@/types/product";
+
+// Re-export getCategories for convenience
+export { getCategories };
+
+/**
+ * Search filter parameters for product queries
+ */
+export interface ProductSearchParams {
+    categorySlugs?: string[];
+    genders?: string[];
+    ageGroups?: string[];
+    searchQuery?: string;
+    includeOutOfStock?: boolean;
+    sort?: "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed";
+    minPrice?: number;
+    maxPrice?: number;
+    showDeals?: boolean;
+    limit?: number;
+}
+
+/**
+ * Parse search params from URL into ProductSearchParams
+ */
+export function parseProductSearchParams(searchParams: {
+    [key: string]: string | string[] | undefined;
+}): ProductSearchParams {
+    const categoryParam = searchParams.category;
+    const genderParam = searchParams.gender;
+    const ageGroupParam = searchParams.age_group;
+
+    return {
+        categorySlugs: Array.isArray(categoryParam) ? categoryParam : categoryParam ? [categoryParam] : [],
+        genders: Array.isArray(genderParam) ? genderParam : genderParam ? [genderParam] : [],
+        ageGroups: Array.isArray(ageGroupParam) ? ageGroupParam : ageGroupParam ? [ageGroupParam] : [],
+        searchQuery: searchParams.search as string | undefined,
+        includeOutOfStock: searchParams.include_out_of_stock === "true",
+        sort: (searchParams.sort as ProductSearchParams["sort"]) || "newest",
+        minPrice: searchParams.min_price ? parseFloat(searchParams.min_price as string) : undefined,
+        maxPrice: searchParams.max_price ? parseFloat(searchParams.max_price as string) : undefined,
+        showDeals: searchParams.deals === "true",
+        limit: 12,
+    };
+}
+
+/**
+ * Fetch products with filters applied
+ */
+export async function getProducts(
+    supabase: ReturnType<typeof createServerClient>,
+    params: ProductSearchParams,
+): Promise<{ products: ProductWithRelations[]; totalCount: number | null }> {
+    const {
+        categorySlugs = [],
+        genders = [],
+        ageGroups = [],
+        searchQuery,
+        includeOutOfStock = false,
+        sort = "newest",
+        minPrice,
+        maxPrice,
+        showDeals = false,
+        limit = 12,
+    } = params;
+
+    // Resolve category slugs to IDs if provided
+    let categoryIds: string[] = [];
+    if (categorySlugs.length > 0) {
+        const { data: catData } = await supabase.from("categories").select("id").in("slug", categorySlugs);
+        if (catData && catData.length > 0) {
+            categoryIds = catData.map((c) => c.id);
+        }
+    }
+
+    // Build products query with all filters applied
+    let selectQuery = `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`;
+
+    if (showDeals) {
+        selectQuery += ", promotions!inner(id)";
+    }
+
+    let productsQuery = supabase
+        .from("products")
+        .select(selectQuery, { count: "exact" })
+        .eq("is_active", true)
+        .eq("is_deleted", false);
+
+    if (showDeals) {
+        productsQuery = productsQuery.eq("promotions.is_active", true);
+    }
+
+    // Apply stock filter at database level
+    if (!includeOutOfStock) {
+        productsQuery = productsQuery.eq("product_variants.is_available", true).gt("product_variants.stock_quantity", 0);
+    }
+
+    // Apply search filter
+    if (searchQuery && searchQuery.trim()) {
+        const { data: matchingCategories } = await supabase
+            .from("categories")
+            .select("id")
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .ilike("name", `%${searchQuery}%`);
+
+        const matchingCategoryIds = (matchingCategories || []).map((c) => c.id);
+
+        if (matchingCategoryIds.length > 0) {
+            productsQuery = productsQuery.or(
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%,category_id.in.(${matchingCategoryIds.join(",")})`,
+            );
+        } else {
+            productsQuery = productsQuery.or(
+                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`,
+            );
+        }
+    }
+
+    // Apply gender filter
+    if (genders.length > 0) {
+        productsQuery = productsQuery.overlaps("gender", genders);
+    }
+
+    // Apply age group filter
+    if (ageGroups.length > 0) {
+        productsQuery = productsQuery.overlaps("age_group", ageGroups);
+    }
+
+    // Apply category filter
+    if (categoryIds.length === 1) {
+        productsQuery = productsQuery.eq("category_id", categoryIds[0]);
+    } else if (categoryIds.length > 1) {
+        productsQuery = productsQuery.in("category_id", categoryIds);
+    }
+
+    // Apply price filters
+    if (minPrice !== undefined) {
+        productsQuery = productsQuery.gte("base_price", minPrice);
+    }
+    if (maxPrice !== undefined) {
+        productsQuery = productsQuery.lte("base_price", maxPrice);
+    }
+
+    // Apply sorting
+    switch (sort) {
+        case "price_asc":
+            productsQuery = productsQuery.order("base_price", { ascending: true });
+            break;
+        case "price_desc":
+            productsQuery = productsQuery.order("base_price", { ascending: false });
+            break;
+        case "popularity":
+            productsQuery = productsQuery.order("order_count", { ascending: false });
+            break;
+        case "most_viewed":
+            productsQuery = productsQuery.order("view_count", { ascending: false });
+            break;
+        case "newest":
+        default:
+            productsQuery = productsQuery.order("created_at", { ascending: false });
+            break;
+    }
+
+    productsQuery = productsQuery.limit(limit);
+
+    const { data, count, error } = await productsQuery;
+
+    if (error) {
+        console.error("Error fetching products:", error);
+        return { products: [], totalCount: null };
+    }
+
+    return {
+        products: (data || []) as unknown as ProductWithRelations[],
+        totalCount: count,
+    };
+}

@@ -1,28 +1,15 @@
 import { Suspense } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getCategories } from "@glanz/supabase-client";
 import { ProductListing } from "./product-listing";
-import { Product } from "@glanz/contracts";
 
-type ProductWithRelations = Product & {
-    categories: { name: string } | null;
-    product_variants: {
-        id: string;
-        stock_quantity: number;
-        is_available: boolean;
-        price: number;
-        compare_at_price: number | null;
-        color: string | null;
-        size: string | null;
-    }[];
-};
+// Import types from centralized types directory
+import type { ProductWithRelations, PageProps, FormattedProduct } from "@/types";
 
-interface ProductsPageProps {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
+// Import services
+import { getProducts, getCategories, parseProductSearchParams } from "@/services";
 
-async function ProductsPageContent({ searchParams }: ProductsPageProps) {
+async function ProductsPageContent({ searchParams }: PageProps) {
     const cookieStore = await cookies();
     const resolvedSearchParams = await searchParams;
 
@@ -41,139 +28,23 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
         },
     });
 
-    // Parse URL params for server-side filtering
-    const categoryParam = resolvedSearchParams.category;
-    const categorySlugs = Array.isArray(categoryParam) ? categoryParam : categoryParam ? [categoryParam] : [];
-    const genderParam = resolvedSearchParams.gender;
-    const genders = Array.isArray(genderParam) ? genderParam : genderParam ? [genderParam] : [];
-    const ageGroupParam = resolvedSearchParams.age_group;
-    const ageGroups = Array.isArray(ageGroupParam) ? ageGroupParam : ageGroupParam ? [ageGroupParam] : [];
-    const searchQuery = resolvedSearchParams.search as string | undefined;
-    const includeOutOfStock = resolvedSearchParams.include_out_of_stock === "true";
-    const sortParam =
-        (resolvedSearchParams.sort as "newest" | "price_asc" | "price_desc" | "popularity" | "most_viewed") || "newest";
-    const minPrice = resolvedSearchParams.min_price ? parseFloat(resolvedSearchParams.min_price as string) : undefined;
-    const maxPrice = resolvedSearchParams.max_price ? parseFloat(resolvedSearchParams.max_price as string) : undefined;
-    const showDeals = resolvedSearchParams.deals === "true";
+    // Parse URL params using service helper
+    const productParams = parseProductSearchParams(resolvedSearchParams);
 
-    // Resolve category slugs to IDs if provided
-    let categoryIds: string[] = [];
-    if (categorySlugs.length > 0) {
-        const { data: catData } = await supabase.from("categories").select("id").in("slug", categorySlugs);
-        if (catData && catData.length > 0) {
-            categoryIds = catData.map((c) => c.id);
-        }
-    }
-
-    // Build products query with all filters applied
-    let selectQuery = `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`;
-
-    if (showDeals) {
-        selectQuery += ", promotions!inner(id)";
-    }
-
-    let productsQuery = supabase
-        .from("products")
-        .select(selectQuery, { count: "exact" })
-        .eq("is_active", true)
-        .eq("is_deleted", false);
-
-    if (showDeals) {
-        productsQuery = productsQuery.eq("promotions.is_active", true);
-    }
-
-    // Apply stock filter at database level
-    if (!includeOutOfStock) {
-        productsQuery = productsQuery.eq("product_variants.is_available", true).gt("product_variants.stock_quantity", 0);
-    }
-
-    // Apply search filter (searches name, description, short_description, and category name)
-    if (searchQuery && searchQuery.trim()) {
-        // First, find categories matching the search term
-        const { data: matchingCategories } = await supabase
-            .from("categories")
-            .select("id")
-            .eq("is_active", true)
-            .eq("is_deleted", false)
-            .ilike("name", `%${searchQuery}%`);
-
-        const matchingCategoryIds = (matchingCategories || []).map((c) => c.id);
-
-        // Build search filter: text search OR category match
-        if (matchingCategoryIds.length > 0) {
-            // Search in text fields OR match category
-            productsQuery = productsQuery.or(
-                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%,category_id.in.(${matchingCategoryIds.join(",")})`,
-            );
-        } else {
-            // Just text search
-            productsQuery = productsQuery.or(
-                `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`,
-            );
-        }
-    }
-
-    // Apply gender filter
-    if (genders.length > 0) {
-        productsQuery = productsQuery.overlaps("gender", genders);
-    }
-
-    // Apply age group filter
-    if (ageGroups.length > 0) {
-        productsQuery = productsQuery.overlaps("age_group", ageGroups);
-    }
-
-    // Apply category filter
-    if (categoryIds.length === 1) {
-        productsQuery = productsQuery.eq("category_id", categoryIds[0]);
-    } else if (categoryIds.length > 1) {
-        productsQuery = productsQuery.in("category_id", categoryIds);
-    }
-
-    // Apply price filters
-    if (minPrice !== undefined) {
-        productsQuery = productsQuery.gte("base_price", minPrice);
-    }
-    if (maxPrice !== undefined) {
-        productsQuery = productsQuery.lte("base_price", maxPrice);
-    }
-
-    // Apply sorting
-    switch (sortParam) {
-        case "price_asc":
-            productsQuery = productsQuery.order("base_price", { ascending: true });
-            break;
-        case "price_desc":
-            productsQuery = productsQuery.order("base_price", { ascending: false });
-            break;
-        case "popularity":
-            productsQuery = productsQuery.order("order_count", { ascending: false });
-            break;
-        case "most_viewed":
-            productsQuery = productsQuery.order("view_count", { ascending: false });
-            break;
-        case "newest":
-        default:
-            productsQuery = productsQuery.order("created_at", { ascending: false });
-            break;
-    }
-
-    productsQuery = productsQuery.limit(12);
-
-    // Fetch data in parallel
-    const [productsQueryResult, categoriesResult] = await Promise.all([
-        productsQuery,
+    // Fetch products and categories using services
+    const [productsResult, categoriesResult] = await Promise.all([
+        getProducts(supabase, productParams),
         getCategories(supabase, undefined, undefined, 12, 0, "product_count"),
     ]);
 
-    const products = (productsQueryResult.data || []) as unknown as ProductWithRelations[];
-    const totalCount = productsQueryResult.count;
+    const products = productsResult.products;
+    const totalCount = productsResult.totalCount;
     const categories = categoriesResult.data || [];
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const formattedProducts = products.map((p: ProductWithRelations) => {
+    const formattedProducts: FormattedProduct[] = products.map((p: ProductWithRelations) => {
         const variants = p.product_variants || [];
         const availableVariants = variants.filter(
             (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
@@ -235,7 +106,7 @@ async function ProductsPageContent({ searchParams }: ProductsPageProps) {
     );
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+export default async function ProductsPage({ searchParams }: PageProps) {
     return (
         <Suspense
             fallback={

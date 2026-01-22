@@ -45,7 +45,7 @@ export function ProductDetailsContent({
     const router = useRouter();
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
-    const { addItem } = useCartStore();
+    const { addItem, setCheckoutItems, setIsFullCartCheckout } = useCartStore();
     const { toggleWishlist, isInWishlist } = useWishlistStore();
 
     // Map DB variants to UI variants
@@ -128,28 +128,31 @@ export function ProductDetailsContent({
 
         const variantLabel = `${selectedVariant.color}${selectedVariant.size !== "One Size" ? ` / ${selectedVariant.size}` : ""}`;
 
-        // Add to cart then redirect
-        const success = await addItem({
-            id: selectedVariant.id,
-            productId: product.id,
-            variantId: selectedVariant.id,
-            name: product.name,
-            price: selectedVariant.price,
-            originalPrice: selectedVariant.originalPrice,
-            image: product.primary_image_url || product.image_urls?.[0] || "",
-            variant: variantLabel,
-            color: selectedVariant.color,
-            size: selectedVariant.size,
-            quantity,
-            slug: product.slug,
-            stock: selectedVariant.stock, // Pass stock limit
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            isAvailable: (product as any).is_active !== false,
-        });
+        // Set checkout items directly WITHOUT adding to cart
+        setCheckoutItems([
+            {
+                id: selectedVariant.id,
+                productId: product.id,
+                variantId: selectedVariant.id,
+                name: product.name,
+                price: selectedVariant.price,
+                originalPrice: selectedVariant.originalPrice,
+                image: product.primary_image_url || product.image_urls?.[0] || "",
+                variant: variantLabel,
+                color: selectedVariant.color,
+                size: selectedVariant.size,
+                quantity,
+                slug: product.slug,
+                stock: selectedVariant.stock,
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                isAvailable: (product as any).is_active !== false,
+            },
+        ]);
 
-        if (success) {
-            router.push("/checkout");
-        }
+        // Mark as NOT full cart checkout (single item buy now)
+        setIsFullCartCheckout(false);
+
+        router.push("/checkout");
     };
 
     const handleVariantChange = (variant: Variant) => {
