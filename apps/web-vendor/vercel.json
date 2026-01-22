@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd ../.. && npm ci && npm run build:vendor",
+  "buildCommand": "cd ../.. && npm ci --legacy-peer-deps && npm run build:vendor",
   "outputDirectory": ".next",
   "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs"
