@@ -4,11 +4,12 @@
 
 /**
  * Valid status transitions for vendor orders
+ * More flexible transitions to allow skipping intermediate states
  */
 export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-    pending: ["confirmed", "cancelled"],
-    confirmed: ["processing", "cancelled"],
-    processing: ["shipped", "cancelled"],
+    pending: ["confirmed", "processing", "shipped", "cancelled"],
+    confirmed: ["processing", "shipped", "delivered", "cancelled"],
+    processing: ["shipped", "delivered", "cancelled"],
     shipped: ["delivered", "returned"],
     delivered: ["returned"],
     cancelled: [], // Terminal state

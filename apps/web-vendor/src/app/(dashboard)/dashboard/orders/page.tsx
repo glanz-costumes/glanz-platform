@@ -156,11 +156,40 @@ export default function OrdersPage() {
     );
 
     // Use TanStack Query for data fetching (cached, optimized)
-    const { data, isLoading, error, isPlaceholderData } = useOrdersQuery(filters);
+    const { data, isLoading, error, isPlaceholderData, refetch } = useOrdersQuery(filters);
 
     const orders = data?.orders || [];
     const pagination = data?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 };
     const loading = isLoading || isPlaceholderData;
+
+    // Listen for order status updates from detail page
+    React.useEffect(() => {
+        let refetchTimer: NodeJS.Timeout | null = null;
+
+        const handleOrderStatusUpdated = (event: CustomEvent) => {
+            console.log("Received order-status-updated event for order:", event.detail.orderId);
+            // Debounce refetch to avoid multiple rapid calls if many orders are updated
+            if (refetchTimer) {
+                clearTimeout(refetchTimer);
+            }
+            refetchTimer = setTimeout(() => {
+                refetch();
+            }, 300);
+        };
+
+        if (typeof window !== "undefined") {
+            window.addEventListener("order-status-updated" as any, handleOrderStatusUpdated);
+        }
+
+        return () => {
+            if (refetchTimer) {
+                clearTimeout(refetchTimer);
+            }
+            if (typeof window !== "undefined") {
+                window.removeEventListener("order-status-updated" as any, handleOrderStatusUpdated);
+            }
+        };
+    }, [refetch]);
 
     // Calculate stats from current orders
     const stats = React.useMemo(() => {
