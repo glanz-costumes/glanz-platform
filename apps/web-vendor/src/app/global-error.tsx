@@ -2,14 +2,12 @@
  * Global Error Boundary
  * Catches errors that occur in the root layout
  * Must be a client component and cannot use the root layout
+ * Note: This file should NOT be prerendered - Next.js handles this automatically
  */
 
 "use client";
 
 import type { ReactNode } from 'react';
-
-// Force dynamic rendering to prevent static generation errors
-export const dynamic = 'force-dynamic';
 
 interface GlobalErrorProps {
     error: Error & { digest?: string };
