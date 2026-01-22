@@ -110,15 +110,33 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
     },
 
     updateOrder: async (id: string, updates: OrderUpdateInput) => {
+        const currentOrder = get().currentOrder;
+        const currentOrders = get().orders;
+
+        // Optimistic update - update UI immediately
+        const optimisticOrder = currentOrder?.id === id 
+            ? { ...currentOrder, ...updates } as OrderWithRelations
+            : currentOrder;
+
+        const optimisticOrders = currentOrders.map((o) => 
+            o.id === id ? { ...o, ...updates } as OrderWithRelations : o
+        );
+
+        // Apply optimistic updates immediately
+        set({
+            currentOrder: optimisticOrder,
+            orders: optimisticOrders,
+        });
+
         try {
+            // Perform actual update
             const order = await OrdersService.updateOrder(id, updates);
 
-            // Update current order if it matches
+            // Update with server response
             if (get().currentOrder?.id === id) {
                 set({ currentOrder: order });
             }
 
-            // Update order in the list
             set((state) => ({
                 orders: state.orders.map((o) => (o.id === id ? order : o)),
             }));
@@ -126,6 +144,12 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
             toast.success("Order updated successfully");
             return order;
         } catch (err: unknown) {
+            // Rollback optimistic update on error
+            set({
+                currentOrder: currentOrder,
+                orders: currentOrders,
+            });
+
             const message = err instanceof Error ? err.message : "Unknown error";
             toast.error(`Failed to update order: ${message}`);
             return null;

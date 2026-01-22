@@ -98,12 +98,22 @@ export default function CreateOrderPage() {
         fetchVendorId();
     }, [fetchVendorId]);
 
+    // Only load products when product picker is shown (lazy loading)
+    const [productSearchQuery, setProductSearchQuery] = React.useState("");
     const { data: productsData, isLoading: productsLoading } = useProductsQuery({
         isActive: true,
-        limit: 100,
+        search: productSearchQuery || undefined,
+        limit: showProductPicker ? 50 : 0, // Only fetch when picker is open
     });
 
-    const products = productsData?.products || [];
+    const products = showProductPicker ? (productsData?.products || []) : [];
+
+    // Reset search when picker closes
+    React.useEffect(() => {
+        if (!showProductPicker) {
+            setProductSearchQuery("");
+        }
+    }, [showProductPicker]);
 
     // Auto-fill shipping details from customer
     React.useEffect(() => {
@@ -622,6 +632,7 @@ export default function CreateOrderPage() {
                                         products={products}
                                         isLoading={productsLoading}
                                         onSelectProduct={handleProductSelect}
+                                        onSearchChange={setProductSearchQuery}
                                     />
                                 </div>
                             )}
