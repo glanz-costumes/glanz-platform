@@ -11,6 +11,10 @@
  * must be Client Components in Next.js.
  */
 
+// Prevent static prerendering - this is required to work around a Next.js 16 bug
+// where workUnitAsyncStorage throws an invariant error during static generation
+export const dynamic = "force-dynamic";
+
 export default function GlobalError({
     error,
     reset,
