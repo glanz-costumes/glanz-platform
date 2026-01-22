@@ -3,12 +3,14 @@
  * Forces dynamic rendering to prevent static generation errors
  */
 
+import type { ReactNode } from 'react';
+
 export const dynamic = 'force-dynamic';
 
 export default function ProductsLayout({
     children,
 }: {
-    children: React.ReactNode;
+    children: ReactNode;
 }) {
     return <>{children}</>;
 }
