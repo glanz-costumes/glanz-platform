@@ -367,7 +367,7 @@ export default function CreateOrderPage() {
                                 </h2>
                                 {selectedCustomer && selectedCustomer.addresses && selectedCustomer.addresses.length > 0 && (
                                     <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                        ✓ Auto-filled from customer's saved address (editable)
+                                        ✓ Auto-filled from customer&apos;s saved address (editable)
                                     </span>
                                 )}
                             </div>

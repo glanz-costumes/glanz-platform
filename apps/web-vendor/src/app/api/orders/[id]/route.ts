@@ -294,12 +294,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                                 day: "numeric",
                             }),
                             totalAmount: updatedOrder.total_amount,
-                            items: updatedOrder.order_items?.map((item: any) => ({
+                            items: updatedOrder.order_items?.map((item: { product_name?: string; variant_name?: string; quantity?: number; unit_price?: unknown; total_price?: unknown }) => ({
                                 productName: item.product_name,
                                 variantName: item.variant_name || undefined,
                                 quantity: item.quantity,
-                                unitPrice: parseFloat(item.unit_price.toString()),
-                                totalPrice: parseFloat(item.total_price.toString()),
+                                unitPrice: parseFloat(String(item.unit_price ?? 0)),
+                                totalPrice: parseFloat(String(item.total_price ?? 0)),
                             })) || [],
                             shippingAddress: addressData
                                 ? {

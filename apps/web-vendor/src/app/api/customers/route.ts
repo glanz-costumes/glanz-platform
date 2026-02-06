@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
         console.log("[GET /api/customers] Fetched", customers?.length || 0, "customers");
 
         // Transform addresses to array
-        const customersWithAddresses = (customers || []).map((customer: any) => ({
+        const customersWithAddresses = (customers || []).map((customer: { id?: string; email?: string; phone?: string | null; full_name?: string | null; addresses?: unknown }) => ({
             ...customer,
             addresses: Array.isArray(customer.addresses) ? customer.addresses : [],
         }));

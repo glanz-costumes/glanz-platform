@@ -107,12 +107,12 @@ export default function OrdersPage() {
             t = setTimeout(() => refetch(), 300);
         };
         if (typeof window !== "undefined") {
-            window.addEventListener("order-status-updated" as any, handler);
+            window.addEventListener("order-status-updated", handler);
         }
         return () => {
             if (t) clearTimeout(t);
             if (typeof window !== "undefined") {
-                window.removeEventListener("order-status-updated" as any, handler);
+                window.removeEventListener("order-status-updated", handler);
             }
         };
     }, [refetch]);

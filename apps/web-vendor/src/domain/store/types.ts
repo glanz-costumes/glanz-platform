@@ -30,4 +30,4 @@ export interface VendorProfile {
     status?: string;
 }
 
-export interface VendorUpdateInput extends Partial<VendorProfile> {}
+export type VendorUpdateInput = Partial<VendorProfile>;

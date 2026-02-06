@@ -14,6 +14,6 @@ export interface DashboardStats {
 
 export interface DashboardData {
     stats: DashboardStats;
-    recentOrders: any[]; // Will use OrderWithRelations from orders domain
-    topProducts: any[]; // Will use ProductPerformanceData from analytics domain
+    recentOrders: unknown[];
+    topProducts: unknown[];
 }

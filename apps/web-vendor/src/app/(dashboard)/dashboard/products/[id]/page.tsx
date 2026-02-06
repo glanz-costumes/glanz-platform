@@ -37,7 +37,7 @@ export default function EditProductPage() {
 
     const [loading, setLoading] = React.useState(true);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
-    const [productData, setProductData] = React.useState<any>(null);
+    const [productData, setProductData] = React.useState<{ id: string; name: string; description?: string | null; short_description?: string | null; category_id?: string | null; base_price?: number; compare_at_price?: number | null; images?: string[]; variants?: unknown[] } | null>(null);
 
     // Form state
     const [name, setName] = React.useState("");

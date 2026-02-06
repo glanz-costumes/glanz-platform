@@ -188,7 +188,7 @@ export async function POST(request: NextRequest) {
         console.log("[POST /api/orders] Vendor ID:", vendorId);
 
         const body = await request.json();
-        console.log("[POST /api/orders] Request body:", JSON.stringify({ ...body, items: body.items?.map((i: any) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity, unit_price: i.unit_price })) }, null, 2));
+        console.log("[POST /api/orders] Request body:", JSON.stringify({ ...body, items: body.items?.map((i: { product_id?: string; variant_id?: string; quantity?: number; unit_price?: number }) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity, unit_price: i.unit_price })) }, null, 2));
         
         const {
             customerEmail,
@@ -505,12 +505,12 @@ export async function POST(request: NextRequest) {
                     day: "numeric",
                 }),
                 totalAmount: completeOrder.total_amount,
-                items: completeOrder.order_items?.map((item: any) => ({
+                items: completeOrder.order_items?.map((item: { product_name?: string; variant_name?: string; quantity?: number; unit_price?: unknown; total_price?: unknown }) => ({
                     productName: item.product_name,
                     variantName: item.variant_name || undefined,
                     quantity: item.quantity,
-                    unitPrice: parseFloat(item.unit_price.toString()),
-                    totalPrice: parseFloat(item.total_price.toString()),
+                    unitPrice: parseFloat(String(item.unit_price ?? 0)),
+                    totalPrice: parseFloat(String(item.total_price ?? 0)),
                 })) || [],
                 shippingAddress: {
                     fullName: address.full_name,

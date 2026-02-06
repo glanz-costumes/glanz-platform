@@ -56,10 +56,10 @@ export function StockManagementModal({
                     </div>
                     <div className="px-6 py-6 text-center">
                         <p className="text-base mb-4 text-gray-900">
-                            This product is set to "Always Available" because inventory tracking is disabled.
+                            This product is set to &quot;Always Available&quot; because inventory tracking is disabled.
                         </p>
                         <p className="text-sm text-gray-600">
-                            To manage stock, please enable "Track Inventory" in the product's edit page.
+                            To manage stock, please enable &quot;Track Inventory&quot; in the product&apos;s edit page.
                         </p>
                     </div>
                     <div className="flex gap-3 px-6 pb-6 pt-4 border-t border-gray-200">
