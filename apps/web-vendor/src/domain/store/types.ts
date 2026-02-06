@@ -6,6 +6,7 @@ export interface VendorProfile {
     id: string;
     store_name: string;
     store_slug: string;
+    owner_name: string | null;
     description: string | null;
     logo_url: string | null;
     banner_url: string | null;

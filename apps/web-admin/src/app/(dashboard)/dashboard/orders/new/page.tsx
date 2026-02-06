@@ -770,7 +770,7 @@ export default function CreateOrderPage() {
                 <label className="block text-sm font-medium mb-2">Payment Method *</label>
                 <select
                   value={PaymentGateway.RAZORPAY}
-                  readOnly
+                  disabled
                   className="w-full px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                 >

@@ -65,6 +65,7 @@ const UPI_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 // Schema Definition - Slug removed from validation as it's not editable
 const storeSchema = z.object({
     store_name: z.string().min(3, "Store name must be at least 3 characters"),
+    owner_name: z.string().optional(),
     description: z.string().optional(),
     business_name: z.string().optional(),
     gst_number: z
@@ -118,6 +119,7 @@ export default function MyStorePage() {
         resolver: zodResolver(storeSchema),
         defaultValues: {
             store_name: "",
+            owner_name: "",
             description: "",
             business_name: "",
             gst_number: "",
@@ -138,6 +140,7 @@ export default function MyStorePage() {
         values: vendor
             ? {
                   store_name: vendor.store_name || "",
+                  owner_name: vendor.owner_name || "",
                   description: vendor.description || "",
                   business_name: vendor.business_name || "",
                   gst_number: vendor.gst_number || "",
@@ -326,7 +329,7 @@ export default function MyStorePage() {
             <div className="grid gap-6">
                 {/* Profile Tab */}
                 {activeTab === "profile" && (
-                    <Section title="Basic Information" description="Set your store name and basics">
+                    <Section title="Basic Information" description="Set your store name, owner name and basics">
                         <div className="grid gap-4 md:grid-cols-2">
                             <div className="md:col-span-2">
                                 <InputGroup label="Store Name" required error={form.formState.errors.store_name?.message}>
@@ -337,7 +340,16 @@ export default function MyStorePage() {
                                     />
                                 </InputGroup>
                             </div>
-                            {/* Slug field removed as requested */}
+                            <div className="md:col-span-2">
+                                <InputGroup label="Owner Name" error={form.formState.errors.owner_name?.message}>
+                                    <input
+                                        {...form.register("owner_name")}
+                                        className="w-full px-3 py-2 rounded-lg bg-[var(--admin-bg)] border border-[var(--admin-border)] text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
+                                        placeholder="e.g. Your full name"
+                                    />
+                                    <p className="text-xs text-[var(--admin-text-muted)] mt-1">Name of the store owner or proprietor</p>
+                                </InputGroup>
+                            </div>
                             <div className="md:col-span-2">
                                 <InputGroup label="Description" error={form.formState.errors.description?.message}>
                                     <textarea
