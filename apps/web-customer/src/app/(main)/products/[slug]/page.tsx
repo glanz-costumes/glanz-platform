@@ -10,14 +10,11 @@ import Script from "next/script";
 import { buildProductSchema } from "@/lib/seo/productSchema";
 import { ViewTracker } from "@/components/view-tracker";
 
-// Next.js 15: Props type for page
-type Props = {
-    params: Promise<{ slug: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-};
+// Import types from centralized types directory
+import type { ProductDetailProps } from "@/types";
 
 // Generate dynamic SEO metadata for product pages
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: ProductDetailProps): Promise<Metadata> {
     const { slug } = await params;
 
     if (!slug) {
@@ -75,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
 }
 
-export default async function ProductDetailsPage({ params }: Props) {
+export default async function ProductDetailsPage({ params }: ProductDetailProps) {
     const { slug } = await params;
 
     if (!slug) {
