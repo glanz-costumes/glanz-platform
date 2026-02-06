@@ -39,6 +39,7 @@ export default function LoginPage() {
   const [passwordStrength, setPasswordStrength] = React.useState<ReturnType<typeof checkPasswordStrength> | null>(null);
   const [showPasswordStrength, setShowPasswordStrength] = React.useState(false);
   const [lockoutInfo, setLockoutInfo] = React.useState<{ locked: boolean; lockoutUntil: Date | null; attemptsRemaining: number } | null>(null);
+  const [unlocking, setUnlocking] = React.useState(false);
   const [csrfToken, setCsrfToken] = React.useState<string>("");
   const [csrfLoading, setCsrfLoading] = React.useState(true);
 
@@ -92,6 +93,32 @@ export default function LoginPage() {
     } else {
       setShowPasswordStrength(false);
       setPasswordStrength(null);
+    }
+  };
+
+  const handleUnlockAccount = async () => {
+    if (!email || !lockoutInfo?.locked) return;
+    setUnlocking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/clear-lockout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setLockoutInfo(null);
+        setError(null);
+      } else if (res.status === 401 || res.status === 403) {
+        setError("Contact an administrator to unlock your account.");
+      } else {
+        setError(data.error || "Could not unlock. In dev, run: npx tsx apps/web-admin/scripts/clear-lockout-direct.ts " + email);
+      }
+    } catch {
+      setError("Could not unlock. In dev, run: npx tsx apps/web-admin/scripts/clear-lockout-direct.ts " + email);
+    } finally {
+      setUnlocking(false);
     }
   };
 
@@ -313,11 +340,22 @@ export default function LoginPage() {
               )}
 
               {lockoutInfo?.locked && lockoutInfo.lockoutUntil && (
-                <div className="p-3 rounded-xl text-sm flex items-center gap-2" style={{ background: "var(--admin-warning-light)", color: "var(--admin-warning-dark)", border: "1px solid var(--admin-warning)" }}>
-                  <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                  </svg>
-                  <span>Account temporarily locked. Please try again later.</span>
+                <div className="p-3 rounded-xl text-sm space-y-2" style={{ background: "var(--admin-warning-light)", color: "var(--admin-warning-dark)", border: "1px solid var(--admin-warning)" }}>
+                  <div className="flex items-center gap-2">
+                    <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span>Account temporarily locked after too many failed attempts.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUnlockAccount}
+                    disabled={unlocking || !email}
+                    className="text-sm font-medium underline hover:no-underline disabled:opacity-50"
+                    style={{ color: "var(--admin-secondary)" }}
+                  >
+                    {unlocking ? "Unlocking..." : "Unlock my account"}
+                  </button>
                 </div>
               )}
 

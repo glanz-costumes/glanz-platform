@@ -129,8 +129,7 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
     return (
         <div className="space-y-4">
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Product Images</label>
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {images.map((url, index) => (
                         <div key={index} className="relative group">
                             <img src={url} alt={`Product ${index + 1}`} className="w-full h-32 object-cover rounded-lg" />
@@ -195,10 +194,8 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                         </label>
                     )}
                 </div>
-                {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-                <p className="text-xs text-gray-500 mt-2">
-                    {images.length} / {maxImages} images (First image is primary)
-                </p>
+                {error && <p className="text-sm mt-2" style={{ color: "var(--admin-error)" }}>{error}</p>}
+                <p className="pf-hint mt-2">{images.length} / {maxImages} · First image is primary</p>
             </div>
         </div>
     );

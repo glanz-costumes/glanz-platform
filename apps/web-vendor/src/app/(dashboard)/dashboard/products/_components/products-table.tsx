@@ -18,7 +18,7 @@ interface ProductsTableProps {
     formatDate: (date: string | Date) => string;
 }
 
-export function ProductsTable({
+export const ProductsTable = React.memo(function ProductsTable({
     products,
     selectedProducts,
     onSelectProduct,
@@ -299,6 +299,5 @@ export function ProductsTable({
             </table>
         </div>
     );
-}
-
+});
 

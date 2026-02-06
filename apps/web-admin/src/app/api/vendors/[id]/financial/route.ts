@@ -25,6 +25,22 @@ export async function GET(
     }
 
     const { id } = await params;
+
+    // 0. Order stats (all-time): total orders, revenue, commission
+    const { count: orderCount } = await supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", id);
+
+    const { data: orderRows } = await supabase
+      .from("orders")
+      .select("total_amount, commission_amount")
+      .eq("vendor_id", id)
+      .limit(10000);
+
+    const totalOrders = orderCount ?? 0;
+    const totalRevenue = (orderRows || []).reduce((s, o) => s + parseFloat(String(o.total_amount || "0")), 0);
+    const totalCommission = (orderRows || []).reduce((s, o) => s + parseFloat(String(o.commission_amount || "0")), 0);
     
     // Get date range from query parameters
     const { searchParams } = new URL(request.url);
@@ -193,6 +209,13 @@ export async function GET(
     const totalGivenByAdmin = totalSettlementsPaidToVendor;
 
     return NextResponse.json({
+      // Simple stats for vendor detail (all-time)
+      stats: {
+        total_orders: totalOrders,
+        total_revenue: totalRevenue,
+        total_commission: totalCommission,
+        pending_to_pay: pendingAdminOwes, // Admin owes vendor (from delivered, not settled)
+      },
       // Settlement pending (from orders not yet settled)
       pending: {
         vendor_owes: pendingVendorOwes, // Commission to be collected from vendor

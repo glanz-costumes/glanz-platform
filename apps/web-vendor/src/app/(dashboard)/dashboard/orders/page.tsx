@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useOrdersQuery, useOrdersStatsQuery } from "@/lib/hooks/use-orders-query";
+import { useOrdersQuery, useOrdersStatsQuery, usePrefetchOrdersNextPage } from "@/lib/hooks/use-orders-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { usePagePerformance } from "@/lib/hooks/use-page-performance";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
@@ -67,7 +67,7 @@ export default function OrdersPage() {
         const t = setTimeout(() => {
             setDebouncedSearch(searchInput || undefined);
             setPage(1);
-        }, 400);
+        }, 300);
         return () => clearTimeout(t);
     }, [searchInput]);
 
@@ -88,10 +88,17 @@ export default function OrdersPage() {
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
     });
+    const prefetchOrdersNextPage = usePrefetchOrdersNextPage();
 
     const orders = data?.orders || [];
     const pagination = data?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 };
-    const loading = isLoading || isPlaceholderData;
+
+    const loading = isLoading && !isPlaceholderData;
+    React.useEffect(() => {
+        if (orders.length > 0 && pagination.page < pagination.totalPages) {
+            prefetchOrdersNextPage(filters);
+        }
+    }, [orders.length, pagination.page, pagination.totalPages, prefetchOrdersNextPage, filters]);
 
     React.useEffect(() => {
         let t: ReturnType<typeof setTimeout> | null = null;

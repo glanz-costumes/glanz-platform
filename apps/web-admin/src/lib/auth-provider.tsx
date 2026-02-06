@@ -38,8 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const warningTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const timeoutTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
-  const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
-  const WARNING_TIME_MS = 5 * 60 * 1000; // 5 minutes before timeout
+  const SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 hours – typical workday, no constant logout
+  const WARNING_TIME_MS = 15 * 60 * 1000; // 15 minutes before timeout
 
   React.useEffect(() => {
     checkUser();

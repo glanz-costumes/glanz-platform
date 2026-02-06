@@ -113,3 +113,257 @@
     --admin-transition: all 0.15s ease-in-out;
     --admin-transition-fast: all 0.1s ease-in-out;
 }
+
+/* ========================================
+   Product form - Google/MNC-style clean UX
+   ======================================== */
+.pf-page {
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.pf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.pf-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--admin-text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+.pf-back:hover {
+    color: var(--admin-secondary);
+}
+
+.pf-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--admin-text);
+    margin: 0.25rem 0 0 0;
+}
+
+.pf-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.pf-btn-secondary {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-bg-card);
+    color: var(--admin-text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    text-decoration: none;
+}
+.pf-btn-secondary:hover {
+    background: var(--admin-bg-hover);
+    border-color: var(--admin-border-dark);
+}
+
+.pf-btn-primary {
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 8px;
+    border: none;
+    background: var(--admin-secondary);
+    color: white;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.05s;
+}
+.pf-btn-primary:hover:not(:disabled) {
+    opacity: 0.92;
+}
+.pf-btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
+}
+.pf-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Section card - clean, generous padding */
+.pf-section {
+    background: var(--admin-bg-card);
+    border-radius: 12px;
+    border: 1px solid var(--admin-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+
+.pf-section-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--admin-border-light);
+}
+
+.pf-section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--admin-text);
+    margin: 0;
+}
+
+.pf-section-desc {
+    font-size: 0.8125rem;
+    color: var(--admin-text-muted);
+    margin: 0.25rem 0 0 0;
+}
+
+.pf-section-body {
+    padding: 1.5rem;
+}
+
+/* Form field */
+.pf-field {
+    margin-bottom: 1.25rem;
+}
+.pf-field:last-child {
+    margin-bottom: 0;
+}
+
+.pf-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--admin-text);
+    margin-bottom: 0.375rem;
+}
+
+.pf-label-optional {
+    font-weight: 400;
+    color: var(--admin-text-muted);
+}
+
+.pf-hint {
+    font-size: 0.75rem;
+    color: var(--admin-text-muted);
+    margin-top: 0.375rem;
+}
+
+/* Inputs - single source of focus/outline */
+.pf-input,
+.pf-select,
+.pf-textarea {
+    width: 100%;
+    font-size: 0.875rem;
+    color: var(--admin-text);
+    background: var(--admin-bg-card);
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+}
+.pf-input::placeholder,
+.pf-textarea::placeholder {
+    color: var(--admin-text-subdued);
+}
+.pf-input:hover,
+.pf-select:hover,
+.pf-textarea:hover {
+    border-color: var(--admin-border-dark);
+}
+.pf-input:focus,
+.pf-select:focus,
+.pf-textarea:focus {
+    border-color: var(--admin-secondary);
+    box-shadow: 0 0 0 2px rgba(45, 51, 148, 0.2);
+}
+.pf-textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+/* Variant card */
+.pf-variant-card {
+    background: var(--admin-bg-card);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.pf-variant-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.pf-variant-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--admin-text);
+}
+
+.pf-variant-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+}
+@media (min-width: 768px) {
+    .pf-variant-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.pf-add-variant {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--admin-secondary);
+    background: transparent;
+    border: 1px dashed var(--admin-border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+.pf-add-variant:hover {
+    background: var(--admin-secondary-light);
+    border-color: var(--admin-secondary);
+}
+
+/* Checkbox group */
+.pf-check-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.pf-check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--admin-text);
+}
+.pf-check-item input {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--admin-border);
+    accent-color: var(--admin-secondary);
+    cursor: pointer;
+}

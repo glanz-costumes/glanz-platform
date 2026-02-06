@@ -7,21 +7,26 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useProductsStore, Product } from "@/stores/use-products-store";
+import { useProductsQuery, productKeys, usePrefetchProductsNextPage } from "@/lib/hooks/use-products-query";
 import { toast } from "@/stores/use-toast-store";
 import { ProductsToolbar } from "./_components/products-toolbar";
 import { ProductsTable } from "./_components/products-table";
 import { ProductsEmpty } from "./_components/products-empty";
 import { ProductsSkeleton } from "./_components/products-skeleton";
 import { BulkActions } from "./_components/bulk-actions";
-import { StockManagementModal } from "./_components/stock-management-modal";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./_components/dropdown-menu";
 
+const ITEMS_PER_PAGE = 12;
+
+const StockManagementModalLazy = React.lazy(() =>
+    import("./_components/stock-management-modal").then((m) => ({ default: m.StockManagementModal }))
+);
+
 export default function ProductsPage() {
+    const queryClient = useQueryClient();
     const {
-        products,
-        totalCount,
-        loading,
         categories,
         search,
         debouncedSearch,
@@ -33,11 +38,34 @@ export default function ProductsPage() {
         setCategoryFilter,
         setStatusFilter,
         setCurrentPage,
-        fetchProducts,
         fetchCategories,
         deleteProduct,
         updateProduct,
     } = useProductsStore();
+
+    const filters = React.useMemo(
+        () => ({
+            search: debouncedSearch.trim() || undefined,
+            categoryId: categoryFilter || undefined,
+            isActive: statusFilter === "" ? undefined : statusFilter === "true",
+            page: currentPage,
+            limit: ITEMS_PER_PAGE,
+        }),
+        [debouncedSearch, categoryFilter, statusFilter, currentPage]
+    );
+
+    const { data, isLoading, isPlaceholderData } = useProductsQuery(filters);
+    const prefetchNextPage = usePrefetchProductsNextPage();
+
+    const products = data?.products ?? [];
+    const totalCount = data?.total ?? 0;
+    const loading = isLoading && !isPlaceholderData;
+
+    React.useEffect(() => {
+        if (data?.products?.length && data.totalPages > currentPage) {
+            prefetchNextPage(filters);
+        }
+    }, [data?.products?.length, data?.totalPages, currentPage, prefetchNextPage, filters]);
 
     const [viewMode, setViewMode] = React.useState<"table" | "grid">("table");
     const [selectedProducts, setSelectedProducts] = React.useState<Set<string>>(new Set());
@@ -48,20 +76,12 @@ export default function ProductsPage() {
     const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
     const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
 
-    // Optimized debounce search with proper cleanup
     React.useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search);
-        }, 500); // Increased debounce time for better performance
-        return () => clearTimeout(timer);
+        const t = setTimeout(() => setDebouncedSearch(search), 300);
+        return () => clearTimeout(t);
     }, [search, setDebouncedSearch]);
 
-    // Fetch products when filters change (debounced search, category, status, page)
-    React.useEffect(() => {
-        fetchProducts();
-    }, [debouncedSearch, categoryFilter, statusFilter, currentPage, fetchProducts]);
-
-    // Initial fetch for categories only once
+    // Categories once
     React.useEffect(() => {
         fetchCategories();
     }, [fetchCategories]);
@@ -72,24 +92,19 @@ export default function ProductsPage() {
     }, [search, categoryFilter, statusFilter, currentPage]);
 
     const handleDelete = async (id: string) => {
-        if (deletingProduct) return; // Prevent multiple clicks
-        
+        if (deletingProduct) return;
         setDeletingProduct(id);
-        setDeleteConfirmId(null); // Close modal immediately
-        
+        setDeleteConfirmId(null);
         try {
-            // Optimistically remove from selected products
             setSelectedProducts((prev) => {
                 const next = new Set(prev);
                 next.delete(id);
                 return next;
             });
-            
             await deleteProduct(id);
-            // fetchProducts is called in deleteProduct store function
-        } catch (error) {
-            // Error handled in store, but we should still refresh to ensure consistency
-            await fetchProducts();
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+        } catch {
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
         } finally {
             setDeletingProduct(null);
         }
@@ -97,13 +112,12 @@ export default function ProductsPage() {
 
     const handleStatusToggle = async (product: Product) => {
         if (updatingStatus) return;
-
         setUpdatingStatus(product.id);
         try {
             await updateProduct(product.id, { is_active: !product.is_active });
-            await fetchProducts();
-        } catch (error) {
-            console.error("Failed to update status:", error);
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+        } catch {
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
         } finally {
             setUpdatingStatus(null);
         }
@@ -113,10 +127,10 @@ export default function ProductsPage() {
         const ids = Array.from(selectedProducts);
         try {
             await Promise.all(ids.map((id) => updateProduct(id, { is_active: true })));
-            await fetchProducts();
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products activated`);
-        } catch (error) {
+        } catch {
             toast.error("Failed to activate products");
         }
     };
@@ -125,10 +139,10 @@ export default function ProductsPage() {
         const ids = Array.from(selectedProducts);
         try {
             await Promise.all(ids.map((id) => updateProduct(id, { is_active: false })));
-            await fetchProducts();
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products deactivated`);
-        } catch (error) {
+        } catch {
             toast.error("Failed to deactivate products");
         }
     };
@@ -136,13 +150,12 @@ export default function ProductsPage() {
     const handleBulkDelete = async () => {
         const ids = Array.from(selectedProducts);
         if (!confirm(`Are you sure you want to delete ${ids.length} product(s)?`)) return;
-
         try {
             await Promise.all(ids.map((id) => deleteProduct(id)));
-            await fetchProducts();
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products deleted`);
-        } catch (error) {
+        } catch {
             toast.error("Failed to delete products");
         }
     };
@@ -177,21 +190,18 @@ export default function ProductsPage() {
 
     const handleStockSave = async () => {
         if (!stockManageProduct) return;
-
         const parsedValue = parseInt(stockInputValue);
         if (isNaN(parsedValue) || parsedValue < 0) {
             toast.error("Please enter a valid stock quantity");
             return;
         }
-
         setUpdatingStock(stockManageProduct.id);
         try {
             await updateProduct(stockManageProduct.id, { total_stock: parsedValue });
-            await fetchProducts();
+            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
             handleCloseStockModal();
             toast.success("Stock updated successfully");
-        } catch (error) {
-            console.error("Stock update error:", error);
+        } catch {
             toast.error("Failed to update stock");
         } finally {
             setUpdatingStock(null);
@@ -224,15 +234,15 @@ export default function ProductsPage() {
         setStatusFilter("");
     };
 
-    const formatCurrency = (n: number) => {
+    const formatCurrency = React.useCallback((n: number) => {
         return new Intl.NumberFormat("en-IN", {
             style: "currency",
             currency: "INR",
             maximumFractionDigits: 0,
         }).format(n);
-    };
+    }, []);
 
-    const formatDate = (date: string | Date) => {
+    const formatDate = React.useCallback((date: string | Date) => {
         const d = typeof date === "string" ? new Date(date) : date;
         const now = new Date();
         const diffMs = now.getTime() - d.getTime();
@@ -244,10 +254,10 @@ export default function ProductsPage() {
         if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
         if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
         return `${Math.floor(diffDays / 365)} years ago`;
-    };
+    }, []);
 
     const hasActiveFilters = Boolean(search || categoryFilter || statusFilter);
-    const totalPages = Math.ceil(totalCount / 12);
+    const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
 
     return (
         <div className="mx-auto w-full max-w-6xl px-4 md:px-6 py-6">
@@ -458,25 +468,26 @@ export default function ProductsPage() {
                 </div>
             )}
 
-            {/* Stock Management Modal */}
+            {/* Stock Management Modal - lazy loaded */}
             {stockManageProduct && (
-                <StockManagementModal
-                    product={stockManageProduct}
-                    stockValue={stockInputValue}
-                    onStockValueChange={handleStockInputChange}
-                    onClose={handleCloseStockModal}
-                    onIncrement={handleStockIncrement}
-                    onDecrement={handleStockDecrement}
-                    onSave={handleStockSave}
-                    updating={updatingStock === stockManageProduct.id}
-                />
+                <React.Suspense fallback={null}>
+                    <StockManagementModalLazy
+                        product={stockManageProduct}
+                        stockValue={stockInputValue}
+                        onStockValueChange={handleStockInputChange}
+                        onClose={handleCloseStockModal}
+                        onIncrement={handleStockIncrement}
+                        onDecrement={handleStockDecrement}
+                        onSave={handleStockSave}
+                        updating={updatingStock === stockManageProduct.id}
+                    />
+                </React.Suspense>
             )}
         </div>
     );
 }
 
-// Grid Card Component (for optional grid view)
-function ProductGridCard({
+const ProductGridCard = React.memo(function ProductGridCard({
     product,
     formatCurrency,
     onEdit,
@@ -603,4 +614,4 @@ function ProductGridCard({
             </div>
         </div>
     );
-}
+});
