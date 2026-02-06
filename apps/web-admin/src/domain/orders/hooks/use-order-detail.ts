@@ -154,22 +154,7 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         throw new Error(errorData.error || "Failed to update order");
       }
 
-      // Check if this is a COD order being marked as delivered
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
-      const isMarkedDelivered = data.status === "delivered" && order.status !== "delivered";
-      
-      if (isCOD && isMarkedDelivered) {
-        toast.success("Order marked as delivered", {
-          description: `Payment of ₹${new Intl.NumberFormat("en-IN", {
-            style: "currency",
-            currency: "INR",
-            maximumFractionDigits: 0,
-          }).format(order.total_amount)} collected by vendor. Payment status updated to completed.`
-        });
-      } else {
-        toast.success("Order updated successfully");
-      }
+      toast.success("Order updated successfully");
       
       await fetchData(); // Refresh order data
       
@@ -204,12 +189,8 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         return;
       }
 
-      // Validate settlement amount based on payment method
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
-      const expectedAmount = isCOD 
-        ? (order.commission_amount || 0)  // COD: Vendor owes commission
-        : (order.vendor_payable || 0);     // Online: Admin owes vendor
+      // Settlement: admin pays vendor (vendor payable only; all admin orders are online)
+      const expectedAmount = order.vendor_payable || 0;
 
       if (data.settlementAmount) {
         const amount = parseFloat(data.settlementAmount);
@@ -217,8 +198,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
           toast.error("Invalid amount", { description: "Please enter a valid positive number" });
           return;
         }
-        
-        // Allow 1% tolerance for rounding
         const tolerance = expectedAmount * 0.01;
         if (amount < (expectedAmount - tolerance) || amount > (expectedAmount + tolerance)) {
           const expectedDisplay = new Intl.NumberFormat("en-IN", {
@@ -226,11 +205,8 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
             currency: "INR",
             maximumFractionDigits: 0,
           }).format(expectedAmount);
-          const direction = isCOD 
-            ? `Vendor should pay commission of ${expectedDisplay} to admin`
-            : `Admin should pay ${expectedDisplay} to vendor`;
-          toast.error("Invalid settlement amount", { 
-            description: `Expected: ${expectedDisplay}. ${direction}` 
+          toast.error("Invalid settlement amount", {
+            description: `Expected vendor payable: ${expectedDisplay}. Admin pays this amount to vendor.`,
           });
           return;
         }

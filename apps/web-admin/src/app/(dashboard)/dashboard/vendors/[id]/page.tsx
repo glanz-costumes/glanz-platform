@@ -1286,7 +1286,7 @@ export default function VendorDetailPage() {
 
                   {/* Four Key Financial Metrics */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    {/* 1. Total Admin Has Paid */}
+                    {/* 1. Settlement paid (Vendor payable - paid) */}
                     <div className="p-6 rounded-xl border-2" style={{ 
                       borderColor: "var(--admin-info)",
                       background: "linear-gradient(135deg, var(--admin-info-light) 0%, rgba(59, 130, 246, 0.05) 100%)",
@@ -1300,10 +1300,10 @@ export default function VendorDetailPage() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-info-dark)" }}>
-                            Total Admin Has Paid
+                            Settlement paid
                           </p>
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Amount admin has paid to vendor
+                            Total vendor payable (paid to vendor)
                           </p>
                         </div>
                       </div>
@@ -1315,7 +1315,7 @@ export default function VendorDetailPage() {
                       </div>
                     </div>
 
-                    {/* 2. Total Vendor Has Given */}
+                    {/* 2. Commission collected */}
                     <div className="p-6 rounded-xl border-2" style={{ 
                       borderColor: "var(--admin-success)",
                       background: "linear-gradient(135deg, var(--admin-success-light) 0%, rgba(34, 197, 94, 0.05) 100%)",
@@ -1329,10 +1329,10 @@ export default function VendorDetailPage() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-success-dark)" }}>
-                            Total Vendor Has Given
+                            Commission collected
                           </p>
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Amount vendor has paid to admin
+                            Commission collected from vendor
                           </p>
                         </div>
                       </div>
@@ -1352,9 +1352,9 @@ export default function VendorDetailPage() {
                     </div>
                   </div>
 
-                  {/* Pending Amounts */}
+                  {/* Settlement pending / Commission pending */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    {/* Vendor Pending Amount */}
+                    {/* Commission pending (vendor owes admin) */}
                     <div className="p-6 rounded-xl border-2" style={{ 
                       borderColor: "var(--admin-warning)",
                       background: "var(--admin-warning-light)",
@@ -1369,10 +1369,10 @@ export default function VendorDetailPage() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-warning-dark)" }}>
-                              Vendor Pending Amount
+                              Commission pending
                             </p>
                             <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                              Amount vendor needs to pay
+                              Commission to be collected from vendor
                             </p>
                           </div>
                         </div>
@@ -1391,7 +1391,7 @@ export default function VendorDetailPage() {
                       </p>
                       <div className="space-y-2 text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         <div className="flex justify-between">
-                          <span>Pending (COD):</span>
+                          <span>Commission pending:</span>
                           <span className="font-medium">₹{financialSummary.pending?.vendor_owes?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
                         </div>
                         <div className="flex justify-between">
@@ -1405,7 +1405,7 @@ export default function VendorDetailPage() {
                       </div>
                     </div>
 
-                    {/* Admin Pending Amount */}
+                    {/* Vendor payable (pending) */}
                     <div className="p-6 rounded-xl border-2" style={{ 
                       borderColor: "var(--admin-info)",
                       background: "var(--admin-info-light)",
@@ -1419,10 +1419,10 @@ export default function VendorDetailPage() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-info-dark)" }}>
-                            Admin Pending Amount
+                            Vendor payable (pending)
                           </p>
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Amount admin needs to pay to vendor
+                            Settlement pending: admin to pay vendor
                           </p>
                         </div>
                       </div>
@@ -1431,7 +1431,7 @@ export default function VendorDetailPage() {
                       </p>
                       <div className="space-y-2 text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         <div className="flex justify-between">
-                          <span>Pending (Online):</span>
+                          <span>Vendor payable (pending):</span>
                           <span className="font-medium">₹{financialSummary.pending?.admin_owes?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || "0.00"}</span>
                         </div>
                         <div className="flex justify-between">
@@ -1478,10 +1478,10 @@ export default function VendorDetailPage() {
                         </p>
                         <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
                           {(financialSummary.totals?.net_amount || 0) > 0 
-                            ? "Vendor owes this amount to admin" 
+                            ? "Commission to be collected from vendor" 
                             : (financialSummary.totals?.net_amount || 0) < 0
-                            ? "Admin owes this amount to vendor"
-                            : "Balanced - No pending amounts"}
+                            ? "Vendor payable (admin to pay vendor)"
+                            : "Settlement balanced"}
                         </p>
                       </div>
                       <p className="text-5xl font-bold" style={{ 

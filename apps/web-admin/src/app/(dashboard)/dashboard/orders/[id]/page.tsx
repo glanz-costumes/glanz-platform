@@ -640,7 +640,9 @@ export default function OrderDetailPage() {
   const getPaymentMethodDisplay = (method: string | null) => {
     if (!method) return "N/A";
     if (method === "razorpay") return "Razorpay";
-    if (method === "cash_on_delivery" || method === "cod") return "Cash on Delivery";
+    if (method === "stripe") return "Online";
+    // Legacy COD orders: show as Online for consistency (admin no longer uses COD)
+    if (method === "cash_on_delivery" || method === "cod") return "Online";
     return method.charAt(0).toUpperCase() + method.slice(1);
   };
 
@@ -1034,7 +1036,7 @@ export default function OrderDetailPage() {
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <p className="font-medium text-sm mb-2" style={{ color: "var(--admin-text)" }}>
-                        Gateway: {payment.gateway === "razorpay" ? "Razorpay" : payment.gateway === "cash_on_delivery" ? "Cash on Delivery" : payment.gateway}
+                        Gateway: {payment.gateway === "razorpay" ? "Razorpay" : payment.gateway === "cash_on_delivery" ? "Online" : payment.gateway}
                       </p>
                       <PaymentStatusBadge payment={payment} />
                     </div>
@@ -1459,20 +1461,6 @@ export default function OrderDetailPage() {
                   <option value="returned">Returned</option>
                   <option value="refunded">Refunded</option>
                 </select>
-                {/* COD Warning for Delivered Status */}
-                {newStatus === "delivered" && isCOD && (
-                  <div className="mt-2 p-3 rounded-lg text-sm" style={{ 
-                    background: "var(--admin-warning-light)", 
-                    color: "var(--admin-warning-dark)",
-                    border: "1px solid var(--admin-warning)"
-                  }}>
-                    <p className="font-semibold mb-1">💰 Cash on Delivery Order</p>
-                    <p className="text-xs">
-                      Marking this order as "Delivered" means the vendor has collected cash payment (₹{formatCurrency(order.total_amount)}) from the customer. 
-                      The payment status will be automatically updated to "Completed".
-                    </p>
-                  </div>
-                )}
               </div>
               {newStatus === "shipped" && (
                 <>
@@ -1595,32 +1583,27 @@ export default function OrderDetailPage() {
               Update Settlement
             </h3>
             
-            {/* Info Box */}
+            {/* Info Box: Vendor payable (admin pays vendor) or Commission collected (legacy COD) */}
             <div className="mb-4 p-3 rounded-lg text-sm" style={{ 
-              background: (order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery") 
-                ? "var(--admin-warning-light)" 
-                : "var(--admin-info-light)", 
-              color: (order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery")
-                ? "var(--admin-warning-dark)"
-                : "var(--admin-info-dark)"
+              background: "var(--admin-info-light)", 
+              color: "var(--admin-info-dark)"
             }}>
               {order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery" ? (
                 <div>
-                  <p className="font-semibold mb-1">💰 Cash on Delivery (COD) Order</p>
-                  <p className="text-xs mb-2">Vendor collected full amount from customer. Vendor owes commission to admin.</p>
+                  <p className="font-semibold mb-1">Commission to be collected</p>
+                  <p className="text-xs mb-2">Legacy order: vendor owes commission to admin.</p>
                   <p className="font-medium">
-                    Expected Settlement Amount: <span className="text-red-600">{formatCurrency(order.commission_amount || 0)}</span>
+                    Expected amount: <span className="text-red-600">{formatCurrency(order.commission_amount || 0)}</span>
                   </p>
-                  <p className="text-xs mt-1 opacity-75">This is the commission amount vendor must pay to admin.</p>
                 </div>
               ) : (
                 <div>
-                  <p className="font-semibold mb-1">💳 Online Payment (Razorpay/UPI/Bank)</p>
-                  <p className="text-xs mb-2">Admin collected full amount from customer. Admin owes vendor their share after commission.</p>
+                  <p className="font-semibold mb-1">Vendor payable</p>
+                  <p className="text-xs mb-2">Admin pays vendor their share after commission.</p>
                   <p className="font-medium">
-                    Expected Settlement Amount: <span className="text-green-600">{formatCurrency(order.vendor_payable || 0)}</span>
+                    Expected settlement amount: <span className="text-green-600">{formatCurrency(order.vendor_payable || 0)}</span>
                   </p>
-                  <p className="text-xs mt-1 opacity-75">This is the amount admin must pay to vendor (Total - Commission).</p>
+                  <p className="text-xs mt-1 opacity-75">Razorpay/Online: amount admin must pay to vendor.</p>
                 </div>
               )}
             </div>

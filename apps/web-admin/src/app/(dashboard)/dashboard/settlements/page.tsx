@@ -191,7 +191,7 @@ export default function SettlementsPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold mb-2">Settlements</h1>
         <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-          View and manage vendor settlements and payouts
+          Order = what was bought; Payment = Razorpay; Settlement = admin–vendor accounting. View and manage vendor settlements and payouts.
         </p>
       </div>
 
@@ -316,10 +316,10 @@ export default function SettlementsPage() {
                     Total Amount
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase" style={{ color: "var(--admin-text-muted)" }}>
-                    Commission
+                    Commission collected
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase" style={{ color: "var(--admin-text-muted)" }}>
-                    Net Amount
+                    Vendor payable
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase" style={{ color: "var(--admin-text-muted)" }}>
                     Status

@@ -1,7 +1,7 @@
 /**
  * GET /api/vendors/[id]/financial
- * Get comprehensive vendor financial summary
- * Includes: collections, settlements, pending amounts, totals
+ * Get comprehensive vendor financial summary.
+ * Includes: collections, settlements, settlement pending / vendor payable / commission collected, totals.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -62,9 +62,9 @@ export async function GET(
       return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
     }
 
-    // 2. Calculate PENDING amounts
-    let pendingVendorOwes = 0; // COD commission (vendor owes admin)
-    let pendingAdminOwes = 0;  // Online vendor payable (admin owes vendor)
+    // 2. Calculate settlement pending: commission to collect, vendor payable
+    let pendingVendorOwes = 0; // Commission pending (vendor owes admin)
+    let pendingAdminOwes = 0;  // Vendor payable pending (admin owes vendor)
     let pendingOrdersCount = 0;
 
     (pendingOrders || []).forEach((order) => {
@@ -190,10 +190,10 @@ export async function GET(
     const totalGivenByAdmin = totalSettlementsPaidToVendor;
 
     return NextResponse.json({
-      // Pending amounts (from orders not yet settled)
+      // Settlement pending (from orders not yet settled)
       pending: {
-        vendor_owes: pendingVendorOwes, // COD commission pending from vendor
-        admin_owes: pendingAdminOwes,   // Vendor payable pending to vendor
+        vendor_owes: pendingVendorOwes, // Commission to be collected from vendor
+        admin_owes: pendingAdminOwes,   // Vendor payable (admin to pay vendor)
         orders_count: pendingOrdersCount,
         net_amount: pendingVendorOwes - pendingAdminOwes,
       },

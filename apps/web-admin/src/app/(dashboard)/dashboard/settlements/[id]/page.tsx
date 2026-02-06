@@ -311,32 +311,32 @@ export default function SettlementDetailPage() {
         </div>
       </div>
 
-      {/* Payment Breakdown */}
+      {/* Payment Breakdown (Order = what was bought; Payment = Razorpay; Settlement = admin–vendor accounting) */}
       <div className="mb-6 p-4 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
-        <h2 className="text-lg font-semibold mb-4">Payment Breakdown</h2>
+        <h2 className="text-lg font-semibold mb-4">Settlement breakdown</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <div className="text-sm font-medium mb-2">Cash on Delivery (COD)</div>
+            <div className="text-sm font-medium mb-2">Commission collected</div>
             <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
               Orders: {codOrders.length}
             </div>
             <div className="text-sm font-medium mt-1" style={{ color: "var(--admin-error)" }}>
-              Commission Owed: {formatCurrency(codCommission)}
+              Commission: {formatCurrency(codCommission)}
             </div>
             <div className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-              Vendor owes this commission to admin
+              Commission to be collected from vendor
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium mb-2">Online Payments</div>
+            <div className="text-sm font-medium mb-2">Vendor payable</div>
             <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
               Orders: {onlineOrders.length}
             </div>
             <div className="text-sm font-medium mt-1" style={{ color: "var(--admin-success)" }}>
-              Amount Payable: {formatCurrency(onlinePayable)}
+              Vendor payable: {formatCurrency(onlinePayable)}
             </div>
             <div className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-              Admin pays this amount to vendor
+              Settlement: admin pays this to vendor
             </div>
           </div>
         </div>
@@ -346,25 +346,25 @@ export default function SettlementDetailPage() {
           {vendorDebt > 0 ? (
             <div className="p-3 rounded-lg" style={{ background: "var(--admin-error-light)" }}>
               <div className="text-sm font-medium mb-1" style={{ color: "var(--admin-error-dark)" }}>
-                Vendor Debt to Admin
+                Commission to be collected
               </div>
               <div className="text-lg font-bold" style={{ color: "var(--admin-error-dark)" }}>
                 {formatCurrency(vendorDebt)}
               </div>
               <div className="text-xs mt-1" style={{ color: "var(--admin-error-dark)" }}>
-                Vendor owes this amount to admin (COD commission exceeds online payable)
+                Vendor owes this commission to admin
               </div>
             </div>
           ) : (
             <div className="p-3 rounded-lg" style={{ background: "var(--admin-success-light)" }}>
               <div className="text-sm font-medium mb-1" style={{ color: "var(--admin-success-dark)" }}>
-                Net Amount Admin Pays Vendor
+                Vendor payable
               </div>
               <div className="text-lg font-bold" style={{ color: "var(--admin-success-dark)" }}>
                 {formatCurrency(adminPayable)}
               </div>
               <div className="text-xs mt-1" style={{ color: "var(--admin-success-dark)" }}>
-                {adminPayable === 0 ? "No payment due (COD commission equals online payable)" : "Admin pays this amount to vendor"}
+                {adminPayable === 0 ? "Settlement balanced" : "Admin pays this amount to vendor"}
               </div>
             </div>
           )}
