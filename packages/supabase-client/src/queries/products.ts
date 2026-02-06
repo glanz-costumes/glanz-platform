@@ -50,7 +50,8 @@ export async function getProducts(
         let query = supabase
             .from("products")
             .select("*, categories(id, name, slug)", { count: "exact" })
-            .eq("is_active", filters.isActive ?? true);
+            .eq("is_active", filters.isActive ?? true)
+            .eq("is_deleted", false);
 
         // Apply sorting
         switch (sortBy) {
@@ -160,7 +161,7 @@ export async function getProductById(
     id: string
 ): Promise<{ data: Product | null; error: unknown }> {
     try {
-        const { data, error } = await supabase.from("products").select("*").eq("id", id).eq("is_active", true).single();
+        const { data, error } = await supabase.from("products").select("*").eq("id", id).eq("is_active", true).eq("is_deleted", false).single();
 
         if (error) {
             return {
@@ -199,7 +200,7 @@ export async function getProductBySlug(
     slug: string
 ): Promise<{ data: Product | null; error: unknown }> {
     try {
-        const { data, error } = await supabase.from("products").select("*").eq("slug", slug).eq("is_active", true).single();
+        const { data, error } = await supabase.from("products").select("*").eq("slug", slug).eq("is_active", true).eq("is_deleted", false).single();
 
         if (error) {
             return {
@@ -247,6 +248,7 @@ export async function getProductsByCategory(
             .select("*")
             .eq("category_id", categoryId)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
@@ -296,6 +298,7 @@ export async function searchProducts(
             .select("*")
             .or(`name.ilike.%${query}%,description.ilike.%${query}%,tags.cs.{${query}}`)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
@@ -341,6 +344,7 @@ export async function getFeaturedProducts(
             .select("*")
             .eq("is_featured", true)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .limit(limit);
 
@@ -386,6 +390,7 @@ export async function getProductVariants(
             .select("*")
             .eq("product_id", productId)
             .eq("is_available", true)
+            .or("is_deleted.is.null,is_deleted.eq.false")
             .order("price", { ascending: true });
 
         if (error) {

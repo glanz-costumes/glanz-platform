@@ -54,7 +54,6 @@ export async function GET(request: NextRequest) {
         .from("products")
         .select(selectQuery, { count: "exact" })
         .eq("is_active", true)
-        .eq("is_active", true)
         .eq("is_deleted", false);
 
     if (showDeals) {

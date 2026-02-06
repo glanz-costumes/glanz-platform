@@ -19,10 +19,10 @@
     --admin-primary-dark: #f1f5f9;
 
     /* Secondary - Deep Blue (buttons, links, active states) */
-    --admin-secondary: #2d3394;
-    --admin-secondary-hover: #252a7a;
-    --admin-secondary-light: #e8eaf6;
-    --admin-secondary-dark: #1a1f5c;
+    --admin-secondary: #2563eb;
+    --admin-secondary-hover: #1d4ed8;
+    --admin-secondary-light: #dbeafe;
+    --admin-secondary-dark: #1e40af;
 
     /* Accent - Red (critical actions, alerts - use sparingly) */
     --admin-accent: #ee2626;

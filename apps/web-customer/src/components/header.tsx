@@ -209,7 +209,7 @@ export function Header() {
                                         priority
                                     />
                                 </div>
-                                <span className="font-bold font-playfair-custom text-2xl tracking-tight text-[#fb991a] transition-colors whitespace-nowrap">
+                                <span className="font-bold font-playfair-custom text-2xl tracking-tight text-primary transition-colors whitespace-nowrap">
                                     GLANZ
                                 </span>
                             </Link>
@@ -294,7 +294,7 @@ export function Header() {
                                     priority
                                 />
                             </div>
-                            <span className="font-semibold font-playfair-custom text-3xl lg:text-4xl tracking-tight text-[#fb991a] transition-colors whitespace-nowrap">
+                            <span className="font-semibold font-playfair-custom text-3xl lg:text-4xl tracking-tight text-primary transition-colors whitespace-nowrap">
                                 GLANZ
                             </span>
                         </Link>

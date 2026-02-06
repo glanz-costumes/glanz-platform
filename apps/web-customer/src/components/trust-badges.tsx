@@ -33,13 +33,16 @@ export function TrustBadges() {
         {
             icon: (
                 <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <rect x="3" y="6" width="18" height="12" rx="2" ry="2" strokeWidth="1.5" />
-                    <circle cx="12" cy="12" r="3" strokeWidth="1.5" />
-                    <path d="M7 10h.01M17 14h.01" strokeWidth="1.5" strokeLinecap="round" />
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
                 </svg>
             ),
-            title: "Cash on Delivery",
-            description: "Pay when it arrives",
+            title: "Easy Returns",
+            description: "7 Days Return Policy",
         },
         {
             icon: (

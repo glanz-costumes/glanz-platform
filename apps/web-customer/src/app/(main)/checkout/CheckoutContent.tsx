@@ -901,31 +901,6 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         </div>
                     </label>
 
-                    {/* Cash on Delivery */}
-                    <label
-                        className={`block p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                            paymentMethod === PaymentGateway.CASH_ON_DELIVERY
-                                ? "border-primary bg-blue-50"
-                                : "border-gray-200 hover:border-gray-300"
-                        }`}
-                    >
-                        <input
-                            type="radio"
-                            name="payment"
-                            value={PaymentGateway.CASH_ON_DELIVERY}
-                            checked={paymentMethod === PaymentGateway.CASH_ON_DELIVERY}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="sr-only"
-                        />
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-primary flex items-center justify-center">
-                                {paymentMethod === PaymentGateway.CASH_ON_DELIVERY && (
-                                    <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-primary"></div>
-                                )}
-                            </div>
-                            <span className="font-medium text-gray-900 text-sm sm:text-base">Cash on Delivery</span>
-                        </div>
-                    </label>
                 </div>
             </div>
         );
