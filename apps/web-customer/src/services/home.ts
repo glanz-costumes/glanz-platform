@@ -111,3 +111,142 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
 
     return (data as PromotionRow[]) || [];
 }
+
+/**
+ * Fetch featured products (products marked as featured by admin)
+ */
+export async function getFeaturedProducts(supabase: ReturnType<typeof createServerClient>, limit = 10) {
+    const now = new Date().toISOString();
+    
+    const { data, error } = await supabase
+        .from("products")
+        .select(
+            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+        )
+        .eq("is_active", true)
+        .eq("is_deleted", false)
+        .eq("is_featured", true)
+        .or(`featured_until.is.null,featured_until.gt.${now}`)
+        .eq("product_variants.is_available", true)
+        .gt("product_variants.stock_quantity", 0)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (error) {
+        console.error("Error fetching featured products:", error);
+        return [];
+    }
+
+    return (data as ProductWithVariants[]) || [];
+}
+
+/**
+ * Fetch trending products (products ordered by view_count - most viewed)
+ */
+export async function getTrendingProducts(supabase: ReturnType<typeof createServerClient>, limit = 10) {
+    const { data, error } = await supabase
+        .from("products")
+        .select(
+            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+        )
+        .eq("is_active", true)
+        .eq("is_deleted", false)
+        .eq("product_variants.is_available", true)
+        .gt("product_variants.stock_quantity", 0)
+        .gt("view_count", 0) // Only products with views
+        .order("view_count", { ascending: false })
+        .limit(limit);
+
+    if (error) {
+        console.error("Error fetching trending products:", error);
+        return [];
+    }
+
+    return (data as ProductWithVariants[]) || [];
+}
+
+/**
+ * Fetch minimum prices for different gender categories
+ */
+export async function getGenderMinPrices(supabase: ReturnType<typeof createServerClient>) {
+    const genders = ["male", "female", "child"];
+    const minPrices: Record<string, number> = {};
+
+    await Promise.all(
+        genders.map(async (gender) => {
+            const { data } = await supabase
+                .from("products")
+                .select("base_price")
+                .contains("gender", [gender])
+                .eq("is_active", true)
+                .order("base_price", { ascending: true })
+                .limit(1);
+
+            if (data && data.length > 0) {
+                minPrices[gender] = Number(data[0].base_price);
+            }
+        })
+    );
+
+    return minPrices;
+}
+
+/**
+ * Fetch top rated reviews for homepage testimonials
+ */
+export async function getTopReviews(supabase: ReturnType<typeof createServerClient>, limit = 6) {
+    const { data, error } = await supabase
+        .from("reviews")
+        .select(`
+            id,
+            rating,
+            comment,
+            created_at,
+            users (
+                full_name,
+                avatar_url
+            ),
+            products (
+                name,
+                slug
+            )
+        `)
+        .eq("is_approved", true)
+        .gte("rating", 4)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (error) {
+        console.error("Error fetching top reviews:", error);
+        return [];
+    }
+
+    return data || [];
+}
+
+/**
+ * Fetch featured vendors for homepage
+ */
+export async function getFeaturedVendors(supabase: ReturnType<typeof createServerClient>, limit = 6) {
+    const { data, error } = await supabase
+        .from("vendors")
+        .select(`
+            id,
+            store_name,
+            slug,
+            logo_url,
+            rating_average,
+            rating_count,
+            description
+        `)
+        .eq("is_active", true)
+        .eq("is_featured", true)
+        .limit(limit);
+
+    if (error) {
+        console.error("Error fetching featured vendors:", error);
+        return [];
+    }
+
+    return data || [];
+}

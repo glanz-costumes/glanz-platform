@@ -13,8 +13,8 @@
     --background: #eef1fb;
     --foreground: #171717;
 
-    /* Glanz Brand Colors */
-    --primary: #2563eb;
+    /* Glanz Brand Colors - Vibrant Blue approved */
+    --primary: #0ea5e9;
     --secondary: #e11d48;
 
     /* Additional semantic overrides if needed */
@@ -51,11 +51,13 @@ body {
 }
 
 @keyframes deep-bounce {
+
     0%,
     100% {
         transform: translateY(-250%);
         animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
     }
+
     50% {
         transform: translateY(0);
         animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
@@ -68,4 +70,101 @@ body {
 
 .font-playfair-custom {
     font-family: var(--font-playfair-display), "Playfair Display", serif;
+}
+
+/* ============================================
+   PREMIUM ANIMATIONS (from RorCostumes)
+   ============================================ */
+
+/* Fade-in animation for cards */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fadeInUp {
+    animation: fadeInUp 0.5s ease-out forwards;
+}
+
+/* Stagger animation delays */
+.animate-stagger-1 {
+    animation-delay: 0.05s;
+}
+
+.animate-stagger-2 {
+    animation-delay: 0.1s;
+}
+
+.animate-stagger-3 {
+    animation-delay: 0.15s;
+}
+
+.animate-stagger-4 {
+    animation-delay: 0.2s;
+}
+
+/* Premium hover effects */
+.premium-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Card hover effects (desktop only) */
+@media (min-width: 768px) {
+    .card-hover {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+}
+
+/* Glassmorphism effect */
+.glass-effect {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Premium shimmer loading effect */
+@keyframes shimmer-premium {
+    0% {
+        background-position: -1000px 0;
+    }
+
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+.shimmer-premium {
+    background: linear-gradient(90deg, #f0f0f0 0%, #f8f8f8 50%, #f0f0f0 100%);
+    background-size: 1000px 100%;
+    animation: shimmer-premium 2s infinite linear;
+}
+
+/* Mobile input improvements - prevent zoom on iOS */
+@media (max-width: 767px) {
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="tel"],
+    textarea,
+    select {
+        font-size: 16px;
+    }
 }

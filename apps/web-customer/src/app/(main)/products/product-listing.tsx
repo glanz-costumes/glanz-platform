@@ -235,16 +235,16 @@ export function ProductListing({
 
                 {/* Main Content */}
                 <div className="flex-1">
-                    {/* Toolbar */}
-                    <div className="bg-background rounded-xl sm:rounded-2xl border border-gray-100 p-3 sm:p-4 mb-3 sm:mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4">
-                        <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
+                    {/* Toolbar - Sticky on mobile below header */}
+                    <div className="sticky top-[108px] lg:static z-30 bg-white lg:bg-transparent rounded-b-xl lg:rounded-none lg:border-none border-b border-gray-100 lg:p-0 p-2 mb-4 flex items-center justify-between gap-2 shadow-sm lg:shadow-none -mx-3 px-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+                        <div className="flex items-center gap-2 flex-1">
                             {/* Mobile Filter Toggle */}
                             <button
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-background hover:bg-background/50 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full sm:w-auto justify-center border border-gray-100"
+                                className="lg:hidden flex items-center gap-2 flex-1 justify-center py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-lg text-xs font-bold text-gray-900 transition-all active:scale-95"
                             >
                                 <svg
-                                    className="w-4 h-4 sm:w-5 sm:h-5"
+                                    className="w-4 h-4 text-primary"
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"
@@ -256,32 +256,32 @@ export function ProductListing({
                                         d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
                                     />
                                 </svg>
-                                Filters
+                                FILTER
                             </button>
-                            <span className="text-gray-500 text-xs sm:text-sm hidden sm:block">
-                                {isLoading ? (
-                                    "Loading..."
-                                ) : (
-                                    <>
-                                        Showing {products.length} of {totalCount} results
-                                    </>
-                                )}
+                            
+                            <span className="text-gray-400 text-[10px] hidden sm:block font-medium">
+                                {products.length} Items
                             </span>
                         </div>
 
                         {/* Sort Dropdown */}
-                        <div className="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-none sm:w-auto">
-                            <select
-                                value={sortOption}
-                                onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                className="px-2 sm:px-4 py-1.5 sm:py-2 bg-background border border-gray-200 rounded-lg text-xs sm:text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-(--primary)/20 cursor-pointer w-full sm:w-auto"
-                            >
-                                <option value="newest">Newest First</option>
-                                <option value="price_asc">Price: Low to High</option>
-                                <option value="price_desc">Price: High to Low</option>
-                                <option value="popularity">Popularity</option>
-                                <option value="most_viewed">Trending Now</option>
-                            </select>
+                        <div className="flex items-center gap-2 flex-1 lg:flex-none">
+                            <div className="relative flex-1 lg:w-48">
+                                <select
+                                    value={sortOption}
+                                    onChange={(e) => setSortOption(e.target.value as SortOption)}
+                                    className="w-full pl-3 pr-8 py-2.5 bg-gray-50 border border-gray-100 rounded-lg text-xs font-bold text-gray-900 focus:outline-none appearance-none cursor-pointer transition-all active:scale-95"
+                                >
+                                    <option value="newest">NEWEST</option>
+                                    <option value="price_asc">PRICE: LOW-HIGH</option>
+                                    <option value="price_desc">PRICE: HIGH-LOW</option>
+                                    <option value="popularity">POPULAR</option>
+                                    <option value="most_viewed">TRENDING</option>
+                                </select>
+                                <svg className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
                         </div>
                     </div>
 

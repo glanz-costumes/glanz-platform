@@ -181,11 +181,6 @@ export function Header() {
 
     return (
         <>
-            {/* Announcement Bar - Mobile Only */}
-            <div className="lg:hidden bg-primary text-white text-xs font-semibold tracking-wider uppercase text-center py-2.5 relative overflow-hidden">
-                <div className="relative z-10">Free Shipping on Orders Over ₹1999</div>
-                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent w-1/2 h-full -skew-x-12 animate-[shimmer_3s_infinite] translate-x-[-150%]"></div>
-            </div>
 
             {/* Main Header */}
             <header
@@ -193,87 +188,86 @@ export function Header() {
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
-                {/* Mobile Header - Hidden on search page */}
+                {/* Mobile Header - Compact & Premium (Meesho/Lifestyle style) */}
                 {!isSearchPage && (
-                    <div className="lg:hidden">
-                        <div className="flex items-center justify-between px-4 py-3.5 h-14">
-                            {/* Left: Logo/Text */}
+                    <div className="lg:hidden bg-white border-b border-gray-100">
+                        {/* Row 1: Logo & Actions */}
+                        <div className="flex items-center justify-between px-4 h-14">
                             <Link href="/" className="flex items-center gap-2 group shrink-0">
-                                <div className="relative w-10 h-10 shrink-0">
+                                <div className="relative w-8 h-8 shrink-0">
                                     <Image
                                         src="/logo.png"
                                         alt="Glanz"
                                         fill
                                         className="bg-transparent object-contain"
-                                        sizes="40px"
+                                        sizes="32px"
                                         priority
                                     />
                                 </div>
-                                <span className="font-bold font-playfair-custom text-2xl tracking-tight text-primary transition-colors whitespace-nowrap">
+                                <span className="font-extrabold font-playfair-custom text-xl tracking-tight text-primary">
                                     GLANZ
                                 </span>
                             </Link>
 
-                            {/* Right: Action Icons */}
-                            <div className="flex items-center gap-2">
-                                {/* Search Icon - Opens Search Page */}
-                                <Link
-                                    href="/search"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200"
-                                    aria-label="Search"
-                                >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                        />
-                                    </svg>
-                                </Link>
-
-                                {/* Wishlist */}
+                            <div className="flex items-center gap-1">
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200 relative"
+                                    className="p-3 text-gray-700 hover:text-primary rounded-full relative transition-colors"
                                     aria-label="Wishlist"
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
-                                            strokeWidth={2}
+                                            strokeWidth={1.8}
                                             d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
                                         />
                                     </svg>
                                     {wishlistItemCount > 0 && (
-                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-background min-w-[14px]">
-                                            {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
+                                        <span className="absolute top-2 right-2 w-4 h-4 flex items-center justify-center bg-secondary text-white text-[9px] font-bold rounded-full ring-2 ring-white">
+                                            {wishlistItemCount > 9 ? "9+" : wishlistItemCount}
                                         </span>
                                     )}
                                 </Link>
 
-                                {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-700 hover:text-(--primary) rounded-full transition-all duration-200 relative"
+                                    className="p-3 text-gray-700 hover:text-primary rounded-full relative transition-colors"
                                     aria-label="Shopping Cart"
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
-                                            strokeWidth={2}
+                                            strokeWidth={1.8}
                                             d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
                                         />
                                     </svg>
                                     {cartItemCount > 0 && (
-                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center bg-secondary text-white text-[8px] font-bold rounded-full ring-2 ring-background min-w-[14px]">
-                                            {cartItemCount > 99 ? "99+" : cartItemCount}
+                                        <span className="absolute top-2 right-2 w-4 h-4 flex items-center justify-center bg-secondary text-white text-[9px] font-bold rounded-full ring-2 ring-white">
+                                            {cartItemCount > 9 ? "9+" : cartItemCount}
                                         </span>
                                     )}
                                 </Link>
                             </div>
+                        </div>
+
+                        {/* Row 2: Search Bar */}
+                        <div className="px-4 pb-3">
+                            <Link 
+                                href="/search"
+                                className="flex items-center gap-3 w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-400 text-sm shadow-sm"
+                            >
+                                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                    />
+                                </svg>
+                                <span>Search for products...</span>
+                            </Link>
                         </div>
                     </div>
                 )}

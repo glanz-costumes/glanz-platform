@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { sendOrderEmail } from "@/lib/email";
 import { PaymentStatus } from "@glanz/contracts";
 
+export const dynamic = "force-dynamic";
+
 // Helper interfaces for type safety
 interface OrderItemRow {
     product_name: string;

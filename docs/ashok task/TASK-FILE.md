@@ -9,10 +9,10 @@ Tick each box when done. Order: P0 → P1 → P2 → P3 → P4 → P5.
 
 ## P0 – Mobile-first design (Meesho + Lifestyle)
 
-- [ ] **P0.1** Layout and breakpoints (mobile default, sticky header, bottom nav)
-- [ ] **P0.2** Home page (hero, deals, category tiles, New Arrivals, Best Sellers, trust badges)
-- [ ] **P0.3** Header mobile-first (sticky, logo, search, wishlist, cart, account, 44px touch)
-- [ ] **P0.4** Bottom nav (Home, Categories, Cart, Orders, Account; fixed on mobile)
+- [x] **P0.1** Layout and breakpoints (mobile default, sticky header, bottom nav)
+- [x] **P0.2** Home page (hero, deals, category tiles, New Arrivals, Best Sellers, trust badges)
+- [x] **P0.3** Header mobile-first (sticky, logo, search, wishlist, cart, account, 44px touch)
+- [x] **P0.4** Bottom nav (Home, Categories, Cart, Orders, Account; fixed on mobile)
 - [ ] **P0.5** Categories page (grid with images → product listing by category)
 - [ ] **P0.6** Product listing (filter drawer, 2-col grid, infinite scroll / Load more)
 - [ ] **P0.7** Product detail (gallery, variants, sticky CTA, Add to cart / Buy now)
@@ -42,7 +42,7 @@ Tick each box when done. Order: P0 → P1 → P2 → P3 → P4 → P5.
 ## P3 – Branding (bright blue)
 
 - [ ] **P3.1** `globals.css`: set `--primary` to bright blue (e.g. `#2563EB`)
-- [ ] **P3.2** `header.tsx`: replace `text-[#fb991a]` with `text-(--primary)` for GLANZ
+- [x] **P3.2** `header.tsx`: replace `text-[#fb991a]` with `text-(--primary)` for GLANZ
 - [ ] **P3.3** (Optional) Replace `logo.png` / `logo.svg` with blue versions
 - [ ] **P3.4** Footer and mobile menu: Glanz uses `text-(--primary)`
 
