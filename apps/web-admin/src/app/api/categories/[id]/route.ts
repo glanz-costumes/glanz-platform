@@ -7,9 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
-
-// Valid event types matching the database enum
-const VALID_EVENT_TYPES = ["school", "wedding", "dance", "theatre", "festival", "film", "other"];
+import { CATEGORY_EVENT_VALUES } from "@/lib/constants";
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -37,6 +35,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
         if (authError || !user) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
+        }
+
+        const { data: adminUser } = await supabase.from("users").select("role").eq("id", user.id).single();
+        if (!adminUser || adminUser.role !== "admin") {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
         // Get category - only needed columns
@@ -172,7 +175,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         }
 
         if (event_type !== undefined) {
-            if (event_type && !VALID_EVENT_TYPES.includes(event_type)) {
+            if (event_type && !CATEGORY_EVENT_VALUES.includes(event_type)) {
                 return NextResponse.json({ error: "Invalid event type" }, { status: 400 });
             }
             updateData.event_type = event_type || null;
@@ -244,26 +247,33 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: "Category not found" }, { status: 404 });
         }
 
-        // Check if category has child categories
+        // Reassign subcategories to top-level (parent_id = null) so we can delete this category
         const { count: childCount } = await supabase
             .from("categories")
             .select("id", { count: "exact", head: true })
             .eq("parent_id", id);
 
         if (childCount && childCount > 0) {
-            return NextResponse.json(
-                {
-                    error: `Cannot delete category with ${childCount} subcategories. Remove or reassign them first.`,
-                },
-                { status: 400 }
-            );
+            const { error: reassignError } = await supabase
+                .from("categories")
+                .update({ parent_id: null })
+                .eq("parent_id", id);
+
+            if (reassignError) {
+                console.error("Failed to reassign subcategories:", reassignError);
+                return NextResponse.json(
+                    { error: "Failed to reassign subcategories before delete" },
+                    { status: 500 }
+                );
+            }
         }
 
-        // Check if category has products
+        // Check if category has active (non–soft-deleted) products
         const { count: productCount } = await supabase
             .from("products")
             .select("id", { count: "exact", head: true })
-            .eq("category_id", id);
+            .eq("category_id", id)
+            .eq("is_deleted", false);
 
         if (productCount && productCount > 0) {
             return NextResponse.json(

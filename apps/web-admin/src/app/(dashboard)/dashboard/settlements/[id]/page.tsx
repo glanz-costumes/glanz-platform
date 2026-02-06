@@ -113,6 +113,7 @@ export default function SettlementDetailPage() {
   const [settlement, setSettlement] = React.useState<Settlement | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [updating, setUpdating] = React.useState(false);
+  const [markingPaid, setMarkingPaid] = React.useState(false);
   const [showUpdateModal, setShowUpdateModal] = React.useState(false);
   
   // Update form state
@@ -168,6 +169,42 @@ export default function SettlementDetailPage() {
       toast.error(error.message || "Failed to fetch settlement");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleMarkAsPaid = async () => {
+    try {
+      setMarkingPaid(true);
+      const token = await getAuthToken();
+      if (!token) {
+        toast.error("Session expired. Please login again.");
+        return;
+      }
+      const today = new Date().toISOString().split("T")[0];
+      const response = await fetch(`/api/settlements/${settlementId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          settlement_status: "completed",
+          settlement_date: today,
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to mark settlement as paid");
+      }
+      toast.success("Settlement marked as paid");
+      setSettlementStatus("completed");
+      setSettlementDate(today);
+      fetchSettlement();
+    } catch (error: any) {
+      console.error("Error marking settlement as paid:", error);
+      toast.error(error.message || "Failed to mark as paid");
+    } finally {
+      setMarkingPaid(false);
     }
   };
 
@@ -275,8 +312,18 @@ export default function SettlementDetailPage() {
             Vendor: {settlement.vendor.store_name}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <StatusBadge status={settlement.settlement_status} />
+          {settlement.settlement_status === "pending" && (
+            <button
+              onClick={handleMarkAsPaid}
+              disabled={markingPaid}
+              className="px-4 py-2 rounded-lg font-medium text-sm disabled:opacity-60"
+              style={{ background: "var(--admin-success-dark)", color: "white" }}
+            >
+              {markingPaid ? "Marking…" : "Mark as paid"}
+            </button>
+          )}
           <button
             onClick={() => setShowUpdateModal(true)}
             className="px-4 py-2 rounded-lg font-medium text-sm"
@@ -298,22 +345,25 @@ export default function SettlementDetailPage() {
           <div className="text-2xl font-bold mt-1">{formatCurrency(settlement.total_order_amount)}</div>
         </div>
         <div className="p-4 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
-          <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Total Commission</div>
+          <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Commission collected</div>
           <div className="text-2xl font-bold mt-1" style={{ color: "var(--admin-error)" }}>
             -{formatCurrency(settlement.total_commission)}
           </div>
         </div>
         <div className="p-4 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
-          <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Net Settlement</div>
+          <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Vendor payable (net)</div>
           <div className="text-2xl font-bold mt-1" style={{ color: "var(--admin-success)" }}>
             {formatCurrency(settlement.net_settlement_amount)}
           </div>
         </div>
       </div>
 
-      {/* Payment Breakdown (Order = what was bought; Payment = Razorpay; Settlement = admin–vendor accounting) */}
+      {/* Payment Breakdown: Commission collected (admin keeps), Vendor payable (admin pays vendor). Razorpay only. */}
       <div className="mb-6 p-4 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
-        <h2 className="text-lg font-semibold mb-4">Settlement breakdown</h2>
+        <h2 className="text-lg font-semibold mb-2">Settlement breakdown</h2>
+        <p className="text-sm mb-4" style={{ color: "var(--admin-text-muted)" }}>
+          All orders paid via Razorpay; settlement = admin pays vendor.
+        </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
             <div className="text-sm font-medium mb-2">Commission collected</div>
@@ -554,6 +604,9 @@ export default function SettlementDetailPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Status</label>
+                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                  Completed = payment made to vendor (paid).
+                </p>
                 <select
                   value={settlementStatus}
                   onChange={(e) => setSettlementStatus(e.target.value)}
@@ -562,7 +615,7 @@ export default function SettlementDetailPage() {
                 >
                   <option value="pending">Pending</option>
                   <option value="processing">Processing</option>
-                  <option value="completed">Completed</option>
+                  <option value="completed">Completed (Paid)</option>
                   <option value="failed">Failed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>

@@ -1,7 +1,10 @@
 /**
  * GET /api/vendors/[id]/financial
  * Get comprehensive vendor financial summary.
- * Includes: collections, settlements, settlement pending / vendor payable / commission collected, totals.
+ * Single money flow: Customer → Admin (Razorpay) → Admin pays Vendor.
+ * vendor_owes = commission to collect from vendor (legacy COD only).
+ * admin_owes = vendor payable (admin pays vendor); this is the main flow for Razorpay orders.
+ * Includes: collections, settlements, settlement pending, vendor payable, commission collected, totals.
  */
 
 import { NextRequest, NextResponse } from "next/server";

@@ -1017,7 +1017,7 @@ export default function VendorDetailPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
                         </div>
-                        <p className="text-sm font-semibold" style={{ color: "var(--admin-warning-dark)" }}>Vendor Owes</p>
+                        <p className="text-sm font-semibold" style={{ color: "var(--admin-warning-dark)" }}>Vendor Owes (legacy COD only)</p>
                       </div>
                       {(financialSummary.pending?.vendor_owes || 0) > 0 && (
                         <button
@@ -1032,12 +1032,12 @@ export default function VendorDetailPage() {
                     <p className="text-3xl font-bold mb-1" style={{ color: "var(--admin-warning-dark)" }}>
                       ₹{(financialSummary.pending?.vendor_owes || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                      From {pendingOrders.filter(o => o.is_cod).length} COD order{pendingOrders.filter(o => o.is_cod).length !== 1 ? "s" : ""}
+                      <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                      Legacy COD: commission to collect from vendor
                     </p>
                   </div>
-                  <div className="p-5 rounded-lg border" style={{ 
-                    background: "var(--admin-info-light)", 
+                  <div className="p-5 rounded-lg border" style={{
+                    background: "var(--admin-info-light)",
                     borderColor: "var(--admin-info)",
                     boxShadow: "var(--admin-shadow-sm)"
                   }}>
@@ -1052,11 +1052,11 @@ export default function VendorDetailPage() {
                     <p className="text-3xl font-bold mb-1" style={{ color: "var(--admin-info-dark)" }}>
                       ₹{(financialSummary.pending?.admin_owes || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                      From {pendingOrders.filter(o => !o.is_cod).length} online order{pendingOrders.filter(o => !o.is_cod).length !== 1 ? "s" : ""}
+                      <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                      Vendor payable: admin pays vendor (Razorpay orders)
                     </p>
                   </div>
-                  <div className="p-5 rounded-lg border-2" style={{ 
+                  <div className="p-5 rounded-lg border-2" style={{
                     background: (financialSummary.pending?.net_amount || 0) > 0 ? "var(--admin-warning-light)" : "var(--admin-info-light)",
                     borderColor: (financialSummary.pending?.net_amount || 0) > 0 ? "var(--admin-warning)" : "var(--admin-info)",
                     boxShadow: "var(--admin-shadow-md)"
@@ -1354,8 +1354,8 @@ export default function VendorDetailPage() {
 
                   {/* Settlement pending / Commission pending */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    {/* Commission pending (vendor owes admin) */}
-                    <div className="p-6 rounded-xl border-2" style={{ 
+                    {/* Commission pending (vendor owes admin) - legacy COD only */}
+                    <div className="p-6 rounded-xl border-2" style={{
                       borderColor: "var(--admin-warning)",
                       background: "var(--admin-warning-light)",
                       boxShadow: "var(--admin-shadow-md)"
@@ -1369,10 +1369,10 @@ export default function VendorDetailPage() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold mb-1" style={{ color: "var(--admin-warning-dark)" }}>
-                              Commission pending
+                              Commission pending (legacy COD only)
                             </p>
                             <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                              Commission to be collected from vendor
+                              Commission to be collected from vendor (legacy COD orders only)
                             </p>
                           </div>
                         </div>
@@ -1422,7 +1422,7 @@ export default function VendorDetailPage() {
                             Vendor payable (pending)
                           </p>
                           <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                            Settlement pending: admin to pay vendor
+                            Main flow: admin pays vendor (Razorpay orders)
                           </p>
                         </div>
                       </div>
@@ -2659,7 +2659,7 @@ export default function VendorDetailPage() {
                 <div>
                   <h2 className="text-xl font-bold mb-1" style={{ color: "var(--admin-text)" }}>Collect Settlement</h2>
                   <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                    Record manual collection from vendor (COD orders)
+                    Legacy COD only: record commission collected from vendor
                   </p>
                 </div>
                 <button

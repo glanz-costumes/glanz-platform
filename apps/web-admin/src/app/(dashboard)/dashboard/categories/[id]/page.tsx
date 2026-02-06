@@ -9,9 +9,19 @@ import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import { createBrowserClient } from "@glanz/supabase-client";
 import { ImageUpload } from "@/components/image-upload";
-import { useCategoriesStore, Category } from "@/stores/use-categories-store";
+import { useCategoriesStore } from "@/stores/use-categories-store";
 import { EVENT_TYPES } from "@/lib/constants";
+import { buildCategoryOptions, buildCategoryOptionsWithUncategorized, getDescendantIds } from "@/lib/categories";
+
+interface ProductInCategory {
+    id: string;
+    name: string;
+    primary_image_url: string | null;
+    vendor: { id: string; store_name: string; email: string } | null;
+    category: { id: string; name: string } | null;
+}
 
 export default function EditCategoryPage() {
     const router = useRouter();
@@ -32,6 +42,38 @@ export default function EditCategoryPage() {
     const [imageUrl, setImageUrl] = React.useState("");
     const [slug, setSlug] = React.useState("");
     const [createdAt, setCreatedAt] = React.useState("");
+
+    // Products in this category (for listing and reassignment)
+    const [productsInCategory, setProductsInCategory] = React.useState<ProductInCategory[]>([]);
+    const [loadingProducts, setLoadingProducts] = React.useState(false);
+    const [reassigningId, setReassigningId] = React.useState<string | null>(null);
+
+    const getAuthToken = async () => {
+        const supabase = createBrowserClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        return session?.access_token ?? null;
+    };
+
+    const fetchProductsForCategory = React.useCallback(async () => {
+        const token = await getAuthToken();
+        if (!token) return;
+        setLoadingProducts(true);
+        try {
+            const res = await fetch(
+                `/api/products?categoryId=${encodeURIComponent(categoryId)}&limit=200`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            if (!res.ok) throw new Error("Failed to fetch products");
+            const data = await res.json();
+            setProductsInCategory(data.products || []);
+        } catch (err) {
+            console.error("Products fetch:", err);
+            toast.error("Failed to load products in this category");
+            setProductsInCategory([]);
+        } finally {
+            setLoadingProducts(false);
+        }
+    }, [categoryId]);
 
     React.useEffect(() => {
         const init = async () => {
@@ -66,41 +108,16 @@ export default function EditCategoryPage() {
         init();
     }, [categoryId, getCategory, fetchAllCategories, allCategories.length, router]);
 
-    // Build hierarchical category options (excluding current category and its children)
-    const buildCategoryOptions = () => {
-        // Find all descendants of current category (to exclude them)
-        const getDescendantIds = (parentId: string): string[] => {
-            const children = allCategories.filter((c) => c.parent_id === parentId);
-            const ids: string[] = [];
-            children.forEach((child) => {
-                ids.push(child.id);
-                ids.push(...getDescendantIds(child.id));
-            });
-            return ids;
-        };
+    React.useEffect(() => {
+        if (!isFetching && categoryId) fetchProductsForCategory();
+    }, [isFetching, categoryId, fetchProductsForCategory]);
 
-        const descendantIds = new Set(getDescendantIds(categoryId));
-        // Also exclude self
+    // Parent category dropdown: exclude self and descendants to avoid circular refs
+    const categoryOptions = React.useMemo(() => {
+        const descendantIds = new Set(getDescendantIds(categoryId, allCategories));
         descendantIds.add(categoryId);
-
-        const availableCategories = allCategories.filter((c) => !descendantIds.has(c.id));
-
-        const rootCategories = availableCategories.filter((c) => !c.parent_id);
-        const options: { value: string; label: string; indent: number }[] = [];
-
-        const addCatOption = (cat: Category, indent: number) => {
-            options.push({
-                value: cat.id,
-                label: cat.name,
-                indent,
-            });
-            const children = availableCategories.filter((c) => c.parent_id === cat.id);
-            children.forEach((child) => addCatOption(child, indent + 1));
-        };
-
-        rootCategories.forEach((cat) => addCatOption(cat, 0));
-        return options;
-    };
+        return buildCategoryOptions(allCategories, descendantIds);
+    }, [categoryId, allCategories]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -128,7 +145,33 @@ export default function EditCategoryPage() {
         }
     };
 
-    const categoryOptions = buildCategoryOptions();
+    const reassignOptions = React.useMemo(
+        () => buildCategoryOptionsWithUncategorized(allCategories, { uncategorizedLabel: "Uncategorized" }),
+        [allCategories]
+    );
+
+    const handleReassignProduct = async (productId: string, newCategoryId: string) => {
+        const token = await getAuthToken();
+        if (!token) return;
+        setReassigningId(productId);
+        try {
+            const res = await fetch(`/api/products/${productId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ category_id: newCategoryId || null }),
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || "Failed to update");
+            }
+            toast.success("Product reassigned");
+            await fetchProductsForCategory();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Failed to reassign product");
+        } finally {
+            setReassigningId(null);
+        }
+    };
 
     if (isFetching) {
         return (
@@ -361,6 +404,86 @@ export default function EditCategoryPage() {
                         </button>
                     </div>
                 </form>
+            </div>
+
+            {/* Products in this category – list and reassign */}
+            <div
+                className="mt-8 rounded-xl p-4 md:p-6"
+                style={{
+                    background: "var(--admin-bg-card)",
+                    boxShadow: "var(--admin-shadow)",
+                }}
+            >
+                <h2 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
+                    Products in this category
+                </h2>
+                <p className="text-sm mb-4" style={{ color: "var(--admin-text-muted)" }}>
+                    Products assigned to this category or subcategory. Reassign via the dropdown to move a product to another category or Uncategorized.
+                </p>
+                {loadingProducts ? (
+                    <div className="py-8 flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
+                        <div
+                            className="w-8 h-8 border-4 rounded-full animate-spin"
+                            style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }}
+                        />
+                    </div>
+                ) : productsInCategory.length === 0 ? (
+                    <p className="py-6 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                        No products assigned to this category.
+                    </p>
+                ) : (
+                    <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--admin-border)" }}>
+                        <table className="w-full text-sm">
+                            <thead style={{ background: "var(--admin-bg)" }}>
+                                <tr>
+                                    <th className="px-4 py-3 text-left font-medium" style={{ color: "var(--admin-text-muted)" }}>Product</th>
+                                    <th className="px-4 py-3 text-left font-medium" style={{ color: "var(--admin-text-muted)" }}>Vendor</th>
+                                    <th className="px-4 py-3 text-left font-medium" style={{ color: "var(--admin-text-muted)" }}>Move to category</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y" style={{ borderColor: "var(--admin-border)" }}>
+                                {productsInCategory.map((p) => (
+                                    <tr key={p.id}>
+                                        <td className="px-4 py-3">
+                                            <Link
+                                                href={`/dashboard/products/${p.id}`}
+                                                className="font-medium hover:underline"
+                                                style={{ color: "var(--admin-secondary)" }}
+                                            >
+                                                {p.name}
+                                            </Link>
+                                        </td>
+                                        <td className="px-4 py-3" style={{ color: "var(--admin-text)" }}>
+                                            {p.vendor?.store_name ?? "-"}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <select
+                                                value={p.category?.id ?? ""}
+                                                onChange={(e) => handleReassignProduct(p.id, e.target.value)}
+                                                disabled={reassigningId === p.id}
+                                                className="px-3 py-1.5 rounded border text-sm max-w-[220px]"
+                                                style={{
+                                                    borderColor: "var(--admin-border)",
+                                                    background: "var(--admin-bg-card)",
+                                                    color: "var(--admin-text)",
+                                                }}
+                                            >
+                                                {reassignOptions.map((opt) => (
+                                                    <option key={opt.value || "uncat"} value={opt.value}>
+                                                        {"  ".repeat(opt.indent)}{opt.indent > 0 ? "↳ " : ""}{opt.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {reassigningId === p.id && (
+                                                <span className="ml-2 text-xs" style={{ color: "var(--admin-text-muted)" }}>Updating...</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
         </div>
     );

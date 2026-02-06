@@ -6,9 +6,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
-
-// Valid event types matching the database enum
-const VALID_EVENT_TYPES = ["school", "wedding", "dance", "theatre", "festival", "film", "other"];
+import { CATEGORY_EVENT_VALUES } from "@/lib/constants";
 
 /**
  * Create a new category
@@ -51,7 +49,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Validate event_type if provided
-        if (event_type && !VALID_EVENT_TYPES.includes(event_type)) {
+        if (event_type && !CATEGORY_EVENT_VALUES.includes(event_type)) {
             return NextResponse.json({ error: "Invalid event type" }, { status: 400 });
         }
 
@@ -137,6 +135,11 @@ export async function GET(request: NextRequest) {
 
         if (authError || !user) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
+        }
+
+        const { data: adminUser } = await supabase.from("users").select("role").eq("id", user.id).single();
+        if (!adminUser || adminUser.role !== "admin") {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
         // Get query params

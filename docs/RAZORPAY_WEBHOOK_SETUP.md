@@ -197,6 +197,65 @@ The webhook function code has been updated. You need to deploy it to Supabase.
 
 ---
 
+## 🔬 How to Check If the Webhook & Edge Function Are Working
+
+Use these checks to confirm the webhook and Edge Function are working correctly.
+
+### 1. Razorpay webhook logs (did Razorpay call your URL?)
+
+1. Go to **Razorpay Dashboard** → **Settings** → **Webhooks**.
+2. Open your webhook (the one pointing to `.../functions/v1/razorpay-webhook`).
+3. Open the **Webhook Logs** (or **Delivery Logs**) tab.
+4. After a real payment via Payment Link, you should see:
+   - **Event:** `payment_link.paid`
+   - **URL:** your Supabase function URL
+   - **Status:** `200` = your Edge Function accepted and responded OK; `4xx`/`5xx` = failure
+
+**If you see no logs:** Razorpay isn’t sending events (webhook inactive, wrong events, or no payment completed).  
+**If status is 401:** Signature verification failed → `RAZORPAY_WEBHOOK_SECRET` in Supabase doesn’t match Razorpay.  
+**If status is 500:** Your Edge Function threw an error → check Supabase logs (below).
+
+### 2. Supabase Edge Function logs (is the function running and succeeding?)
+
+1. Go to **Supabase Dashboard** → **Edge Functions**.
+2. Click **razorpay-webhook**.
+3. Open the **Logs** tab (or **Invocations**).
+4. After a payment you should see:
+   - An **invocation** for each webhook delivery.
+   - **Status 200** = success.
+   - Any **errors** (e.g. `Invalid signature`, `Webhook error: ...`) and stack traces.
+
+**If you see "Invalid signature":** Update `RAZORPAY_WEBHOOK_SECRET` in Supabase to match Razorpay, then redeploy the function.  
+**If you see DB/update errors:** Check that `payments.gateway_order_id` for the order matches the Payment Link ID Razorpay sends in the event (for `payment_link.paid` it’s `payload.payment_link.entity.id`).
+
+### 3. End-to-end test (did the database and admin UI update?)
+
+1. In **admin panel**, create an order and send the payment link to the customer (or to yourself).
+2. Complete the payment using the link (use test mode in Razorpay if needed).
+3. Check:
+   - **Admin panel:** Order detail / list shows payment as **completed** and order as **confirmed** (no longer pending).
+   - **Database (optional):** In Supabase **Table Editor**, `payments` row for that order has `status: completed` and `paid_at` set; `orders` has `status: confirmed`.
+
+If step 3 fails but Razorpay logs show **200**, the function ran but the DB update might be wrong (e.g. wrong `gateway_order_id`). If Razorpay shows **4xx/5xx**, fix signature or function errors first.
+
+### 4. Quick connectivity check (is the Edge Function URL reachable?)
+
+- Open in browser or use curl:
+  ```bash
+  curl -i "https://YOUR_PROJECT_REF.supabase.co/functions/v1/razorpay-webhook"
+  ```
+- You should get **400** (e.g. "No signature provided"), not a connection/timeout error. That confirms the URL is reachable; real webhooks must be POST with `x-razorpay-signature` and body.
+
+### 5. Optional: Test other Edge Functions
+
+For **any** Edge Function (e.g. `generate-invoice`, `apply-rewards`):
+
+1. **Supabase Dashboard** → **Edge Functions** → select the function → **Logs**.
+2. Trigger the feature in your app that calls that function.
+3. Confirm an invocation appears and status is **200** (or the expected code). Check logs for `console.log` / `console.error` output.
+
+---
+
 ## 🔍 Troubleshooting
 
 ### Issue: Payment status not updating in admin panel

@@ -7,8 +7,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-// import { toast } from "sonner"; // Removed as store handles it
-import { createBrowserClient } from "@glanz/supabase-client";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CategoryDetailDialog } from "@/components/category-detail-dialog";
 import Image from "next/image";
@@ -120,6 +118,7 @@ export default function CategoriesPage() {
     const setCurrentPage = useCategoriesStore((state) => state.setCurrentPage);
     const fetchCategories = useCategoriesStore((state) => state.fetchCategories);
     const fetchAllCategories = useCategoriesStore((state) => state.fetchAllCategories);
+    const getCategory = useCategoriesStore((state) => state.getCategory);
     const updateCategory = useCategoriesStore((state) => state.updateCategory);
     const storeDeleteCategory = useCategoriesStore((state) => state.deleteCategory);
 
@@ -360,23 +359,8 @@ export default function CategoriesPage() {
                     fetchAllCategories();
                 }}
                 onCategorySelect={async (category) => {
-                    // When clicking on a subcategory, show its details
-                    // Need to fetch full category data including parent info
-                    try {
-                        const supabase = createBrowserClient();
-                        const { data: fullCategory } = await supabase
-                            .from("categories")
-                            .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
-                            .eq("id", category.id)
-                            .single();
-                        
-                        if (fullCategory) {
-                            setSelectedCategory(fullCategory);
-                        }
-                    } catch (error) {
-                        console.error("Failed to fetch category:", error);
-                        setSelectedCategory(category);
-                    }
+                    const fullCategory = await getCategory(category.id);
+                    setSelectedCategory(fullCategory ?? category);
                 }}
             />
 

@@ -63,10 +63,6 @@ export default function NewProductPage() {
             toast.error("Product name is required");
             return false;
         }
-        if (!categoryId) {
-            toast.error("Please select a category");
-            return false;
-        }
         if (!basePrice || parseFloat(basePrice) < 0) {
             toast.error("Valid selling price is required");
             return false;
@@ -175,7 +171,7 @@ export default function NewProductPage() {
                 name: name.trim(),
                 description: description.trim() || null,
                 short_description: shortDescription.trim() || null,
-                category_id: categoryId,
+                category_id: categoryId || null,
                 base_price: parseFloat(basePrice),
                 compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
                 primary_image_url: productImages[0] || null,

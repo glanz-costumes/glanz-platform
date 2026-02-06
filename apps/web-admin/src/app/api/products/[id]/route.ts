@@ -1,5 +1,6 @@
 /**
  * GET /api/products/[id] - Get single product (admin only) with variants and vendor
+ * PATCH /api/products/[id] - Update product (admin only); e.g. reassign category_id
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -74,6 +75,52 @@ export async function GET(
     });
   } catch (error: any) {
     console.error("Product [id] API error:", error);
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const supabase = createAdminClient();
+    const auth = await verifyAdmin(request, supabase);
+    if ("error" in auth) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const { id } = await params;
+    const body = await request.json();
+
+    const updates: Record<string, unknown> = {};
+    if (body.category_id !== undefined) {
+      updates.category_id = body.category_id === "" || body.category_id === null ? null : body.category_id;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
+    }
+
+    const { data: product, error } = await supabase
+      .from("products")
+      .update(updates)
+      .eq("id", id)
+      .eq("is_deleted", false)
+      .select("id, name, category_id, category:categories(id, name)")
+      .single();
+
+    if (error) {
+      console.error("Product PATCH error:", error);
+      return NextResponse.json({ error: error.message || "Update failed" }, { status: 500 });
+    }
+    if (!product) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ product });
+  } catch (error: any) {
+    console.error("Product PATCH API error:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 }

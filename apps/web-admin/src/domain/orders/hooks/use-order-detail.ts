@@ -19,6 +19,7 @@ interface UseOrderDetailReturn {
   error: string | null;
   updating: boolean;
   verifyingPayment: string | null;
+  markingPaymentPaid: string | null;
   refetch: () => Promise<void>;
   updateStatus: (data: {
     status: string;
@@ -35,6 +36,7 @@ interface UseOrderDetailReturn {
     settlementNotes?: string;
   }) => Promise<void>;
   verifyPayment: (payment: Payment) => Promise<void>;
+  markPaymentPaid: (payment: Payment) => Promise<void>;
 }
 
 /**
@@ -75,6 +77,7 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState<string | null>(null);
+  const [markingPaymentPaid, setMarkingPaymentPaid] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -319,15 +322,56 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
     }
   }, [orderId, fetchData]);
 
+  const markPaymentPaid = useCallback(async (payment: Payment) => {
+    if (payment.gateway !== "razorpay") {
+      toast.error("Only Razorpay payments can be marked as paid here");
+      return;
+    }
+    if (payment.status === "completed") {
+      toast.info("Payment is already completed");
+      return;
+    }
+    try {
+      setMarkingPaymentPaid(payment.id);
+      const token = await getAuthToken();
+      if (!token) {
+        toast.error("Session expired. Please login again.");
+        return;
+      }
+      const response = await fetch(`/api/payments/${payment.id}/mark-paid`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Failed to mark payment as paid");
+      }
+      toast.success("Payment marked as paid", {
+        description: "Order payment and status have been updated.",
+      });
+      await fetchData();
+    } catch (err: unknown) {
+      toast.error("Failed to mark as paid", {
+        description: err instanceof Error ? err.message : "Unknown error",
+      });
+    } finally {
+      setMarkingPaymentPaid(null);
+    }
+  }, [fetchData]);
+
   return {
     order,
     loading,
     error,
     updating,
     verifyingPayment,
+    markingPaymentPaid,
     refetch: fetchData,
     updateStatus,
     updateSettlement,
     verifyPayment,
+    markPaymentPaid,
   };
 }
