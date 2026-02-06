@@ -41,9 +41,22 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
     const [error, setError] = React.useState<string | null>(null);
     const [submitting, setSubmitting] = React.useState(false);
 
-    // Get valid next statuses
+    // Get valid next statuses - show all possible statuses except current and terminal states
     const validNextStatuses = VALID_STATUS_TRANSITIONS[order.status] || [];
     const isTerminalState = validNextStatuses.length === 0;
+    
+    // All available statuses (excluding terminal states unless already in one)
+    const allStatuses: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned", "refunded"];
+    const availableStatuses = isTerminalState 
+        ? [order.status] // Terminal state - can't change
+        : allStatuses.filter(
+            (status) => status !== order.status && 
+            (validNextStatuses.includes(status) || 
+             // Allow direct transitions for flexibility (confirmed/pending -> shipped)
+             (order.status === "confirmed" && status === "shipped") ||
+             (order.status === "pending" && status === "shipped") ||
+             (order.status === "pending" && status === "confirmed"))
+        );
 
     // Check if shipping fields should be shown
     const showShippingFields = selectedStatus === "shipped" || order.status === "shipped";
@@ -125,9 +138,9 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                         disabled={isLoading || submitting}
                     >
                         <option value={order.status}>{STATUS_LABELS[order.status]} (Current)</option>
-                        {validNextStatuses.map((status) => (
+                        {availableStatuses.map((status) => (
                             <option key={status} value={status}>
-                                {STATUS_LABELS[status as OrderStatus]}
+                                {STATUS_LABELS[status]}
                             </option>
                         ))}
                     </select>

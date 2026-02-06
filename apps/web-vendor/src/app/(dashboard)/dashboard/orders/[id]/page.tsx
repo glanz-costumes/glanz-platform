@@ -139,6 +139,13 @@ export default function OrderDetailPage() {
     // Handle order update
     const handleUpdate = async (updates: OrderUpdateInput) => {
         await updateOrder(orderId, updates);
+        
+        // Dispatch event to notify order list page to refresh
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("order-status-updated", { 
+                detail: { orderId } 
+            }));
+        }
     };
 
     // Handle retry
