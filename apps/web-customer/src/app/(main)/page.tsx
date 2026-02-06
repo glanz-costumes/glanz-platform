@@ -167,36 +167,44 @@ export default async function Home() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            {/* Hero Section - Premium Sales-Optimized Banner */}
+
+            {/* 1) Hero Section - full-width, mobile-first */}
             <HeroBanner banners={banners} />
 
-            {/* Trust Badges */}
-            <TrustBadges />
+            {/* 2) Deals Section - immediately after hero (\"Deals of the Week\") */}
+            <section className="py-4 sm:py-6 md:py-8">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="Deals of the Week"
+                        subtitle="Don't miss out on these amazing offers"
+                        products={formattedPromotions}
+                        viewAllHref="/products?deals=true"
+                    />
+                </div>
+            </section>
 
-            {/* Categories Section */}
-            <CategoryGrid categories={categories} />
+            {/* 3) Categories - tiles / grid */}
+            <section className="py-2 sm:py-4 md:py-6">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <CategoryGrid categories={categories} />
+                </div>
+            </section>
 
-            {/* New Arrivals Section */}
-            <ProductGrid
-                title="New Arrivals"
-                subtitle="Discover the latest additions to our exclusive costume collection"
-                products={formattedNewArrivals}
-                viewAllHref="/products"
-                // viewAllLabel="View All New Arrivals"
-            />
+            {/* 4) New Arrivals */}
+            <section className="py-4 sm:py-6 md:py-8">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="New Arrivals"
+                        subtitle="Discover the latest additions to our exclusive costume collection"
+                        products={formattedNewArrivals}
+                        viewAllHref="/products"
+                    />
+                </div>
+            </section>
 
-            {/* Promotional Section */}
-            <ProductGrid
-                title="Deals of the Week"
-                subtitle="Don't miss out on these amazing deals"
-                products={formattedPromotions}
-                viewAllHref="/products?deals=true"
-                // viewAllLabel="View All New Arrivals"
-            />
-
-            {/* Promotional Banner */}
+            {/* 5) Promotional Banner (optional hero-style banner in the middle) */}
             {formattedNewArrivals.length > 0 && (
-                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-background">
+                <section className="py-6 sm:py-8 md:py-12 lg:py-16 bg-background">
                     <div className="container mx-auto px-4 sm:px-6">
                         <PromotionalBanner
                             image={
@@ -213,19 +221,33 @@ export default async function Home() {
                 </section>
             )}
 
-            {/* Best Sellers Section */}
-            <ProductGrid
-                title="Best Sellers"
-                subtitle="Our most loved costumes, handpicked for you"
-                products={formattedBestSellers}
-                viewAllHref="/products?sort=popularity"
-                // viewAllLabel="View All Best Sellers"
-            />
+            {/* 6) Best Sellers / Trending */}
+            <section className="py-4 sm:py-6 md:py-8">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="Best Sellers"
+                        subtitle="Our most loved costumes, handpicked for you"
+                        products={formattedBestSellers}
+                        viewAllHref="/products?sort=popularity"
+                    />
+                </div>
+            </section>
 
-            {/* Newsletter Section */}
-            <NewsletterSection />
+            {/* 7) Trust Badges near bottom */}
+            <section className="py-4 sm:py-6 md:py-8">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <TrustBadges />
+                </div>
+            </section>
 
-            {/* Bulk Orders CTA */}
+            {/* 8) Newsletter Section */}
+            <section className="py-4 sm:py-6 md:py-8 border-t border-gray-100">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <NewsletterSection />
+                </div>
+            </section>
+
+            {/* 9) Bulk Orders CTA */}
             <section className="py-8 sm:py-12 bg-background border-t border-gray-100">
                 <div className="container mx-auto px-4 text-center">
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Looking for Bulk Orders?</h2>

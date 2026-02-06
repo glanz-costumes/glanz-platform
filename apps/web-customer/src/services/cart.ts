@@ -11,7 +11,7 @@ import type { CartItem, CartItemDB, Address } from "@/types/cart";
 export async function getCartItems(supabase: ReturnType<typeof createServerClient>, userId: string): Promise<CartItem[]> {
     const { data: cartItems } = await supabase
         .from("cart_items")
-        .select("*, product:products(*), variant:product_variants(*)")
+        .select("*, product:products(id, vendor_id, name, slug, base_price, primary_image_url, image_urls, is_active, total_stock), variant:product_variants(*)")
         .eq("user_id", userId);
 
     if (!cartItems) return [];
@@ -20,6 +20,8 @@ export async function getCartItems(supabase: ReturnType<typeof createServerClien
         id: dbItem.variant_id,
         productId: dbItem.product_id,
         variantId: dbItem.variant_id,
+        vendorId: dbItem.product.vendor_id,
+        vendorName: undefined,
         name: dbItem.product.name,
         price: dbItem.variant ? dbItem.variant.price : dbItem.product.base_price,
         originalPrice: dbItem.variant?.compare_at_price || undefined,

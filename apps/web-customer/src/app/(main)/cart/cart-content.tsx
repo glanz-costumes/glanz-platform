@@ -7,7 +7,8 @@ import { Trash2, Minus, Plus, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useCartStore, CartItem } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { createBrowserClient } from "@glanz/supabase-client";
 
 interface CartContentProps {
     initialItems?: CartItem[];
@@ -26,6 +27,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
         fetchCart,
         isLoading,
     } = useCartStore();
+    const [vendorNames, setVendorNames] = useState<Record<string, string>>({});
     const [isCheckingOut, setIsCheckingOut] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
@@ -68,13 +70,73 @@ export default function CartContent({ initialItems }: CartContentProps) {
                 return;
             }
 
-            // 4. Proceed
+            // 4. Ensure all items are from a single vendor
+            const knownVendorIds = Array.from(
+                new Set(
+                    currentItems
+                        .map((item) => item.vendorId)
+                        .filter((id): id is string => Boolean(id)),
+                ),
+            );
+
+            if (knownVendorIds.length > 1) {
+                toast.error("You have items from multiple sellers. Please checkout each seller separately.");
+                setIsCheckingOut(false);
+                return;
+            }
+
+            // 5. Proceed with full-cart checkout (single vendor only)
             setCheckoutItems(currentItems);
             useCartStore.getState().setIsFullCartCheckout(true);
             router.push("/checkout");
         } catch (error) {
             console.error("Checkout validation failed", error);
             toast.error("Failed to validate cart. Please try again.");
+            setIsCheckingOut(false);
+        }
+    };
+
+    const handleVendorCheckout = async (vendorId: string) => {
+        setIsCheckingOut(true);
+        try {
+            // 1. Fetch latest data from server
+            await fetchCart();
+
+            // 2. Get updated items for this vendor from store
+            const allItems = useCartStore.getState().items;
+            const vendorItems = allItems.filter((item) => (item.vendorId || "unknown") === vendorId);
+
+            if (vendorItems.length === 0) {
+                toast.error("No items found for this seller. Please try again.");
+                setIsCheckingOut(false);
+                return;
+            }
+
+            // 3. Validate
+            const unavailableItems = vendorItems.filter((item) => !item.isAvailable);
+            const outOfStockItems = vendorItems.filter((item) => item.quantity > (item.stock || 0));
+
+            if (unavailableItems.length > 0) {
+                const names = unavailableItems.map((i) => i.name).join(", ");
+                toast.error(`The following items from this seller are unavailable: ${names}`);
+                setIsCheckingOut(false);
+                return;
+            }
+
+            if (outOfStockItems.length > 0) {
+                const names = outOfStockItems.map((i) => i.name).join(", ");
+                toast.error(`The following items from this seller are out of stock: ${names}`);
+                setIsCheckingOut(false);
+                return;
+            }
+
+            // 4. Proceed with vendor-specific checkout
+            setCheckoutItems(vendorItems);
+            useCartStore.getState().setIsFullCartCheckout(false);
+            router.push("/checkout");
+        } catch (error) {
+            console.error("Vendor checkout validation failed", error);
+            toast.error("Failed to validate seller items. Please try again.");
             setIsCheckingOut(false);
         }
     };
@@ -133,6 +195,84 @@ export default function CartContent({ initialItems }: CartContentProps) {
     const total = subtotal + shipping;
 
     const { isInitialized } = useCartStore();
+
+    // Resolve vendor names for items that have vendorId but no vendorName
+    useEffect(() => {
+        const supabase = createBrowserClient();
+
+        const fetchVendors = async () => {
+            const vendorIds = Array.from(
+                new Set(
+                    storeItems
+                        .map((item) => item.vendorId)
+                        .filter((id): id is string => Boolean(id)),
+                ),
+            );
+
+            const missingVendorIds = vendorIds.filter((id) => !vendorNames[id]);
+            if (missingVendorIds.length === 0) return;
+
+            const { data, error } = await supabase
+                .from("vendors")
+                .select("id, store_name")
+                .in("id", missingVendorIds);
+
+            if (error || !data) {
+                // Fail silently; we can still show groups without names
+                return;
+            }
+
+            setVendorNames((prev) => {
+                const next = { ...prev };
+                for (const vendor of data) {
+                    next[vendor.id] = vendor.store_name;
+                }
+                return next;
+            });
+        };
+
+        fetchVendors();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [storeItems]);
+
+    const vendorGroups = useMemo(() => {
+        const groups = new Map<
+            string,
+            {
+                vendorId: string;
+                items: CartItem[];
+            }
+        >();
+
+        visibleItems.forEach((item) => {
+            const key = item.vendorId || "unknown";
+            const existing = groups.get(key);
+            if (existing) {
+                existing.items.push(item);
+            } else {
+                groups.set(key, {
+                    vendorId: key,
+                    items: [item],
+                });
+            }
+        });
+
+        return Array.from(groups.values()).map((group) => {
+            const groupSubtotal = group.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            const anyItem = group.items[0];
+            const nameFromState = anyItem.vendorName;
+            const nameFromCache = group.vendorId !== "unknown" ? vendorNames[group.vendorId] : undefined;
+
+            return {
+                ...group,
+                vendorName:
+                    nameFromCache ||
+                    nameFromState ||
+                    (group.vendorId === "unknown" ? "Other items" : "Seller"),
+                subtotal: groupSubtotal,
+            };
+        });
+    }, [visibleItems, vendorNames]);
 
     if (!isInitialized || (isLoading && storeItems.length === 0)) {
         return (
@@ -231,57 +371,56 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
             <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-8">
                 <div className="flex flex-col lg:flex-row gap-4 sm:gap-8">
-                    {/* Cart Items List */}
-                    <div className="flex-1 space-y-3 sm:space-y-4">
-                        {visibleItems.map((item) => (
-                            <div
-                                key={item.id}
-                                className="bg-background rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-gray-100 shadow-sm flex gap-3 sm:gap-4 md:gap-6"
-                            >
-                                {/* Image */}
-                                <Link
-                                    href={`/products/${item.slug}`}
-                                    className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden"
-                                >
-                                    <Image
-                                        src={item.image}
-                                        alt={item.name}
-                                        fill
-                                        sizes="(max-width: 640px) 80px, (max-width: 768px) 96px, 128px"
-                                        className="object-cover"
-                                    />
-                                </Link>
+                    {/* Cart Items List (grouped by vendor) */}
+                    <div className="flex-1 space-y-4 sm:space-y-6">
+                        {vendorGroups.map((group) => (
+                            <div key={group.vendorId} className="space-y-3 sm:space-y-4">
+                                <div className="flex items-center justify-between px-1 sm:px-0">
+                                    <div className="text-xs sm:text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                                        {group.vendorName}
+                                    </div>
+                                    <div className="text-xs sm:text-sm text-gray-500">
+                                        Subtotal:{" "}
+                                        <span className="font-semibold text-gray-900">
+                                            ₹{formatPrice(group.subtotal)}
+                                        </span>
+                                    </div>
+                                </div>
 
-                                {/* Details */}
-                                <div className="flex-1 flex flex-col justify-between min-w-0">
-                                    <div>
-                                        <div className="flex justify-between items-start gap-2">
-                                            <h3 className="font-bold text-gray-900 text-sm sm:text-base md:text-lg line-clamp-2">
-                                                {item.name}
-                                            </h3>
-                                            <button
-                                                onClick={() => confirmDelete(item.id)}
-                                                className="cursor-pointer text-gray-400 hover:text-red-500 transition-colors p-0.5 sm:p-1 shrink-0"
-                                            >
-                                                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                                            </button>
-                                        </div>
-                                        <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1 sm:mt-1.5">
-                                            {[
-                                                item.size && `Size: ${item.size}`,
-                                                item.color && `Color: ${item.color}`,
-                                                item.material && `Material: ${item.material}`,
-                                                item.style && `Style: ${item.style}`,
-                                                !item.size &&
-                                                    !item.color &&
-                                                    !item.material &&
-                                                    !item.style &&
-                                                    item.variant &&
-                                                    item.variant,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(" | ") && (
-                                                <p className="text-xs sm:text-sm text-gray-500">
+                                {group.items.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="bg-background rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-gray-100 shadow-sm flex gap-3 sm:gap-4 md:gap-6"
+                                    >
+                                        {/* Image */}
+                                        <Link
+                                            href={`/products/${item.slug}`}
+                                            className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 shrink-0 rounded-lg sm:rounded-xl overflow-hidden"
+                                        >
+                                            <Image
+                                                src={item.image}
+                                                alt={item.name}
+                                                fill
+                                                sizes="(max-width: 640px) 80px, (max-width: 768px) 96px, 128px"
+                                                className="object-cover"
+                                            />
+                                        </Link>
+
+                                        {/* Details */}
+                                        <div className="flex-1 flex flex-col justify-between min-w-0">
+                                            <div>
+                                                <div className="flex justify-between items-start gap-2">
+                                                    <h3 className="font-bold text-gray-900 text-sm sm:text-base md:text-lg line-clamp-2">
+                                                        {item.name}
+                                                    </h3>
+                                                    <button
+                                                        onClick={() => confirmDelete(item.id)}
+                                                        className="cursor-pointer text-gray-400 hover:text-red-500 transition-colors p-0.5 sm:p-1 shrink-0"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                                                    </button>
+                                                </div>
+                                                <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1 sm:mt-1.5">
                                                     {[
                                                         item.size && `Size: ${item.size}`,
                                                         item.color && `Color: ${item.color}`,
@@ -295,74 +434,102 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                             item.variant,
                                                     ]
                                                         .filter(Boolean)
-                                                        .join(" | ")}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4 mt-3 sm:mt-4">
-                                        {/* Quantity Control */}
-                                        <div className="flex flex-col gap-0.5 sm:gap-1">
-                                            {(item.stock ?? 0) === 0 ? (
-                                                <div className="h-8 sm:h-9 flex items-center">
-                                                    <span className="text-red-600 font-semibold text-xs sm:text-sm">
-                                                        NO STOCK
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center border border-gray-200 rounded-lg h-8 sm:h-9">
-                                                    {item.quantity === 1 ? (
-                                                        <button
-                                                            onClick={() => confirmDelete(item.id)}
-                                                            className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
-                                                        >
-                                                            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                                        </button>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() => updateQuantity(item.id, -1)}
-                                                            className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
-                                                        >
-                                                            <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                                        </button>
+                                                        .join(" | ") && (
+                                                        <p className="text-xs sm:text-sm text-gray-500">
+                                                            {[
+                                                                item.size && `Size: ${item.size}`,
+                                                                item.color && `Color: ${item.color}`,
+                                                                item.material && `Material: ${item.material}`,
+                                                                item.style && `Style: ${item.style}`,
+                                                                !item.size &&
+                                                                    !item.color &&
+                                                                    !item.material &&
+                                                                    !item.style &&
+                                                                    item.variant &&
+                                                                    item.variant,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(" | ")}
+                                                        </p>
                                                     )}
-                                                    <span className="w-6 sm:w-8 text-center text-xs sm:text-sm font-semibold text-gray-900">
-                                                        {item.quantity}
-                                                    </span>
-                                                    <button
-                                                        onClick={() => updateQuantity(item.id, 1)}
-                                                        className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
-                                                    >
-                                                        <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                                    </button>
                                                 </div>
-                                            )}
-
-                                            {!item.isAvailable && (
-                                                <p className="text-[9px] sm:text-[10px] text-red-500 font-medium">
-                                                    Product not available
-                                                </p>
-                                            )}
-                                            {item.quantity > (item.stock || 0) && (
-                                                <p className="text-[9px] sm:text-[10px] text-red-500 font-medium">
-                                                    Only {item.stock ?? 0} left
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        {/* Price */}
-                                        <div className="text-right">
-                                            <div className="font-bold text-base sm:text-lg text-gray-900">
-                                                ₹{formatPrice(item.price * item.quantity)}
                                             </div>
-                                            {item.originalPrice && (
-                                                <div className="text-xs sm:text-sm text-gray-400 line-through">
-                                                    ₹{formatPrice(item.originalPrice * item.quantity)}
+
+                                            <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4 mt-3 sm:mt-4">
+                                                {/* Quantity Control */}
+                                                <div className="flex flex-col gap-0.5 sm:gap-1">
+                                                    {(item.stock ?? 0) === 0 ? (
+                                                        <div className="h-8 sm:h-9 flex items-center">
+                                                            <span className="text-red-600 font-semibold text-xs sm:text-sm">
+                                                                NO STOCK
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex items-center border border-gray-200 rounded-lg h-8 sm:h-9">
+                                                            {item.quantity === 1 ? (
+                                                                <button
+                                                                    onClick={() => confirmDelete(item.id)}
+                                                                    className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
+                                                                >
+                                                                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, -1)}
+                                                                    className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
+                                                                >
+                                                                    <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                                                </button>
+                                                            )}
+                                                            <span className="w-6 sm:w-8 text-center text-xs sm:text-sm font-semibold text-gray-900">
+                                                                {item.quantity}
+                                                            </span>
+                                                            <button
+                                                                onClick={() => updateQuantity(item.id, 1)}
+                                                                className="cursor-pointer w-8 sm:w-9 h-full flex items-center justify-center text-gray-500 hover:text-primary transition-colors"
+                                                            >
+                                                                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                    {!item.isAvailable && (
+                                                        <p className="text-[9px] sm:text-[10px] text-red-500 font-medium">
+                                                            Product not available
+                                                        </p>
+                                                    )}
+                                                    {item.quantity > (item.stock || 0) && (
+                                                        <p className="text-[9px] sm:text-[10px] text-red-500 font-medium">
+                                                            Only {item.stock ?? 0} left
+                                                        </p>
+                                                    )}
                                                 </div>
-                                            )}
+
+                                                {/* Price */}
+                                                <div className="text-right">
+                                                    <div className="font-bold text-base sm:text-lg text-gray-900">
+                                                        ₹{formatPrice(item.price * item.quantity)}
+                                                    </div>
+                                                    {item.originalPrice && (
+                                                        <div className="text-xs sm:text-sm text-gray-400 line-through">
+                                                            ₹{formatPrice(item.originalPrice * item.quantity)}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
+                                ))}
+
+                                <div className="flex justify-end pt-1 sm:pt-2">
+                                    <button
+                                        onClick={() => handleVendorCheckout(group.vendorId)}
+                                        disabled={isCheckingOut || group.items.length === 0}
+                                        className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 hover:border-primary hover:text-primary transition-colors"
+                                    >
+                                        Checkout this seller
+                                        <ArrowRight className="w-3.5 h-3.5" />
+                                    </button>
                                 </div>
                             </div>
                         ))}
