@@ -197,12 +197,20 @@ export async function POST(request: NextRequest) {
             items, // Array of { product_id, variant_id, quantity, unit_price }
             shippingAddress, // { full_name, phone, address_line1, address_line2, landmark, city, state, pincode, country }
             shippingAmount = 0,
-            taxAmount = 0,
             discountAmount = 0,
             customerNotes,
             vendorNotes,
-            paymentGateway = "cash_on_delivery",
+            paymentGateway = "razorpay", // Vendor panel: online (Razorpay) only; no COD
         } = body;
+        // Tax is always 18% of subtotal, applied by backend (client taxAmount is ignored)
+
+        // Vendor panel supports only Razorpay / online payment
+        if (paymentGateway === "cash_on_delivery") {
+            return NextResponse.json(
+                { error: "Cash on Delivery is not available. Use Razorpay (online payment) only." },
+                { status: 400 }
+            );
+        }
 
         // Validate required fields
         if (!customerEmail || !customerEmail.trim()) {
@@ -359,7 +367,9 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        const totalAmount = subtotal + (shippingAmount || 0) + (taxAmount || 0) - (discountAmount || 0);
+        // Apply 18% tax on subtotal (backend-only; vendor cannot override)
+        const taxAmount = Math.round(subtotal * 0.18 * 100) / 100;
+        const totalAmount = subtotal + (shippingAmount || 0) + taxAmount - (discountAmount || 0);
 
         // Generate order number (format: ORD-YYYYMMDD-XXXXX)
         const date = new Date();
@@ -377,7 +387,7 @@ export async function POST(request: NextRequest) {
                 shipping_address_id: address.id,
                 status: "pending",
                 subtotal: subtotal,
-                tax_amount: taxAmount || 0,
+                tax_amount: taxAmount,
                 shipping_amount: shippingAmount || 0,
                 discount_amount: discountAmount || 0,
                 total_amount: totalAmount,

@@ -92,4 +92,23 @@ export class OrdersService {
         });
         return response.order;
     }
+
+    /**
+     * Fetch order stats for the vendor (total orders, pending, revenue, commission, revenue after commission)
+     */
+    static async fetchOrderStats(params?: { dateFrom?: string; dateTo?: string }): Promise<OrderStats> {
+        const search = new URLSearchParams();
+        if (params?.dateFrom) search.set("date_from", params.dateFrom);
+        if (params?.dateTo) search.set("date_to", params.dateTo);
+        const q = search.toString();
+        return apiRequest<OrderStats>(`${API_BASE}/stats${q ? `?${q}` : ""}`);
+    }
+}
+
+export interface OrderStats {
+    totalOrders: number;
+    pendingOrders: number;
+    totalRevenue: number;
+    totalCommission: number;
+    revenueAfterCommission: number;
 }

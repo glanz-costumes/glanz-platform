@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { usePrefetchOrders } from "@/lib/hooks/use-orders-query";
 import { usePrefetchProducts } from "@/lib/hooks/use-products-query";
+import { useVendorStore } from "@/stores/use-vendor-store";
 
 // Sub-navigation items for Analytics
 const analyticsSubItems = [
@@ -126,6 +127,7 @@ interface VendorSidebarProps {
 export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     const pathname = usePathname();
     const { signOut, user } = useAuth();
+    const { vendor, fetchVendorProfile } = useVendorStore();
     const [isLoggingOut, setIsLoggingOut] = React.useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
     const [vendorRole, setVendorRole] = React.useState<string | null>(null);
@@ -133,6 +135,11 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     // Prefetch hooks for sidebar hover
     const prefetchOrders = usePrefetchOrders();
     const prefetchProducts = usePrefetchProducts();
+
+    // Load vendor profile so we can show owner name in sidebar
+    React.useEffect(() => {
+        if (user?.id) fetchVendorProfile();
+    }, [user?.id, fetchVendorProfile]);
 
     // Fetch user's vendor role
     React.useEffect(() => {
@@ -219,7 +226,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                         <div>
                             <h2 className="font-semibold text-sm text-white">Glanz Vendor</h2>
                             <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>
-                                {user?.fullName || "Store Management"}
+                                {vendor?.owner_name || user?.fullName || "Store Management"}
                             </p>
                         </div>
                     </div>

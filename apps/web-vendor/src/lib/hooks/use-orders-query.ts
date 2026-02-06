@@ -5,7 +5,7 @@
 
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
-import { OrdersService } from "@/domain/orders";
+import { OrdersService, type OrderStats } from "@/domain/orders";
 import type { OrderFilters, OrderUpdateInput, OrderWithRelations } from "@/domain/orders";
 
 const ITEMS_PER_PAGE = 20;
@@ -19,7 +19,23 @@ export const orderKeys = {
     list: (filters: OrderFilters) => [...orderKeys.lists(), filters] as const,
     details: () => [...orderKeys.all, "detail"] as const,
     detail: (id: string) => [...orderKeys.details(), id] as const,
+    stats: (params?: { dateFrom?: string; dateTo?: string }) => [...orderKeys.all, "stats", params ?? {}] as const,
 };
+
+/**
+ * Fetch order stats (total orders, pending, revenue, commission, revenue after commission)
+ */
+export function useOrdersStatsQuery(params?: { dateFrom?: string; dateTo?: string }) {
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+
+    return useQuery({
+        queryKey: orderKeys.stats(params),
+        queryFn: () => OrdersService.fetchOrderStats(params),
+        enabled: !!vendorId,
+        staleTime: 60 * 1000,
+        gcTime: 5 * 60 * 1000,
+    });
+}
 
 /**
  * Fetch orders with filters
@@ -77,9 +93,8 @@ export function useUpdateOrderMutation() {
             return await OrdersService.updateOrder(id, updates);
         },
         onSuccess: (updatedOrder, variables) => {
-            // Invalidate orders list to refetch
             queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-            // Update single order cache
+            queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "stats"] });
             queryClient.setQueryData(orderKeys.detail(variables.id), updatedOrder);
         },
     });

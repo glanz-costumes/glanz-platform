@@ -83,11 +83,12 @@ export default function CreateOrderPage() {
 
     // Order Details
     const [shippingAmount, setShippingAmount] = React.useState(0);
-    const [taxAmount, setTaxAmount] = React.useState(0);
+    // Tax is 18% of subtotal, applied by backend (no input)
     const [discountAmount, setDiscountAmount] = React.useState(0);
     const [customerNotes, setCustomerNotes] = React.useState("");
     const [vendorNotes, setVendorNotes] = React.useState("");
-    const [paymentGateway, setPaymentGateway] = React.useState<"cash_on_delivery" | "razorpay" | "stripe">("cash_on_delivery");
+    // Vendor panel: online payment (Razorpay) only; no COD
+    const [paymentGateway] = React.useState<"razorpay">("razorpay");
 
     // Loading states
     const [loading, setLoading] = React.useState(false);
@@ -192,8 +193,9 @@ export default function CreateOrderPage() {
         setOrderItems(updated);
     };
 
-    // Calculate totals
+    // Calculate totals (tax 18% applied by backend, same formula for display)
     const subtotal = orderItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
+    const taxAmount = Math.round(subtotal * 0.18 * 100) / 100;
     const total = subtotal + shippingAmount + taxAmount - discountAmount;
 
     // Handle form submission
@@ -256,7 +258,6 @@ export default function CreateOrderPage() {
                     country: country.trim() || "India",
                 },
                 shippingAmount,
-                taxAmount,
                 discountAmount,
                 customerNotes: customerNotes.trim() || undefined,
                 vendorNotes: vendorNotes.trim() || undefined,
@@ -925,30 +926,11 @@ export default function CreateOrderPage() {
                                     />
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                                        Tax
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={taxAmount}
-                                        onChange={(e) => setTaxAmount(parseFloat(e.target.value) || 0)}
-                                        className="w-full px-3 py-2 rounded-lg"
-                                        style={{
-                                            background: "var(--admin-bg-card)",
-                                            border: "1px solid var(--admin-border)",
-                                            color: "var(--admin-text)",
-                                        }}
-                                        onFocus={(e) => {
-                                            e.target.style.borderColor = "var(--admin-secondary)";
-                                            e.target.style.outline = "none";
-                                        }}
-                                        onBlur={(e) => {
-                                            e.target.style.borderColor = "var(--admin-border)";
-                                        }}
-                                    />
+                                <div className="flex justify-between text-sm">
+                                    <span style={{ color: "var(--admin-text-muted)" }}>Tax (18%)</span>
+                                    <span className="font-medium" style={{ color: "var(--admin-text)" }}>
+                                        {formatCurrency(taxAmount)}
+                                    </span>
                                 </div>
 
                                 <div>
@@ -988,27 +970,16 @@ export default function CreateOrderPage() {
                                     <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
                                         Payment Method
                                     </label>
-                                    <select
-                                        value={paymentGateway}
-                                        onChange={(e) => setPaymentGateway(e.target.value as any)}
+                                    <div
                                         className="w-full px-3 py-2 rounded-lg"
                                         style={{
-                                            background: "var(--admin-bg-card)",
+                                            background: "var(--admin-bg)",
                                             border: "1px solid var(--admin-border)",
-                                            color: "var(--admin-text)",
-                                        }}
-                                        onFocus={(e) => {
-                                            e.target.style.borderColor = "var(--admin-secondary)";
-                                            e.target.style.outline = "none";
-                                        }}
-                                        onBlur={(e) => {
-                                            e.target.style.borderColor = "var(--admin-border)";
+                                            color: "var(--admin-text-muted)",
                                         }}
                                     >
-                                        <option value="cash_on_delivery">Cash on Delivery</option>
-                                        <option value="razorpay">Razorpay</option>
-                                        <option value="stripe">Stripe</option>
-                                    </select>
+                                        Razorpay (Online only — no Cash on Delivery)
+                                    </div>
                                 </div>
 
                                 <button
