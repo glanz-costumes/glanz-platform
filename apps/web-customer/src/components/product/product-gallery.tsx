@@ -1,7 +1,13 @@
-"use client";
-
 import Image from "next/image";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogTrigger,
+    DialogClose,
+    DialogTitle,
+} from "@glanz/ui";
+import { X } from "lucide-react";
 
 interface ProductGalleryProps {
     images: string[];
@@ -9,112 +15,163 @@ interface ProductGalleryProps {
 
 export function ProductGallery({ images }: ProductGalleryProps) {
     const [activeIndex, setActiveIndex] = useState(0);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const isScrollingRef = useRef(false);
-    const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-    // Sync Active Index -> Scroll Position (e.g. when clicking thumbnails)
-    useEffect(() => {
-        const container = scrollContainerRef.current;
-        if (container && !isScrollingRef.current) {
-            const width = container.clientWidth;
-            container.scrollTo({
-                left: activeIndex * width,
-                behavior: "smooth",
-            });
-        }
-    }, [activeIndex]);
-
-    // Handle Mobile Scroll -> Update Active Index
-    const handleScroll = () => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        isScrollingRef.current = true;
-
-        const scrollLeft = container.scrollLeft;
-        const width = container.clientWidth;
-
-        // Calculate new index based on scroll position
-        const newIndex = Math.round(scrollLeft / width);
-
-        if (newIndex !== activeIndex) {
-            setActiveIndex(newIndex);
-        }
-
-        // Reset scrolling flag after a delay
-        if (timeoutRef.current) clearTimeout(timeoutRef.current);
-        timeoutRef.current = setTimeout(() => {
-            isScrollingRef.current = false;
-        }, 150);
-    };
+    const [dialogActiveIndex, setDialogActiveIndex] = useState(0);
+    const displayImages = images.slice(0, 5);
+    const hasMore = images.length > 5;
+    const moreCount = images.length - 5;
 
     return (
-        <div className="flex flex-col-reverse md:flex-row gap-4">
+        <div className="flex flex-col-reverse md:flex-row gap-6">
             {/* Thumbnails (Desktop) */}
-            <div className="hidden md:flex flex-col gap-3 w-20 overflow-y-auto scrollbar-hide max-h-[400px]">
-                {images.map((img, idx) => (
-                    <button
-                        key={idx}
-                        onClick={() => setActiveIndex(idx)}
-                        className={`relative w-20 aspect-4/3 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
-                            activeIndex === idx
-                                ? "border-(--primary) ring-2 ring-(--primary)/20"
-                                : "border-transparent hover:border-gray-200"
-                        }`}
-                    >
-                        <Image src={img} alt={`Product view ${idx + 1}`} fill className="object-cover" sizes="80px" />
-                    </button>
+            <div className="hidden md:flex flex-col gap-3 w-24">
+                {displayImages.map((img, idx) => (
+                    <div key={idx} className="relative group">
+                        <button
+                            onClick={() => setActiveIndex(idx)}
+                            className={`relative w-24 aspect-[3/4] shrink-0 rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 ${
+                                activeIndex === idx
+                                    ? "border-primary ring-4 ring-primary/10"
+                                    : "border-neutral-100 hover:border-neutral-300"
+                            }`}
+                        >
+                            <Image
+                                src={img}
+                                alt={`Product thumbnail ${idx + 1}`}
+                                fill
+                                className="object-contain p-1"
+                                sizes="96px"
+                            />
+                        </button>
+
+                        {/* More images overlay on the last thumbnail */}
+                        {idx === 4 && hasMore && (
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <button 
+                                        onClick={() => setDialogActiveIndex(4)}
+                                        className="absolute inset-0 z-10 bg-black/40 backdrop-blur-[2px] rounded-xl flex items-center justify-center cursor-pointer transition-all hover:bg-black/50"
+                                    >
+                                        <span className="text-white font-black text-xl">+{moreCount}</span>
+                                    </button>
+                                </DialogTrigger>
+                                <GalleryDialogContent 
+                                    images={images} 
+                                    activeIndex={dialogActiveIndex} 
+                                    setActiveIndex={setDialogActiveIndex} 
+                                />
+                            </Dialog>
+                        )}
+                    </div>
                 ))}
             </div>
 
             {/* Main Display Area */}
-            {/* 4:3 aspect ratio (landscape - width > height) for all screen sizes */}
-            <div className="relative flex-1 aspect-4/3 rounded-2xl overflow-hidden group">
-                {/* Desktop: Static Image with fade */}
-                <div className="hidden md:block w-full h-full relative">
-                    <Image
-                        src={images[activeIndex]}
-                        alt="Product Main View"
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        priority
-                        sizes="(max-width: 768px) 100vw, 50vw"
-                    />
-                </div>
-
-                {/* Mobile: Swipeable Carousel */}
-                <div
-                    ref={scrollContainerRef}
-                    onScroll={handleScroll}
-                    className="md:hidden flex overflow-x-auto snap-x snap-mandatory scrollbar-hide w-full h-full"
-                >
-                    {images.map((img, idx) => (
-                        <div key={idx} className="w-full h-full shrink-0 snap-center relative">
-                            <Image
-                                src={img}
-                                alt={`Product view ${idx + 1}`}
-                                fill
-                                className="object-cover"
-                                sizes="100vw"
-                                priority={idx === 0}
-                            />
-                        </div>
-                    ))}
-                </div>
-
-                {/* Mobile Indicators */}
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex md:hidden gap-2 z-10 p-2 bg-black/10 backdrop-blur-[2px] rounded-full">
-                    {images.map((_, idx) => (
-                        <div
-                            key={idx}
-                            className={`h-1.5 rounded-full transition-all duration-300 ${
-                                activeIndex === idx ? "bg-white w-6 shadow-sm" : "bg-white/50 w-1.5"
-                            }`}
+            <Dialog>
+                <DialogTrigger asChild>
+                    <div className="relative flex-1 aspect-[3/4] rounded-3xl overflow-hidden group bg-neutral-50 shadow-sm border border-neutral-100 cursor-zoom-in">
+                        <Image
+                            src={images[activeIndex]}
+                            alt="Product Main View"
+                            fill
+                            className="object-contain transition-transform duration-700 group-hover:scale-105"
+                            priority
+                            sizes="(max-width: 768px) 100vw, 50vw"
                         />
-                    ))}
+                    </div>
+                </DialogTrigger>
+                <GalleryDialogContent 
+                    images={images} 
+                    activeIndex={activeIndex} 
+                    setActiveIndex={(i) => {
+                        setDialogActiveIndex(i);
+                        setActiveIndex(i);
+                    }} 
+                />
+            </Dialog>
+        </div>
+    );
+}
+
+function GalleryDialogContent({ 
+    images, 
+    activeIndex, 
+    setActiveIndex 
+}: { 
+    images: string[], 
+    activeIndex: number, 
+    setActiveIndex: (i: number) => void 
+}) {
+    return (
+        <DialogContent className="max-w-[1000px] w-[95vw] h-[85vh] p-0 overflow-hidden rounded-[40px] border-none shadow-2xl">
+            <div className="flex h-full flex-col md:flex-row">
+                {/* Left: Master Preview */}
+                <div className="flex-1 bg-neutral-50 relative flex flex-col items-center justify-center p-8 sm:p-12 overflow-hidden">
+                    <div className="relative w-full h-full">
+                        <Image
+                            src={images[activeIndex]}
+                            alt="Master Preview"
+                            fill
+                            className="object-contain"
+                            priority
+                        />
+                    </div>
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
+                        <div className="bg-white/90 backdrop-blur-md px-6 py-2.5 rounded-2xl shadow-sm border border-neutral-100 text-[10px] font-black tracking-[0.2em] uppercase text-gray-900">
+                            Master Preview
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right Area: Sidebar Content */}
+                <div className="w-full md:w-[380px] border-l border-neutral-100 bg-white p-8 sm:p-10 flex flex-col relative">
+                    <DialogClose className="absolute right-8 top-8 rounded-full p-2 hover:bg-neutral-50 transition-colors">
+                        <X className="h-6 w-6 text-gray-400" />
+                    </DialogClose>
+
+                    <div className="mb-10 pt-2">
+                        <DialogTitle className="text-2xl font-black text-gray-900 tracking-tight">Gallery Assets</DialogTitle>
+                        <p className="text-[10px] font-black text-primary/50 mt-2 uppercase tracking-[0.1em]">
+                            Catalog Slot Used: {images.length} / 15
+                        </p>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto pr-2 scrollbar-hide">
+                        <h3 className="text-[10px] font-black text-gray-400 mb-6 uppercase tracking-[0.2em]">Composition Grid</h3>
+                        <div className="grid grid-cols-3 gap-4 pb-12">
+                            {images.map((img, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setActiveIndex(idx)}
+                                    className={`relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 group ${
+                                        activeIndex === idx
+                                            ? "border-primary ring-4 ring-primary/10"
+                                            : "border-neutral-100 hover:border-primary/50"
+                                    }`}
+                                >
+                                    <Image
+                                        src={img}
+                                        alt={`Gallery item ${idx + 1}`}
+                                        fill
+                                        className="object-contain p-1 transition-transform group-hover:scale-110"
+                                        sizes="120px"
+                                    />
+                                    {activeIndex === idx && (
+                                        <div className="absolute top-1.5 left-1.5 w-2 h-2 bg-primary rounded-full" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="pt-8">
+                        <DialogClose asChild>
+                            <button className="w-full bg-[#1e293b] text-white py-5 rounded-2xl font-black text-sm uppercase tracking-[0.15em] hover:bg-gray-800 transition-all active:scale-[0.98] shadow-lg shadow-gray-200">
+                                Close Gallery
+                            </button>
+                        </DialogClose>
+                    </div>
                 </div>
             </div>
-        </div>
+        </DialogContent>
     );
 }

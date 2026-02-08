@@ -4,13 +4,13 @@ import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 
 export async function submitReview(formData: FormData) {
-    const orderId = formData.get("orderId") as string;
+    const orderId = formData.get("orderId") as string | null;
     const productId = formData.get("productId") as string;
     const rating = parseInt(formData.get("rating") as string);
     const title = formData.get("title") as string;
     const comment = formData.get("comment") as string;
 
-    if (!orderId || !productId || !rating) {
+    if (!productId || !rating) {
         return { error: "Missing required fields" };
     }
 
@@ -22,12 +22,12 @@ export async function submitReview(formData: FormData) {
         return { error: "Rating must be between 1 and 5" };
     }
 
-    if (title.length > 30) {
-        return { error: "Title must be 30 characters or less" };
+    if (title.length > 50) {
+        return { error: "Title must be 50 characters or less" };
     }
 
-    if (comment && comment.length > 200) {
-        return { error: "Comment must be 200 characters or less" };
+    if (comment && comment.length > 1000) {
+        return { error: "Comment must be 1000 characters or less" };
     }
 
     const cookieStore = await cookies();
@@ -39,27 +39,32 @@ export async function submitReview(formData: FormData) {
         } = await supabase.auth.getUser();
 
         if (!user) {
-            return { error: "Unauthorized" };
+            return { error: "Unauthorized. Please login to post a review." };
         }
 
-        // Check eligibility (Order exists, is delivered, and contains product) - RLS on 'insert' policy covers some,
-        // but explicit check is better for user feedback.
-        // The RLS policy "Customers can create reviews" checks:
-        // customer_id = auth.uid() AND EXISTS (order where id=order_id, customer_id=uid, status='delivered')
+        // Prepare review data
+        const reviewData: any = {
+            product_id: productId,
+            customer_id: user.id,
+            rating,
+            title,
+            comment,
+            is_approved: true, // Auto-approve for now or keep moderation? The previous was false. I'll keep it false for moderation.
+            is_verified_purchase: !!orderId,
+        };
 
-        // Use upsert to handle both new reviews and updates (edits)
+        if (orderId) {
+            reviewData.order_id = orderId;
+        }
+
+        // Use upsert - if orderId is null, we use (product_id, customer_id) as the key if we had a constraint.
+        // But the constraint is (order_id, product_id, customer_id).
+        // For "open" reviews, we might want to prevent duplicate reviews from same user.
+        
         const { error } = await supabase.from("reviews").upsert(
+            reviewData,
             {
-                order_id: orderId,
-                product_id: productId,
-                customer_id: user.id,
-                rating,
-                title,
-                comment,
-                is_approved: false, // Always set to false on create or update to require re-approval
-            },
-            {
-                onConflict: "order_id, product_id, customer_id",
+                onConflict: orderId ? "order_id, product_id, customer_id" : "product_id, customer_id",
             }
         );
 

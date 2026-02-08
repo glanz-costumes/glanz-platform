@@ -233,13 +233,13 @@ export async function getFeaturedVendors(supabase: ReturnType<typeof createServe
         .select(`
             id,
             store_name,
-            slug,
+            slug:store_slug,
             logo_url,
             rating_average,
             rating_count,
             description
         `)
-        .eq("is_active", true)
+        .eq("status", "active")
         .eq("is_featured", true)
         .limit(limit);
 

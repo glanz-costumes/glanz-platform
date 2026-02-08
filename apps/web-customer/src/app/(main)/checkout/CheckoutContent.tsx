@@ -120,8 +120,8 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const initialSelectedId = getInitialSelectedId();
     const [selectedAddressId, setSelectedAddressId] = React.useState<string | null>(initialSelectedId);
 
-    // Start at step 2 if we have an address selected initially
-    const [currentStep, setCurrentStep] = React.useState(initialSelectedId ? 2 : 1);
+    // Always start at Step 1 to ensure address is explicitly confirmed/seen as requested
+    const [currentStep, setCurrentStep] = React.useState(1);
 
     // If we have initial data, we aren't loading addresses (unless we want to re-fetch/sync in background)
     const [isLoadingAddresses, setIsLoadingAddresses] = React.useState(!initialAddresses || initialAddresses.length === 0);

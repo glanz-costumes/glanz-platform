@@ -76,7 +76,7 @@ export default async function Home() {
 
     // Fetch categories, products, and banners in parallel using services
     const [categories, newArrivals, bestSellers, rawBanners, rawPromotions, featuredProducts, trendingProducts, genderMinPrices, topReviews, featuredVendors]: [Category[], ProductWithVariants[], ProductWithVariants[], BannerRow[], PromotionRow[], ProductWithVariants[], ProductWithVariants[], Record<string, number>, any[], any[]] = await Promise.all([
-        getTopCategories(supabase, 4).then((res) => (res.data || []) as Category[]),
+        getTopCategories(supabase, 14).then((res) => (res.data || []) as Category[]),
         getNewArrivals(supabase, 8),
         getBestSellers(supabase, 8),
         getBanners(supabase),
@@ -177,15 +177,6 @@ export default async function Home() {
         .map((p: ProductWithVariants) => formatProduct(p));
     const formattedFeaturedProducts: FormattedProduct[] = featuredProducts.map(formatProduct);
     const formattedTrendingProducts: FormattedProduct[] = trendingProducts.map(formatProduct);
-
-    // Deduplicate products for "Products For You" section and limit to 12
-    const allProductsMap = new Map<string | number, FormattedProduct>();
-    [...formattedNewArrivals, ...formattedBestSellers].forEach((p) => {
-        if (!allProductsMap.has(p.id)) {
-            allProductsMap.set(p.id, p);
-        }
-    });
-    const allProducts = Array.from(allProductsMap.values()).slice(0, 12);
 
     return (
         <main className="min-h-screen bg-background">
@@ -370,63 +361,29 @@ export default async function Home() {
                 <TrustBadges />
             </section>
 
-            {/* 7) All Products with Filters - Meesho Style */}
-            <section className="py-6 sm:py-8 bg-white border-t border-gray-100">
-                <div className="container mx-auto px-4 sm:px-6">
-                    <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">
-                        Products For You
-                    </h2>
-                    <div className="flex gap-6">
-                        {/* Left Sidebar - Filters (Desktop Only) */}
-                        <aside className="hidden md:block w-56 shrink-0">
-                            <div className="sticky top-24 space-y-4">
-                                {/* Sort */}
-                                <div className="border border-gray-200 rounded-lg p-3 bg-white">
-                                    <h3 className="text-sm font-semibold text-gray-900 mb-2">Sort by</h3>
-                                    <select className="w-full text-sm border border-gray-200 rounded-md p-2 bg-white">
-                                        <option>Relevance</option>
-                                        <option>Newest First</option>
-                                        <option>Price: Low to High</option>
-                                        <option>Price: High to Low</option>
-                                    </select>
-                                </div>
-                                {/* Filters */}
-                                <div className="border border-gray-200 rounded-lg p-3 bg-white">
-                                    <h3 className="text-sm font-semibold text-gray-900 mb-3">FILTERS</h3>
-                                    <p className="text-xs text-gray-500 mb-3">{formattedNewArrivals.length + formattedBestSellers.length}+ Products</p>
-                                    <div className="space-y-3">
-                                        <div>
-                                            <h4 className="text-xs font-medium text-gray-700 mb-2">Category</h4>
-                                            <div className="space-y-1.5">
-                                                {categories.slice(0, 5).map((cat) => (
-                                                    <label key={cat.id} className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer hover:text-primary">
-                                                        <input type="checkbox" className="rounded border-gray-300" />
-                                                        {cat.name}
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </aside>
-                        
-                        {/* Products Grid */}
-                        <div className="flex-1">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                                {allProducts.map((product) => (
-                                    <ProductCard key={product.id} product={product} />
-                                ))}
-                            </div>
-                            {/* Load More */}
-                            <div className="text-center mt-6">
-                                <Link
-                                    href="/products"
-                                    className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-medium text-primary border border-primary rounded-full hover:bg-primary hover:text-white transition-all"
-                                >
-                                    View All Products
-                                </Link>
-                            </div>
+            {/* 7) Final CTA Section - Explore All */}
+            <section className="py-16 sm:py-24 bg-white border-t border-gray-100">
+                <div className="container mx-auto px-4 sm:px-6 text-center">
+                    <div className="max-w-3xl mx-auto">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-playfair-custom text-gray-900 mb-6 leading-tight">
+                            Find the Perfect Look for Your Next Big Event
+                        </h2>
+                        <p className="text-gray-600 text-base sm:text-lg mb-10 max-w-xl mx-auto leading-relaxed">
+                            Explore our complete collection of premium costumes, accessories, and traditional wear curated by India's top boutiques.
+                        </p>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <Link
+                                href="/products"
+                                className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-bold rounded-full shadow-lg hover:shadow-glow-primary hover:-translate-y-1 transition-all duration-300 tracking-wide uppercase text-sm"
+                            >
+                                Browse All Products
+                            </Link>
+                            <Link
+                                href="/categories"
+                                className="w-full sm:w-auto px-8 py-4 bg-white text-gray-900 font-bold rounded-full border border-gray-200 hover:border-primary hover:text-primary transition-all duration-300 text-sm"
+                            >
+                                Shop By Category
+                            </Link>
                         </div>
                     </div>
                 </div>

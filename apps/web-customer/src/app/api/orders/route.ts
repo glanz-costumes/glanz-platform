@@ -546,17 +546,21 @@ export async function POST(request: NextRequest) {
                 if (edgeResponse.ok) {
                     const razorpayOrder = await edgeResponse.json();
                     razorpayOrderId = razorpayOrder.id;
+                    console.log("Razorpay Order Created:", razorpayOrderId);
 
                     // Update payment record with gateway_order_id
                     await supabaseAdmin.from("payments").update({ gateway_order_id: razorpayOrderId }).eq("id", payment.id);
                 } else {
                     const edgeError = await edgeResponse.text();
-                    console.error("Razorpay Edge Function error:", edgeError);
-                    // We could return this to the frontend if we want to be more specific
-                    // For security, we'll keep it as a generic logged error for now but ensure we don't proceed
+                    console.error("Razorpay Edge Function error response:", edgeError);
+                    throw new Error(`Payment gateway error: ${edgeError}`);
                 }
             } catch (err: unknown) {
                 console.error("Failed to create Razorpay order:", err);
+                // If it's the error we just threw, rethrow it
+                if (err instanceof Error && err.message.includes("Payment gateway error")) {
+                    throw err;
+                }
             }
         }
 

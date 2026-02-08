@@ -7,7 +7,7 @@ import { useFilterStore, SortOption } from "@/stores/use-filter-store";
 import { useProductFilters } from "@/hooks/use-product-filters";
 import { Category } from "@glanz/supabase-client";
 
-const PRODUCTS_PER_PAGE = 12;
+const PRODUCTS_PER_PAGE = 16;
 
 interface ProductListingProps {
     products: Product[];
@@ -287,7 +287,7 @@ export function ProductListing({
 
                     {/* Product Grid */}
                     {isLoading ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4 md:gap-6">
                             {[...Array(6)].map((_, i) => (
                                 <div key={i} className="animate-pulse">
                                     <div className="aspect-3/4 bg-gray-200 rounded-xl sm:rounded-2xl mb-2 sm:mb-4"></div>
@@ -299,7 +299,7 @@ export function ProductListing({
                         </div>
                     ) : products.length > 0 ? (
                         <>
-                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-4 md:gap-6">
+                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4 md:gap-6">
                                 {products.map((product) => (
                                     <ProductCard key={product.id} product={product} />
                                 ))}
