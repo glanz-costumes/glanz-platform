@@ -235,9 +235,29 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         e.preventDefault();
         if (!user) return;
 
-        // Simple validation
-        if (!formData.full_name || !formData.phone || !formData.address_line1 || !formData.pincode) {
-            toast.error("Please fill required fields");
+        // Enhanced validation
+        const requiredFields: (keyof AddressForm)[] = [
+            "full_name",
+            "phone",
+            "pincode",
+            "address_line1",
+            "city",
+            "state",
+        ];
+        const missing = requiredFields.filter((f) => !formData[f]);
+
+        if (missing.length > 0) {
+            toast.error("Please fill all mandatory fields marked with *");
+            return;
+        }
+
+        if (formData.phone.length !== 10) {
+            toast.error("Please enter a valid 10-digit phone number");
+            return;
+        }
+
+        if (formData.pincode.length !== 6) {
+            toast.error("Please enter a valid 6-digit pincode");
             return;
         }
 
@@ -257,13 +277,52 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
             setShowAddressForm(false);
             setFormData(initialFormData);
             await fetchAddresses();
-            if (data) setSelectedAddressId((data as Address).id);
+            if (data) {
+                setSelectedAddressId((data as Address).id);
+                setCurrentStep(2); // Auto-advance to summary
+            }
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : "Failed to save address");
         } finally {
             setIsSavingAddress(false);
         }
     };
+
+    // Pre-fill user info when form opens
+    React.useEffect(() => {
+        if (showAddressForm && user && !formData.full_name) {
+            setFormData((prev) => ({
+                ...prev,
+                full_name: user.fullName || "",
+                phone: user.phone || "",
+            }));
+        }
+    }, [showAddressForm, user, formData.full_name]);
+
+    // Pincode Autofill Logic
+    React.useEffect(() => {
+        const fetchPincodeDetails = async (pin: string) => {
+            try {
+                const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+                const data = await response.json();
+
+                if (data?.[0]?.Status === "Success") {
+                    const details = data[0].PostOffice[0];
+                    setFormData((prev) => ({
+                        ...prev,
+                        city: details.District || details.Taluk || "",
+                        state: details.State || "",
+                    }));
+                }
+            } catch (err) {
+                console.error("Pincode fetch error:", err);
+            }
+        };
+
+        if (formData.pincode.length === 6) {
+            fetchPincodeDetails(formData.pincode);
+        }
+    }, [formData.pincode]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { name, value, type } = e.target;
@@ -297,9 +356,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">Your cart is empty</p>
                     <button
                         onClick={() => router.push("/cart")}
-                        className="px-5 sm:px-6 py-2 bg-primary text-white text-sm rounded-sm"
+                        className="px-8 py-2.5 bg-primary text-white text-sm font-bold uppercase tracking-wider rounded-full shadow-sm hover:shadow-md transition-all"
                     >
-                        Go to Cart
+                        Explore Products
                     </button>
                 </div>
             </div>
@@ -312,7 +371,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm">
+                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-2xl overflow-hidden border border-gray-100">
                     <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
                         <div className="flex gap-2 sm:gap-4">
                             <div className="bg-background text-primary font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
@@ -339,7 +398,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         </div>
                         <button
                             onClick={() => setCurrentStep(1)} // Changed from 2
-                            className="text-primary font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 transition-shadow uppercase rounded-sm shrink-0"
+                            className="text-primary font-bold text-[10px] sm:text-xs border border-primary/20 px-3 sm:px-5 py-1.5 sm:py-2 transition-all uppercase rounded-full shrink-0 hover:bg-primary/5"
                         >
                             Change
                         </button>
@@ -350,9 +409,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
         // Active View
         return (
-            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-2xl overflow-hidden border border-gray-100">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
-                    <span className="bg-background text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                    <span className="bg-background text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-lg">
                         1
                     </span>
                     <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">Delivery Address</h3>
@@ -386,7 +445,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                         <span className="font-semibold text-gray-900 text-sm sm:text-base">
                                             {addr.full_name}
                                         </span>
-                                        <span className="px-1 sm:px-1.5 py-0.5 bg-gray-100 text-gray-500 text-[8px] sm:text-[10px] uppercase font-bold rounded-sm tracking-wide">
+                                        <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-[8px] sm:text-[10px] uppercase font-bold rounded-full tracking-wide">
                                             {addr.type}
                                         </span>
                                         <span className="text-gray-900 font-medium text-xs sm:text-sm">{addr.phone}</span>
@@ -399,9 +458,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                     {selectedAddressId === addr.id && (
                                         <button
                                             onClick={() => setCurrentStep(2)}
-                                            className="bg-secondary text-white font-bold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                            className="bg-primary text-white font-bold py-2.5 sm:py-3 px-6 sm:px-10 text-xs sm:text-sm uppercase rounded-full shadow-sm hover:shadow-md active:scale-95 transition-all"
                                         >
-                                            Continue
+                                            Deliver Here
                                         </button>
                                     )}
                                 </div>
@@ -426,7 +485,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
                     {/* Add New Form */}
                     {showAddressForm && (
-                        <div className="p-3 sm:p-4 -mx-2 rounded-sm border border-blue-100">
+                        <div className="p-3 sm:p-4 -mx-2 rounded-2xl border border-blue-100 bg-blue-50/10">
                             <h4 className="font-semibold text-xs sm:text-sm text-gray-700 mb-3 sm:mb-4 uppercase tracking-wide">
                                 Add New Address
                             </h4>
@@ -434,57 +493,65 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="full_name"
-                                        placeholder="Name"
+                                        placeholder="Name*"
+                                        required
                                         value={formData.full_name}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                     <input
                                         name="phone"
-                                        placeholder="10-digit mobile number"
+                                        placeholder="10-digit mobile number*"
+                                        required
+                                        maxLength={10}
                                         value={formData.phone}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="pincode"
-                                        placeholder="Pincode"
+                                        placeholder="Pincode*"
+                                        required
+                                        maxLength={6}
                                         value={formData.pincode}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                     <input
                                         name="city"
-                                        placeholder="City/District/Town"
+                                        placeholder="City/District/Town*"
+                                        required
                                         value={formData.city}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                 </div>
                                 <textarea
                                     name="address_line1"
-                                    placeholder="Address (Area and Street)"
+                                    placeholder="Address (Area and Street)*"
+                                    required
                                     value={formData.address_line1}
                                     onChange={handleInputChange}
                                     rows={3}
-                                    className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm resize-none"
+                                    className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm resize-none"
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                     <input
                                         name="state"
-                                        placeholder="State"
+                                        placeholder="State*"
+                                        required
                                         value={formData.state}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                     <input
                                         name="landmark"
                                         placeholder="Landmark (Optional)"
                                         value={formData.landmark}
                                         onChange={handleInputChange}
-                                        className="w-full border border-gray-300 p-2 sm:p-2.5 rounded-sm bg-background outline-none focus:border-primary text-xs sm:text-sm"
+                                        className="w-full border border-gray-200 p-2.5 sm:p-3 rounded-xl bg-gray-50/50 outline-none focus:border-primary focus:bg-white transition-all text-xs sm:text-sm"
                                     />
                                 </div>
 
@@ -509,18 +576,18 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                                <div className="flex flex-col sm:flex-row gap-3 pt-2">
                                     <button
                                         type="submit"
                                         disabled={isSavingAddress}
-                                        className="bg-secondary text-white font-bold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
+                                        className="bg-primary text-white font-bold py-3 px-8 text-xs sm:text-sm uppercase rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5 transition-all"
                                     >
                                         Save and Deliver Here
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowAddressForm(false)}
-                                        className="text-primary font-semibold py-2.5 sm:py-3 px-4 sm:px-6 text-xs sm:text-sm uppercase hover:bg-gray-50 rounded-sm"
+                                        className="text-gray-500 font-bold py-3 px-8 text-xs sm:text-sm uppercase border border-gray-200 rounded-full hover:bg-gray-50 transition-all"
                                     >
                                         Cancel
                                     </button>
@@ -683,7 +750,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         contact: selectedAddress?.phone || "",
                     },
                     theme: {
-                        color: "#ef4444", // Your primary color
+                        color: "#0ea5e9", // Your primary color (blue)
                     },
                     modal: {
                         ondismiss: function () {
@@ -713,9 +780,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const renderOrderSummaryStep = () => {
         // Always Expanded View
         return (
-            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-2xl overflow-hidden border border-gray-100">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
-                    <span className="text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                    <span className="text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-lg">
                         2
                     </span>
                     <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">
@@ -795,14 +862,6 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                 Order confirmation email will be sent to{" "}
                                 <span className="font-semibold text-gray-900">{user?.email}</span>
                             </p>
-                            {currentStep === 2 && (
-                                <button
-                                    onClick={handleContinueToPayment}
-                                    className="w-full sm:w-auto bg-secondary text-white font-bold py-2.5 sm:py-3 px-8 sm:px-12 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
-                                >
-                                    Continue to Payment
-                                </button>
-                            )}
                         </div>
                     </div>
                 </div>
@@ -820,7 +879,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         if (!isActive) {
             // Compressed View
             return (
-                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm">
+                <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-2xl overflow-hidden border border-gray-100">
                     <div className="p-3 sm:p-4 flex items-start justify-between gap-2">
                         <div className="flex gap-2 sm:gap-4">
                             <div className="bg-gray-100 text-primary font-bold px-1.5 sm:px-2 py-0.5 h-5 sm:h-6 text-[10px] sm:text-xs flex items-center justify-center rounded-[2px]">
@@ -844,7 +903,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         </div>
                         <button
                             onClick={() => setCurrentStep(3)}
-                            className="text-primary font-medium text-xs sm:text-sm border border-gray-200 px-2 sm:px-4 py-1.5 sm:py-2 hover:shadow-xs transition-shadow uppercase rounded-sm shrink-0"
+                            className="text-primary font-bold text-[10px] sm:text-xs border border-primary/20 px-3 sm:px-5 py-1.5 sm:py-2 transition-all uppercase rounded-full shrink-0 hover:bg-primary/5"
                         >
                             Change
                         </button>
@@ -855,9 +914,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
         // Active View
         return (
-            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-sm overflow-hidden">
+            <div className="bg-background mb-3 sm:mb-4 shadow-sm rounded-2xl overflow-hidden border border-gray-100">
                 <div className="p-3 sm:p-4 bg-primary text-white flex items-center gap-2 sm:gap-4">
-                    <span className="bg-white text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-[2px]">
+                    <span className="bg-white text-primary font-bold px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs rounded-lg">
                         3
                     </span>
                     <h3 className="font-bold text-sm sm:text-base uppercase tracking-wide">Payment Method</h3>
@@ -866,7 +925,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                 <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                     {/* UPI/Online Payment */}
                     <label
-                        className={`block p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                        className={`block p-3 sm:p-4 border-2 rounded-2xl cursor-pointer transition-all ${
                             paymentMethod === PaymentGateway.RAZORPAY
                                 ? "border-primary bg-blue-50"
                                 : "border-gray-200 hover:border-gray-300"
@@ -919,7 +978,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
                     {/* Right Column - Price Details */}
                     <div className="lg:w-[320px] shrink-0">
-                        <div className="bg-background rounded-sm shadow-sm sticky top-24">
+                        <div className="bg-background rounded-2xl border border-gray-100 shadow-sm sticky top-24">
                             <div className="p-3 sm:p-4 border-b border-gray-100">
                                 <h2 className="text-gray-500 font-bold uppercase tracking-wide text-xs sm:text-sm">
                                     Price Details
@@ -962,40 +1021,49 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                                     You will save ₹{formatPrice(totalDiscount)} on this order
                                 </p>
 
-                                {currentStep === 1 && selectedAddressId && !showAddressForm && (
+                                <div className="space-y-3">
                                     <button
-                                        onClick={() => setCurrentStep(2)}
-                                        className="w-full cursor-pointer bg-secondary text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
-                                    >
-                                        Continue
-                                    </button>
-                                )}
-                                {currentStep === 2 && (
-                                    <button
-                                        onClick={handleContinueToPayment}
-                                        className="w-full cursor-pointer bg-secondary text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all"
-                                    >
-                                        Continue to Payment
-                                    </button>
-                                )}
-                                {currentStep === 3 && (
-                                    <button
-                                        onClick={handlePlaceOrder}
-                                        disabled={processing || !selectedAddressId}
-                                        className="w-full cursor-pointer bg-secondary text-white font-bold py-2.5 sm:py-3 text-xs sm:text-sm uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                        onClick={
+                                            currentStep === 1
+                                                ? () => selectedAddressId && setCurrentStep(2)
+                                                : currentStep === 2
+                                                  ? handleContinueToPayment
+                                                  : handlePlaceOrder
+                                        }
+                                        disabled={
+                                            processing ||
+                                            (currentStep === 1 && !selectedAddressId) ||
+                                            (currentStep === 3 && !selectedAddressId)
+                                        }
+                                        className={`w-full cursor-pointer font-bold py-3.5 text-xs sm:text-sm uppercase rounded-full shadow-lg transition-all flex items-center justify-center gap-2 ${
+                                            (currentStep === 1 && !selectedAddressId) || (currentStep === 3 && processing)
+                                                ? "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
+                                                : "bg-primary text-white shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5"
+                                        }`}
                                     >
                                         {processing ? (
                                             <>
                                                 <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                                 Processing...
                                             </>
+                                        ) : currentStep === 1 ? (
+                                            "Continue"
+                                        ) : currentStep === 2 ? (
+                                            "Continue to Payment"
                                         ) : paymentMethod === PaymentGateway.RAZORPAY ? (
                                             "Pay Now"
                                         ) : (
                                             "Place Order"
                                         )}
                                     </button>
-                                )}
+
+                                    {/* Helper Message for Disabled State */}
+                                    {((currentStep === 1 && !selectedAddressId) || (currentStep === 3 && !selectedAddressId)) && (
+                                        <p className="text-center text-red-500 text-[10px] sm:text-xs font-medium animate-pulse">
+                                            Please select/add an address to continue
+                                        </p>
+                                    )}
+                                </div>
                             </div>
                         </div>
 

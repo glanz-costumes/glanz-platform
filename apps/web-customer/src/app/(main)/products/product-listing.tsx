@@ -41,6 +41,7 @@ export function ProductListing({
         includeOutOfStock,
         showDeals,
         searchQuery,
+        vendorId,
     } = useFilterStore();
 
     // Initialize filter sync (URL <-> Store) and get hydration state
@@ -56,6 +57,7 @@ export function ProductListing({
         includeOutOfStock,
         showDeals,
         searchQuery,
+        vendorId,
     });
 
     // Track the previous filterKey to avoid duplicate fetches
@@ -97,6 +99,9 @@ export function ProductListing({
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
+            if (vendorId) {
+                params.set("vendor_id", vendorId);
+            }
             return params;
         },
         [
@@ -108,6 +113,7 @@ export function ProductListing({
             includeOutOfStock,
             showDeals,
             searchQuery,
+            vendorId,
         ],
     );
 

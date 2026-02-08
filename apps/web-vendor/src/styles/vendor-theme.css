@@ -112,9 +112,6 @@
     /* Transitions */
     --admin-transition: all 0.15s ease-in-out;
     --admin-transition-fast: all 0.1s ease-in-out;
-<<<<<<< HEAD
-}
-=======
 }
 
 /* ========================================
@@ -144,6 +141,7 @@
     text-decoration: none;
     transition: color 0.15s ease;
 }
+
 .pf-back:hover {
     color: var(--admin-secondary);
 }
@@ -174,6 +172,7 @@
     transition: background 0.15s, border-color 0.15s;
     text-decoration: none;
 }
+
 .pf-btn-secondary:hover {
     background: var(--admin-bg-hover);
     border-color: var(--admin-border-dark);
@@ -190,12 +189,15 @@
     cursor: pointer;
     transition: opacity 0.15s, transform 0.05s;
 }
+
 .pf-btn-primary:hover:not(:disabled) {
     opacity: 0.92;
 }
+
 .pf-btn-primary:active:not(:disabled) {
     transform: scale(0.98);
 }
+
 .pf-btn-primary:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -237,6 +239,7 @@
 .pf-field {
     margin-bottom: 1.25rem;
 }
+
 .pf-field:last-child {
     margin-bottom: 0;
 }
@@ -274,21 +277,25 @@
     transition: border-color 0.15s, box-shadow 0.15s;
     outline: none;
 }
+
 .pf-input::placeholder,
 .pf-textarea::placeholder {
     color: var(--admin-text-subdued);
 }
+
 .pf-input:hover,
 .pf-select:hover,
 .pf-textarea:hover {
     border-color: var(--admin-border-dark);
 }
+
 .pf-input:focus,
 .pf-select:focus,
 .pf-textarea:focus {
     border-color: var(--admin-secondary);
     box-shadow: 0 0 0 2px rgba(45, 51, 148, 0.2);
 }
+
 .pf-textarea {
     resize: vertical;
     min-height: 100px;
@@ -321,6 +328,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 0.75rem;
 }
+
 @media (min-width: 768px) {
     .pf-variant-grid {
         grid-template-columns: repeat(4, 1fr);
@@ -343,6 +351,7 @@
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 }
+
 .pf-add-variant:hover {
     background: var(--admin-secondary-light);
     border-color: var(--admin-secondary);
@@ -354,6 +363,7 @@
     flex-wrap: wrap;
     gap: 1rem;
 }
+
 .pf-check-item {
     display: flex;
     align-items: center;
@@ -362,6 +372,7 @@
     font-size: 0.875rem;
     color: var(--admin-text);
 }
+
 .pf-check-item input {
     width: 1rem;
     height: 1rem;
@@ -370,4 +381,3 @@
     accent-color: var(--admin-secondary);
     cursor: pointer;
 }
->>>>>>> 0e454e9064630f5046de543ca172d981bc44584c

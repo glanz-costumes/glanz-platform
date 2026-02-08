@@ -184,14 +184,14 @@ export function Header() {
 
             {/* Main Header */}
             <header
-                className={` bg-background sticky top-0 z-50 w-full transition-all duration-300 ${
+                className={` bg-background/80 backdrop-blur-lg sticky top-0 z-50 w-full transition-all duration-300 ${
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
                 {/* Mobile Header - Compact & Premium (Meesho/Lifestyle style) */}
                 {!isSearchPage && (
-                    <div className="lg:hidden bg-white border-b border-gray-100">
-                        {/* Row 1: Logo & Actions */}
+                    <div className="lg:hidden border-b border-gray-100">
+                        {/* Row 1: Logo */}
                         <div className="flex items-center justify-between px-4 h-14">
                             <Link href="/" className="flex items-center gap-2 group shrink-0">
                                 <div className="relative w-8 h-8 shrink-0">
@@ -204,51 +204,13 @@ export function Header() {
                                         priority
                                     />
                                 </div>
-                                <span className="font-extrabold font-playfair-custom text-xl tracking-tight text-primary">
+                                <span className="font-extrabold font-playfair-custom text-xl tracking-tight text-secondary">
                                     GLANZ
                                 </span>
                             </Link>
 
                             <div className="flex items-center gap-1">
-                                <Link
-                                    href="/wishlist"
-                                    className="p-3 text-gray-700 hover:text-primary rounded-full relative transition-colors"
-                                    aria-label="Wishlist"
-                                >
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={1.8}
-                                            d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
-                                        />
-                                    </svg>
-                                    {wishlistItemCount > 0 && (
-                                        <span className="absolute top-2 right-2 w-4 h-4 flex items-center justify-center bg-secondary text-white text-[9px] font-bold rounded-full ring-2 ring-white">
-                                            {wishlistItemCount > 9 ? "9+" : wishlistItemCount}
-                                        </span>
-                                    )}
-                                </Link>
-
-                                <Link
-                                    href="/cart"
-                                    className="p-3 text-gray-700 hover:text-primary rounded-full relative transition-colors"
-                                    aria-label="Shopping Cart"
-                                >
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={1.8}
-                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                        />
-                                    </svg>
-                                    {cartItemCount > 0 && (
-                                        <span className="absolute top-2 right-2 w-4 h-4 flex items-center justify-center bg-secondary text-white text-[9px] font-bold rounded-full ring-2 ring-white">
-                                            {cartItemCount > 9 ? "9+" : cartItemCount}
-                                        </span>
-                                    )}
-                                </Link>
+                                {/* Action icons moved to bottom nav for premium feel */}
                             </div>
                         </div>
 
@@ -288,7 +250,7 @@ export function Header() {
                                     priority
                                 />
                             </div>
-                            <span className="font-semibold font-playfair-custom text-3xl lg:text-4xl tracking-tight text-primary transition-colors whitespace-nowrap">
+                            <span className="font-semibold font-playfair-custom text-3xl lg:text-4xl tracking-tight text-secondary transition-colors whitespace-nowrap">
                                 GLANZ
                             </span>
                         </Link>
@@ -470,7 +432,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {wishlistItemCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
+                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-primary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
                                             {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
                                         </span>
                                     )}
@@ -496,7 +458,7 @@ export function Header() {
                                         />
                                     </svg>
                                     {cartItemCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-secondary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
+                                        <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center bg-primary text-white text-[10px] font-bold rounded-full ring-2 ring-background">
                                             {cartItemCount > 99 ? "99+" : cartItemCount}
                                         </span>
                                     )}

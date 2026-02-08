@@ -7,14 +7,14 @@
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 11.0s
+✓ Compiled successfully in 4.9s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/16) ...
-  Generating static pages using 11 workers (4/16) 
-  Generating static pages using 11 workers (8/16) 
-  Generating static pages using 11 workers (12/16) 
-✓ Generating static pages using 11 workers (16/16) in 656.9ms
+  Generating static pages using 11 workers (0/17) ...
+  Generating static pages using 11 workers (4/17) 
+  Generating static pages using 11 workers (8/17) 
+  Generating static pages using 11 workers (12/17) 
+✓ Generating static pages using 11 workers (17/17) in 340.0ms
   Finalizing page optimization ...
 
 Route (app)
@@ -30,6 +30,7 @@ Route (app)
 ├ ƒ /api/members/[id]
 ├ ƒ /api/orders
 ├ ƒ /api/orders/[id]
+├ ƒ /api/orders/stats
 ├ ƒ /api/products
 ├ ƒ /api/products/[id]
 ├ ƒ /api/products/[id]/variants

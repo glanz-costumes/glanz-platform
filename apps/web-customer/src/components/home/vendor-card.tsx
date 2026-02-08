@@ -36,12 +36,12 @@ export function VendorCard({ vendor }: VendorCardProps) {
                 {vendor.store_name}
             </h3>
             
-            {vendor.rating_average && (
+            {(vendor.rating_average ?? 0) > 0 && (
                 <div className="flex items-center gap-1 mb-2">
                     <div className="flex bg-green-50 px-1.5 py-0.5 rounded text-[10px] font-bold text-green-700 items-center gap-0.5">
-                        {vendor.rating_average.toFixed(1)} <Star size={10} fill="currentColor" />
+                        {vendor.rating_average!.toFixed(1)} <Star size={10} fill="currentColor" />
                     </div>
-                    {vendor.rating_count && (
+                    {(vendor.rating_count ?? 0) > 0 && (
                         <span className="text-[9px] text-gray-400">({vendor.rating_count})</span>
                     )}
                 </div>

@@ -249,10 +249,10 @@ export function ProductDetailsContent({
                         {/* Quantity & Actions (Desktop) */}
                         <div className="hidden md:flex flex-col sm:flex-row items-center gap-3">
                             {/* Quantity */}
-                            <div className="flex items-center border border-neutral-200 rounded-2xl h-12 bg-neutral-50 px-2 shrink-0">
+                            <div className="flex items-center border border-neutral-200 rounded-full h-12 bg-neutral-50 px-2 shrink-0">
                                 <button
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-lg shadow-sm hover:shadow-md"
+                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-full shadow-sm hover:shadow-md"
                                 >
                                     -
                                 </button>
@@ -267,7 +267,7 @@ export function ProductDetailsContent({
                                             }
                                         }
                                     }}
-                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-lg shadow-sm hover:shadow-md"
+                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-full shadow-sm hover:shadow-md"
                                 >
                                     +
                                 </button>
@@ -277,7 +277,7 @@ export function ProductDetailsContent({
                             {isInCart ? (
                                 <button
                                     onClick={() => router.push("/cart")}
-                                    className="flex-1 cursor-pointer h-12 rounded-xl font-black text-sm border-2 transition-all flex items-center justify-center gap-2 border-secondary text-secondary hover:bg-secondary hover:text-white shadow-sm"
+                                    className="flex-1 cursor-pointer h-12 rounded-full font-black text-sm border-2 transition-all flex items-center justify-center gap-2 border-primary text-primary hover:bg-primary/5 shadow-sm"
                                 >
                                     Go to Cart
                                 </button>
@@ -285,7 +285,7 @@ export function ProductDetailsContent({
                                 <button
                                     onClick={handleAddToCart}
                                     disabled={!!isOutOfStock}
-                                    className={`flex-1 cursor-pointer h-12 rounded-xl font-black text-sm border-2 transition-all flex items-center justify-center gap-2 shadow-sm ${
+                                    className={`flex-1 cursor-pointer h-12 rounded-full font-black text-sm border-2 transition-all flex items-center justify-center gap-2 shadow-sm ${
                                         isOutOfStock
                                             ? "bg-neutral-100 border-transparent text-neutral-400 cursor-not-allowed"
                                             : "border-primary text-primary hover:bg-primary/5"
@@ -299,7 +299,7 @@ export function ProductDetailsContent({
                             {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
-                                    className="flex-1 cursor-pointer h-12 rounded-xl font-black text-sm shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0"
+                                    className="flex-1 cursor-pointer h-12 rounded-full font-black text-sm shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0"
                                 >
                                     Buy Now
                                 </button>
@@ -313,6 +313,7 @@ export function ProductDetailsContent({
                                     name={vendor.store_name}
                                     logo={vendor.logo_url || undefined}
                                     location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
+                                    storeSlug={vendor.store_slug}
                                 />
                             </div>
                         )}
@@ -343,7 +344,7 @@ export function ProductDetailsContent({
                             <ProductCarousel
                                 title={`More from ${vendor?.store_name || "Seller"}`}
                                 products={vendorProducts}
-                                viewAllLink={vendor ? `/sellers/${vendor.id}` : "#"}
+                                viewAllLink={vendor ? `/vendors/${vendor.store_slug}` : "#"}
                                 hideActions={true}
                             />
                         )}
@@ -385,7 +386,7 @@ export function ProductDetailsContent({
                         }
                         className={`h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl border flex items-center justify-center transition-all ${
                             isInWishlist(String(product.id))
-                                ? "border-red-200 bg-red-50 text-red-500"
+                                ? "border-primary/20 bg-primary/10 text-primary"
                                 : "border-neutral-200 text-gray-400"
                         }`}
                         aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
@@ -407,7 +408,7 @@ export function ProductDetailsContent({
                     {isInCart ? (
                         <button
                             onClick={() => router.push("/cart")}
-                            className="flex-1 h-11 sm:h-12 rounded-xl font-bold text-xs sm:text-sm border-2 transition-all border-secondary text-secondary bg-white shadow-sm"
+                            className="flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm border-2 transition-all border-primary text-primary bg-white shadow-sm"
                         >
                             Go to Cart
                         </button>
@@ -415,7 +416,7 @@ export function ProductDetailsContent({
                         <button
                             onClick={handleAddToCart}
                             disabled={!!isOutOfStock}
-                            className={`flex-1 h-11 sm:h-12 rounded-xl font-bold text-xs sm:text-sm border-2 transition-all ${
+                            className={`flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm border-2 transition-all ${
                                 isOutOfStock
                                     ? "bg-neutral-100 border-transparent text-gray-400 cursor-not-allowed"
                                     : "border-primary text-primary bg-white shadow-sm"
@@ -428,7 +429,7 @@ export function ProductDetailsContent({
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 h-11 sm:h-12 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white active:scale-95"
+                            className="flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white active:scale-95"
                         >
                             Buy Now
                         </button>

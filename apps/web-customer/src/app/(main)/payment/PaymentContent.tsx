@@ -233,7 +233,7 @@ export default function PaymentContent() {
                                             <button
                                                 onClick={handlePlaceOrder}
                                                 disabled={isPlacingOrder}
-                                                className="bg-secondary text-white font-bold py-3.5 px-12 text-base uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+                                                className="bg-primary text-white font-bold py-3.5 px-12 text-base uppercase rounded-sm shadow-lg shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
                                             >
                                                 {isPlacingOrder ? (
                                                     <span className="flex items-center gap-2">Processing...</span>

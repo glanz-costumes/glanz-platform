@@ -7,5 +7,79 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 11.6s
+✓ Compiled successfully in 3.9s
   Running TypeScript ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/36) ...
+  Generating static pages using 11 workers (9/36) 
+  Generating static pages using 11 workers (18/36) 
+  Generating static pages using 11 workers (27/36) 
+✓ Generating static pages using 11 workers (36/36) in 486.5ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/audit-logs
+├ ƒ /api/auth/clear-lockout
+├ ƒ /api/auth/login
+├ ƒ /api/categories
+├ ƒ /api/categories/[id]
+├ ƒ /api/customers
+├ ƒ /api/customers/[id]
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/invoice
+├ ƒ /api/payments/[id]/mark-paid
+├ ƒ /api/payments/razorpay/verify
+├ ƒ /api/products
+├ ƒ /api/products/[id]
+├ ƒ /api/reward-rules
+├ ƒ /api/reward-rules/[id]
+├ ƒ /api/reward-wallets
+├ ƒ /api/reward-wallets/[id]
+├ ƒ /api/reward-wallets/[id]/adjust
+├ ƒ /api/settings
+├ ƒ /api/settings/[key]
+├ ƒ /api/settlements
+├ ƒ /api/settlements/[id]
+├ ƒ /api/vendors
+├ ƒ /api/vendors/[id]
+├ ƒ /api/vendors/[id]/collect-settlement
+├ ƒ /api/vendors/[id]/collection-history
+├ ƒ /api/vendors/[id]/financial
+├ ƒ /api/vendors/[id]/orders
+├ ƒ /api/vendors/[id]/pending-orders
+├ ○ /dashboard
+├ ○ /dashboard/audit-logs
+├ ○ /dashboard/banners
+├ ƒ /dashboard/banners/[id]/edit
+├ ○ /dashboard/banners/new
+├ ○ /dashboard/categories
+├ ƒ /dashboard/categories/[id]
+├ ○ /dashboard/categories/new
+├ ○ /dashboard/customers
+├ ƒ /dashboard/customers/[id]
+├ ○ /dashboard/orders
+├ ƒ /dashboard/orders/[id]
+├ ○ /dashboard/orders/new
+├ ○ /dashboard/products
+├ ƒ /dashboard/products/[id]
+├ ○ /dashboard/promotions
+├ ƒ /dashboard/reviews
+├ ○ /dashboard/reward-rules
+├ ○ /dashboard/reward-wallets
+├ ƒ /dashboard/reward-wallets/[id]
+├ ○ /dashboard/settings
+├ ○ /dashboard/settlements
+├ ƒ /dashboard/settlements/[id]
+├ ○ /dashboard/vendors
+├ ƒ /dashboard/vendors/[id]
+├ ƒ /dashboard/vendors/[id]/edit
+├ ○ /dashboard/vendors/new
+└ ○ /login
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

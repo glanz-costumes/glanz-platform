@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
     const showDeals = searchParams.get("deals") === "true";
+    const vendorId = searchParams.get("vendor_id");
 
     // Create Supabase client
     const cookieStore = await cookies();
@@ -132,6 +133,11 @@ export async function GET(request: NextRequest) {
     }
     if (maxPrice) {
         query = query.lte("base_price", parseFloat(maxPrice));
+    }
+    
+    // Apply vendor filter
+    if (vendorId) {
+        query = query.eq("vendor_id", vendorId);
     }
 
     // Apply pagination at database level

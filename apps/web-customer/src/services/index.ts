@@ -7,3 +7,5 @@ export { getBanners, getNewArrivals, getBestSellers, getPromotions, getFeaturedP
 export { getProducts, getCategories, parseProductSearchParams, type ProductSearchParams } from "./products";
 
 export { getCartItems, getUserAddresses } from "./cart";
+
+export { getVendorBySlug } from "./vendors";

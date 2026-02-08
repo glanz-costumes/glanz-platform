@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { Home, Grid, ShoppingCart, ClipboardList, User } from "lucide-react";
+import { Home, Grid, ShoppingCart, Heart, User } from "lucide-react";
+import { useCartStore } from "@/stores/use-cart-store";
+import { useWishlistStore } from "@/stores/use-wishlist-store";
 
 export function MobileBottomNav() {
     const pathname = usePathname();
     const { user } = useAuth();
+    const cartItemCount = useCartStore((state) => state.items.length);
+    const wishlistItemCount = useWishlistStore((state) => state.items.length);
 
     const navItems = [
         {
@@ -21,14 +25,16 @@ export function MobileBottomNav() {
             icon: Grid,
         },
         {
+            label: "Wishlist",
+            href: "/wishlist",
+            icon: Heart,
+            badge: wishlistItemCount > 0 ? (wishlistItemCount > 9 ? "9+" : wishlistItemCount) : null,
+        },
+        {
             label: "Cart",
             href: "/cart",
             icon: ShoppingCart,
-        },
-        {
-            label: "Orders",
-            href: user ? "/orders" : "/login?redirect=/orders",
-            icon: ClipboardList,
+            badge: cartItemCount > 0 ? (cartItemCount > 9 ? "9+" : cartItemCount) : null,
         },
         {
             label: "Account",
@@ -51,7 +57,8 @@ export function MobileBottomNav() {
                         pathname === item.href ||
                         (item.href === "/" && pathname === "/") ||
                         (item.href === "/categories" && pathname?.startsWith("/categories")) ||
-                        (item.href === "/orders" && pathname?.startsWith("/orders")) ||
+                        (item.href === "/wishlist" && pathname?.startsWith("/wishlist")) ||
+                        (item.href === "/cart" && pathname?.startsWith("/cart")) ||
                         (item.href === "/account" && pathname?.startsWith("/account"));
                     
                     const Icon = item.icon;
@@ -60,7 +67,7 @@ export function MobileBottomNav() {
                         <Link
                             key={`${item.label}-${index}`}
                             href={item.href}
-                            className={`flex flex-col items-center justify-center gap-1 flex-1 h-full relative transition-all duration-200 ${
+                            className={`flex flex-col items-center justify-center gap-1.5 flex-1 h-full relative transition-all duration-200 ${
                                 isActive ? "text-primary" : "text-gray-500 hover:text-gray-900"
                             }`}
                         >
@@ -69,12 +76,13 @@ export function MobileBottomNav() {
                                     size={20} 
                                     className={`${isActive ? "fill-primary/10 stroke-[2.5px]" : "stroke-[2px]"}`}
                                 />
-                                {item.label === "Cart" && (
-                                    /* We can add a cart badge here later if needed */
-                                    null
+                                {item.badge && (
+                                    <span className="absolute -top-1.5 -right-2 min-w-[15px] h-3.5 flex items-center justify-center bg-primary text-white text-[8px] font-black rounded-full px-1 border border-white shadow-sm ring-1 ring-primary/10">
+                                        {item.badge}
+                                    </span>
                                 )}
                             </div>
-                            <span className={`text-[10px] font-semibold tracking-tight ${isActive ? "text-primary" : "text-gray-500"}`}>
+                            <span className={`text-[10px] font-bold tracking-tight ${isActive ? "text-primary" : "text-gray-500"}`}>
                                 {item.label}
                             </span>
                             

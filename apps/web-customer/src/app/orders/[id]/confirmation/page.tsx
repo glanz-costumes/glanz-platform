@@ -83,23 +83,23 @@ export default function OrderConfirmationPage() {
         }
     }, [orderId]);
 
-    // Countdown and redirect effect
+    // Countdown effect
     useEffect(() => {
         if (!order || loading) return;
 
         const timer = setInterval(() => {
-            setCountdown((prev) => {
-                if (prev <= 1) {
-                    clearInterval(timer);
-                    router.push(`/orders/${orderId}`);
-                    return 0;
-                }
-                return prev - 1;
-            });
+            setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [order, loading, router, orderId]);
+    }, [order, loading]);
+
+    // Redirect effect
+    useEffect(() => {
+        if (countdown === 0 && order && !loading) {
+            router.push(`/orders/${orderId}`);
+        }
+    }, [countdown, router, orderId, order, loading]);
 
     if (loading) {
         return (

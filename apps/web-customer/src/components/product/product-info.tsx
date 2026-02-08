@@ -48,7 +48,7 @@ export function ProductInfo({ name, price, originalPrice, rating, reviewCount }:
                 </div>
                 
                 {originalPrice && (
-                    <div className="flex items-center gap-2 bg-neutral-50 px-2.5 py-1 rounded-xl border border-neutral-100">
+                    <div className="flex items-center gap-2 bg-neutral-50 px-2.5 py-1 rounded-full border border-neutral-100">
                         <span className="text-xs sm:text-sm text-gray-400 line-through decoration-red-400/50">
                             ₹{formatPrice(originalPrice)}
                         </span>

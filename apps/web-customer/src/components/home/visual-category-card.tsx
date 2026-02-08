@@ -38,9 +38,9 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
 
             {/* Content */}
             <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 z-10">
-                <div className="overflow-hidden">
+                <div className="overflow-hidden mb-3">
                     {subtitle && (
-                        <p className="text-white/70 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] mb-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out">
+                        <p className="text-white/70 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] transform translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ease-out">
                             {subtitle}
                         </p>
                     )}
@@ -48,7 +48,7 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
                 
                 <div className="flex items-end justify-between gap-4">
                     <div className="overflow-hidden">
-                        <h3 className="text-white text-3xl sm:text-4xl font-extrabold font-playfair-custom tracking-tight transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out delay-75">
+                        <h3 className="text-white text-3xl sm:text-4xl font-extrabold font-playfair-custom tracking-tight transform translate-y-full opacity-0 scale-95 group-hover:translate-y-0 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out delay-75">
                             {title}
                         </h3>
                     </div>
@@ -58,7 +58,7 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
                     </div>
                 </div>
                 
-                <div className="mt-6 flex items-center gap-2 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-200">
+                <div className="mt-6 flex items-center gap-2 transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-200">
                     <span className="text-white text-xs font-bold tracking-widest uppercase border-b-2 border-primary pb-1">
                         Explore Now
                     </span>
