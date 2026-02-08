@@ -3,9 +3,10 @@
  * Provides optimized data fetching with caching and prefetching
  */
 
+import * as React from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
-import { OrdersService } from "@/domain/orders";
+import { OrdersService, type OrderStats } from "@/domain/orders";
 import type { OrderFilters, OrderUpdateInput, OrderWithRelations } from "@/domain/orders";
 
 const ITEMS_PER_PAGE = 20;
@@ -19,7 +20,23 @@ export const orderKeys = {
     list: (filters: OrderFilters) => [...orderKeys.lists(), filters] as const,
     details: () => [...orderKeys.all, "detail"] as const,
     detail: (id: string) => [...orderKeys.details(), id] as const,
+    stats: (params?: { dateFrom?: string; dateTo?: string }) => [...orderKeys.all, "stats", params ?? {}] as const,
 };
+
+/**
+ * Fetch order stats (total orders, pending, revenue, commission, revenue after commission)
+ */
+export function useOrdersStatsQuery(params?: { dateFrom?: string; dateTo?: string }) {
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+
+    return useQuery({
+        queryKey: orderKeys.stats(params),
+        queryFn: () => OrdersService.fetchOrderStats(params),
+        enabled: !!vendorId,
+        staleTime: 60 * 1000,
+        gcTime: 5 * 60 * 1000,
+    });
+}
 
 /**
  * Fetch orders with filters
@@ -40,10 +57,37 @@ export function useOrdersQuery(filters: OrderFilters = {}) {
             });
         },
         enabled: !!vendorId, // Only run when vendorId is available
-        staleTime: 60 * 1000, // 60 seconds
-        gcTime: 5 * 60 * 1000, // 5 minutes
-        placeholderData: (previousData) => previousData, // Keep previous data while fetching
+        staleTime: 2 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+        placeholderData: (previousData) => previousData,
     });
+}
+
+/**
+ * Prefetch next page for instant pagination
+ */
+export function usePrefetchOrdersNextPage() {
+    const queryClient = useQueryClient();
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+
+    return React.useCallback(
+        (filters: OrderFilters) => {
+            if (!vendorId) return;
+            const page = filters.page ?? 1;
+            const limit = filters.limit ?? ITEMS_PER_PAGE;
+            queryClient.prefetchQuery({
+                queryKey: orderKeys.list({ ...filters, page: page + 1 }),
+                queryFn: () =>
+                    OrdersService.fetchOrders({
+                        ...filters,
+                        page: page + 1,
+                        limit,
+                    }),
+                staleTime: 2 * 60 * 1000,
+            });
+        },
+        [queryClient, vendorId]
+    );
 }
 
 /**
@@ -77,9 +121,8 @@ export function useUpdateOrderMutation() {
             return await OrdersService.updateOrder(id, updates);
         },
         onSuccess: (updatedOrder, variables) => {
-            // Invalidate orders list to refetch
             queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-            // Update single order cache
+            queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "stats"] });
             queryClient.setQueryData(orderKeys.detail(variables.id), updatedOrder);
         },
     });
@@ -111,5 +154,3 @@ export function usePrefetchOrders() {
     );
 }
 
-// Import React for useCallback
-import * as React from "react";

@@ -1,6 +1,11 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY!);
+let _resend: Resend | null = null;
+function getResend(): Resend | null {
+  if (!process.env.RESEND_API_KEY) return null;
+  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
+  return _resend;
+}
 
 export interface OrderItem {
     product_name: string;
@@ -90,7 +95,9 @@ export async function sendOrderEmail(
     });
 
     try {
-        const { data, error } = await resend.emails.send({
+        const client = getResend();
+        if (!client) return;
+        const { data, error } = await client.emails.send({
             from: `Glanz Costumes <${fromEmail}>`,
             to: email,
             subject: subject,

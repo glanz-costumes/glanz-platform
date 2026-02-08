@@ -496,12 +496,11 @@ export async function PATCH(
       
       if (settlement_amount < minAmount || settlement_amount > maxAmount) {
         const expectedDisplay = formatCurrency(expectedAmount);
-        const direction = isCOD 
-          ? `Vendor should pay commission of ${expectedDisplay} to admin`
-          : `Admin should pay ${expectedDisplay} to vendor`;
-        
-        return NextResponse.json({ 
-          error: `Invalid settlement amount. Expected: ${expectedDisplay}. ${direction}.` 
+        const direction = isCOD
+          ? `Vendor should pay commission of ${expectedDisplay} to admin (legacy COD).`
+          : `Vendor payable: admin pays this amount to vendor (Razorpay order).`;
+        return NextResponse.json({
+          error: `Invalid settlement amount. Expected: ${expectedDisplay}. ${direction}`,
         }, { status: 400 });
       }
     }

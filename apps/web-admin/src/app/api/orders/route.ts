@@ -276,6 +276,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Complete shipping address is required" }, { status: 400 });
     }
 
+    // Admin creates orders with Razorpay only; COD is not supported
+    const isCOD = payment_method === "cod" || payment_method === "cash_on_delivery" || payment_method === PaymentGateway.CASH_ON_DELIVERY;
+    if (isCOD) {
+      return NextResponse.json(
+        { error: "Cash on Delivery (COD) is not supported. Use Razorpay for all orders." },
+        { status: 400 }
+      );
+    }
+
     // Verify customer exists
     const { data: customer, error: customerError } = await supabase
       .from("users")
@@ -395,12 +404,11 @@ export async function POST(request: NextRequest) {
     const discountAmount = 0;
     const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
-    // Calculate commission using commission calculator
-    const paymentMethodForCommission = payment_method || PaymentGateway.CASH_ON_DELIVERY;
+    // Calculate commission using commission calculator (Razorpay only in admin)
     const commissionCalc = calculateCommission(
       totalAmount,
       vendor.subscription_plan,
-      paymentMethodForCommission
+      PaymentGateway.RAZORPAY
     );
 
     // Create shipping address snapshot
@@ -416,10 +424,8 @@ export async function POST(request: NextRequest) {
       country: shipping_address.country || "India",
     };
 
-    // Determine payment gateway
-    const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
-      ? payment_method
-      : PaymentGateway.CASH_ON_DELIVERY;
+    // Admin: Razorpay only (COD already rejected above)
+    const paymentGateway = PaymentGateway.RAZORPAY;
 
     // Create order
     // Let database trigger generate order number (prevents race conditions)
@@ -429,7 +435,7 @@ export async function POST(request: NextRequest) {
         order_number: null, // Database trigger will generate unique order number
         customer_id: customer_id,
         vendor_id: vendor_id,
-        status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
+        status: OrderStatus.PENDING,
         total_amount: totalAmount,
         subtotal: subtotalExclusive,
         tax_amount: totalTaxAmount,
@@ -477,7 +483,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: errorMessage, details: itemsError }, { status: 500 });
     }
 
-    // Handle Razorpay payment link creation if payment method is Razorpay
+    // Create Razorpay payment link (admin uses Razorpay only)
     let paymentLinkId: string | null = null;
     let paymentLinkUrl: string | null = null;
     
@@ -551,45 +557,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create payment record
-    // For COD orders, don't create payment record yet - it will be created when order is delivered
-    // For online payments, create payment record with pending status
-    let payment = null;
-    
-    if (paymentGateway !== PaymentGateway.CASH_ON_DELIVERY) {
-      const paymentData: any = {
-        order_id: order.id,
-        amount: totalAmount,
-        status: PaymentStatus.PENDING,
-        gateway: paymentGateway,
-        payment_mode: "PRE-PAID",
-        payment_method: null,
-      };
-
-      // Store Razorpay payment link ID in gateway_order_id field
-      if (paymentLinkId) {
-        paymentData.gateway_order_id = paymentLinkId;
-      }
-
-      const { data: createdPayment, error: paymentError } = await supabase
-        .from("payments")
-        .insert(paymentData)
-        .select()
-        .single();
-
-      if (paymentError || !createdPayment) {
-        console.error("Payment creation error:", paymentError);
-        // Rollback order and items
-        await supabase.from("order_items").delete().eq("order_id", order.id);
-        await supabase.from("orders").delete().eq("id", order.id);
-        return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
-      }
-      
-      payment = createdPayment;
-    } else {
-      // COD orders: Payment record will be created when order is marked as delivered
-      console.log(`[COD Order Created] Order ${order.order_number}: Payment record will be created when order is delivered.`);
+    // Create payment record (Razorpay/online only in admin)
+    const paymentData: any = {
+      order_id: order.id,
+      amount: totalAmount,
+      status: PaymentStatus.PENDING,
+      gateway: paymentGateway,
+      payment_mode: "PRE-PAID",
+      payment_method: null,
+    };
+    if (paymentLinkId) {
+      paymentData.gateway_order_id = paymentLinkId;
     }
+
+    const { data: createdPayment, error: paymentError } = await supabase
+      .from("payments")
+      .insert(paymentData)
+      .select()
+      .single();
+
+    let payment = null;
+    if (paymentError || !createdPayment) {
+      console.error("Payment creation error:", paymentError);
+      await supabase.from("order_items").delete().eq("order_id", order.id);
+      await supabase.from("orders").delete().eq("id", order.id);
+      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+    }
+    payment = createdPayment;
 
     return NextResponse.json({
       success: true,

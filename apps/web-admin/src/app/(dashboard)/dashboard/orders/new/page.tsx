@@ -101,7 +101,7 @@ export default function CreateOrderPage() {
   });
 
   // Step 5: Payment & Notes
-  const [paymentMethod, setPaymentMethod] = React.useState<PaymentGateway>(PaymentGateway.CASH_ON_DELIVERY);
+  const [paymentMethod] = React.useState<PaymentGateway>(PaymentGateway.RAZORPAY);
   const [customerNotes, setCustomerNotes] = React.useState("");
 
   const getAuthToken = async () => {
@@ -769,16 +769,16 @@ export default function CreateOrderPage() {
               <div>
                 <label className="block text-sm font-medium mb-2">Payment Method *</label>
                 <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as PaymentGateway)}
+                  value={PaymentGateway.RAZORPAY}
+                  disabled
                   className="w-full px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                  required
                 >
-                  <option value={PaymentGateway.CASH_ON_DELIVERY}>Cash on Delivery (COD)</option>
                   <option value={PaymentGateway.RAZORPAY}>Razorpay (Online)</option>
-                  <option value={PaymentGateway.STRIPE}>Stripe (Online)</option>
                 </select>
+                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                  Admin orders use Razorpay only. COD is not supported.
+                </p>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">Customer Notes</label>

@@ -1,6 +1,6 @@
 /**
- * Vendors List Page - Enhanced with Financial Summary
- * Modern, clean, UX-oriented design
+ * Vendors List Page
+ * Clean, professional layout with search, filters, and financial summary
  */
 
 "use client";
@@ -34,15 +34,14 @@ interface VendorFinancial {
   pending_orders_count: number;
 }
 
-// Status badge
 function StatusBadge({ status }: { status: string }) {
   const isActive = status === "active";
   return (
-    <span 
+    <span
       className="px-2.5 py-1 rounded-full text-xs font-medium"
-      style={{ 
+      style={{
         background: isActive ? "var(--admin-success-light)" : "var(--admin-error-light)",
-        color: isActive ? "var(--admin-success-dark)" : "var(--admin-error-dark)"
+        color: isActive ? "var(--admin-success-dark)" : "var(--admin-error-dark)",
       }}
     >
       {isActive ? "Active" : "Suspended"}
@@ -50,142 +49,63 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// Subscription plan badge
-function SubscriptionPlanBadge({ plan, endDate, status }: { plan?: string; endDate?: string | null; status?: string | null }) {
+function PlanBadge({ plan }: { plan?: string }) {
   if (!plan) return null;
-  
-  const planName = plan === "free" ? "Free" : plan === "base" ? "Base" : plan === "growth" ? "Growth" : plan;
-  const isExpired = endDate ? new Date(endDate) < new Date() : false;
-  const isExpiringSoon = endDate && !isExpired ? (new Date(endDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24) <= 30 : false;
-  const isActive = status === "active" && !isExpired;
-  
-  let bgColor = "var(--admin-bg)";
-  let textColor = "var(--admin-text)";
-  let borderColor = "var(--admin-border)";
-  
-  if (isExpired || status === "expired") {
-    bgColor = "var(--admin-error-light)";
-    textColor = "var(--admin-error-dark)";
-  } else if (isExpiringSoon) {
-    bgColor = "var(--admin-warning-light)";
-    textColor = "var(--admin-warning-dark)";
-  } else if (plan === "growth") {
-    bgColor = "var(--admin-success-light)";
-    textColor = "var(--admin-success-dark)";
-  } else if (plan === "base") {
-    bgColor = "var(--admin-info-light)";
-    textColor = "var(--admin-info-dark)";
-  }
-  
+  const label = plan === "free" ? "Free" : plan === "base" ? "Base" : plan === "growth" ? "Growth" : plan;
   return (
-    <span 
-      className="px-2 py-0.5 rounded text-xs font-medium"
-      style={{ background: bgColor, color: textColor, border: `1px solid ${borderColor}` }}
-    >
-      {planName}
+    <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ color: "var(--admin-text-muted)", background: "var(--admin-bg)" }}>
+      {label}
     </span>
   );
 }
 
-// Financial summary badge - Clean & Modern
 function FinancialBadge({ financial }: { financial: VendorFinancial | null }) {
   if (!financial || financial.pending_orders_count === 0) {
-    return (
-      <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "var(--admin-text-muted)" }}>
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
-        <span>All settled</span>
-      </div>
-    );
+    return <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>—</span>;
   }
-
   const isVendorOwes = financial.net_amount > 0;
   const amount = Math.abs(financial.net_amount);
-
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-2">
-        <div 
-          className="w-2 h-2 rounded-full"
-          style={{
-            background: isVendorOwes ? "var(--admin-warning)" : "var(--admin-info)",
-            boxShadow: isVendorOwes ? "0 0 8px rgba(245, 158, 11, 0.4)" : "0 0 8px rgba(59, 130, 246, 0.4)",
-          }}
-        />
-        <span 
-          className="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide"
-          style={{
-            background: isVendorOwes ? "var(--admin-warning-light)" : "var(--admin-info-light)",
-            color: isVendorOwes ? "var(--admin-warning-dark)" : "var(--admin-info-dark)",
-          }}
-        >
-          {isVendorOwes ? "Vendor Owes" : "Admin Owes"}
-        </span>
-      </div>
-      <div>
-        <p className="text-base font-bold mb-0.5" style={{ color: "var(--admin-text)" }}>
-          ₹{amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </p>
-        <p className="text-xs font-medium" style={{ color: "var(--admin-text-muted)" }}>
-          {financial.pending_orders_count} pending order{financial.pending_orders_count !== 1 ? "s" : ""}
-        </p>
-      </div>
+    <div className="flex flex-col">
+      <span className="font-semibold" style={{ color: "var(--admin-text)" }}>
+        Rs {amount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+      </span>
+      <span className="text-xs" style={{ color: isVendorOwes ? "var(--admin-warning-dark)" : "var(--admin-info-dark)" }}>
+        {isVendorOwes ? "Vendor owes" : "Admin owes"} · {financial.pending_orders_count} pending
+      </span>
     </div>
   );
 }
 
-// Action button component
-function ActionButton({ 
-  onClick, 
-  variant, 
-  disabled,
-  children,
-  className = ""
-}: { 
-  onClick?: () => void; 
-  variant: "primary" | "success" | "warning" | "danger" | "ghost";
+function Btn({ variant, onClick, disabled, children, href, className = "" }: {
+  variant: "primary" | "ghost" | "warning" | "danger" | "success";
+  onClick?: () => void;
   disabled?: boolean;
   children: React.ReactNode;
+  href?: string;
   className?: string;
 }) {
-  const styles = {
-    primary: { bg: "var(--admin-secondary)", color: "#fff", border: "none", hoverBg: "var(--admin-secondary-hover)" },
-    success: { bg: "var(--admin-success)", color: "#fff", border: "none", hoverBg: "var(--admin-success-dark)" },
-    warning: { bg: "var(--admin-warning)", color: "#fff", border: "none", hoverBg: "var(--admin-warning-dark)" },
-    danger: { bg: "transparent", color: "var(--admin-error)", border: "1px solid var(--admin-error)", hoverBg: "var(--admin-error-light)" },
-    ghost: { bg: "transparent", color: "var(--admin-text)", border: "1px solid var(--admin-border)", hoverBg: "var(--admin-bg-hover)" },
+  const base = "inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed";
+  const styles: Record<string, string> = {
+    primary: "bg-[var(--admin-secondary)] text-white hover:opacity-90",
+    ghost: "border border-[var(--admin-border)] text-[var(--admin-text)] hover:bg-[var(--admin-bg-hover)]",
+    warning: "bg-[var(--admin-warning)] text-white hover:opacity-90",
+    danger: "border border-[var(--admin-error)] text-[var(--admin-error)] hover:bg-[var(--admin-error-light)]",
+    success: "bg-[var(--admin-success)] text-white hover:opacity-90",
   };
-  const style = styles[variant];
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-sm ${className}`}
-      style={{ 
-        background: style.bg, 
-        color: style.color, 
-        border: style.border,
-        boxShadow: variant !== "ghost" && variant !== "danger" ? "var(--admin-shadow-sm)" : "none"
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled && style.hoverBg) {
-          e.currentTarget.style.background = style.hoverBg;
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!disabled) {
-          e.currentTarget.style.background = style.bg;
-        }
-      }}
-    >
+  const el = href ? (
+    <Link href={href} className={`${base} ${styles[variant]} ${className}`}>
+      {children}
+    </Link>
+  ) : (
+    <button onClick={onClick} disabled={disabled} className={`${base} ${styles[variant]} ${className}`}>
       {children}
     </button>
   );
+  return el;
 }
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 12;
 
 export default function VendorsPage() {
   const [vendors, setVendors] = React.useState<Vendor[]>([]);
@@ -365,17 +285,17 @@ export default function VendorsPage() {
       />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold mb-1" style={{ color: "var(--admin-text)" }}>Vendors</h1>
-          <p className="text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
-            {totalCount} total vendor{totalCount !== 1 ? "s" : ""}
+          <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>Vendors</h1>
+          <p className="text-sm mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
+            {totalCount} vendor{totalCount !== 1 ? "s" : ""}
           </p>
         </div>
         <Link
           href="/dashboard/vendors/new"
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-medium text-white transition-all hover:opacity-90 shadow-md"
-          style={{ background: "var(--admin-secondary)", boxShadow: "var(--admin-shadow-md)" }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white transition-all hover:opacity-90 w-fit"
+          style={{ background: "var(--admin-secondary)" }}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -384,175 +304,111 @@ export default function VendorsPage() {
         </Link>
       </div>
 
-      {/* Search & Filter */}
-      <div 
-        className="flex flex-col sm:flex-row gap-3 mb-6 p-5 rounded-xl border"
-        style={{ 
-          background: "var(--admin-bg-card)", 
-          borderColor: "var(--admin-border)",
-          boxShadow: "var(--admin-shadow-md)" 
-        }}
-      >
+      {/* Search & Filters */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="flex-1 relative">
-          <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             type="text"
-            placeholder="Search by store name, email, or business name..."
+            placeholder="Search store, email, business..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 rounded-lg border text-sm transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
-            style={{ 
-              borderColor: "var(--admin-border)",
-              background: "var(--admin-bg)",
-              boxShadow: "var(--admin-shadow-sm)"
-            }}
+            className="w-full pl-10 pr-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)] focus:ring-opacity-30"
+            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-          className="px-4 py-3 rounded-lg border text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
-          style={{ 
-            borderColor: "var(--admin-border)", 
-            background: "var(--admin-bg-card)",
-            boxShadow: "var(--admin-shadow-sm)"
-          }}
-        >
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-        </select>
-        <select
-          value={planFilter}
-          onChange={(e) => { setPlanFilter(e.target.value); setCurrentPage(1); }}
-          className="px-4 py-3 rounded-lg border text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
-          style={{ 
-            borderColor: "var(--admin-border)", 
-            background: "var(--admin-bg-card)",
-            boxShadow: "var(--admin-shadow-sm)"
-          }}
-        >
-          <option value="">All Plans</option>
-          <option value="free">Free</option>
-          <option value="base">Base</option>
-          <option value="growth">Growth</option>
-        </select>
+        <div className="flex gap-2 flex-wrap">
+          <select
+            value={statusFilter}
+            onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+            className="px-3 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)] focus:ring-opacity-30"
+            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+          >
+            <option value="">All status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+          <select
+            value={planFilter}
+            onChange={(e) => { setPlanFilter(e.target.value); setCurrentPage(1); }}
+            className="px-3 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)] focus:ring-opacity-30"
+            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+          >
+            <option value="">All plans</option>
+            <option value="free">Free</option>
+            <option value="base">Base</option>
+            <option value="growth">Growth</option>
+          </select>
+        </div>
       </div>
 
-      {/* Content */}
-      <div 
-        className="rounded-xl border overflow-hidden"
-        style={{ 
-          background: "var(--admin-bg-card)", 
-          borderColor: "var(--admin-border)",
-          boxShadow: "var(--admin-shadow-md)" 
-        }}
-      >
+      {/* Table */}
+      <div className="rounded-xl border overflow-hidden" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-10 h-10 border-4 rounded-full animate-spin mb-4" style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }} />
-            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Loading vendors...</p>
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-8 h-8 border-2 rounded-full animate-spin mb-3" style={{ borderColor: "var(--admin-border)", borderTopColor: "var(--admin-secondary)" }} />
+            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Loading...</p>
           </div>
         ) : vendors.length > 0 ? (
           <>
-            {/* Desktop Table */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr style={{ background: "var(--admin-bg)", borderBottom: "2px solid var(--admin-border)" }}>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Store</th>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Contact</th>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Subscription</th>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Financial</th>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Location</th>
-                    <th className="text-left px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Status</th>
-                    <th className="text-right px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Actions</th>
+                  <tr className="border-b" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Store</th>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Contact</th>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Plan</th>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Pending</th>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Location</th>
+                    <th className="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Status</th>
+                    <th className="text-right px-5 py-3.5 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {vendors.map((vendor, index) => (
-                    <tr 
-                      key={vendor.id} 
-                      className="transition-colors hover:bg-opacity-50"
-                      style={{ 
-                        borderTop: index > 0 ? "1px solid var(--admin-border)" : "none",
-                        background: "transparent"
-                      }}
+                  {vendors.map((vendor, i) => (
+                    <tr
+                      key={vendor.id}
+                      className="hover:bg-[var(--admin-bg-hover)] transition-colors"
+                      style={{ borderTop: i > 0 ? "1px solid var(--admin-border)" : "none" }}
                     >
-                      <td className="px-6 py-5">
+                      <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg flex items-center justify-center font-semibold text-sm" style={{ 
-                            background: "var(--admin-secondary-light)",
-                            color: "var(--admin-secondary)"
-                          }}>
+                          <div className="w-10 h-10 rounded-lg flex items-center justify-center font-semibold text-sm shrink-0" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
                             {vendor.store_name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <Link 
-                              href={`/dashboard/vendors/${vendor.id}`}
-                              className="font-semibold hover:opacity-80 transition-opacity"
-                              style={{ color: "var(--admin-text)" }}
-                            >
+                            <Link href={`/dashboard/vendors/${vendor.id}`} className="font-semibold hover:underline" style={{ color: "var(--admin-text)" }}>
                               {vendor.store_name}
                             </Link>
-                            {vendor.business_name && (
-                              <p className="text-sm mt-0.5" style={{ color: "var(--admin-text-muted)" }}>{vendor.business_name}</p>
-                            )}
+                            {vendor.business_name && <p className="text-xs mt-0.5" style={{ color: "var(--admin-text-muted)" }}>{vendor.business_name}</p>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-5">
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>{vendor.email}</p>
-                          <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>{vendor.phone}</p>
-                        </div>
+                      <td className="px-5 py-4">
+                        <p className="text-sm" style={{ color: "var(--admin-text)" }}>{vendor.email}</p>
+                        {vendor.phone && <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>{vendor.phone}</p>}
                       </td>
-                      <td className="px-6 py-5">
-                        <div className="flex flex-col gap-2">
-                          <SubscriptionPlanBadge plan={vendor.subscription_plan} endDate={vendor.subscription_end_date} status={vendor.subscription_status} />
-                          {vendor.subscription_end_date && (
-                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                              {new Date(vendor.subscription_end_date) < new Date() ? "Expired" : `Expires ${new Date(vendor.subscription_end_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
-                            </p>
-                          )}
-                        </div>
+                      <td className="px-5 py-4"><PlanBadge plan={vendor.subscription_plan} /></td>
+                      <td className="px-5 py-4"><FinancialBadge financial={financials[vendor.id] || null} /></td>
+                      <td className="px-5 py-4">
+                        <span className="text-sm" style={{ color: vendor.city && vendor.state ? "var(--admin-text)" : "var(--admin-text-muted)" }}>
+                          {vendor.city && vendor.state ? `${vendor.city}, ${vendor.state}` : "—"}
+                        </span>
                       </td>
-                      <td className="px-6 py-5">
-                        <FinancialBadge financial={financials[vendor.id] || null} />
-                      </td>
-                      <td className="px-6 py-5">
-                        {vendor.city && vendor.state ? (
-                          <div className="flex items-center gap-1.5 text-sm" style={{ color: "var(--admin-text)" }}>
-                            <svg className="w-4 h-4" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            {vendor.city}, {vendor.state}
-                          </div>
-                        ) : (
-                          <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>-</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-5">
-                        <StatusBadge status={vendor.status} />
-                      </td>
-                      <td className="px-6 py-5">
+                      <td className="px-5 py-4"><StatusBadge status={vendor.status} /></td>
+                      <td className="px-5 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/dashboard/vendors/${vendor.id}`}>
-                            <ActionButton variant="ghost" className="hover:opacity-80">View</ActionButton>
-                          </Link>
-                          <Link href={`/dashboard/vendors/${vendor.id}?tab=orders`}>
-                            <ActionButton variant="primary" className="hover:opacity-90">Settle</ActionButton>
-                          </Link>
-                          <ActionButton 
+                          <Btn variant="ghost" href={`/dashboard/vendors/${vendor.id}`}>View</Btn>
+                          <Btn variant="primary" href={`/dashboard/vendors/${vendor.id}?tab=orders`}>Orders</Btn>
+                          <Btn
                             variant={vendor.status === "active" ? "warning" : "success"}
                             onClick={() => toggleStatus(vendor.id, vendor.status, vendor.store_name)}
                             disabled={actionLoading === vendor.id}
                           >
                             {vendor.status === "active" ? "Suspend" : "Activate"}
-                          </ActionButton>
+                          </Btn>
                         </div>
                       </td>
                     </tr>
@@ -561,142 +417,49 @@ export default function VendorsPage() {
               </table>
             </div>
 
-            {/* Mobile Card View */}
-            <div className="lg:hidden space-y-3 p-4">
+            {/* Mobile Cards */}
+            <div className="lg:hidden divide-y" style={{ borderColor: "var(--admin-border)" }}>
               {vendors.map((vendor) => (
-                <div 
-                  key={vendor.id} 
-                  className="p-5 rounded-xl border transition-all hover:shadow-lg"
-                  style={{ 
-                    background: "var(--admin-bg-card)",
-                    borderColor: "var(--admin-border)",
-                    boxShadow: "var(--admin-shadow-sm)"
-                  }}
-                >
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-base flex-shrink-0" style={{ 
-                        background: "var(--admin-secondary-light)",
-                        color: "var(--admin-secondary)"
-                      }}>
+                <div key={vendor.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-10 h-10 rounded-lg flex items-center justify-center font-semibold text-sm shrink-0" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
                         {vendor.store_name.charAt(0).toUpperCase()}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <Link 
-                          href={`/dashboard/vendors/${vendor.id}`}
-                          className="font-semibold text-base hover:opacity-80 transition-opacity block truncate"
-                          style={{ color: "var(--admin-text)" }}
-                        >
+                      <div className="min-w-0">
+                        <Link href={`/dashboard/vendors/${vendor.id}`} className="font-semibold hover:underline block truncate" style={{ color: "var(--admin-text)" }}>
                           {vendor.store_name}
                         </Link>
-                        {vendor.business_name && (
-                          <p className="text-sm mt-0.5 truncate" style={{ color: "var(--admin-text-muted)" }}>
-                            {vendor.business_name}
-                          </p>
-                        )}
+                        <p className="text-xs truncate mt-0.5" style={{ color: "var(--admin-text-muted)" }}>{vendor.email}</p>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2 items-end flex-shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <PlanBadge plan={vendor.subscription_plan} />
                       <StatusBadge status={vendor.status} />
-                      <SubscriptionPlanBadge plan={vendor.subscription_plan} endDate={vendor.subscription_end_date} status={vendor.subscription_status} />
                     </div>
                   </div>
-
-                  {/* Financial Summary - Mobile */}
-                  {financials[vendor.id] && financials[vendor.id].pending_orders_count > 0 && (
-                    <div className="mb-4 p-4 rounded-lg border-2" style={{ 
-                      background: financials[vendor.id].net_amount > 0 ? "var(--admin-warning-light)" : "var(--admin-info-light)",
-                      borderColor: financials[vendor.id].net_amount > 0 ? "var(--admin-warning)" : "var(--admin-info)",
-                      boxShadow: "var(--admin-shadow-sm)"
-                    }}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold" style={{ 
-                          color: financials[vendor.id].net_amount > 0 ? "var(--admin-warning-dark)" : "var(--admin-info-dark)" 
-                        }}>
-                          {financials[vendor.id].net_amount > 0 ? "Vendor Owes" : "Admin Owes"}
-                        </span>
-                        <span className="text-xs px-2 py-1 rounded-full" style={{ 
-                          background: financials[vendor.id].net_amount > 0 ? "rgba(245, 158, 11, 0.2)" : "rgba(59, 130, 246, 0.2)",
-                          color: financials[vendor.id].net_amount > 0 ? "var(--admin-warning-dark)" : "var(--admin-info-dark)"
-                        }}>
-                          {financials[vendor.id].pending_orders_count} order{financials[vendor.id].pending_orders_count !== 1 ? "s" : ""}
-                        </span>
-                      </div>
-                      <p className="text-2xl font-bold" style={{ 
-                        color: financials[vendor.id].net_amount > 0 ? "var(--admin-warning-dark)" : "var(--admin-info-dark)" 
-                      }}>
-                        {financials[vendor.id].net_amount > 0 ? "+" : ""}₹{Math.abs(financials[vendor.id].net_amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </div>
+                  {financials[vendor.id]?.pending_orders_count > 0 && (
+                    <p className="text-xs mb-3" style={{ color: "var(--admin-text-muted)" }}>
+                      Pending: Rs {Math.abs(financials[vendor.id].net_amount).toLocaleString("en-IN", { minimumFractionDigits: 0 })} ({financials[vendor.id].pending_orders_count} order{financials[vendor.id].pending_orders_count !== 1 ? "s" : ""})
+                    </p>
                   )}
-
-                  {/* Contact Info */}
-                  <div className="mb-4 space-y-2 text-sm">
-                    <div className="flex items-center gap-2" style={{ color: "var(--admin-text-muted)" }}>
-                      <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                      </svg>
-                      <span className="truncate">{vendor.email}</span>
-                    </div>
-                    <div className="flex items-center gap-2" style={{ color: "var(--admin-text-muted)" }}>
-                      <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                      <span>{vendor.phone}</span>
-                    </div>
-                    {vendor.city && vendor.state && (
-                      <div className="flex items-center gap-2" style={{ color: "var(--admin-text-muted)" }}>
-                        <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>{vendor.city}, {vendor.state}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="grid grid-cols-2 gap-2 pt-4 border-t" style={{ borderColor: "var(--admin-border)" }}>
-                    <Link href={`/dashboard/vendors/${vendor.id}?tab=orders`} className="col-span-2">
-                      <ActionButton variant="primary" className="w-full justify-center gap-2 hover:opacity-90">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                        View & Settle
-                      </ActionButton>
-                    </Link>
-                    <ActionButton 
-                      variant={vendor.status === "active" ? "warning" : "success"}
-                      onClick={() => toggleStatus(vendor.id, vendor.status, vendor.store_name)}
-                      disabled={actionLoading === vendor.id}
-                      className="w-full"
-                    >
+                  <div className="flex gap-2 flex-wrap">
+                    <Btn variant="ghost" href={`/dashboard/vendors/${vendor.id}`}>View</Btn>
+                    <Btn variant="primary" href={`/dashboard/vendors/${vendor.id}?tab=orders`}>Orders</Btn>
+                    <Btn variant={vendor.status === "active" ? "warning" : "success"} onClick={() => toggleStatus(vendor.id, vendor.status, vendor.store_name)} disabled={actionLoading === vendor.id}>
                       {vendor.status === "active" ? "Suspend" : "Activate"}
-                    </ActionButton>
-                    <ActionButton 
-                      variant="danger"
-                      onClick={() => deleteVendor(vendor.id, vendor.store_name)}
-                      disabled={actionLoading === vendor.id}
-                      className="w-full"
-                    >
-                      Delete
-                    </ActionButton>
+                    </Btn>
+                    <Btn variant="danger" onClick={() => deleteVendor(vendor.id, vendor.store_name)} disabled={actionLoading === vendor.id}>Delete</Btn>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-6 py-4 border-t" style={{ 
-                borderColor: "var(--admin-border)",
-                background: "var(--admin-bg)"
-              }}>
-                <div className="text-sm font-medium" style={{ color: "var(--admin-text-muted)" }}>
-                  Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, totalCount)} of {totalCount} vendors
-                </div>
+              <div className="flex items-center justify-between px-5 py-3 border-t" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                  {((currentPage - 1) * ITEMS_PER_PAGE) + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, totalCount)} of {totalCount}
+                </p>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
@@ -767,30 +530,16 @@ export default function VendorsPage() {
             )}
           </>
         ) : (
-          <div className="py-20 text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full mb-4" style={{ background: "var(--admin-bg)" }}>
-              <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "var(--admin-text-muted)" }}>
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
-            </div>
-            <p className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
-              {search || statusFilter || planFilter ? "No vendors found" : "No vendors yet"}
+          <div className="py-16 text-center">
+            <p className="text-base font-medium" style={{ color: "var(--admin-text)" }}>
+              {search || statusFilter || planFilter ? "No vendors match your filters" : "No vendors yet"}
             </p>
-            <p className="text-sm mb-6" style={{ color: "var(--admin-text-muted)" }}>
-              {search || statusFilter || planFilter 
-                ? "Try adjusting your search or filters" 
-                : "Get started by adding your first vendor"}
+            <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
+              {search || statusFilter || planFilter ? "Try different search or filters" : "Add your first vendor to get started"}
             </p>
             {!search && !statusFilter && !planFilter && (
-              <Link 
-                href="/dashboard/vendors/new" 
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-white font-semibold transition-all hover:opacity-90 shadow-md"
-                style={{ background: "var(--admin-secondary)", boxShadow: "var(--admin-shadow-md)" }}
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Add Your First Vendor
+              <Link href="/dashboard/vendors/new" className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-lg font-medium text-white" style={{ background: "var(--admin-secondary)" }}>
+                Add Vendor
               </Link>
             )}
           </div>

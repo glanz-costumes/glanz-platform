@@ -78,6 +78,20 @@ const navItems: NavItem[] = [
         ),
     },
     {
+        name: "Products",
+        href: "/dashboard/products",
+        icon: (
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+            </svg>
+        ),
+    },
+    {
         name: "Promotions",
         href: "/dashboard/promotions",
         icon: (
@@ -254,7 +268,7 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
                     style={{ borderColor: "rgba(255,255,255,0.1)" }}
                 >
                     <div className="flex items-center gap-3">
-                        <div className="relative w-10 h-10 flex-shrink-0">
+                        <div className="relative w-10 h-10 flex-shrink-0 rounded-full overflow-hidden bg-white p-0.5">
                             <Image
                                 src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
                                 alt="Glanz Logo"
@@ -444,7 +458,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
                 </svg>
             </button>
             <div className="flex items-center gap-2">
-                <div className="relative w-8 h-8 flex-shrink-0">
+                <div className="relative w-8 h-8 flex-shrink-0 rounded-full overflow-hidden bg-white p-0.5">
                     <Image
                         src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"

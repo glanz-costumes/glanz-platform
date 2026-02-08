@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { usePrefetchOrders } from "@/lib/hooks/use-orders-query";
 import { usePrefetchProducts } from "@/lib/hooks/use-products-query";
+import { useVendorStore } from "@/stores/use-vendor-store";
 
 // Sub-navigation items for Analytics
 const analyticsSubItems = [
@@ -126,6 +127,7 @@ interface VendorSidebarProps {
 export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     const pathname = usePathname();
     const { signOut, user } = useAuth();
+    const { vendor, fetchVendorProfile } = useVendorStore();
     const [isLoggingOut, setIsLoggingOut] = React.useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
     const [vendorRole, setVendorRole] = React.useState<string | null>(null);
@@ -133,6 +135,11 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
     // Prefetch hooks for sidebar hover
     const prefetchOrders = usePrefetchOrders();
     const prefetchProducts = usePrefetchProducts();
+
+    // Load vendor profile so we can show owner name in sidebar
+    React.useEffect(() => {
+        if (user?.id) fetchVendorProfile();
+    }, [user?.id, fetchVendorProfile]);
 
     // Fetch user's vendor role
     React.useEffect(() => {
@@ -207,22 +214,19 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     style={{ borderColor: "rgba(255,255,255,0.1)" }}
                 >
                     <div className="flex items-center gap-3">
-                        <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-                            style={{ background: "var(--admin-secondary)" }}
-                        >
-                                <Image
-                                    src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
-                                    alt="Glanz Logo"
-                                    width={40}
-                                    height={40}
-                                    className="object-cover w-full h-full"
-                                />
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
+                            <Image
+                                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                alt="Glanz Logo"
+                                width={40}
+                                height={40}
+                                className="object-contain w-full h-full"
+                            />
                         </div>
                         <div>
                             <h2 className="font-semibold text-sm text-white">Glanz Vendor</h2>
                             <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>
-                                {user?.fullName || "Store Management"}
+                                {vendor?.owner_name || user?.fullName || "Store Management"}
                             </p>
                         </div>
                     </div>
@@ -379,16 +383,13 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
                 </svg>
             </button>
             <div className="flex items-center gap-2">
-                <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-                    style={{ background: "var(--admin-secondary)" }}
-                >
+                <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
                     <Image
                         src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"
                         width={32}
                         height={32}
-                        className="object-cover w-full h-full"
+                        className="object-contain w-full h-full"
                     />
                 </div>
                 <span className="font-semibold text-sm text-white">Glanz Vendor</span>

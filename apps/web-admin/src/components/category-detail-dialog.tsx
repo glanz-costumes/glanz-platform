@@ -5,19 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
-
-interface Category {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    image_url: string | null;
-    parent_id: string | null;
-    event_type: string | null;
-    is_active: boolean;
-    created_at: string;
-    updated_at?: string;
-}
+import type { Category } from "@/lib/categories";
 
 interface CategoryDetailDialogProps {
     open: boolean;
@@ -56,15 +44,15 @@ export function CategoryDetailDialog({
         setLoadingSubcategories(true);
         try {
             const supabase = createBrowserClient();
-            const { data, error } = await supabase
-                .from("categories")
-                .select("*")
-                .eq("parent_id", categoryId)
-                .eq("is_deleted", false)
-                .order("name", { ascending: true });
-
-            if (error) throw error;
-            setSubcategories(data || []);
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) return;
+            const res = await fetch(
+                `/api/categories?parent_id=${encodeURIComponent(categoryId)}&limit=100`,
+                { headers: { Authorization: `Bearer ${session.access_token}` } }
+            );
+            if (!res.ok) throw new Error("Failed to fetch");
+            const json = await res.json();
+            setSubcategories(json.categories || []);
         } catch (error) {
             console.error("Failed to fetch subcategories:", error);
             toast.error("Failed to load subcategories");

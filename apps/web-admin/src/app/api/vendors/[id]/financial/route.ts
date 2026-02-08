@@ -1,7 +1,10 @@
 /**
  * GET /api/vendors/[id]/financial
- * Get comprehensive vendor financial summary
- * Includes: collections, settlements, pending amounts, totals
+ * Get comprehensive vendor financial summary.
+ * Single money flow: Customer → Admin (Razorpay) → Admin pays Vendor.
+ * vendor_owes = commission to collect from vendor (legacy COD only).
+ * admin_owes = vendor payable (admin pays vendor); this is the main flow for Razorpay orders.
+ * Includes: collections, settlements, settlement pending, vendor payable, commission collected, totals.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -22,6 +25,22 @@ export async function GET(
     }
 
     const { id } = await params;
+
+    // 0. Order stats (all-time): total orders, revenue, commission
+    const { count: orderCount } = await supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", id);
+
+    const { data: orderRows } = await supabase
+      .from("orders")
+      .select("total_amount, commission_amount")
+      .eq("vendor_id", id)
+      .limit(10000);
+
+    const totalOrders = orderCount ?? 0;
+    const totalRevenue = (orderRows || []).reduce((s, o) => s + parseFloat(String(o.total_amount || "0")), 0);
+    const totalCommission = (orderRows || []).reduce((s, o) => s + parseFloat(String(o.commission_amount || "0")), 0);
     
     // Get date range from query parameters
     const { searchParams } = new URL(request.url);
@@ -62,9 +81,9 @@ export async function GET(
       return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
     }
 
-    // 2. Calculate PENDING amounts
-    let pendingVendorOwes = 0; // COD commission (vendor owes admin)
-    let pendingAdminOwes = 0;  // Online vendor payable (admin owes vendor)
+    // 2. Calculate settlement pending: commission to collect, vendor payable
+    let pendingVendorOwes = 0; // Commission pending (vendor owes admin)
+    let pendingAdminOwes = 0;  // Vendor payable pending (admin owes vendor)
     let pendingOrdersCount = 0;
 
     (pendingOrders || []).forEach((order) => {
@@ -190,10 +209,17 @@ export async function GET(
     const totalGivenByAdmin = totalSettlementsPaidToVendor;
 
     return NextResponse.json({
-      // Pending amounts (from orders not yet settled)
+      // Simple stats for vendor detail (all-time)
+      stats: {
+        total_orders: totalOrders,
+        total_revenue: totalRevenue,
+        total_commission: totalCommission,
+        pending_to_pay: pendingAdminOwes, // Admin owes vendor (from delivered, not settled)
+      },
+      // Settlement pending (from orders not yet settled)
       pending: {
-        vendor_owes: pendingVendorOwes, // COD commission pending from vendor
-        admin_owes: pendingAdminOwes,   // Vendor payable pending to vendor
+        vendor_owes: pendingVendorOwes, // Commission to be collected from vendor
+        admin_owes: pendingAdminOwes,   // Vendor payable (admin to pay vendor)
         orders_count: pendingOrdersCount,
         net_amount: pendingVendorOwes - pendingAdminOwes,
       },

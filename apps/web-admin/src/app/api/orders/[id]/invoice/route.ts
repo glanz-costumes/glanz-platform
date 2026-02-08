@@ -300,12 +300,12 @@ export async function GET(
     doc.text("Payment Method:", 50, doc.y);
     doc.font("Helvetica-Bold");
     const paymentMethod = order.payment_method_at_order_time;
-    const paymentMethodDisplay = paymentMethod === "cod" || paymentMethod === "cash_on_delivery"
-      ? "Cash on Delivery"
-      : paymentMethod === "razorpay" || paymentMethod === "online"
-      ? "Online Payment (Razorpay)"
+    const paymentMethodDisplay = paymentMethod === "razorpay" || paymentMethod === "online"
+      ? "Razorpay"
       : paymentMethod === "stripe"
-      ? "Online Payment (Stripe)"
+      ? "Online"
+      : paymentMethod === "cod" || paymentMethod === "cash_on_delivery"
+      ? "Online"
       : paymentMethod?.toUpperCase() || "N/A";
     doc.text(paymentMethodDisplay, 150, doc.y);
     

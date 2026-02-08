@@ -19,6 +19,7 @@ interface UseOrderDetailReturn {
   error: string | null;
   updating: boolean;
   verifyingPayment: string | null;
+  markingPaymentPaid: string | null;
   refetch: () => Promise<void>;
   updateStatus: (data: {
     status: string;
@@ -35,6 +36,7 @@ interface UseOrderDetailReturn {
     settlementNotes?: string;
   }) => Promise<void>;
   verifyPayment: (payment: Payment) => Promise<void>;
+  markPaymentPaid: (payment: Payment) => Promise<void>;
 }
 
 /**
@@ -75,6 +77,7 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState<string | null>(null);
+  const [markingPaymentPaid, setMarkingPaymentPaid] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -154,22 +157,7 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         throw new Error(errorData.error || "Failed to update order");
       }
 
-      // Check if this is a COD order being marked as delivered
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
-      const isMarkedDelivered = data.status === "delivered" && order.status !== "delivered";
-      
-      if (isCOD && isMarkedDelivered) {
-        toast.success("Order marked as delivered", {
-          description: `Payment of ₹${new Intl.NumberFormat("en-IN", {
-            style: "currency",
-            currency: "INR",
-            maximumFractionDigits: 0,
-          }).format(order.total_amount)} collected by vendor. Payment status updated to completed.`
-        });
-      } else {
-        toast.success("Order updated successfully");
-      }
+      toast.success("Order updated successfully");
       
       await fetchData(); // Refresh order data
       
@@ -204,12 +192,8 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         return;
       }
 
-      // Validate settlement amount based on payment method
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
-      const expectedAmount = isCOD 
-        ? (order.commission_amount || 0)  // COD: Vendor owes commission
-        : (order.vendor_payable || 0);     // Online: Admin owes vendor
+      // Settlement: admin pays vendor (vendor payable only; all admin orders are online)
+      const expectedAmount = order.vendor_payable || 0;
 
       if (data.settlementAmount) {
         const amount = parseFloat(data.settlementAmount);
@@ -217,8 +201,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
           toast.error("Invalid amount", { description: "Please enter a valid positive number" });
           return;
         }
-        
-        // Allow 1% tolerance for rounding
         const tolerance = expectedAmount * 0.01;
         if (amount < (expectedAmount - tolerance) || amount > (expectedAmount + tolerance)) {
           const expectedDisplay = new Intl.NumberFormat("en-IN", {
@@ -226,11 +208,8 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
             currency: "INR",
             maximumFractionDigits: 0,
           }).format(expectedAmount);
-          const direction = isCOD 
-            ? `Vendor should pay commission of ${expectedDisplay} to admin`
-            : `Admin should pay ${expectedDisplay} to vendor`;
-          toast.error("Invalid settlement amount", { 
-            description: `Expected: ${expectedDisplay}. ${direction}` 
+          toast.error("Invalid settlement amount", {
+            description: `Expected vendor payable: ${expectedDisplay}. Admin pays this amount to vendor.`,
           });
           return;
         }
@@ -343,15 +322,56 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
     }
   }, [orderId, fetchData]);
 
+  const markPaymentPaid = useCallback(async (payment: Payment) => {
+    if (payment.gateway !== "razorpay") {
+      toast.error("Only Razorpay payments can be marked as paid here");
+      return;
+    }
+    if (payment.status === "completed") {
+      toast.info("Payment is already completed");
+      return;
+    }
+    try {
+      setMarkingPaymentPaid(payment.id);
+      const token = await getAuthToken();
+      if (!token) {
+        toast.error("Session expired. Please login again.");
+        return;
+      }
+      const response = await fetch(`/api/payments/${payment.id}/mark-paid`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Failed to mark payment as paid");
+      }
+      toast.success("Payment marked as paid", {
+        description: "Order payment and status have been updated.",
+      });
+      await fetchData();
+    } catch (err: unknown) {
+      toast.error("Failed to mark as paid", {
+        description: err instanceof Error ? err.message : "Unknown error",
+      });
+    } finally {
+      setMarkingPaymentPaid(null);
+    }
+  }, [fetchData]);
+
   return {
     order,
     loading,
     error,
     updating,
     verifyingPayment,
+    markingPaymentPaid,
     refetch: fetchData,
     updateStatus,
     updateSettlement,
     verifyPayment,
+    markPaymentPaid,
   };
 }

@@ -188,7 +188,7 @@ export async function POST(request: NextRequest) {
         console.log("[POST /api/orders] Vendor ID:", vendorId);
 
         const body = await request.json();
-        console.log("[POST /api/orders] Request body:", JSON.stringify({ ...body, items: body.items?.map((i: any) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity, unit_price: i.unit_price })) }, null, 2));
+        console.log("[POST /api/orders] Request body:", JSON.stringify({ ...body, items: body.items?.map((i: { product_id?: string; variant_id?: string; quantity?: number; unit_price?: number }) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity, unit_price: i.unit_price })) }, null, 2));
         
         const {
             customerEmail,
@@ -197,12 +197,20 @@ export async function POST(request: NextRequest) {
             items, // Array of { product_id, variant_id, quantity, unit_price }
             shippingAddress, // { full_name, phone, address_line1, address_line2, landmark, city, state, pincode, country }
             shippingAmount = 0,
-            taxAmount = 0,
             discountAmount = 0,
             customerNotes,
             vendorNotes,
-            paymentGateway = "cash_on_delivery",
+            paymentGateway = "razorpay", // Vendor panel: online (Razorpay) only; no COD
         } = body;
+        // Tax is always 18% of subtotal, applied by backend (client taxAmount is ignored)
+
+        // Vendor panel supports only Razorpay / online payment
+        if (paymentGateway === "cash_on_delivery") {
+            return NextResponse.json(
+                { error: "Cash on Delivery is not available. Use Razorpay (online payment) only." },
+                { status: 400 }
+            );
+        }
 
         // Validate required fields
         if (!customerEmail || !customerEmail.trim()) {
@@ -359,7 +367,9 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        const totalAmount = subtotal + (shippingAmount || 0) + (taxAmount || 0) - (discountAmount || 0);
+        // Apply 18% tax on subtotal (backend-only; vendor cannot override)
+        const taxAmount = Math.round(subtotal * 0.18 * 100) / 100;
+        const totalAmount = subtotal + (shippingAmount || 0) + taxAmount - (discountAmount || 0);
 
         // Generate order number (format: ORD-YYYYMMDD-XXXXX)
         const date = new Date();
@@ -377,7 +387,7 @@ export async function POST(request: NextRequest) {
                 shipping_address_id: address.id,
                 status: "pending",
                 subtotal: subtotal,
-                tax_amount: taxAmount || 0,
+                tax_amount: taxAmount,
                 shipping_amount: shippingAmount || 0,
                 discount_amount: discountAmount || 0,
                 total_amount: totalAmount,
@@ -495,12 +505,12 @@ export async function POST(request: NextRequest) {
                     day: "numeric",
                 }),
                 totalAmount: completeOrder.total_amount,
-                items: completeOrder.order_items?.map((item: any) => ({
+                items: completeOrder.order_items?.map((item: { product_name?: string; variant_name?: string; quantity?: number; unit_price?: unknown; total_price?: unknown }) => ({
                     productName: item.product_name,
                     variantName: item.variant_name || undefined,
                     quantity: item.quantity,
-                    unitPrice: parseFloat(item.unit_price.toString()),
-                    totalPrice: parseFloat(item.total_price.toString()),
+                    unitPrice: parseFloat(String(item.unit_price ?? 0)),
+                    totalPrice: parseFloat(String(item.total_price ?? 0)),
                 })) || [],
                 shippingAddress: {
                     fullName: address.full_name,

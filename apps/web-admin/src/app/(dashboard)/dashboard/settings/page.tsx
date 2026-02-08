@@ -438,10 +438,10 @@ function CommissionTaxTab({
     { key: "base", label: "Base Plan", color: "var(--admin-success)" },
     { key: "growth", label: "Growth Plan", color: "var(--admin-secondary)" },
   ];
+  // Admin: Razorpay/Online only for new orders; COD not shown in matrix
   const paymentMethods = [
-    { key: "upi", label: "UPI / Razorpay / Stripe", aliases: ["upi", "razorpay", "stripe", "paytm", "phonepe", "googlepay"] },
+    { key: "upi", label: "Razorpay / Online", aliases: ["upi", "razorpay", "stripe", "paytm", "phonepe", "googlepay"] },
     { key: "bank", label: "Bank Transfer", aliases: ["bank", "bank_transfer", "neft", "rtgs", "imps"] },
-    { key: "cod", label: "Cash on Delivery", aliases: ["cod", "cash_on_delivery", "cash"] },
   ];
 
   // Preview calculation state
@@ -643,8 +643,7 @@ function CommissionTaxTab({
         <div className="mt-4 p-3 rounded-lg text-xs" style={{ background: "var(--admin-info-light)", color: "var(--admin-info-dark)" }}>
           <p className="font-medium mb-1">💡 Note:</p>
           <ul className="list-disc list-inside space-y-1">
-            <li>UPI rates also apply to Razorpay, Stripe, Paytm, PhonePe, Google Pay</li>
-            <li>COD rates also apply to Cash on Delivery</li>
+            <li>Razorpay/Online rates apply to all admin-created orders</li>
             <li>Changes take effect for new orders only (existing orders use rates at order time)</li>
             <li>Rates are stored as percentages (e.g., 10.00 = 10%)</li>
           </ul>

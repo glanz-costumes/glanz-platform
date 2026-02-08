@@ -42,10 +42,37 @@ export function useProductsQuery(filters: ProductFilters = {}) {
             });
         },
         enabled: !!vendorId,
-        staleTime: 60 * 1000, // 60 seconds
-        gcTime: 5 * 60 * 1000, // 5 minutes
-        placeholderData: (previousData) => previousData, // Keep previous data while fetching
+        staleTime: 2 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+        placeholderData: (previousData) => previousData,
     });
+}
+
+/**
+ * Prefetch next page for instant pagination
+ */
+export function usePrefetchProductsNextPage() {
+    const queryClient = useQueryClient();
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+
+    return React.useCallback(
+        (filters: ProductFilters) => {
+            if (!vendorId) return;
+            const page = filters.page || 1;
+            const limit = filters.limit || ITEMS_PER_PAGE;
+            queryClient.prefetchQuery({
+                queryKey: productKeys.list({ ...filters, page: page + 1 }),
+                queryFn: () =>
+                    ProductsService.fetchProducts({
+                        ...filters,
+                        page: page + 1,
+                        limit,
+                    }),
+                staleTime: 2 * 60 * 1000,
+            });
+        },
+        [queryClient, vendorId]
+    );
 }
 
 /**

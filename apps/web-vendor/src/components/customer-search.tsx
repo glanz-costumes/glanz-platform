@@ -58,7 +58,7 @@ export function CustomerSearch({ onSelectCustomer, selectedCustomer, required = 
                 method: "GET",
             });
 
-            const customersWithAddresses = (result.customers || []).map((customer: any) => ({
+            const customersWithAddresses = (result.customers || []).map((customer: Customer) => ({
                 ...customer,
                 addresses: Array.isArray(customer.addresses) ? customer.addresses : [],
             }));

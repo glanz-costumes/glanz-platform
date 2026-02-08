@@ -65,6 +65,7 @@ const UPI_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 // Schema Definition - Slug removed from validation as it's not editable
 const storeSchema = z.object({
     store_name: z.string().min(3, "Store name must be at least 3 characters"),
+    owner_name: z.string().optional(),
     description: z.string().optional(),
     business_name: z.string().optional(),
     gst_number: z
@@ -118,6 +119,7 @@ export default function MyStorePage() {
         resolver: zodResolver(storeSchema),
         defaultValues: {
             store_name: "",
+            owner_name: "",
             description: "",
             business_name: "",
             gst_number: "",
@@ -138,6 +140,7 @@ export default function MyStorePage() {
         values: vendor
             ? {
                   store_name: vendor.store_name || "",
+                  owner_name: vendor.owner_name || "",
                   description: vendor.description || "",
                   business_name: vendor.business_name || "",
                   gst_number: vendor.gst_number || "",
@@ -161,6 +164,31 @@ export default function MyStorePage() {
     useEffect(() => {
         fetchVendorProfile();
     }, [fetchVendorProfile]);
+
+    // Sync form with vendor when vendor first loads (ensures owner_name and all fields are populated and editable)
+    useEffect(() => {
+        if (!vendor) return;
+        form.reset({
+            store_name: vendor.store_name || "",
+            owner_name: vendor.owner_name ?? "",
+            description: vendor.description || "",
+            business_name: vendor.business_name || "",
+            gst_number: vendor.gst_number || "",
+            pan_number: vendor.pan_number || "",
+            email: vendor.email || "",
+            phone: vendor.phone || "",
+            address_line1: vendor.address_line1 || "",
+            city: vendor.city || "",
+            state: vendor.state || "",
+            pincode: vendor.pincode || "",
+            country: vendor.country || "India",
+            bank_account_number: vendor.bank_account_number || "",
+            bank_ifsc_code: vendor.bank_ifsc_code || "",
+            bank_account_holder_name: vendor.bank_account_holder_name || "",
+            bank_name: vendor.bank_name || "",
+            bank_upi: vendor.bank_upi || "",
+        });
+    }, [vendor?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Pincode Lookup Logic
     const pincode = form.watch("pincode");
@@ -326,7 +354,7 @@ export default function MyStorePage() {
             <div className="grid gap-6">
                 {/* Profile Tab */}
                 {activeTab === "profile" && (
-                    <Section title="Basic Information" description="Set your store name and basics">
+                    <Section title="Basic Information" description="Set your store name, owner name and basics">
                         <div className="grid gap-4 md:grid-cols-2">
                             <div className="md:col-span-2">
                                 <InputGroup label="Store Name" required error={form.formState.errors.store_name?.message}>
@@ -337,7 +365,18 @@ export default function MyStorePage() {
                                     />
                                 </InputGroup>
                             </div>
-                            {/* Slug field removed as requested */}
+                            <div className="md:col-span-2">
+                                <InputGroup label="Owner Name" error={form.formState.errors.owner_name?.message}>
+                                    <input
+                                        type="text"
+                                        {...form.register("owner_name")}
+                                        className="w-full px-3 py-2 rounded-lg border bg-[var(--admin-bg)] border-[var(--admin-border)] text-[var(--admin-text)] placeholder-[var(--admin-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-secondary)]"
+                                        placeholder="e.g. Your full name"
+                                        autoComplete="name"
+                                    />
+                                    <p className="text-xs text-[var(--admin-text-muted)] mt-1">Name of the store owner or proprietor. This appears in the sidebar.</p>
+                                </InputGroup>
+                            </div>
                             <div className="md:col-span-2">
                                 <InputGroup label="Description" error={form.formState.errors.description?.message}>
                                     <textarea

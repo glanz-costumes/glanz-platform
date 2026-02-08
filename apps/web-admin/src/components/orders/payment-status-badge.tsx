@@ -44,14 +44,9 @@ export const PaymentStatusBadge = React.memo<PaymentStatusBadgeProps>(({ payment
       >
         {displayName}
       </span>
-      {payment.gateway === "razorpay" && payment.gateway_payment_id && (
+      {(payment.gateway === "razorpay" || payment.gateway === "stripe") && (
         <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-          Razorpay
-        </span>
-      )}
-      {payment.gateway === "cash_on_delivery" && (
-        <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-          COD
+          {payment.gateway === "razorpay" ? "Razorpay" : "Online"}
         </span>
       )}
     </div>

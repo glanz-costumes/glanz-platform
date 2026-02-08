@@ -233,7 +233,7 @@ export function ProductPicker({ products, isLoading = false, onSelectProduct, on
                                             {/* Default variant (product base) */}
                                             <button
                                                 type="button"
-                                                onClick={() => handleVariantSelect(product, undefined as any)}
+                                                onClick={() => handleVariantSelect(product, undefined)}
                                                 className="w-full text-left p-2 rounded border transition-colors"
                                                 style={{
                                                     background: "var(--admin-bg-card)",

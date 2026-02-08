@@ -30,19 +30,18 @@ export async function GET(request: NextRequest) {
         const categoryId = searchParams.get("category_id");
         const isActive = searchParams.get("is_active");
         const page = parseInt(searchParams.get("page") || "1");
-        const limit = parseInt(searchParams.get("limit") || "20");
+        const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
 
-        // Build query - only fetch non-deleted products
+        // Slim select for list: skip description, image_urls, meta_*, etc. for faster response
+        const listSelect = `
+            id, name, slug, primary_image_url, base_price, compare_at_price, is_active,
+            total_stock, track_inventory, low_stock_threshold, created_at, updated_at, category_id,
+            category:categories(id, name, slug),
+            variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
+        `;
         let query = supabase
             .from("products")
-            .select(
-                `
-                *,
-                category:categories(id, name, slug),
-                variants:product_variants(*)
-            `,
-                { count: "exact" }
-            )
+            .select(listSelect, { count: "exact" })
             .eq("vendor_id", vendorId)
             .eq("is_deleted", false)
             .order("created_at", { ascending: false });

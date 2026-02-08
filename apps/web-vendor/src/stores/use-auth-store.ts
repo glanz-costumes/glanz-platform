@@ -57,6 +57,32 @@ export const useAuthStore = create<AuthState>((set) => ({
                 return;
             }
 
+            if (userData.role !== "vendor") {
+                set({ user: null, isVendor: false, isLoading: false });
+                return;
+            }
+
+            // Require a vendor record (row in vendors for this user_id)
+            const { data: vendorRow, error: vendorError } = await supabase
+                .from("vendors")
+                .select("id")
+                .eq("user_id", authUser.id)
+                .maybeSingle();
+
+            if (vendorError || !vendorRow) {
+                set({
+                    user: {
+                        id: userData.id,
+                        email: userData.email,
+                        role: userData.role,
+                        fullName: userData.full_name || "",
+                    },
+                    isVendor: false,
+                    isLoading: false,
+                });
+                return;
+            }
+
             set({
                 user: {
                     id: userData.id,
@@ -64,7 +90,7 @@ export const useAuthStore = create<AuthState>((set) => ({
                     role: userData.role,
                     fullName: userData.full_name || "",
                 },
-                isVendor: userData.role === "vendor",
+                isVendor: true,
                 isLoading: false,
             });
         } catch (error) {

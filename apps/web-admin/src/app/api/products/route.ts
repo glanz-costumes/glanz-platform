@@ -44,11 +44,12 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const vendorId = searchParams.get("vendorId");
+    const categoryId = searchParams.get("categoryId");
     const search = searchParams.get("search");
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "50");
 
-    // Build query - only show available products
+    // Build query - all non-deleted products for admin list
     let query = supabase
       .from("products")
       .select(`
@@ -57,14 +58,18 @@ export async function GET(request: NextRequest) {
           id,
           store_name,
           email
-        )
+        ),
+        category:categories(id, name)
       `, { count: "exact" })
       .eq("is_deleted", false)
-      .eq("is_active", true)
       .order("created_at", { ascending: false });
 
     if (vendorId) {
       query = query.eq("vendor_id", vendorId);
+    }
+
+    if (categoryId) {
+      query = query.eq("category_id", categoryId);
     }
 
     if (search) {
@@ -83,66 +88,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Get product variants for each product - only available variants with stock > 0
     const productIds = products?.map((p: any) => p.id) || [];
-    let allVariants: any[] = [];
-    let availableVariants: any[] = [];
-    
+    const variantsMap = new Map<string, any[]>();
+
     if (productIds.length > 0) {
-      // Get all variants to check if product has variants
-      const { data: allVariantsData } = await supabase
+      const { data: variantsData } = await supabase
         .from("product_variants")
-        .select("product_id")
+        .select("id, product_id, sku, name, size, color, price, stock_quantity, is_available, image_url")
         .in("product_id", productIds)
         .eq("is_deleted", false);
-      
-      allVariants = allVariantsData || [];
-      
-      // Get only available variants with stock > 0 for display - only needed columns
-      const { data: availableVariantsData } = await supabase
-        .from("product_variants")
-        .select("id, product_id, sku, name, size, color, style, material, price, compare_at_price, stock_quantity, is_available, image_url")
-        .in("product_id", productIds)
-        .eq("is_deleted", false)
-        .eq("is_available", true)
-        .gt("stock_quantity", 0);
 
-      availableVariants = availableVariantsData || [];
+      (variantsData || []).forEach((v: any) => {
+        if (!variantsMap.has(v.product_id)) variantsMap.set(v.product_id, []);
+        variantsMap.get(v.product_id)!.push(v);
+      });
     }
 
-    // Group products by whether they have variants (any variants, not just with stock)
-    const productsThatHaveVariants = new Set(allVariants.map((v: any) => v.product_id));
-    
-    // Group available variants by product_id (only variants with stock > 0)
-    const availableVariantsMap = new Map<string, any[]>();
-    availableVariants.forEach((variant) => {
-      const productId = variant.product_id;
-      if (!availableVariantsMap.has(productId)) {
-        availableVariantsMap.set(productId, []);
-      }
-      availableVariantsMap.get(productId)!.push(variant);
-    });
-
-    // Filter products: show only products that have:
-    // 1. Has variants AND at least one variant has stock > 0, OR
-    // 2. No variants AND total_stock > 0
-    const availableProducts = products?.filter((product: any) => {
-      const hasVariants = productsThatHaveVariants.has(product.id);
-      
-      if (hasVariants) {
-        // Product has variants - show only if at least one variant has stock > 0
-        const availableProductVariants = availableVariantsMap.get(product.id) || [];
-        return availableProductVariants.length > 0;
-      } else {
-        // Product has no variants - check total_stock
-        return (product.total_stock || 0) > 0;
-      }
-    }) || [];
-
-    // Add variants to products
-    const productsWithVariants = availableProducts.map((product: any) => ({
+    const productsWithVariants = (products || []).map((product: any) => ({
       ...product,
-      variants: availableVariantsMap.get(product.id) || [],
+      variants: variantsMap.get(product.id) || [],
     }));
 
     return NextResponse.json({

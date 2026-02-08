@@ -27,10 +27,12 @@ export default function OrderDetailPage() {
     error,
     updating,
     verifyingPayment,
+    markingPaymentPaid,
     refetch,
     updateStatus,
     updateSettlement,
     verifyPayment,
+    markPaymentPaid,
   } = useOrderDetail({ orderId });
 
   // UI state
@@ -640,7 +642,9 @@ export default function OrderDetailPage() {
   const getPaymentMethodDisplay = (method: string | null) => {
     if (!method) return "N/A";
     if (method === "razorpay") return "Razorpay";
-    if (method === "cash_on_delivery" || method === "cod") return "Cash on Delivery";
+    if (method === "stripe") return "Online";
+    // Legacy COD orders: show as Online for consistency (admin no longer uses COD)
+    if (method === "cash_on_delivery" || method === "cod") return "Online";
     return method.charAt(0).toUpperCase() + method.slice(1);
   };
 
@@ -870,19 +874,19 @@ export default function OrderDetailPage() {
             ) : (
               <>
                 <div className="flex justify-between">
-                  <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Customer Paid:</span>
+                  <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Customer paid (Razorpay):</span>
                   <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                     {formatCurrency(order.total_amount)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Commission:</span>
+                  <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Commission (admin keeps):</span>
                   <span className="text-sm font-semibold" style={{ color: "var(--admin-error-dark)" }}>
-                    -{formatCurrency(commissionBreakdown.amount)}
+                    −{formatCurrency(commissionBreakdown.amount)}
                   </span>
                 </div>
                 <div className="flex justify-between pt-2 border-t" style={{ borderColor: "var(--admin-border)" }}>
-                  <span className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>Vendor Receivable:</span>
+                  <span className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>Vendor payable (admin pays vendor):</span>
                   <span className="text-lg font-bold" style={{ color: "var(--admin-success-dark)" }}>
                     {formatCurrency(commissionBreakdown.vendorPayable)}
                   </span>
@@ -892,16 +896,21 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        {/* Money Flow */}
+        {/* Money Flow - Single flow: Customer → Admin (Razorpay) → Admin pays Vendor */}
         <div className="mb-5 p-4 rounded-lg border" style={{ background: "var(--admin-bg)", borderColor: "var(--admin-border)" }}>
           <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: "var(--admin-text-muted)" }}>
-            Money Flow:
+            Money Flow
           </p>
           <p className="text-base font-semibold" style={{ color: "var(--admin-text)" }}>
-            {isCOD 
-              ? "Customer → Vendor → Admin (Commission)" 
+            {isCOD
+              ? "Customer → Vendor → Admin (Commission)"
               : "Customer → Admin → Vendor"}
           </p>
+          {!isCOD && (
+            <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
+              Customer paid via Razorpay. Settlement: admin pays vendor (vendor payable).
+            </p>
+          )}
         </div>
 
         {/* Settlement Status */}
@@ -1034,7 +1043,7 @@ export default function OrderDetailPage() {
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <p className="font-medium text-sm mb-2" style={{ color: "var(--admin-text)" }}>
-                        Gateway: {payment.gateway === "razorpay" ? "Razorpay" : payment.gateway === "cash_on_delivery" ? "Cash on Delivery" : payment.gateway}
+                        Gateway: {payment.gateway === "razorpay" ? "Razorpay" : payment.gateway === "cash_on_delivery" ? "Online" : payment.gateway}
                       </p>
                       <PaymentStatusBadge payment={payment} />
                     </div>
@@ -1043,25 +1052,47 @@ export default function OrderDetailPage() {
                     </p>
                   </div>
                   
-                  {payment.gateway === "razorpay" && payment.gateway_payment_id && (
-                    <button
-                      onClick={() => verifyPayment(payment)}
-                      disabled={verifyingPayment === payment.id}
-                      className="mt-3 px-4 py-2 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ background: "var(--admin-secondary)" }}
-                    >
-                      {verifyingPayment === payment.id ? (
-                        <span className="flex items-center gap-2">
-                          <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Verifying...
-                        </span>
-                      ) : (
-                        "Verify with Razorpay"
+                  {payment.gateway === "razorpay" && payment.status !== "completed" && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {payment.gateway_payment_id && (
+                        <button
+                          onClick={() => verifyPayment(payment)}
+                          disabled={verifyingPayment === payment.id || markingPaymentPaid === payment.id}
+                          className="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ background: "var(--admin-secondary)" }}
+                        >
+                          {verifyingPayment === payment.id ? (
+                            <span className="flex items-center gap-2">
+                              <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Verifying...
+                            </span>
+                          ) : (
+                            "Verify with Razorpay"
+                          )}
+                        </button>
                       )}
-                    </button>
+                      <button
+                        onClick={() => markPaymentPaid(payment)}
+                        disabled={verifyingPayment === payment.id || markingPaymentPaid === payment.id}
+                        className="px-4 py-2 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                        style={{ background: "var(--admin-success-dark)" }}
+                      >
+                        {markingPaymentPaid === payment.id ? (
+                          <span className="flex items-center gap-2">
+                            <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Marking…
+                          </span>
+                        ) : (
+                          "Mark as paid"
+                        )}
+                      </button>
+                    </div>
                   )}
                   
                   {payment.gateway_payment_id && (
@@ -1459,20 +1490,6 @@ export default function OrderDetailPage() {
                   <option value="returned">Returned</option>
                   <option value="refunded">Refunded</option>
                 </select>
-                {/* COD Warning for Delivered Status */}
-                {newStatus === "delivered" && isCOD && (
-                  <div className="mt-2 p-3 rounded-lg text-sm" style={{ 
-                    background: "var(--admin-warning-light)", 
-                    color: "var(--admin-warning-dark)",
-                    border: "1px solid var(--admin-warning)"
-                  }}>
-                    <p className="font-semibold mb-1">💰 Cash on Delivery Order</p>
-                    <p className="text-xs">
-                      Marking this order as "Delivered" means the vendor has collected cash payment (₹{formatCurrency(order.total_amount)}) from the customer. 
-                      The payment status will be automatically updated to "Completed".
-                    </p>
-                  </div>
-                )}
               </div>
               {newStatus === "shipped" && (
                 <>
@@ -1595,32 +1612,26 @@ export default function OrderDetailPage() {
               Update Settlement
             </h3>
             
-            {/* Info Box */}
+            {/* Info Box: Vendor payable (admin pays vendor) or Commission collected (legacy COD) */}
             <div className="mb-4 p-3 rounded-lg text-sm" style={{ 
-              background: (order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery") 
-                ? "var(--admin-warning-light)" 
-                : "var(--admin-info-light)", 
-              color: (order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery")
-                ? "var(--admin-warning-dark)"
-                : "var(--admin-info-dark)"
+              background: "var(--admin-info-light)", 
+              color: "var(--admin-info-dark)"
             }}>
               {order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery" ? (
                 <div>
-                  <p className="font-semibold mb-1">💰 Cash on Delivery (COD) Order</p>
-                  <p className="text-xs mb-2">Vendor collected full amount from customer. Vendor owes commission to admin.</p>
+                  <p className="font-semibold mb-1">Commission to be collected</p>
+                  <p className="text-xs mb-2">Legacy order: vendor owes commission to admin.</p>
                   <p className="font-medium">
-                    Expected Settlement Amount: <span className="text-red-600">{formatCurrency(order.commission_amount || 0)}</span>
+                    Expected amount: <span className="text-red-600">{formatCurrency(order.commission_amount || 0)}</span>
                   </p>
-                  <p className="text-xs mt-1 opacity-75">This is the commission amount vendor must pay to admin.</p>
                 </div>
               ) : (
                 <div>
-                  <p className="font-semibold mb-1">💳 Online Payment (Razorpay/UPI/Bank)</p>
-                  <p className="text-xs mb-2">Admin collected full amount from customer. Admin owes vendor their share after commission.</p>
+                  <p className="font-semibold mb-1">Vendor payable</p>
+                  <p className="text-xs mb-2">Vendor payable: admin pays this amount to vendor (Razorpay order).</p>
                   <p className="font-medium">
-                    Expected Settlement Amount: <span className="text-green-600">{formatCurrency(order.vendor_payable || 0)}</span>
+                    Expected settlement amount: <span className="text-green-600">{formatCurrency(order.vendor_payable || 0)}</span>
                   </p>
-                  <p className="text-xs mt-1 opacity-75">This is the amount admin must pay to vendor (Total - Commission).</p>
                 </div>
               )}
             </div>

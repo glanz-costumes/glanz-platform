@@ -44,10 +44,10 @@ export async function GET(
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    // Select only needed columns (exclude large JSONB/text fields if not needed)
+    // Select all vendor columns for full detail view
     const { data: vendor, error } = await supabase
       .from("vendors")
-      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, business_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, created_at, updated_at")
+      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, subscription_start_date, subscription_end_date, subscription_amount_paid, subscription_payment_reference, subscription_status, business_name, owner_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, created_at, updated_at")
       .eq("id", id)
       .single();
 
