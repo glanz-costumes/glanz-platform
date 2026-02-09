@@ -1,0 +1,23 @@
+﻿feat: vendor stores, navigation performance, and brand synchronization
+
+Vendor Store Implementation:
+- Implement dynamic vendor store pages at `/vendors/[slug]` with vendor-specific collections and filtering.
+- Update "Sold by" and "More from seller" links to point to the new store pages.
+- Add vendor profile details, ratings, and descriptions to store headers.
+
+Performance & Reliability:
+- Fix infinite loop in `useProductFilters.ts` by decoupling filter synchronization from effect triggers.
+- Resolve infinite loading issue in the cart page related to vendor-grouped fetching.
+- Fix web-vendor build error by removing leftover merge conflict markers in CSS.
+
+Brand Identity & Synchronization:
+- Standardize "GLANZ" logo typography: Uppercase, Playfair Display, and tight tracking.
+- Sync brand logo color to specific red (#da3d34) across Header, Footer, and Mobile Menu.
+- Enhance Login and Signup pages with the stylized brand logo and text.
+
+UX & UI Refinements:
+- Fix text clipping in homepage Collection cards by robustly hiding text with opacity and scale.
+- Remove redundant 0 counts/ratings from Featured Store cards for a cleaner vendor listing.
+- Implement "Card style" grouping for vendor items on product and cart pages.
+- Standardize spacing and responsive behavior for category search and product grids.
+
