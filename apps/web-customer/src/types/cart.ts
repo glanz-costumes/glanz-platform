@@ -15,6 +15,7 @@ export interface CartItemDB {
     updated_at: string;
     product: {
         id: string;
+        vendor_id: string;
         name: string;
         slug: string;
         base_price: number;
@@ -46,6 +47,8 @@ export interface CartItem {
     id: string;
     productId: string;
     variantId: string;
+    vendorId?: string;
+    vendorName?: string;
     name: string;
     price: number;
     originalPrice?: number;

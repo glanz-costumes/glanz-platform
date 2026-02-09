@@ -1,20 +1,23 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { HeroBanner, type HeroBannerData } from "@/components/home/hero-banner";
 import { CategoryGrid } from "@/components/category-grid";
 import { ProductGrid } from "@/components/product-grid";
+import { ProductCard } from "@/components/product-card";
+import { VisualCategoryCard } from "@/components/home/visual-category-card";
+import { ReviewCard } from "@/components/home/review-card";
+import { VendorCard } from "@/components/home/vendor-card";
 import { TrustBadges } from "@/components/trust-badges";
-import { PromotionalBanner } from "@/components/promotional-banner";
-import { NewsletterSection } from "@/components/newsletter-section";
 import Link from "next/link";
 import type { Metadata } from "next";
 import Script from "next/script";
 
 // Import types from centralized types directory
-import type { BannerRow, PromotionRow, ProductWithVariants } from "@/types";
+import type { BannerRow, PromotionRow, ProductWithVariants, Category, FormattedProduct } from "@/types";
 
 // Import services
-import { getBanners, getNewArrivals, getBestSellers, getPromotions, getTopCategories } from "@/services";
+import { getBanners, getNewArrivals, getBestSellers, getPromotions, getFeaturedProducts, getTrendingProducts, getGenderMinPrices, getTopReviews, getFeaturedVendors, getTopCategories } from "@/services";
 
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -59,7 +62,7 @@ export default async function Home() {
     const supabase = createServerClient(cookieStore);
 
     // Schema Markup for Organization/Website
-    const jsonLd = {
+    const jsonLd: Record<string, unknown> = {
         "@context": "https://schema.org",
         "@type": "WebSite",
         name: "Glanz Costumes",
@@ -72,12 +75,17 @@ export default async function Home() {
     };
 
     // Fetch categories, products, and banners in parallel using services
-    const [categories, newArrivals, bestSellers, rawBanners, rawPromotions] = await Promise.all([
-        getTopCategories(supabase, 4).then((res) => res.data || []),
+    const [categories, newArrivals, bestSellers, rawBanners, rawPromotions, featuredProducts, trendingProducts, genderMinPrices, topReviews, featuredVendors]: [Category[], ProductWithVariants[], ProductWithVariants[], BannerRow[], PromotionRow[], ProductWithVariants[], ProductWithVariants[], Record<string, number>, any[], any[]] = await Promise.all([
+        getTopCategories(supabase, 14).then((res) => (res.data || []) as Category[]),
         getNewArrivals(supabase, 8),
         getBestSellers(supabase, 8),
         getBanners(supabase),
         getPromotions(supabase, 8),
+        getFeaturedProducts(supabase, 10),
+        getTrendingProducts(supabase, 10),
+        getGenderMinPrices(supabase),
+        getTopReviews(supabase, 6),
+        getFeaturedVendors(supabase, 6),
     ]);
 
     // Map banners to component format
@@ -135,6 +143,9 @@ export default async function Home() {
             };
         }
 
+        // Calculate total stock across all variants
+        const totalStock = variants.reduce((sum: number, v: { stock_quantity: number }) => sum + (v.stock_quantity || 0), 0);
+
         return {
             id: p.id,
             name: p.name,
@@ -148,17 +159,24 @@ export default async function Home() {
             slug: p.slug,
             isNew: new Date(p.created_at) > thirtyDaysAgo,
             inStock: availableVariants.length > 0,
+            // Rating info from DB
+            ratingAverage: p.rating_average || undefined,
+            ratingCount: p.rating_count || undefined,
+            // Stock for urgency badge
+            stockQuantity: totalStock,
             variantCount: availableVariants.length,
             singleVariant,
         };
     };
 
-    const formattedNewArrivals = newArrivals.map(formatProduct);
-    const formattedBestSellers = bestSellers.map(formatProduct);
-    const formattedPromotions = (rawPromotions as unknown as PromotionRow[])
+    const formattedNewArrivals: FormattedProduct[] = newArrivals.map(formatProduct);
+    const formattedBestSellers: FormattedProduct[] = bestSellers.map(formatProduct);
+    const formattedPromotions: FormattedProduct[] = rawPromotions
         .flatMap((p: PromotionRow) => p.products)
         .filter((p): p is ProductWithVariants => !!p)
         .map((p: ProductWithVariants) => formatProduct(p));
+    const formattedFeaturedProducts: FormattedProduct[] = featuredProducts.map(formatProduct);
+    const formattedTrendingProducts: FormattedProduct[] = trendingProducts.map(formatProduct);
 
     return (
         <main className="min-h-screen bg-background">
@@ -167,78 +185,207 @@ export default async function Home() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            {/* Hero Section - Premium Sales-Optimized Banner */}
+
+            {/* 1) Hero Section */}
             <HeroBanner banners={banners} />
 
-            {/* Trust Badges */}
-            <TrustBadges />
+            {/* 2) Category Icons - right after banner like rorcostumes */}
+            <div className="bg-white py-4 sm:py-5 border-b border-gray-100">
+                <div className="container mx-auto">
+                    <CategoryGrid categories={categories} variant="icons" />
+                </div>
+            </div>
 
-            {/* Categories Section */}
-            <CategoryGrid categories={categories} />
+            {/* NEW: Visual Category Cards (Lifestyle Style) */}
+            <section className="py-8 sm:py-10 bg-white">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-12">
+                        <div className="flex flex-col gap-1">
+                            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight font-playfair-custom">
+                                Shop by Collection
+                            </h2>
+                            <p className="text-gray-500 text-sm sm:text-base">Discover our curated premium collections</p>
+                        </div>
+                        <Link 
+                            href="/categories" 
+                            className="text-primary text-sm font-bold tracking-widest uppercase border-b-2 border-primary pb-1 self-start sm:self-auto hover:text-primary/80 transition-colors"
+                        >
+                            View All Categories
+                        </Link>
+                    </div>
+                    
+                    {/* Visual Category Cards - Horizontal scroll on mobile */}
+                    <div className="flex overflow-x-auto pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 snap-x snap-mandatory hide-scrollbar">
+                        <div className="min-w-[280px] sm:min-w-0 snap-center">
+                            <VisualCategoryCard 
+                                title="Men"
+                                subtitle="CLASSIC & MODERN"
+                                image="https://images.unsplash.com/photo-1488161628813-04466f872be2?q=80&w=1964&auto=format&fit=crop"
+                                href="/products?gender=male"
+                                badge={genderMinPrices["male"] ? `FROM ₹${genderMinPrices["male"]}` : "NEW"}
+                            />
+                        </div>
+                        <div className="min-w-[280px] sm:min-w-0 snap-center">
+                            <VisualCategoryCard 
+                                title="Women"
+                                subtitle="ELEGANT & CHIC"
+                                image="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"
+                                href="/products?gender=female"
+                                badge={genderMinPrices["female"] ? `FROM ₹${genderMinPrices["female"]}` : "NEW"}
+                            />
+                        </div>
+                        <div className="min-w-[280px] sm:min-w-0 snap-center">
+                            <VisualCategoryCard 
+                                title="Kids"
+                                subtitle="PLAYFUL & CUTE"
+                                image="https://images.unsplash.com/photo-1519238263530-99bbe187c909?q=80&w=1961&auto=format&fit=crop"
+                                href="/products?gender=child"
+                                badge={genderMinPrices["child"] ? `FROM ₹${genderMinPrices["child"]}` : "NEW"}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-            {/* New Arrivals Section */}
-            <ProductGrid
-                title="New Arrivals"
-                subtitle="Discover the latest additions to our exclusive costume collection"
-                products={formattedNewArrivals}
-                viewAllHref="/products"
-                // viewAllLabel="View All New Arrivals"
-            />
+            {/* 3) Deals Section */}
+            <section className="py-4 sm:py-6 bg-gradient-to-b from-gray-50/50 to-white">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="Special Deals"
+                        subtitle="Amazing offers just for you"
+                        products={formattedPromotions}
+                        viewAllHref="/products?deals=true"
+                        isPromotion={true}
+                    />
+                </div>
+            </section>
 
-            {/* Promotional Section */}
-            <ProductGrid
-                title="Deals of the Week"
-                subtitle="Don't miss out on these amazing deals"
-                products={formattedPromotions}
-                viewAllHref="/products?deals=true"
-                // viewAllLabel="View All New Arrivals"
-            />
-
-            {/* Promotional Banner */}
-            {formattedNewArrivals.length > 0 && (
-                <section className="py-6 sm:py-8 md:py-12 lg:py-20 bg-background">
+            {/* 4) Featured Products (Admin-curated) */}
+            {formattedFeaturedProducts.length > 0 && (
+                <section className="py-4 sm:py-6">
                     <div className="container mx-auto px-4 sm:px-6">
-                        <PromotionalBanner
-                            image={
-                                formattedNewArrivals[0]?.image ||
-                                "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"
-                            }
-                            title="Exclusive Costume Collection"
-                            subtitle="Premium quality costumes for every occasion"
-                            ctaText="Explore Collection"
-                            ctaLink="/products"
-                            position="left"
+                        <ProductGrid
+                            title="Featured Products"
+                            subtitle="Hand-picked just for you"
+                            products={formattedFeaturedProducts}
+                            viewAllHref="/products?featured=true"
                         />
                     </div>
                 </section>
             )}
 
-            {/* Best Sellers Section */}
-            <ProductGrid
-                title="Best Sellers"
-                subtitle="Our most loved costumes, handpicked for you"
-                products={formattedBestSellers}
-                viewAllHref="/products?sort=popularity"
-                // viewAllLabel="View All Best Sellers"
-            />
+            {/* 5) Trending Now (Most viewed) */}
+            {formattedTrendingProducts.length > 0 && (
+                <section className="py-4 sm:py-6 bg-gradient-to-b from-gray-50/50 to-white">
+                    <div className="container mx-auto px-4 sm:px-6">
+                        <ProductGrid
+                            title="Trending Now"
+                            subtitle="Popular with customers"
+                            products={formattedTrendingProducts}
+                            viewAllHref="/products"
+                        />
+                    </div>
+                </section>
+            )}
 
-            {/* Newsletter Section */}
-            <NewsletterSection />
+            {/* 6) New Arrivals */}
+            <section className="py-4 sm:py-6">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="New Arrivals"
+                        subtitle="Latest in our collection"
+                        products={formattedNewArrivals}
+                        viewAllHref="/products"
+                    />
+                </div>
+            </section>
 
-            {/* Bulk Orders CTA */}
-            <section className="py-8 sm:py-12 bg-background border-t border-gray-100">
-                <div className="container mx-auto px-4 text-center">
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Looking for Bulk Orders?</h2>
-                    <p className="text-gray-600 mb-6 max-w-2xl mx-auto text-sm sm:text-base">
-                        For large quantities, corporate events, or custom requirements, please contact our team directly for
-                        special pricing and assistance.
-                    </p>
-                    <Link
-                        href="/contact-us"
-                        className="inline-flex items-center justify-center px-6 sm:px-8 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-white bg-primary rounded-full hover:bg-(--primary)/90 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
-                    >
-                        Contact Us Directly
-                    </Link>
+            {/* NEW: Customer Reviews Section */}
+            {topReviews.length > 0 && (
+                <section className="py-12 sm:py-16 bg-gray-50/50">
+                    <div className="container mx-auto px-4 sm:px-6">
+                        <div className="flex flex-col items-center text-center gap-2 mb-10">
+                            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                                What Our Customers Say
+                            </h2>
+                            <p className="text-gray-500 text-sm max-w-xl">
+                                Real feedback from people who love our premium costumes
+                            </p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {topReviews.map((review: any) => (
+                                <ReviewCard key={review.id} review={review} />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* 5) Best Sellers */}
+            <section className="py-4 sm:py-6 bg-gradient-to-b from-white to-gray-50/50">
+                <div className="container mx-auto px-4 sm:px-6">
+                    <ProductGrid
+                        title="Best Sellers"
+                        subtitle="Most loved costumes"
+                        products={formattedBestSellers}
+                        viewAllHref="/products?sort=popularity"
+                    />
+                </div>
+            </section>
+
+            {/* NEW: Featured Stores Section */}
+            {featuredVendors.length > 0 && (
+                <section className="py-12 sm:py-16 bg-white border-t border-gray-100">
+                    <div className="container mx-auto px-4 sm:px-6">
+                        <div className="flex flex-col items-center text-center gap-2 mb-10">
+                            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                                Featured Stores
+                            </h2>
+                            <p className="text-gray-500 text-sm max-w-xl">
+                                Discover top costume vendors and their exclusive collections
+                            </p>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+                            {featuredVendors.map((vendor) => (
+                                <VendorCard key={vendor.id} vendor={vendor} />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* 6) Trust Badges */}
+            <section className="py-4 sm:py-6">
+                <TrustBadges />
+            </section>
+
+            {/* 7) Final CTA Section - Explore All */}
+            <section className="py-16 sm:py-24 bg-white border-t border-gray-100">
+                <div className="container mx-auto px-4 sm:px-6 text-center">
+                    <div className="max-w-3xl mx-auto">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-playfair-custom text-gray-900 mb-6 leading-tight">
+                            Find the Perfect Look for Your Next Big Event
+                        </h2>
+                        <p className="text-gray-600 text-base sm:text-lg mb-10 max-w-xl mx-auto leading-relaxed">
+                            Explore our complete collection of premium costumes, accessories, and traditional wear curated by India's top boutiques.
+                        </p>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <Link
+                                href="/products"
+                                className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-bold rounded-full shadow-lg hover:shadow-glow-primary hover:-translate-y-1 transition-all duration-300 tracking-wide uppercase text-sm"
+                            >
+                                Browse All Products
+                            </Link>
+                            <Link
+                                href="/categories"
+                                className="w-full sm:w-auto px-8 py-4 bg-white text-gray-900 font-bold rounded-full border border-gray-200 hover:border-primary hover:text-primary transition-all duration-300 text-sm"
+                            >
+                                Shop By Category
+                            </Link>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>

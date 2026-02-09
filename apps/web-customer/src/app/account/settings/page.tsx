@@ -20,18 +20,30 @@ function SettingsContent() {
     const [success, setSuccess] = React.useState(false);
 
     React.useEffect(() => {
-        // Load settings from localStorage or API
-        const savedSettings = localStorage.getItem("user_settings");
-        if (savedSettings) {
+        const fetchSettings = async () => {
             try {
-                const settings = JSON.parse(savedSettings);
-                setEmailNotifications(settings.emailNotifications ?? true);
-                setSmsNotifications(settings.smsNotifications ?? false);
-                setPromotionalEmails(settings.promotionalEmails ?? true);
+                const response = await fetch("/api/account/settings");
+                if (response.ok) {
+                    const settings = await response.json();
+                    setEmailNotifications(settings.email_notifications ?? true);
+                    setSmsNotifications(settings.sms_notifications ?? false);
+                    setPromotionalEmails(settings.promotional_emails ?? true);
+                } else {
+                    // Fallback to localStorage if API fails (optional)
+                    const savedSettings = localStorage.getItem("user_settings");
+                    if (savedSettings) {
+                        const settings = JSON.parse(savedSettings);
+                        setEmailNotifications(settings.emailNotifications ?? true);
+                        setSmsNotifications(settings.smsNotifications ?? false);
+                        setPromotionalEmails(settings.promotionalEmails ?? true);
+                    }
+                }
             } catch (e) {
                 console.error("Error loading settings:", e);
             }
-        }
+        };
+
+        fetchSettings();
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -42,17 +54,31 @@ function SettingsContent() {
         try {
             setIsSaving(true);
 
-            // Save to localStorage (can be moved to API later)
             const settings = {
+                email_notifications: emailNotifications,
+                sms_notifications: smsNotifications,
+                promotional_emails: promotionalEmails,
+            };
+
+            const response = await fetch("/api/account/settings", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(settings),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to save settings");
+            }
+
+            // Also keep localStorage updated for offline/redundancy (optional)
+            localStorage.setItem("user_settings", JSON.stringify({
                 emailNotifications,
                 smsNotifications,
                 promotionalEmails,
-            };
-            localStorage.setItem("user_settings", JSON.stringify(settings));
-
-            // TODO: Save to database via API
-            // const supabase = createBrowserClient();
-            // await supabase.from('user_settings').upsert({ ... });
+            }));
 
             setSuccess(true);
             setTimeout(() => setSuccess(false), 3000);

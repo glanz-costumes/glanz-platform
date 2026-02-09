@@ -8,7 +8,7 @@ export function useProductFilters() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const isUpdatingUrl = useRef(false);
-    const isInitialMount = useRef(true);
+    const lastSyncedUrl = useRef("");
     const isHydratedRef = useRef(false);
 
     const {
@@ -20,6 +20,7 @@ export function useProductFilters() {
         showDeals,
         sortOption,
         searchQuery,
+        vendorId,
         setCategories,
         setGenders,
         setAgeGroups,
@@ -28,15 +29,24 @@ export function useProductFilters() {
         setShowDeals,
         setSortOption,
         setSearchQuery,
+        setVendorId,
     } = useFilterStore();
 
-    // 1. Sync from URL to Store on Mount only
+    // 1. Sync from URL to Store
     useEffect(() => {
-        // Skip if we're the ones who updated the URL
-        if (isUpdatingUrl.current) {
+        const currentSearch = searchParams.toString();
+        // Skip if this URL was just set by us
+        if (isUpdatingUrl.current && currentSearch === lastSyncedUrl.current) {
             isUpdatingUrl.current = false;
             return;
         }
+
+        // Avoid re-syncing the same URL multiple times
+        if (currentSearch === lastSyncedUrl.current && isHydratedRef.current) {
+            return;
+        }
+
+        lastSyncedUrl.current = currentSearch;
 
         // Categories
         const categories = searchParams.getAll("category");
@@ -75,12 +85,22 @@ export function useProductFilters() {
         const search = searchParams.get("search");
         setSearchQuery(search || "");
 
-        isInitialMount.current = false;
+        const vId = searchParams.get("vendor_id");
+        if (vId !== vendorId) setVendorId(vId);
 
-        // Mark hydration as complete after URL sync
+        // Mark hydration as complete after first URL sync
         isHydratedRef.current = true;
     }, [
         searchParams,
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        showDeals,
+        sortOption,
+        searchQuery,
+        vendorId,
         setCategories,
         setGenders,
         setAgeGroups,
@@ -89,10 +109,14 @@ export function useProductFilters() {
         setShowDeals,
         setSortOption,
         setSearchQuery,
+        setVendorId,
     ]);
 
-    // 2. Sync from Store to URL (skip on initial mount)
-    const updateUrl = useCallback(() => {
+    // 2. Sync from Store to URL
+    useEffect(() => {
+        // Wait for initial hydration from URL
+        if (!isHydratedRef.current) return;
+
         const params = new URLSearchParams();
 
         if (selectedCategories.length > 0) {
@@ -128,33 +152,32 @@ export function useProductFilters() {
             params.set("search", searchQuery);
         }
 
-        // Mark that we're about to update URL (to skip URL->Store sync)
-        isUpdatingUrl.current = true;
-        router.push(`/products?${params.toString()}`, { scroll: false });
-    }, [
-        selectedCategories,
-        selectedGenders,
-        selectedAgeGroups,
-        priceRange,
-        includeOutOfStock,
-        showDeals,
-        sortOption,
-        searchQuery,
-        router,
-    ]);
-
-    // Automatically update URL when state changes (skip initial mount)
-    useEffect(() => {
-        // Skip the initial mount to avoid overwriting URL params
-        if (isInitialMount.current) {
-            return;
+        if (vendorId) {
+            params.set("vendor_id", vendorId);
         }
 
-        const timeout = setTimeout(() => {
-            updateUrl();
-        }, 100);
+        const newSearch = params.toString();
+        const currentSearch = searchParams.toString();
 
-        return () => clearTimeout(timeout);
+        // Only update if something actually changed and we're not currently syncing from URL
+        if (newSearch !== currentSearch) {
+            const timeout = setTimeout(() => {
+                isUpdatingUrl.current = true;
+                lastSyncedUrl.current = newSearch;
+                
+                const currentPath = window.location.pathname;
+                const basePath = currentPath.startsWith("/vendors/") ? currentPath : "/products";
+                
+                router.push(`${basePath}?${newSearch}`, { scroll: false });
+                
+                // Safety reset in case router navigation is suppressed
+                setTimeout(() => {
+                    isUpdatingUrl.current = false;
+                }, 500);
+            }, 300); // Increased debounce for stability
+
+            return () => clearTimeout(timeout);
+        }
     }, [
         selectedCategories,
         selectedGenders,
@@ -164,11 +187,12 @@ export function useProductFilters() {
         showDeals,
         sortOption,
         searchQuery,
-        updateUrl,
+        vendorId,
+        router,
+        searchParams,
     ]);
 
     return {
-        updateUrl,
         isHydratedRef,
     };
 }

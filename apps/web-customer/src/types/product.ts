@@ -2,7 +2,8 @@
  * Product related types
  */
 
-import type { Product } from "@glanz/contracts";
+import type { Product, Category } from "@glanz/contracts";
+export type { Category };
 
 /**
  * Product variant from database (product_variants table)
@@ -29,6 +30,9 @@ export interface ProductWithVariants {
     primary_image_url?: string | null;
     image_urls?: string[] | null;
     created_at: string;
+    // Rating metrics
+    rating_average?: number | null;
+    rating_count?: number | null;
     categories?: { id: string; name: string; slug: string } | null;
     product_variants: ProductVariant[];
 }
@@ -56,6 +60,11 @@ export interface FormattedProduct {
     categorySlug?: string;
     isNew?: boolean;
     inStock: boolean;
+    // Rating info
+    ratingAverage?: number;
+    ratingCount?: number;
+    // Stock for urgency badge
+    stockQuantity?: number;
     variantCount?: number;
     singleVariant?: {
         id: string;

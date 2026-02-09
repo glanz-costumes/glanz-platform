@@ -20,8 +20,8 @@ export function Footer() {
                                     sizes="(max-width: 768px) 40px, 48px"
                                 />
                             </div>
-                            <span className="font-bold text-xl sm:text-2xl tracking-tighter text-(--primary) transition-colors">
-                                Glanz
+                            <span className="font-bold font-playfair-custom text-xl sm:text-2xl tracking-tight text-secondary transition-colors">
+                                GLANZ
                             </span>
                         </Link>
                         <p className="text-xs sm:text-sm leading-relaxed text-gray-600">
@@ -179,10 +179,12 @@ export function Footer() {
                                 type="email"
                                 placeholder="Enter your email"
                                 className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 bg-background rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
+                                suppressHydrationWarning
                             />
                             <button
                                 type="submit"
                                 className="w-full px-4 sm:px-6 py-2.5 sm:py-3 bg-(--primary) text-white text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl hover:shadow-lg hover:shadow-(--primary)/30 hover:bg-(--secondary) cursor-pointer hover:-translate-y-0.5 transition-all duration-300"
+                                suppressHydrationWarning
                             >
                                 Subscribe
                             </button>
@@ -191,7 +193,7 @@ export function Footer() {
                 </div>
 
                 <div className="border-t border-gray-100 pt-6 sm:pt-8 flex flex-col md:flex-row justify-between items-center text-[10px] sm:text-xs text-gray-400 gap-3 sm:gap-4">
-                    <p>&copy; {new Date().getFullYear()} Glanz Platform. All rights reserved.</p>
+                    <p suppressHydrationWarning>&copy; {new Date().getFullYear()} Glanz Platform. All rights reserved.</p>
                     <div className="flex gap-4 sm:gap-8">
                         <Link href="/privacy-policy" className="hover:text-(--primary) transition-colors">
                             Privacy Policy

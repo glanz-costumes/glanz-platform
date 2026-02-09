@@ -8,31 +8,32 @@ interface ProductGridProps {
     subtitle?: string;
     products: Product[];
     viewAllHref?: string;
+    isPromotion?: boolean; // Pass to ProductCard for discount badges
 }
 
-export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductGridProps) {
+export function ProductGrid({ title, subtitle, products, viewAllHref, isPromotion = false }: ProductGridProps) {
     if (!products || products.length === 0) {
         return null;
     }
 
     return (
-        <section className="py-6 sm:py-8 md:py-12 lg:py-20">
-            <div className="container mx-auto px-4 sm:px-6">
-                <div className="flex flex-row justify-between items-center gap-2 mb-4 sm:mb-6 md:mb-8 lg:mb-12">
+        <section className="py-4 sm:py-6">
+            <div className="container mx-auto px-3 sm:px-6">
+                <div className="flex flex-row justify-between items-center gap-2 mb-3 sm:mb-5">
                     <div>
-                        <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-1 sm:mb-2 text-gray-900">
+                        <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">
                             {title}
                         </h2>
-                        {subtitle && <p className="text-gray-600 text-xs sm:text-sm md:text-base">{subtitle}</p>}
+                        {subtitle && <p className="text-gray-500 text-xs sm:text-sm mt-0.5">{subtitle}</p>}
                     </div>
                     {viewAllHref && (
                         <Link
                             href={viewAllHref}
-                            className="group flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm md:text-base text-(--primary) whitespace-nowrap shrink-0"
+                            className="group flex items-center gap-1.5 font-semibold text-xs sm:text-sm text-primary whitespace-nowrap shrink-0 hover:underline"
                         >
                             See All
                             <svg
-                                className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1"
+                                className="w-4 h-4 transition-transform group-hover:translate-x-1"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -48,9 +49,9 @@ export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductG
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 lg:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                     {products.map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                        <ProductCard key={product.id} product={product} isPromotion={isPromotion} />
                     ))}
                 </div>
             </div>

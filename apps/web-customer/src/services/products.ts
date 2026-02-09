@@ -21,6 +21,7 @@ export interface ProductSearchParams {
     minPrice?: number;
     maxPrice?: number;
     showDeals?: boolean;
+    vendorId?: string;
     limit?: number;
 }
 
@@ -44,6 +45,7 @@ export function parseProductSearchParams(searchParams: {
         minPrice: searchParams.min_price ? parseFloat(searchParams.min_price as string) : undefined,
         maxPrice: searchParams.max_price ? parseFloat(searchParams.max_price as string) : undefined,
         showDeals: searchParams.deals === "true",
+        vendorId: searchParams.vendor_id as string | undefined,
         limit: 12,
     };
 }
@@ -65,6 +67,7 @@ export async function getProducts(
         minPrice,
         maxPrice,
         showDeals = false,
+        vendorId,
         limit = 12,
     } = params;
 
@@ -144,6 +147,11 @@ export async function getProducts(
     }
     if (maxPrice !== undefined) {
         productsQuery = productsQuery.lte("base_price", maxPrice);
+    }
+    
+    // Apply vendor filter
+    if (vendorId) {
+        productsQuery = productsQuery.eq("vendor_id", vendorId);
     }
 
     // Apply sorting

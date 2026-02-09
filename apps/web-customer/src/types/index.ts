@@ -10,5 +10,6 @@ export type {
     FormattedProduct,
     PageProps,
     ProductDetailProps,
+    Category,
 } from "./product";
 export type { CartItemDB, CartItem, Address } from "./cart";

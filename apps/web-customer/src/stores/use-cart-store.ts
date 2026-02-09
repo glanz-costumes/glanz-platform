@@ -7,6 +7,8 @@ export interface CartItem {
     id: string; // Unique ID for cart (typically variantId)
     productId: string;
     variantId: string;
+    vendorId?: string;
+    vendorName?: string;
     name: string;
     price: number;
     originalPrice?: number;

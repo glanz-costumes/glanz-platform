@@ -143,7 +143,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
             </section>
 
             {/* Desktop Hero Section - Full Width Redesign */}
-            <section className="hidden lg:block relative w-full group h-[500px] xl:h-[600px]">
+            <section className="hidden lg:block relative w-full group h-[400px] xl:h-[480px]">
                 <div
                     className="relative w-full h-full overflow-hidden"
                     onMouseEnter={() => setIsPaused(true)}

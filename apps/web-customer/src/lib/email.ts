@@ -45,7 +45,7 @@ export async function sendOrderEmail(
     const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
     // Brand Colors
-    const primaryColor = "#2d3394";
+    const primaryColor = "#2563eb";
     const backgroundColor = "#eef1fb";
     const cardColor = "#ffffff";
     const textColor = "#171717";

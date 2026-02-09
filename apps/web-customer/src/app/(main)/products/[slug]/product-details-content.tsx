@@ -92,6 +92,8 @@ export function ProductDetailsContent({
             id: selectedVariant.id,
             productId: product.id,
             variantId: selectedVariant.id,
+            vendorId: product.vendor_id,
+            vendorName: vendor?.store_name,
             name: product.name,
             price: selectedVariant.price,
             originalPrice: selectedVariant.originalPrice,
@@ -134,6 +136,8 @@ export function ProductDetailsContent({
                 id: selectedVariant.id,
                 productId: product.id,
                 variantId: selectedVariant.id,
+                vendorId: product.vendor_id,
+                vendorName: vendor?.store_name,
                 name: product.name,
                 price: selectedVariant.price,
                 originalPrice: selectedVariant.originalPrice,
@@ -191,17 +195,17 @@ export function ProductDetailsContent({
                 </div> */}
 
                 {/* Breadcrumbs */}
-                <nav className="flex items-center gap-2 text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
+                <nav className="flex items-center gap-1.5 text-[10px] sm:text-xs text-gray-400 mb-2 sm:mb-4 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0 uppercase tracking-widest font-bold">
                     <Link href="/" className="hover:text-primary transition-colors">
                         Home
                     </Link>
-                    <span className="text-gray-300">/</span>
+                    <span className="text-gray-200">/</span>
                     <Link href="/products" className="hover:text-primary transition-colors">
                         Products
                     </Link>
                     {categorySlug && categoryName && (
                         <>
-                            <span className="text-gray-300">/</span>
+                            <span className="text-gray-200">/</span>
                             <Link
                                 href={`/products?category=${categorySlug}`}
                                 className="hover:text-primary transition-colors"
@@ -210,32 +214,30 @@ export function ProductDetailsContent({
                             </Link>
                         </>
                     )}
-                    <span className="text-gray-300">/</span>
-                    <span className="font-medium text-gray-900 truncate max-w-[150px] sm:max-w-xs">{product.name}</span>
+                    <span className="text-gray-200">/</span>
+                    <span className="text-gray-900 truncate max-w-[150px] sm:max-w-xs">{product.name}</span>
                 </nav>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-16 mb-6 sm:mb-10 md:mb-16">
-                    {/* Left: Gallery */}
-                    <div className="space-y-3 sm:space-y-4">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                    {/* Left: Gallery (Sticky on Desktop) */}
+                    <div className="lg:col-span-5 lg:sticky lg:top-8 self-start">
                         <ProductGallery images={product.image_urls || []} />
                     </div>
 
-                    {/* Right: Info & Actions */}
-                    <div className="flex flex-col h-full">
+                    {/* Right: Info, Actions & Details */}
+                    <div className="lg:col-span-7 space-y-2 sm:space-y-3">
                         {/* Info Block */}
-                        <div className="mb-4 sm:mb-6">
-                            <ProductInfo
-                                name={product.name}
-                                price={displayPrice}
-                                originalPrice={displayOriginalPrice}
-                                rating={product.rating_average || 0}
-                                reviewCount={product.rating_count || 0}
-                            />
-                        </div>
+                        <ProductInfo
+                            name={product.name}
+                            price={displayPrice}
+                            originalPrice={displayOriginalPrice}
+                            rating={product.rating_average || 0}
+                            reviewCount={product.rating_count || 0}
+                        />
 
                         {/* Variants Block */}
                         {uiVariants.length > 0 && (
-                            <div className="border-t border-b border-gray-100 py-4 sm:py-8 space-y-4 sm:space-y-8">
+                            <div className="border-y border-neutral-100 py-2 sm:py-3">
                                 <ProductVariants
                                     variants={uiVariants}
                                     selectedVariant={selectedVariant}
@@ -245,16 +247,16 @@ export function ProductDetailsContent({
                         )}
 
                         {/* Quantity & Actions (Desktop) */}
-                        <div className="hidden md:flex items-center gap-4">
+                        <div className="hidden md:flex flex-col sm:flex-row items-center gap-3">
                             {/* Quantity */}
-                            <div className="flex items-center border border-gray-400 rounded-xl h-14">
+                            <div className="flex items-center border border-neutral-200 rounded-full h-12 bg-neutral-50 px-2 shrink-0">
                                 <button
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                    className="cursor-pointer px-4 text-gray-500 hover:text-primary transition-colors text-xl font-medium border-r border-gray-400"
+                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-full shadow-sm hover:shadow-md"
                                 >
                                     -
                                 </button>
-                                <span className="w-12 text-center font-semibold text-gray-900">{quantity}</span>
+                                <span className="w-10 text-center font-bold text-gray-900">{quantity}</span>
                                 <button
                                     onClick={() => {
                                         if (selectedVariant) {
@@ -265,7 +267,7 @@ export function ProductDetailsContent({
                                             }
                                         }
                                     }}
-                                    className="cursor-pointer px-4 text-xl font-medium transition-colors text-gray-500 hover:text-primary border-l border-gray-400"
+                                    className="cursor-pointer h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors text-xl font-bold bg-white rounded-full shadow-sm hover:shadow-md"
                                 >
                                     +
                                 </button>
@@ -275,36 +277,20 @@ export function ProductDetailsContent({
                             {isInCart ? (
                                 <button
                                     onClick={() => router.push("/cart")}
-                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 border-secondary text-secondary hover:bg-secondary hover:text-white"
+                                    className="flex-1 cursor-pointer h-12 rounded-full font-black text-sm border-2 transition-all flex items-center justify-center gap-2 border-primary text-primary hover:bg-primary/5 shadow-sm"
                                 >
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                                        />
-                                    </svg>
                                     Go to Cart
                                 </button>
                             ) : (
                                 <button
                                     onClick={handleAddToCart}
                                     disabled={!!isOutOfStock}
-                                    className={`flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg border-2 transition-all flex items-center justify-center gap-2 ${
+                                    className={`flex-1 cursor-pointer h-12 rounded-full font-black text-sm border-2 transition-all flex items-center justify-center gap-2 shadow-sm ${
                                         isOutOfStock
-                                            ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                            : "border-primary text-primary hover:bg-(--primary)/5"
+                                            ? "bg-neutral-100 border-transparent text-neutral-400 cursor-not-allowed"
+                                            : "border-primary text-primary hover:bg-primary/5"
                                     }`}
                                 >
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                        />
-                                    </svg>
                                     {isOutOfStock ? "Out of Stock" : "Add to Cart"}
                                 </button>
                             )}
@@ -313,129 +299,77 @@ export function ProductDetailsContent({
                             {!isOutOfStock && (
                                 <button
                                     onClick={handleBuyNow}
-                                    className="flex-1 cursor-pointer h-14 rounded-xl font-bold text-lg shadow-lg shadow-(--primary)/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-(--primary)/90 hover:shadow-xl hover:-translate-y-0.5"
+                                    className="flex-1 cursor-pointer h-12 rounded-full font-black text-sm shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0"
                                 >
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M13 10V3L4 14h7v7l9-11h-7z"
-                                        />
-                                    </svg>
                                     Buy Now
                                 </button>
                             )}
-
-                            {/* Wishlist */}
-                            <button
-                                onClick={() =>
-                                    toggleWishlist({
-                                        id: String(product.id),
-                                        productId: String(product.id),
-                                        name: product.name,
-                                        price: product.base_price, // Fixed: usage of base_price
-                                        originalPrice: product.compare_at_price || undefined,
-                                        image: product.primary_image_url || product.image_urls?.[0] || "",
-                                        slug: product.slug,
-                                        inStock: product.total_stock > 0,
-                                    })
-                                }
-                                className={`h-14 w-14 rounded-xl border flex items-center justify-center transition-all ${
-                                    isInWishlist(String(product.id))
-                                        ? "border-red-200 bg-red-50 text-red-500 hover:bg-red-100"
-                                        : "border-gray-200 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100"
-                                }`}
-                                aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
-                            >
-                                <svg
-                                    className="w-6 h-6"
-                                    fill={isInWishlist(String(product.id)) ? "currentColor" : "none"}
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                                    />
-                                </svg>
-                            </button>
                         </div>
+
+                        {/* Seller Info (Integrated into sidebar) */}
+                        {vendor && (
+                            <div className="pt-0">
+                                <SellerInfo
+                                    name={vendor.store_name}
+                                    logo={vendor.logo_url || undefined}
+                                    location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
+                                    storeSlug={vendor.store_slug}
+                                />
+                            </div>
+                        )}
+
+                        {/* Product Description (Moved to sidebar) */}
+                        {product.description && (
+                            <section className="bg-neutral-50/50 p-5 sm:p-6 rounded-3xl border border-neutral-100/50">
+                                <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-3">Product Details</h2>
+                                <div className="prose prose-neutral prose-sm max-w-none text-gray-600 leading-relaxed whitespace-pre-line font-medium">
+                                    {product.description}
+                                </div>
+                            </section>
+                        )}
                     </div>
                 </div>
 
-                {/* Additional Sections */}
-                <div className="space-y-8 sm:space-y-10 md:space-y-16">
-                    {/* Seller Info */}
-                    {vendor && (
-                        <div className="max-w-4xl">
-                            <SellerInfo
-                                name={vendor.store_name}
-                                logo={vendor.logo_url || undefined}
-                                location={vendor.city ? `${vendor.city}, ${vendor.country}` : undefined}
+                {/* Full Width Sections Below the Main Grid */}
+                <div className="mt-12 sm:mt-20 space-y-12 sm:space-y-20">
+                    {/* Reviews Section */}
+                    <section id="reviews" className="scroll-mt-32 max-w-4xl mx-auto w-full">
+                        <ReviewsSection reviews={reviews} productId={product.id} />
+                    </section>
+
+                    {/* Carousels */}
+                    <div className="space-y-12 sm:space-y-20">
+                        {/* More from Seller */}
+                        {vendorProducts.length > 0 && (
+                            <ProductCarousel
+                                title={`More from ${vendor?.store_name || "Seller"}`}
+                                products={vendorProducts}
+                                viewAllLink={vendor ? `/vendors/${vendor.store_slug}` : "#"}
+                                hideActions={true}
                             />
-                        </div>
-                    )}
+                        )}
 
-                    {/* Description & Details */}
-                    {product.description && (
-                        <div className="bg-gray-50 rounded-2xl p-6 sm:p-8">
-                            <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                <svg
-                                    className="w-5 h-5 text-(--primary)"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                    />
-                                </svg>
-                                Product Details
-                            </h3>
-                            <div className="prose prose-sm sm:prose-base text-gray-600 max-w-none">
-                                <p className="whitespace-pre-line leading-relaxed">{product.description}</p>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="max-w-4xl">{reviews.length > 0 ? <ReviewsSection reviews={reviews} /> : null}</div>
-
-                    {/* More from Seller */}
-                    {vendorProducts.length > 0 && (
-                        <ProductCarousel
-                            title={`More from ${vendor?.store_name || "Seller"}`}
-                            products={vendorProducts}
-                            viewAllLink={vendor ? `/sellers/${vendor.id}` : "#"}
-                            hideActions={true}
-                        />
-                    )}
-
-                    {/* Similar Products */}
-                    {similarProducts.length > 0 && (
-                        <ProductCarousel
-                            title="You May Also Like"
-                            products={similarProducts}
-                            viewAllLink={
-                                categorySlug
-                                    ? `/products?category=${categorySlug}`
-                                    : product.category_id
-                                      ? `/products?category=${product.category_id}`
-                                      : "#"
-                            }
-                            hideActions={true}
-                        />
-                    )}
+                        {/* Similar Products */}
+                        {similarProducts.length > 0 && (
+                            <ProductCarousel
+                                title="You May Also Like"
+                                products={similarProducts}
+                                viewAllLink={
+                                    categorySlug
+                                        ? `/products?category=${categorySlug}`
+                                        : product.category_id
+                                          ? `/products?category=${product.category_id}`
+                                          : "#"
+                                }
+                                hideActions={true}
+                            />
+                        )}
+                    </div>
                 </div>
             </div>
 
             {/* Mobile Sticky Action Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-gray-100 p-3 sm:p-4 md:hidden z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+            <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-neutral-100 p-3 sm:p-4 md:hidden z-50 shadow-[0_-4px_12px_-2px_rgba(0,0,0,0.08)]">
                 <div className="flex gap-2 sm:gap-3">
                     <button
                         onClick={() =>
@@ -450,10 +384,10 @@ export function ProductDetailsContent({
                                 inStock: product.total_stock > 0,
                             })
                         }
-                        className={`h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg sm:rounded-xl border flex items-center justify-center transition-all ${
+                        className={`h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl border flex items-center justify-center transition-all ${
                             isInWishlist(String(product.id))
-                                ? "border-red-200 bg-red-50 text-red-500"
-                                : "border-gray-200 text-gray-400"
+                                ? "border-primary/20 bg-primary/10 text-primary"
+                                : "border-neutral-200 text-gray-400"
                         }`}
                         aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
                     >
@@ -474,7 +408,7 @@ export function ProductDetailsContent({
                     {isInCart ? (
                         <button
                             onClick={() => router.push("/cart")}
-                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all border-secondary text-secondary bg-background"
+                            className="flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm border-2 transition-all border-primary text-primary bg-white shadow-sm"
                         >
                             Go to Cart
                         </button>
@@ -482,10 +416,10 @@ export function ProductDetailsContent({
                         <button
                             onClick={handleAddToCart}
                             disabled={!!isOutOfStock}
-                            className={`flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm border transition-all ${
+                            className={`flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm border-2 transition-all ${
                                 isOutOfStock
-                                    ? "bg-gray-100 border-transparent text-gray-400 cursor-not-allowed"
-                                    : "border-primary text-primary bg-white"
+                                    ? "bg-neutral-100 border-transparent text-gray-400 cursor-not-allowed"
+                                    : "border-primary text-primary bg-white shadow-sm"
                             }`}
                         >
                             {isOutOfStock ? "Out of Stock" : "Add to Cart"}
@@ -495,7 +429,7 @@ export function ProductDetailsContent({
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 h-10 sm:h-12 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white"
+                            className="flex-1 h-11 sm:h-12 rounded-full font-bold text-xs sm:text-sm shadow-lg shadow-(--primary)/20 transition-all bg-primary text-white active:scale-95"
                         >
                             Buy Now
                         </button>

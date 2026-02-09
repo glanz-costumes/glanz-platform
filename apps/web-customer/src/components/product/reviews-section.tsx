@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
+import { ReviewForm } from "./review-form";
+import { Star } from "lucide-react";
 
 interface Review {
     id: string;
@@ -16,10 +18,12 @@ interface Review {
 
 interface ReviewsSectionProps {
     reviews: Review[];
+    productId: string;
 }
 
-export function ReviewsSection({ reviews }: ReviewsSectionProps) {
+export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
     const [showAll, setShowAll] = useState(false);
+    const [showReviewForm, setShowReviewForm] = useState(false);
 
     // Calculate average rating
     const averageRating = reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
@@ -31,40 +35,70 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
     const displayedReviews = showAll ? reviews : reviews.slice(0, 3);
 
     return (
-        <div className="space-y-6 sm:space-y-8">
-            <h2 className="text-xl md:text-2xl font-bold text-gray-900">Ratings & Reviews</h2>
+        <div className="space-y-8 sm:space-y-12">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <h2 className="text-xl md:text-2xl font-bold text-gray-900">Ratings & Reviews</h2>
+                {!showReviewForm && (
+                    <button
+                        onClick={() => setShowReviewForm(true)}
+                        className="inline-flex items-center justify-center px-6 py-2.5 bg-primary text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 text-sm"
+                    >
+                        Write a Review
+                    </button>
+                )}
+            </div>
 
-            {/* Summary */}
-            <div className="flex items-center gap-4 sm:gap-8 p-4 sm:p-6 rounded-2xl">
-                <div className="text-center w-full sm:w-auto">
-                    <div className="text-4xl sm:text-5xl font-bold text-gray-900">{averageRating.toFixed(1)}</div>
-                    <div className="flex text-yellow-400 justify-center my-1 sm:my-2">
+            {showReviewForm && (
+                <div className="animate-in fade-in slide-in-from-top-4 duration-300">
+                    <ReviewForm
+                        productId={productId}
+                        onCancel={() => setShowReviewForm(false)}
+                        onSuccess={() => {
+                            setShowReviewForm(false);
+                            // Optionally refresh reviews here if using SWR/Query
+                        }}
+                    />
+                </div>
+            )}
+
+            {/* Summary Card */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 sm:p-8 rounded-3xl bg-neutral-50/50 border border-neutral-100">
+                <div className="flex flex-col items-center justify-center text-center space-y-2 border-b md:border-b-0 md:border-r border-neutral-100 pb-6 md:pb-0">
+                    <div className="text-5xl sm:text-6xl font-black text-gray-900 leading-none">
+                        {averageRating.toFixed(1)}
+                    </div>
+                    <div className="flex text-yellow-400 gap-0.5">
                         {[...Array(5)].map((_, i) => (
-                            <svg key={i} className="w-5 h-5 fill-current" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
+                            <Star
+                                key={i}
+                                className={`w-5 h-5 ${
+                                    i < Math.round(averageRating) ? "fill-current" : "text-gray-200 fill-current"
+                                }`}
+                            />
                         ))}
                     </div>
-                    <div className="text-sm text-gray-500">
-                        {reviews.length} Review{reviews.length !== 1 ? "s" : ""}
+                    <div className="text-sm font-medium text-gray-500">
+                        {reviews.length} Verified Review{reviews.length !== 1 ? "s" : ""}
                     </div>
                 </div>
 
                 {/* Bars - Visual */}
-                <div className="flex-1 space-y-2 hidden sm:block">
+                <div className="col-span-1 md:col-span-2 space-y-3 py-2">
                     {[5, 4, 3, 2, 1].map((star, idx) => {
                         const count = ratingCounts[idx];
-                        const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0;
+                        const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
                         return (
-                            <div key={star} className="flex items-center gap-3">
-                                <div className="text-xs text-gray-500 w-3">{star}★</div>
-                                <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div key={star} className="flex items-center gap-4">
+                                <div className="text-xs font-bold text-gray-600 w-6">{star} ★</div>
+                                <div className="flex-1 h-2.5 bg-gray-200/50 rounded-full overflow-hidden">
                                     <div
-                                        className="h-full bg-yellow-400 rounded-full"
+                                        className="h-full bg-yellow-400 rounded-full transition-all duration-500"
                                         style={{ width: `${percentage}%` }}
                                     />
                                 </div>
-                                <div className="text-xs text-gray-500 w-8 text-right">{count}</div>
+                                <div className="text-xs font-medium text-gray-400 w-8 text-right">
+                                    {count}
+                                </div>
                             </div>
                         );
                     })}
@@ -72,18 +106,24 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
             </div>
 
             {/* List */}
-            <div className="space-y-6">
-                {displayedReviews.map((review) => (
-                    <ReviewItem key={review.id} review={review} />
-                ))}
+            <div className="divide-y divide-gray-100">
+                {reviews.length > 0 ? (
+                    displayedReviews.map((review) => (
+                        <ReviewItem key={review.id} review={review} />
+                    ))
+                ) : (
+                    <div className="py-10 text-center text-gray-500 font-medium bg-neutral-50/30 rounded-2xl border-2 border-dashed border-neutral-100">
+                        No reviews yet. Be the first to share your experience!
+                    </div>
+                )}
             </div>
 
             {reviews.length > 3 && (
                 <button
                     onClick={() => setShowAll(!showAll)}
-                    className="w-full py-3 border border-gray-200 text-gray-700 text-sm sm:text-base font-semibold rounded-xl transition-colors"
+                    className="w-full py-4 border-2 border-neutral-100 text-gray-600 text-sm sm:text-base font-bold rounded-2xl hover:bg-neutral-50 hover:border-neutral-200 transition-all active:scale-[0.99]"
                 >
-                    {showAll ? "Show Less" : "View All Reviews"}
+                    {showAll ? "Show Less" : `View All ${reviews.length} Reviews`}
                 </button>
             )}
         </div>
@@ -98,35 +138,34 @@ function ReviewItem({ review }: { review: Review }) {
     const shouldTruncate = (review.comment?.length || 0) > 130;
 
     return (
-        <div className="border-b border-gray-100 pb-6 last:border-0">
-            <div className="flex items-center justify-between mb-2">
+        <div className="py-8 first:pt-0">
+            <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-(--primary)/10 text-(--primary) flex items-center justify-center font-bold uppercase">
+                    <div className="w-12 h-12 rounded-2xl bg-(--primary)/5 text-(--primary) flex items-center justify-center font-bold text-lg uppercase shadow-sm">
                         {authorName.charAt(0)}
                     </div>
                     <div>
-                        <div className="font-semibold text-gray-900">{authorName}</div>
-                        <div className="flex text-yellow-400 text-xs text-left">
+                        <div className="font-bold text-gray-900">{authorName}</div>
+                        <div className="flex text-yellow-400 gap-0.5 mt-0.5">
                             {[...Array(5)].map((_, i) => (
-                                <svg
+                                <Star
                                     key={i}
-                                    className={`w-3 h-3 ${i < review.rating ? "fill-current" : "text-gray-200 fill-current"}`}
-                                    viewBox="0 0 20 20"
-                                >
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
+                                    className={`w-3.5 h-3.5 ${i < review.rating ? "fill-current" : "text-gray-200 fill-current"}`}
+                                />
                             ))}
                         </div>
                     </div>
                 </div>
-                <div className="text-xs text-gray-400">{format(new Date(review.created_at), "d MMM yyyy")}</div>
+                <div className="text-xs font-medium text-gray-400 bg-neutral-50 px-3 py-1.5 rounded-full border border-neutral-100">
+                    {format(new Date(review.created_at), "d MMM yyyy")}
+                </div>
             </div>
-            <div className="mt-3 sm:mt-0 sm:pl-13 sm:ml-12">
-                {review.title && <h4 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">{review.title}</h4>}
+            <div className="sm:pl-15">
+                {review.title && <h4 className="font-bold text-gray-900 mb-2">{review.title}</h4>}
                 <div className="relative">
                     <p
-                        className={`text-gray-600 leading-relaxed text-xs sm:text-sm ${
-                            !isExpanded && shouldTruncate ? "line-clamp-2" : ""
+                        className={`text-gray-600 leading-relaxed text-sm sm:text-base ${
+                            !isExpanded && shouldTruncate ? "line-clamp-3" : ""
                         }`}
                     >
                         {review.comment}
@@ -134,9 +173,9 @@ function ReviewItem({ review }: { review: Review }) {
                     {shouldTruncate && (
                         <button
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="text-xs sm:text-sm text-primary hover:text-secondary cursor-pointer font-medium mt-1 transition-colors focus:outline-none"
+                            className="text-sm text-primary hover:underline cursor-pointer font-bold mt-2 transition-colors focus:outline-none"
                         >
-                            {isExpanded ? "View Less" : "View More"}
+                            {isExpanded ? "Show Less" : "Read More"}
                         </button>
                     )}
                 </div>

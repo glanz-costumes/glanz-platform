@@ -463,8 +463,20 @@ function LoginContent() {
                     <>
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <Link href="/" className="inline-block mb-4">
-                                <Image src="/logo.svg" alt="Glanz" width={60} height={60} />
+                            <Link href="/" className="flex flex-col items-center gap-2 mb-6 group">
+                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0">
+                                    <Image
+                                        src="/logo.png"
+                                        alt="Glanz"
+                                        fill
+                                        className="bg-transparent object-contain transition-transform group-hover:scale-110"
+                                        sizes="(max-width: 640px) 48px, 64px"
+                                        priority
+                                    />
+                                </div>
+                                <span className="font-bold font-playfair-custom text-3xl sm:text-4xl tracking-tight text-secondary">
+                                    GLANZ
+                                </span>
                             </Link>
                             <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
                             <p className="text-gray-500 mt-2">Sign in to your account</p>

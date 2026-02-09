@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
+import { Heart, ShoppingCart, Star } from "lucide-react";
 
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
@@ -30,6 +31,11 @@ export interface Product {
     isNew?: boolean;
     inStock?: boolean;
     isActive?: boolean;
+    // Rating info
+    ratingAverage?: number;
+    ratingCount?: number;
+    // Stock for urgency badge
+    stockQuantity?: number;
     // Variant info for smart add-to-cart
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
@@ -38,12 +44,12 @@ export interface Product {
 interface ProductCardProps {
     product: Product;
     hideActions?: boolean;
+    isPromotion?: boolean; // Show discount badge for Special Deals
 }
 
-export function ProductCard({ product, hideActions = false }: ProductCardProps) {
+export function ProductCard({ product, hideActions = false, isPromotion = false }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
-    const [isAdding, setIsAdding] = useState(false);
     const isOutOfStock = product.inStock === false;
 
     const { user, isLoading: isAuthLoading } = useAuth();
@@ -83,8 +89,6 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
         const variant = product.singleVariant;
         const variantLabel = `${variant.color || "Default"}${variant.size && variant.size !== "One Size" ? ` / ${variant.size}` : ""}`;
 
-        setIsAdding(true);
-
         const success = await addItem({
             id: variant.id,
             productId: String(product.id),
@@ -107,154 +111,106 @@ export function ProductCard({ product, hideActions = false }: ProductCardProps) 
         } else {
             toast.error("Cart is full! Maximum 15 products allowed.");
         }
-
-        setIsAdding(false); // Removed timeout for snappier feel, or keep it if desired
     };
 
     return (
         <div
-            className="group relative transition-all duration-300 sm:hover:-translate-y-2"
+            className="group relative rounded-2xl bg-white shadow-md overflow-hidden transition-all hover:shadow-lg"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-3/4 w-full overflow-hidden rounded-2xl relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
+            <div className="aspect-4/5 w-full overflow-hidden relative">
                 <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}
                         alt={product.name}
                         fill
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                        className={`object-cover transition-all duration-700 ease-out ${
-                            isHovered ? "scale-110" : "scale-100"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
+                        className={`object-cover transition-transform duration-300 ${
+                            isHovered ? "scale-105" : "scale-100"
                         } ${isOutOfStock ? "opacity-60" : ""}`}
                     />
                 </Link>
 
-                {/* Badges */}
-                <div className="absolute top-3 left-3 flex flex-col gap-2">
-                    {isOutOfStock && (
-                        <span className="px-3 py-1 bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            Out of Stock
+                {/* Status Badges */}
+                {isOutOfStock && (
+                    <div className="absolute top-2 left-2 pointer-events-none">
+                        <span className="px-2 py-1 bg-gray-800/90 backdrop-blur-sm text-white text-[9px] font-bold uppercase tracking-wider rounded-md shadow-sm">
+                            Sold Out
                         </span>
-                    )}
-                    {product.isNew && !isOutOfStock && (
-                        <span className="px-3 py-1 w-max bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
-                            New
-                        </span>
-                    )}
-                    {product.originalPrice && (
-                        <span className="px-3 w-max py-1 bg-secondary text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% Off
-                        </span>
-                    )}
-                </div>
-
-                {/* Quick Actions */}
-                {!hideActions && (
-                    <div
-                        className={`absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
-                            isHovered ? "md:opacity-100 md:translate-y-0" : ""
-                        }`}
-                    >
-                        {isOutOfStock ? (
-                            <button
-                                disabled
-                                className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed sm:flex hidden items-center justify-center gap-2"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                                    />
-                                </svg>
-                                <span className="hidden md:inline">Out of Stock</span>
-                            </button>
-                        ) : (
-                            <button
-                                onClick={handleAddToCart}
-                                disabled={isAdding}
-                                className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-primary hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-                            >
-                                {isAdding ? (
-                                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                                        <circle
-                                            className="opacity-25"
-                                            cx="12"
-                                            cy="12"
-                                            r="10"
-                                            stroke="currentColor"
-                                            strokeWidth="4"
-                                        />
-                                        <path
-                                            className="opacity-75"
-                                            fill="currentColor"
-                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                        />
-                                    </svg>
-                                ) : (
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                        />
-                                    </svg>
-                                )}
-                                <span className="hidden md:inline">{isAdding ? "Adding..." : "Add to Cart"}</span>
-                            </button>
-                        )}
-                        <button
-                            onClick={(e) => {
-                                e.preventDefault();
-                                toggleWishlist({
-                                    id: String(product.id),
-                                    productId: String(product.id),
-                                    name: product.name,
-                                    price: product.price,
-                                    originalPrice: product.originalPrice,
-                                    image: product.image,
-                                    slug: product.slug,
-                                    inStock: product.inStock !== false,
-                                });
-                            }}
-                            className={`p-1.5 md:p-3 bg-white rounded-xl shadow-lg transition-colors cursor-pointer ${
-                                isWishlisted ? "text-red-500 hover:text-red-600" : "text-gray-900 hover:text-red-500"
-                            }`}
-                            aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
-                        >
-                            <svg
-                                className="w-4 h-4 md:w-5 md:h-5"
-                                fill={isWishlisted ? "currentColor" : "none"}
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                                />
-                            </svg>
-                        </button>
                     </div>
                 )}
+
+                {/* Discount Badge - Only for Special Deals (promotions) */}
+                {isPromotion && !isOutOfStock && product.originalPrice && product.originalPrice > product.price && (
+                    <div className="absolute top-2 left-2 pointer-events-none">
+                        <span className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase tracking-wider rounded-md shadow-sm">
+                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+                        </span>
+                    </div>
+                )}
+
+                {/* Wishlist Button - Pink circle like rorcostumes */}
+                <button
+                    onClick={(e) => {
+                        e.preventDefault();
+                        toggleWishlist({
+                            id: String(product.id),
+                            productId: String(product.id),
+                            name: product.name,
+                            price: product.price,
+                            originalPrice: product.originalPrice,
+                            image: product.image,
+                            slug: product.slug,
+                            inStock: product.inStock !== false,
+                        });
+                    }}
+                    className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full shadow-md transition-all z-20 ${
+                        isWishlisted ? "bg-primary text-white" : "bg-primary/70 text-white hover:bg-primary"
+                    }`}
+                >
+                    <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
+                </button>
             </div>
 
-            {/* Product Info */}
-            <div className="mt-2">
-                <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">{product.category}</p>
-                <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-primary transition-colors line-clamp-2">
+            {/* Product Info - rorcostumes style */}
+            <div className="p-3 flex flex-col gap-1 bg-white">
+                {product.category && (
+                    <span className="text-[10px] font-semibold text-slate-800 uppercase tracking-wider">
+                        {product.category}
+                    </span>
+                )}
+                <Link href={`/products/${product.slug}`} className="block hover:text-primary transition-colors">
+                    <h3 className="text-sm font-medium text-gray-900 line-clamp-1 leading-snug">
                         {product.name}
                     </h3>
                 </Link>
-                <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-primary">₹{product.price.toFixed(2)}</span>
-                    {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">₹{product.originalPrice.toFixed(2)}</span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                    <span className="text-base font-bold text-gray-900">₹{Math.floor(product.price)}</span>
+                    {product.originalPrice && product.originalPrice > product.price && (
+                        <span className="text-xs text-gray-400 line-through">₹{Math.floor(product.originalPrice)}</span>
+                    )}
+                </div>
+                {/* Rating and Urgency Row */}
+                <div className="flex items-center justify-between mt-1">
+                    {/* Star Rating */}
+                    {product.ratingAverage && product.ratingAverage > 0 ? (
+                        <div className="flex items-center gap-1">
+                            <div className="flex bg-green-50 px-1.5 py-0.5 rounded text-[10px] font-bold text-green-700 items-center gap-0.5">
+                                {product.ratingAverage.toFixed(1)} <Star size={10} fill="currentColor" />
+                            </div>
+                            {product.ratingCount && product.ratingCount > 0 && (
+                                <span className="text-[9px] text-gray-400">({product.ratingCount})</span>
+                            )}
+                        </div>
+                    ) : (
+                        <div /> /* Empty div for flex spacing */
+                    )}
+                    {/* Urgency Badge - Only X left */}
+                    {product.stockQuantity && product.stockQuantity > 0 && product.stockQuantity <= 5 && !isOutOfStock && (
+                        <span className="text-[9px] font-semibold text-orange-600">
+                            Only {product.stockQuantity} left!
+                        </span>
                     )}
                 </div>
             </div>

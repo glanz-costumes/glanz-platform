@@ -9,7 +9,7 @@ import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
 
-type PaymentMethod = "cod" | "upi" | "card";
+type PaymentMethod = "razorpay" | "upi" | "card";
 
 interface Address {
     id: string;
@@ -41,7 +41,7 @@ export default function PaymentContent() {
     const { user, isLoading: authLoading } = useAuth();
     const isAuthenticated = !!user;
 
-    const [selectedPayment, setSelectedPayment] = React.useState<PaymentMethod | null>("cod");
+    const [selectedPayment, setSelectedPayment] = React.useState<PaymentMethod | null>("razorpay");
     const [selectedAddress, setSelectedAddress] = React.useState<Address | null>(null);
     const [isLoading, setIsLoading] = React.useState(true);
     const [isPlacingOrder, setIsPlacingOrder] = React.useState(false);
@@ -204,9 +204,8 @@ export default function PaymentContent() {
 
                             <div className="p-6">
                                 <div className="space-y-4">
-                                    {[
-                                        // { id: "upi", label: "UPI", sub: "Pay by any UPI app" },
-                                        { id: "cod", label: "Cash on Delivery", sub: "Pay cash at time of delivery" },
+                                    { [
+                                        { id: "razorpay", label: "Online Payment", sub: "UPI, Cards, Netbanking" },
                                     ].map((method) => (
                                         <label
                                             key={method.id}
@@ -234,14 +233,14 @@ export default function PaymentContent() {
                                             <button
                                                 onClick={handlePlaceOrder}
                                                 disabled={isPlacingOrder}
-                                                className="bg-secondary text-white font-bold py-3.5 px-12 text-base uppercase rounded-sm shadow-sm hover:shadow-md transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+                                                className="bg-primary text-white font-bold py-3.5 px-12 text-base uppercase rounded-sm shadow-lg shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
                                             >
                                                 {isPlacingOrder ? (
                                                     <span className="flex items-center gap-2">Processing...</span>
-                                                ) : selectedPayment === "cod" ? (
-                                                    `Confirm Order`
-                                                ) : (
+                                                ) : selectedPayment === "razorpay" ? (
                                                     `Pay ₹${formatPrice(total)}`
+                                                ) : (
+                                                    `Confirm Order`
                                                 )}
                                             </button>
                                         </div>

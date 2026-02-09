@@ -82,7 +82,7 @@ export function MobileMenu() {
                             <div className="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0">
                                 <Image src="/logo.svg" alt="Glanz" fill className="object-contain" sizes="32px" />
                             </div>
-                            <span className="font-bold text-base sm:text-lg text-(--primary)">Glanz</span>
+                            <span className="font-extrabold font-playfair-custom text-base sm:text-lg tracking-tight text-secondary uppercase">Glanz</span>
                         </Link>
                         <button
                             onClick={() => setIsOpen(false)}

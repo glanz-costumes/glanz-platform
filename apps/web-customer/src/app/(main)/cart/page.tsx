@@ -17,7 +17,9 @@ export default async function CartPage() {
 
     const { data: cartItems } = await supabase
         .from("cart_items")
-        .select("*, product:products(*), variant:product_variants(*)")
+        .select(
+            "*, product:products(id, vendor_id, name, slug, base_price, primary_image_url, image_urls, is_active, total_stock), variant:product_variants(*)",
+        )
         .eq("user_id", user.id);
 
     // Transform to CartItem format
@@ -38,6 +40,8 @@ export default async function CartPage() {
         quantity: dbItem.quantity,
         slug: dbItem.product.slug,
         synced: true,
+        vendorId: dbItem.product.vendor_id,
+        vendorName: undefined,
         stock: dbItem.variant
             ? (dbItem.variant.stock_quantity ?? dbItem.variant.inventory_quantity ?? 0)
             : dbItem.product.total_stock,

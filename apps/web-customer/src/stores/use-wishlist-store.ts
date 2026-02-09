@@ -167,8 +167,32 @@ export const useWishlistStore = create<WishlistState>()(
             },
 
             mergeLocalWithRemote: async () => {
-                // For now, simpler to just fetch.
-                get().fetchWishlist();
+                const state = get();
+                const localItems = state.items.filter(item => !item.synced);
+                
+                // Fetch remote items
+                await state.fetchWishlist();
+                
+                if (localItems.length === 0) return;
+
+                const supabase = createBrowserClient();
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) return;
+
+                const currentRemoteIds = new Set(get().items.map(item => item.productId));
+
+                // Add unsynced local items to DB
+                for (const item of localItems) {
+                    if (!currentRemoteIds.has(item.productId)) {
+                        await supabase.from("wishlists").insert({
+                            user_id: user.id,
+                            product_id: item.productId,
+                        });
+                    }
+                }
+
+                // Refresh everything
+                await state.fetchWishlist();
             },
         }),
         {

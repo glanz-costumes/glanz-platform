@@ -362,10 +362,16 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        // Determine payment gateway early for status and payment record
-        const paymentGateway = Object.values(PaymentGateway).includes(payment_method as PaymentGateway)
-            ? payment_method
-            : PaymentGateway.CASH_ON_DELIVERY;
+        // Determine payment gateway - Reject COD
+        const paymentGateway = payment_method as PaymentGateway;
+        
+        if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
+            return NextResponse.json({ error: "Cash on Delivery is no longer supported. Please use an online payment method." }, { status: 400 });
+        }
+
+        if (!Object.values(PaymentGateway).includes(paymentGateway)) {
+            return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
+        }
 
         // Calculate shipping (apply GST on shipping if configured)
         const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
@@ -425,7 +431,7 @@ export async function POST(request: NextRequest) {
                     order_number: null, // Let database trigger generate unique order number
                     customer_id: authUser.id,
                     vendor_id: vendorId,
-                    status: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? OrderStatus.PLACED : OrderStatus.PENDING,
+                    status: OrderStatus.PENDING,
                     total_amount: totalAmount,
                     subtotal: subtotalExclusive,
                     tax_amount: totalTaxAmount + shippingTax, // Include shipping tax if applicable
@@ -499,56 +505,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: `Failed to create order items: ${itemsError.message}` }, { status: 500 });
         }
 
-        // For COD orders, increment order_count for each product immediately
-        // For Razorpay orders, this will be done after successful payment verification
-        if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
-            // Increment order_count for each unique product in the order
-            const productIds = [...new Set(orderItemsData.map((item) => item.product_id))];
-            for (const productId of productIds) {
-                const { data: product } = await supabaseAdmin
-                    .from("products")
-                    .select("order_count")
-                    .eq("id", productId)
-                    .single();
-
-                if (product) {
-                    await supabaseAdmin
-                        .from("products")
-                        .update({ order_count: (product.order_count || 0) + 1 })
-                        .eq("id", productId);
-                }
-            }
-
-            // Send confirmation email for COD
-            // We do this in background to not block response
-            try {
-                const emailPromise = sendOrderEmail(
-                    authUser.email || "",
-                    order.order_number || order.id,
-                    totalAmount,
-                    orderItemsData,
-                    {
-                        full_name: address.full_name,
-                        address_line1: address.address_line1,
-                        address_line2: address.address_line2,
-                        city: address.city,
-                        state: address.state,
-                        pincode: address.pincode,
-                        phone: address.phone,
-                    },
-                    "placed",
-                    shippingAmount,
-                );
-                // We don't await this to keep response fast, or we can await if we want to ensure it sent.
-                // Vercel serverless functions might kill background tasks if we don't await.
-                // Safest to await or use waitUntil (if available in Next 15/latest).
-                // Next.js App Router API routes: await is safe.
-                await emailPromise;
-            } catch (err) {
-                console.error("Failed to send COD confirmation email:", err);
-            }
-        }
-
         // Create payment record
         const { data: payment, error: paymentError } = await supabaseAdmin
             .from("payments")
@@ -557,8 +513,8 @@ export async function POST(request: NextRequest) {
                 amount: totalAmount,
                 status: PaymentStatus.PENDING,
                 gateway: paymentGateway,
-                payment_mode: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "POST-PAID" : "PRE-PAID",
-                payment_method: paymentGateway === PaymentGateway.CASH_ON_DELIVERY ? "COD" : null,
+                payment_mode: "PRE-PAID",
+                payment_method: null,
             })
             .select()
             .single();
@@ -590,17 +546,21 @@ export async function POST(request: NextRequest) {
                 if (edgeResponse.ok) {
                     const razorpayOrder = await edgeResponse.json();
                     razorpayOrderId = razorpayOrder.id;
+                    console.log("Razorpay Order Created:", razorpayOrderId);
 
                     // Update payment record with gateway_order_id
                     await supabaseAdmin.from("payments").update({ gateway_order_id: razorpayOrderId }).eq("id", payment.id);
                 } else {
                     const edgeError = await edgeResponse.text();
-                    console.error("Razorpay Edge Function error:", edgeError);
-                    // We could return this to the frontend if we want to be more specific
-                    // For security, we'll keep it as a generic logged error for now but ensure we don't proceed
+                    console.error("Razorpay Edge Function error response:", edgeError);
+                    throw new Error(`Payment gateway error: ${edgeError}`);
                 }
             } catch (err: unknown) {
                 console.error("Failed to create Razorpay order:", err);
+                // If it's the error we just threw, rethrow it
+                if (err instanceof Error && err.message.includes("Payment gateway error")) {
+                    throw err;
+                }
             }
         }
 
