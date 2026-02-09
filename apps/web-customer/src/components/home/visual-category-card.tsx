@@ -14,7 +14,7 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
     return (
         <Link 
             href={href} 
-            className="group relative block overflow-hidden rounded-2xl aspect-[4/5] sm:aspect-square md:aspect-[4/5] shadow-sm hover:shadow-xl transition-all duration-500 bg-gray-100"
+            className="group relative block overflow-hidden rounded-xl sm:rounded-2xl aspect-[4/5] sm:aspect-square md:aspect-[4/5] shadow-sm hover:shadow-xl transition-all duration-500 bg-gray-100"
         >
             <Image
                 src={image}
@@ -36,11 +36,11 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
                 </div>
             )}
 
-            {/* Content */}
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 z-10">
-                <div className="overflow-hidden mb-3">
+            {/* Desktop Content - Clear & Traditional */}
+            <div className="hidden sm:block absolute bottom-8 left-8 right-8 z-10">
+                <div className="overflow-hidden mb-2">
                     {subtitle && (
-                        <p className="text-white/70 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] transform translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ease-out">
+                        <p className="text-white/80 text-[10px] font-bold uppercase tracking-[0.2em] transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
                             {subtitle}
                         </p>
                     )}
@@ -48,20 +48,24 @@ export function VisualCategoryCard({ title, subtitle, image, href, badge }: Visu
                 
                 <div className="flex items-end justify-between gap-4">
                     <div className="overflow-hidden">
-                        <h3 className="text-white text-3xl sm:text-4xl font-extrabold font-playfair-custom tracking-tight transform translate-y-full opacity-0 scale-95 group-hover:translate-y-0 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out delay-75">
+                        <h3 className="text-white text-4xl font-extrabold font-playfair-custom tracking-tight transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-75">
                             {title}
                         </h3>
                     </div>
                     
-                    <div className="bg-primary text-white rounded-full p-2.5 shadow-lg transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 cubic-bezier(0.34, 1.56, 0.64, 1) delay-150">
+                    <div className="bg-primary text-white rounded-full p-2.5 shadow-lg transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-150 group-hover:scale-110">
                         <ArrowRight size={20} className="stroke-[2.5px]" />
                     </div>
                 </div>
-                
-                <div className="mt-6 flex items-center gap-2 transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-200">
-                    <span className="text-white text-xs font-bold tracking-widest uppercase border-b-2 border-primary pb-1">
-                        Explore Now
+            </div>
+
+            {/* Mobile Content - Badge Style (Bottom Left) */}
+            <div className="sm:hidden absolute bottom-4 left-4 z-10 flex">
+                <div className="backdrop-blur-md bg-white/20 border border-white/30 rounded-full px-4 py-2 flex items-center gap-3 shadow-lg group-active:scale-95 transition-transform duration-200">
+                    <span className="text-white text-[12px] font-bold uppercase tracking-widest leading-none">
+                        {title}
                     </span>
+                    <ArrowRight size={14} className="text-white stroke-[3px]" />
                 </div>
             </div>
 

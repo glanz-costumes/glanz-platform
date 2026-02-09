@@ -1,5 +1,7 @@
 "use client";
 
+import { createBrowserClient } from "@glanz/supabase-client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -41,16 +43,45 @@ export function Header() {
     const [showAccountMenu, setShowAccountMenu] = useState(false);
     const [showSignOutModal, setShowSignOutModal] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
+    const [showHeaderAddress, setShowHeaderAddress] = useState(true);
+    const lastScrollY = useRef(0);
+    const scrollThreshold = 10; // Minimum scroll distance to trigger hide/show
+    const [showAddressDrawer, setShowAddressDrawer] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const accountMenuRef = useRef<HTMLDivElement>(null);
 
-    // Handle scroll for header shadow
+    // Address state
+    const [addresses, setAddresses] = useState<any[]>([]);
+    const [isLoadingAddresses, setIsLoadingAddresses] = useState(false);
+
+    // Handle scroll for header shadow and address bar visibility
     useEffect(() => {
         const handleScroll = () => {
-            setIsScrolled(window.scrollY > 10);
+            const currentScrollY = window.scrollY;
+            
+            // Header shadow
+            setIsScrolled(currentScrollY > 10);
+            
+            // Address bar visibility (hide on scroll down, show on scroll up)
+            // Only trigger if scroll difference is more than threshold to prevent "jiggling"
+            const scrollDiff = Math.abs(currentScrollY - lastScrollY.current);
+            
+            if (currentScrollY > 50) {
+                if (scrollDiff > scrollThreshold) {
+                    if (currentScrollY > lastScrollY.current) {
+                        setShowHeaderAddress(false);
+                    } else {
+                        setShowHeaderAddress(true);
+                    }
+                }
+            } else {
+                setShowHeaderAddress(true);
+            }
+            
+            lastScrollY.current = currentScrollY;
         };
-        window.addEventListener("scroll", handleScroll);
+        window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
@@ -72,12 +103,40 @@ export function Header() {
     const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
     const mergeLocalCart = useCartStore((state) => state.mergeLocalWithRemote);
 
+    const fetchAddresses = useCallback(async () => {
+        if (!user) {
+            setAddresses([]);
+            return;
+        }
+
+        try {
+            setIsLoadingAddresses(true);
+            const supabase = createBrowserClient();
+            const { data, error } = await supabase
+                .from("addresses")
+                .select("*")
+                .eq("user_id", user.id)
+                .eq("is_active", true)
+                .order("is_default", { ascending: false });
+
+            if (error) throw error;
+            setAddresses(data || []);
+        } catch (err) {
+            console.error("Error fetching addresses in header:", err);
+        } finally {
+            setIsLoadingAddresses(false);
+        }
+    }, [user]);
+
     useEffect(() => {
         if (user) {
             fetchWishlist();
             mergeLocalCart();
+            fetchAddresses();
+        } else {
+            setAddresses([]);
         }
-    }, [user, fetchWishlist, mergeLocalCart]);
+    }, [user, fetchWishlist, mergeLocalCart, fetchAddresses]);
 
     // Handle sign out
     const handleSignOut = useCallback(() => {
@@ -188,48 +247,87 @@ export function Header() {
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
-                {/* Mobile Header - Compact & Premium (Meesho/Lifestyle style) */}
+                {/* Mobile Header - Redesigned Row 1 & 2 */}
                 {!isSearchPage && (
-                    <div className="lg:hidden border-b border-gray-100">
-                        {/* Row 1: Logo */}
-                        <div className="flex items-center justify-between px-4 h-14">
-                            <Link href="/" className="flex items-center gap-2 group shrink-0">
-                                <div className="relative w-8 h-8 shrink-0">
+                    <div className="lg:hidden">
+                        {/* Row 1: Logo, Search Icon, Cart */}
+                        <div className="flex items-center justify-between px-4 h-14 border-b border-gray-50">
+                            <Link href="/" className="flex items-center gap-2 group shrink-0 flex-nowrap">
+                                <div className="relative w-7 h-7 shrink-0">
                                     <Image
                                         src="/logo.png"
                                         alt="Glanz"
                                         fill
                                         className="bg-transparent object-contain"
-                                        sizes="32px"
+                                        sizes="28px"
                                         priority
                                     />
                                 </div>
-                                <span className="font-extrabold font-playfair-custom text-xl tracking-tight text-secondary">
+                                <span className="font-extrabold font-playfair-custom text-lg tracking-tight text-secondary whitespace-nowrap">
                                     GLANZ
                                 </span>
                             </Link>
 
-                            <div className="flex items-center gap-1">
-                                {/* Action icons moved to bottom nav for premium feel */}
+                            <div className="flex items-center gap-3">
+                                <Link 
+                                    href="/search"
+                                    className="p-2 text-gray-600 hover:text-primary transition-colors"
+                                    aria-label="Search"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </Link>
+                                <Link 
+                                    href="/cart"
+                                    className="p-2 text-gray-600 hover:text-primary transition-colors relative"
+                                    aria-label="Cart"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                                    </svg>
+                                    {cartItemCount > 0 && (
+                                        <span className="absolute top-1 right-1 w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] font-bold rounded-full border border-white">
+                                            {cartItemCount > 9 ? "9+" : cartItemCount}
+                                        </span>
+                                    )}
+                                </Link>
                             </div>
                         </div>
 
-                        {/* Row 2: Search Bar */}
-                        <div className="px-4 pb-3">
-                            <Link 
-                                href="/search"
-                                className="flex items-center gap-3 w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-400 text-sm shadow-sm"
-                            >
-                                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                    />
+                        {/* Row 2: Address Display (With scroll-to-hide logic) */}
+                        <div 
+                            className={`px-4 bg-white border-b border-gray-100 flex items-center justify-between transition-[max-height,opacity,padding] duration-500 ease-in-out overflow-hidden ${
+                                showHeaderAddress ? "max-h-12 opacity-100 py-2.5" : "max-h-0 opacity-0 py-0 border-none"
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 truncate">
+                                <svg className="w-3.5 h-3.5 text-primary flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
-                                <span>Search for products...</span>
-                            </Link>
+                                <span className="text-[11px] font-medium text-gray-600 truncate">
+                                    {authLoading ? (
+                                        "Loading..."
+                                    ) : user ? (
+                                        addresses.length > 0 ? (
+                                            <>
+                                                Deliver to <span className="font-bold text-gray-900">{addresses[0].city} {addresses[0].pincode}</span>
+                                            </>
+                                        ) : (
+                                            "Add address for delivery details"
+                                        )
+                                    ) : (
+                                        "Select your address to see delivery timing"
+                                    )}
+                                </span>
+                            </div>
+                            <button 
+                                onClick={() => setShowAddressDrawer(true)}
+                                className="text-[11px] font-bold text-primary uppercase tracking-wider pl-2"
+                            >
+                                Change
+                            </button>
                         </div>
                     </div>
                 )}
@@ -239,7 +337,7 @@ export function Header() {
                     {/* Top Bar - Logo on Left, Search & Actions on Right */}
                     <div className="flex items-center justify-between gap-4 lg:gap-6 py-4">
                         {/* Logo - Left Side */}
-                        <Link href="/" className="flex items-center gap-2 lg:gap-3 group shrink-0">
+                        <Link href="/" className="flex items-center gap-2 lg:gap-3 group shrink-0 flex-nowrap">
                             <div className="relative w-12 h-12 lg:w-14 lg:h-14 shrink-0">
                                 <Image
                                     src="/logo.png"
@@ -288,7 +386,11 @@ export function Header() {
                                     </svg>
                                     {isLoadingSuggestions && (
                                         <div className="absolute right-10 top-1/2 -translate-y-1/2">
-                                            <div className="w-4 h-4 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
+                                            <div className="flex gap-1">
+                                                <div className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse"></div>
+                                                <div className="w-1.5 h-1.5 bg-primary/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                                <div className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                            </div>
                                         </div>
                                     )}
                                     {searchQuery && !isLoadingSuggestions && (
@@ -581,6 +683,108 @@ export function Header() {
                 onConfirm={handleSignOut}
                 isLoading={signOutMutation.isPending}
             />
+
+            {/* Mobile Address Drawer */}
+            <div 
+                className={`fixed inset-0 z-[60] bg-black/40 transition-opacity duration-300 lg:hidden ${
+                    showAddressDrawer ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                }`}
+                onClick={() => setShowAddressDrawer(false)}
+            >
+                <div 
+                    className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transition-transform duration-300 ${
+                        showAddressDrawer ? "translate-y-0" : "translate-y-full"
+                    }`}
+                    onClick={e => e.stopPropagation()}
+                >
+                    <div className="flex items-center justify-between mb-6">
+                        <h3 className="text-2xl font-bold text-gray-900 font-playfair-custom">Select Address</h3>
+                        <button onClick={() => setShowAddressDrawer(false)} className="text-gray-400 p-2 -mr-2">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div className="space-y-3 mb-8 max-h-[40vh] overflow-y-auto pr-1">
+                        <div className="space-y-3">
+                            {authLoading || isLoadingAddresses ? (
+                                <div className="py-4 text-center text-sm text-gray-500">Loading addresses...</div>
+                            ) : !user ? (
+                                <Link 
+                                    href="/login"
+                                    className="w-full text-left p-4 border border-gray-100 rounded-2xl flex items-start gap-4 hover:border-primary/30 hover:bg-primary/5 transition-all active:scale-[0.98] cursor-pointer group"
+                                    onClick={() => setShowAddressDrawer(false)}
+                                >
+                                    <div className="w-5 h-5 rounded-full border border-gray-300 mt-0.5 shrink-0 group-hover:border-primary/50" />
+                                    <div className="flex-1">
+                                        <p className="font-bold text-gray-900">Login to see saved addresses</p>
+                                        <p className="text-sm text-primary font-bold mt-1">Login Now</p>
+                                    </div>
+                                </Link>
+                            ) : addresses.length > 0 ? (
+                                <>
+                                    <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-6 mb-2 ml-1">Saved Addresses</div>
+                                    {addresses.map((address) => (
+                                        <button 
+                                            key={address.id}
+                                            className={`w-full text-left p-4 border rounded-2xl flex items-start gap-4 transition-all active:scale-[0.98] cursor-pointer ${
+                                                address.is_default ? "border-primary bg-primary/5" : "border-gray-100"
+                                            }`}
+                                            onClick={() => {
+                                                // Handle selection logic later if needed
+                                                setShowAddressDrawer(false);
+                                            }}
+                                        >
+                                            <div className={`w-5 h-5 rounded-full border mt-0.5 shrink-0 flex items-center justify-center ${
+                                                address.is_default ? "border-primary" : "border-gray-300"
+                                            }`}>
+                                                {address.is_default && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
+                                            </div>
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <p className="font-bold text-gray-900">{address.full_name}</p>
+                                                    <span className="px-1.5 py-0.5 bg-gray-100 text-[10px] font-bold text-gray-500 rounded uppercase">{address.type}</span>
+                                                </div>
+                                                <p className="text-xs text-gray-600 mt-1 line-clamp-1">{address.address_line1}, {address.city}</p>
+                                                <p className="text-[10px] text-gray-400 mt-0.5">{address.phone}</p>
+                                            </div>
+                                        </button>
+                                    ))}
+                                    <Link 
+                                        href="/account/addresses"
+                                        className="w-full p-4 border-2 border-dashed border-gray-200 rounded-2xl flex items-center justify-center gap-2 text-gray-500 hover:text-primary hover:border-primary/30 transition-all active:scale-[0.98] cursor-pointer"
+                                        onClick={() => setShowAddressDrawer(false)}
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        <span className="text-sm font-bold">Add New Address</span>
+                                    </Link>
+                                </>
+                            ) : (
+                                <div className="text-center py-6">
+                                    <p className="text-sm text-gray-500 mb-4">No addresses saved yet</p>
+                                    <Link 
+                                        href="/account/addresses"
+                                        className="inline-flex items-center gap-2 px-6 py-2 bg-primary text-white text-sm font-bold rounded-xl"
+                                        onClick={() => setShowAddressDrawer(false)}
+                                    >
+                                        Add your first address
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    
+                    <button 
+                        className="w-full py-4 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20"
+                        onClick={() => setShowAddressDrawer(false)}
+                    >
+                        Save & Continue
+                    </button>
+                </div>
+            </div>
         </>
     );
 }

@@ -5,3 +5,4 @@
 export * from "./product-image-upload";
 export * from "./variant-image-upload";
 export * from "./product-form/FormSection";
+export * from "./searchable-category-select";

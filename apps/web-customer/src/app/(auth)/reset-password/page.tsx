@@ -9,6 +9,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { createBrowserClient } from "@glanz/supabase-client";
 
 function ResetPasswordContent() {
@@ -18,6 +19,10 @@ function ResetPasswordContent() {
     const [isLoading, setIsLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
     const [isSuccess, setIsSuccess] = React.useState(false);
+
+    // Password visibility state
+    const [showNewPassword, setShowNewPassword] = React.useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
     const validatePassword = (pwd: string): string | null => {
         if (pwd.length < 8) {
@@ -133,16 +138,25 @@ function ResetPasswordContent() {
                         <label htmlFor="newPassword" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                             New Password
                         </label>
-                        <input
-                            id="newPassword"
-                            type="password"
-                            required
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Enter new password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
-                        />
+                        <div className="relative">
+                            <input
+                                id="newPassword"
+                                type={showNewPassword ? "text" : "password"}
+                                required
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                disabled={isLoading}
+                                placeholder="Enter new password"
+                                className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 pr-10"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
                         <p className="mt-1 text-[10px] sm:text-xs text-gray-500">
                             Must be at least 8 characters with uppercase, lowercase, number, and special character
                         </p>
@@ -155,24 +169,41 @@ function ResetPasswordContent() {
                         >
                             Confirm Password
                         </label>
-                        <input
-                            id="confirmPassword"
-                            type="password"
-                            required
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Confirm new password"
-                            className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50"
-                        />
+                        <div className="relative">
+                            <input
+                                id="confirmPassword"
+                                type={showConfirmPassword ? "text" : "password"}
+                                required
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                disabled={isLoading}
+                                placeholder="Confirm new password"
+                                className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg border border-gray-300 bg-background text-sm focus:outline-none focus:ring-2 focus:ring-(--primary) focus:border-transparent disabled:opacity-50 pr-10"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base text-white bg-(--primary) hover:bg-[#0320a0] disabled:opacity-60 transition-colors"
+                        className="cursor-pointer w-full py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base text-white bg-(--primary) hover:bg-[#0320a0] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
                     >
-                        {isLoading ? "Resetting..." : "Reset Password"}
+                        {isLoading ? (
+                            <div className="flex gap-1.5">
+                                <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
+                                <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                            </div>
+                        ) : (
+                            "Reset Password"
+                        )}
                     </button>
                 </form>
 
@@ -191,10 +222,10 @@ export default function ResetPasswordPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background)">
+                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background) animate-pulse">
                     <div className="text-center">
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
-                        <p className="text-sm sm:text-base text-gray-600">Loading...</p>
+                        <div className="w-12 h-12 bg-gray-100 rounded-full mx-auto mb-4"></div>
+                        <p className="text-sm sm:text-base text-gray-500 font-medium">Loading...</p>
                     </div>
                 </div>
             }

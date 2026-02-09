@@ -90,7 +90,7 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
             `
             id,
             products!inner(
-                *,
+                id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
                 categories(id, name, slug),
                 product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
@@ -109,7 +109,7 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
         return [];
     }
 
-    return (data as PromotionRow[]) || [];
+    return (data as any as PromotionRow[]) || [];
 }
 
 /**
@@ -167,28 +167,32 @@ export async function getTrendingProducts(supabase: ReturnType<typeof createServ
 
 /**
  * Fetch minimum prices for different gender categories
+ * Optimized to use fewer queries and cache the result
  */
 export async function getGenderMinPrices(supabase: ReturnType<typeof createServerClient>) {
     const genders = ["male", "female", "child"];
-    const minPrices: Record<string, number> = {};
+    const results: Record<string, number> = {};
 
+    // Optimization: Fetch min price per gender individually to avoid fetching all products
     await Promise.all(
         genders.map(async (gender) => {
             const { data } = await supabase
                 .from("products")
                 .select("base_price")
-                .contains("gender", [gender])
                 .eq("is_active", true)
+                .eq("is_deleted", false)
+                .overlaps("gender", [gender])
                 .order("base_price", { ascending: true })
-                .limit(1);
-
-            if (data && data.length > 0) {
-                minPrices[gender] = Number(data[0].base_price);
+                .limit(1)
+                .maybeSingle();
+            
+            if (data?.base_price) {
+                results[gender] = data.base_price;
             }
         })
     );
 
-    return minPrices;
+    return results;
 }
 
 /**

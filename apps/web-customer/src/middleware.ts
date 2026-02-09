@@ -24,7 +24,7 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
     return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
     let response = NextResponse.next({
         request: {
             headers: request.headers,
@@ -50,51 +50,52 @@ export async function proxy(request: NextRequest) {
                     options?: Record<string, unknown>;
                 }>
             ) {
-                // First set cookies on the request (for downstream)
+                // Set cookies on the request for immediate use downstream
                 cookiesToSet.forEach(({ name, value }) => {
                     request.cookies.set(name, value);
                 });
-                // Then set cookies on the response (for browser)
-                response = NextResponse.next({
-                    request: {
-                        headers: request.headers,
-                    },
-                });
+
+                // Set cookies on the response for the browser
                 cookiesToSet.forEach(({ name, value, options }) => {
-                    // Ensure secure is false in development (allows localhost)
                     const cookieOptions = {
                         ...options,
                         secure: process.env.NODE_ENV === "production",
                         sameSite: "lax" as const,
                         path: "/",
                     };
-                    response.cookies.set(name, value, cookieOptions as Parameters<typeof response.cookies.set>[2]);
+                    response.cookies.set(name, value, cookieOptions as any);
                 });
             },
         },
     });
 
-    // Get the current user session
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
     const { pathname } = request.nextUrl;
+    const isProtectedRoute = matchesRoute(pathname, protectedRoutes);
+    const isAuthRoute = matchesRoute(pathname, authRoutes);
 
-    // Protected routes: redirect unauthenticated users to login
-    if (matchesRoute(pathname, protectedRoutes) && !user) {
-        const loginUrl = new URL("/login", request.url);
-        // Store the original URL to redirect back after login
-        loginUrl.searchParams.set("returnTo", pathname);
-        return NextResponse.redirect(loginUrl);
-    }
+    // Only fetch user if we are on a route that actually needs it for redirection logic
+    // or to refresh the session for Server Components
+    if (isProtectedRoute || isAuthRoute || pathname === "/") {
+        // Get the current user session
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
 
-    // Auth routes: redirect authenticated users to home
-    if (matchesRoute(pathname, authRoutes) && user) {
-        // Check if there's a returnTo parameter
-        const returnTo = request.nextUrl.searchParams.get("returnTo");
-        const redirectUrl = new URL(returnTo || "/", request.url);
-        return NextResponse.redirect(redirectUrl);
+        // Protected routes: redirect unauthenticated users to login
+        if (isProtectedRoute && !user) {
+            const loginUrl = new URL("/login", request.url);
+            // Store the original URL to redirect back after login
+            loginUrl.searchParams.set("returnTo", pathname);
+            return NextResponse.redirect(loginUrl);
+        }
+
+        // Auth routes: redirect authenticated users to home
+        if (isAuthRoute && user) {
+            // Check if there's a returnTo parameter
+            const returnTo = request.nextUrl.searchParams.get("returnTo");
+            const redirectUrl = new URL(returnTo || "/", request.url);
+            return NextResponse.redirect(redirectUrl);
+        }
     }
 
     return response;

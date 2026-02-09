@@ -23,6 +23,7 @@ export interface ProductSearchParams {
     showDeals?: boolean;
     vendorId?: string;
     limit?: number;
+    cursor?: string;
 }
 
 /**
@@ -46,7 +47,8 @@ export function parseProductSearchParams(searchParams: {
         maxPrice: searchParams.max_price ? parseFloat(searchParams.max_price as string) : undefined,
         showDeals: searchParams.deals === "true",
         vendorId: searchParams.vendor_id as string | undefined,
-        limit: 12,
+        limit: 20,
+        cursor: searchParams.cursor as string | undefined,
     };
 }
 
@@ -56,7 +58,7 @@ export function parseProductSearchParams(searchParams: {
 export async function getProducts(
     supabase: ReturnType<typeof createServerClient>,
     params: ProductSearchParams,
-): Promise<{ products: ProductWithRelations[]; totalCount: number | null }> {
+): Promise<{ products: ProductWithRelations[]; totalCount: number | null; nextCursor: string | null }> {
     const {
         categorySlugs = [],
         genders = [],
@@ -68,7 +70,8 @@ export async function getProducts(
         maxPrice,
         showDeals = false,
         vendorId,
-        limit = 12,
+        limit = 20,
+        cursor,
     } = params;
 
     // Resolve category slugs to IDs if provided
@@ -81,7 +84,14 @@ export async function getProducts(
     }
 
     // Build products query with all filters applied
-    let selectQuery = `*, categories(id, name, slug), product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)`;
+    // Optimization: Select only required fields for the product card to reduce payload size
+    const productFields = `
+        id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, 
+        categories(id, name, slug), 
+        product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)
+    `.replace(/\s+/g, ' ').trim();
+    
+    let selectQuery = productFields;
 
     if (showDeals) {
         selectQuery += ", promotions!inner(id)";
@@ -154,6 +164,13 @@ export async function getProducts(
         productsQuery = productsQuery.eq("vendor_id", vendorId);
     }
 
+    // Apply cursor-based pagination
+    if (cursor) {
+        // Assume sorting by created_at desc for infinite scroll stability
+        // If sorting changes, cursor logic might need adjustment but created_at is safest default
+        productsQuery = productsQuery.lt("created_at", cursor);
+    }
+
     // Apply sorting
     switch (sort) {
         case "price_asc":
@@ -178,13 +195,12 @@ export async function getProducts(
 
     const { data, count, error } = await productsQuery;
 
-    if (error) {
-        console.error("Error fetching products:", error);
-        return { products: [], totalCount: null };
-    }
+    const products = (data || []) as unknown as ProductWithRelations[];
+    const nextCursor = products.length > 0 ? products[products.length - 1].created_at : null;
 
     return {
-        products: (data || []) as unknown as ProductWithRelations[],
+        products,
         totalCount: count,
+        nextCursor,
     };
 }

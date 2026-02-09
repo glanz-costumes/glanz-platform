@@ -154,11 +154,12 @@ export default function PaymentContent() {
     };
 
     if (isLoading || authLoading) {
-        return (
-            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-8 animate-pulse">
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 bg-gray-200 rounded-lg mb-4"></div>
+                    <div className="h-4 w-32 bg-gray-200 rounded"></div>
+                </div>
             </div>
-        );
     }
 
     return (

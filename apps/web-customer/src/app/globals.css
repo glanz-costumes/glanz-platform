@@ -14,11 +14,12 @@
     --foreground: #171717;
 
     /* Glanz Brand Colors - Vibrant Blue approved */
-    --primary: #0ea5e9;
+    --primary: #2e338e;
     --secondary: #da3d34;
 
-    /* Additional semantic overrides if needed */
+
 }
+
 
 body {
     background-color: var(--background);

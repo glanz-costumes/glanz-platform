@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const maxPrice = searchParams.get("max_price");
     const includeOutOfStock = searchParams.get("include_out_of_stock") === "true";
     const limit = parseInt(searchParams.get("limit") || "20", 10);
-    const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const cursor = searchParams.get("cursor");
     const showDeals = searchParams.get("deals") === "true";
     const vendorId = searchParams.get("vendor_id");
 
@@ -42,10 +42,13 @@ export async function GET(request: NextRequest) {
 
     // Build query - filter stock at database level for correct pagination
     // Conditionally use !inner join to enforce strict stock availability when needed
-    // Conditionally use !inner join to enforce strict stock availability when needed
-    let selectQuery = includeOutOfStock
-        ? "*, categories(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)"
-        : "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)";
+    const productFields = `
+        id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, 
+        categories(id, name, slug), 
+        product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)
+    `.replace(/\s+/g, ' ').trim();
+
+    let selectQuery = productFields;
 
     if (showDeals) {
         selectQuery += ", promotions!inner(id)";
@@ -141,7 +144,10 @@ export async function GET(request: NextRequest) {
     }
 
     // Apply pagination at database level
-    query = query.range(offset, offset + limit - 1);
+    if (cursor) {
+        query = query.lt("created_at", cursor);
+    }
+    query = query.limit(limit);
 
     const { data: rawProducts, error, count } = await query;
 
@@ -218,5 +224,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
         products: formattedProducts,
         totalCount: count || formattedProducts.length,
+        nextCursor: formattedProducts.length > 0 ? products[products.length - 1].created_at : null,
     });
 }

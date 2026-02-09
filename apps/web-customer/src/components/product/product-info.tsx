@@ -34,15 +34,15 @@ export function ProductInfo({ name, price, originalPrice, rating, reviewCount }:
             </div>
 
             {/* Title */}
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 leading-tight tracking-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 leading-[1.15] tracking-tight py-1">
                 {name}
             </h1>
 
             {/* Price section */}
-            <div className="flex flex-wrap items-center gap-3 pt-0.5">
-                <div className="flex items-baseline gap-1">
-                    <span className="text-lg sm:text-xl font-bold text-gray-500 mb-0.5">₹</span>
-                    <span className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+                <div className="flex items-baseline gap-1.5">
+                    <span className="text-xl sm:text-2xl font-bold text-gray-400">₹</span>
+                    <span className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tighter">
                         {formatPrice(price)}
                     </span>
                 </div>

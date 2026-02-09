@@ -44,31 +44,37 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                     <label className="block text-xs sm:text-sm font-medium text-gray-900 mb-2 sm:mb-3">
                         Color: <span className="text-gray-500 capitalize font-normal">{selectedVariant?.color}</span>
                     </label>
-                    <div className="flex flex-wrap gap-2 sm:gap-3">
+                    <div className="flex flex-wrap gap-3">
                         {colors.map((color) => {
                             const isSelected = selectedVariant?.color === color.name;
                             return (
                                 <button
                                     key={color.name}
                                     onClick={() => {
-                                        // Try to find a variant with this color and current size, default to first available size
                                         const bestMatch =
                                             variants.find(
                                                 (v) => v.color === color.name && v.size === selectedVariant?.size,
                                             ) || variants.find((v) => v.color === color.name);
                                         if (bestMatch) onVariantChange(bestMatch);
                                     }}
-                                    className={`group border border-gray-400relative w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all ${
+                                    className={`group relative w-10 h-10 rounded-full flex items-center justify-center transition-all p-1 ${
                                         isSelected
-                                            ? "ring-2 ring-(--primary) ring-offset-2"
-                                            : "hover:ring-1 hover:ring-gray-300"
+                                            ? "ring-2 ring-primary ring-offset-2 scale-110"
+                                            : "hover:ring-1 hover:ring-gray-300 ring-offset-1"
                                     }`}
                                     title={color.name}
                                 >
                                     <span
-                                        className="w-full h-full rounded-full border border-gray-200"
-                                        style={{ backgroundColor: color.name }}
+                                        className="w-full h-full rounded-full border border-black/5 shadow-inner"
+                                        style={{ backgroundColor: color.code || color.name }}
                                     />
+                                    {isSelected && (
+                                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-white rounded-full flex items-center justify-center shadow-sm">
+                                            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        </span>
+                                    )}
                                 </button>
                             );
                         })}
@@ -84,10 +90,9 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                     </label>
                     {/* <button className="text-xs text-[var(--primary)] underline">Size Guide</button> */}
                 </div>
-                <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 sm:gap-3">
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                     {sizes.map((size) => {
                         const isSelected = selectedVariant?.size === size;
-                        // Check availability for currently selected color
                         const available = selectedVariant ? isOptionAvailable(selectedVariant.color, size) : true;
 
                         return (
@@ -100,13 +105,13 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange }: 
                                 }}
                                 disabled={!available}
                                 className={`
-                                    py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-lg border border-gray-400 transition-all uppercase
+                                    py-3 text-xs sm:text-sm font-bold rounded-xl border-2 transition-all uppercase tracking-wider
                                     ${
                                         isSelected
-                                            ? "border-(--primary) bg-(--primary) text-white shadow-md shadow-(--primary)/20"
+                                            ? "border-primary bg-primary text-white shadow-lg shadow-primary/20"
                                             : available
-                                              ? "border-gray-200 text-gray-900 hover:border-gray-300 bg-white"
-                                              : "border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50 bg-diagonal-stripes"
+                                              ? "border-gray-100 text-gray-900 hover:border-primary/30 hover:bg-gray-50 bg-white"
+                                              : "border-gray-50 text-gray-300 cursor-not-allowed bg-gray-50/50"
                                     }
                                 `}
                             >

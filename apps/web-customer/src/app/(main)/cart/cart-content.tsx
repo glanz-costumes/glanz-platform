@@ -546,8 +546,14 @@ export default function CartContent({ initialItems }: CartContentProps) {
                         ))}
 
                         {/* Sentinel */}
-                        <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4">
-                            {isLoadingMore && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+                        <div ref={sentinelRef} className="h-20 w-full flex justify-center p-4">
+                            {isLoadingMore && (
+                                <div className="flex gap-2">
+                                    <div className="w-2.5 h-2.5 bg-primary/40 rounded-full animate-pulse"></div>
+                                    <div className="w-2.5 h-2.5 bg-primary/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                    <div className="w-2.5 h-2.5 bg-primary/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -583,7 +589,11 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 className="cursor-pointer w-full h-11 sm:h-12 bg-primary text-white font-bold text-xs sm:text-sm uppercase tracking-widest rounded-full shadow-lg shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                             >
                                 {isCheckingOut ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <div className="flex gap-1.5">
+                                        <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
+                                        <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                        <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                    </div>
                                 ) : (
                                     <>
                                         Proceed to Checkout

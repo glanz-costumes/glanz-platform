@@ -89,10 +89,10 @@ export default function OrdersPage() {
 
     if (authLoading || loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading orders...</p>
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-8 animate-pulse">
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 bg-gray-200 rounded-full mb-4"></div>
+                    <div className="h-4 w-48 bg-gray-200 rounded"></div>
                 </div>
             </div>
         );

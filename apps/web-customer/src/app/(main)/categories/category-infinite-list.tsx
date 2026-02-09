@@ -51,9 +51,16 @@ export function CategoryInfiniteList({ initialCategories }: CategoryInfiniteList
                 </div>
 
                 {hasMore && (
-                    <div ref={targetRef} className="py-8 sm:py-12 flex justify-center">
+                    <div ref={targetRef} className="py-8 sm:py-12">
                         {loading && (
-                            <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-t-2 border-b-2 border-(--primary)"></div>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-4 md:gap-8 animate-pulse">
+                                {[...Array(6)].map((_, i) => (
+                                    <div key={i} className="flex flex-col items-center gap-2">
+                                        <div className="w-full aspect-square bg-gray-200 rounded-full"></div>
+                                        <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </div>
                 )}

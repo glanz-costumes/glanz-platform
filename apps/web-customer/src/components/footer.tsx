@@ -24,9 +24,8 @@ export function Footer() {
                                 GLANZ
                             </span>
                         </Link>
-                        <p className="text-xs sm:text-sm leading-relaxed text-gray-600">
-                            Redefining style with a commitment to quality and elegance. Your premium destination for
-                            fashion.
+                        <p className="text-xs sm:text-sm leading-relaxed text-gray-500 max-w-xs">
+                            Premium fashion destination. Redefining style with commitment to quality and elegance.
                         </p>
                         <div className="flex gap-3 sm:gap-4">
                             <Link
@@ -166,29 +165,37 @@ export function Footer() {
                         </ul>
                     </div>
 
-                    {/* Newsletter */}
-                    <div className="col-span-2 sm:col-span-2 md:col-span-1">
+                    {/* Information */}
+                    <div>
                         <h3 className="font-bold text-gray-900 mb-4 sm:mb-6 tracking-wide uppercase text-xs sm:text-sm">
-                            Stay Updated
+                            About
                         </h3>
-                        <p className="text-xs sm:text-sm mb-4 sm:mb-6 text-gray-600">
-                            Subscribe for exclusive offers and style updates.
-                        </p>
-                        <form className="space-y-2 sm:space-y-3">
-                            <input
-                                type="email"
-                                placeholder="Enter your email"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 bg-background rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) transition-all text-xs sm:text-sm placeholder:text-gray-400"
-                                suppressHydrationWarning
-                            />
-                            <button
-                                type="submit"
-                                className="w-full px-4 sm:px-6 py-2.5 sm:py-3 bg-(--primary) text-white text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl hover:shadow-lg hover:shadow-(--primary)/30 hover:bg-(--secondary) cursor-pointer hover:-translate-y-0.5 transition-all duration-300"
-                                suppressHydrationWarning
-                            >
-                                Subscribe
-                            </button>
-                        </form>
+                        <ul className="space-y-2 sm:space-y-4 text-xs sm:text-sm">
+                            <li>
+                                <Link
+                                    href="/about-us"
+                                    className="hover:text-primary transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Our Story
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/vendors"
+                                    className="hover:text-primary transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Partner Stores
+                                </Link>
+                            </li>
+                            <li>
+                                <Link
+                                    href="/bulk-orders"
+                                    className="hover:text-primary transition-all block transform hover:translate-x-1 duration-300"
+                                >
+                                    Bulk Queries
+                                </Link>
+                            </li>
+                        </ul>
                     </div>
                 </div>
 

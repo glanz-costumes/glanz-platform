@@ -81,13 +81,34 @@ export default function AddressesPage() {
     }, [fetchAddresses]);
 
     // Handle form input change
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const handleInputChange = async (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value, type } = e.target;
         const checked = (e.target as HTMLInputElement).checked;
+        
         setFormData((prev) => ({
             ...prev,
             [name]: type === "checkbox" ? checked : value,
         }));
+
+        // Auto-fill City and State based on Pincode
+        if (name === "pincode" && value.length === 6) {
+            try {
+                // Using api.postalpincode.in for Indian pincodes (Free)
+                const response = await fetch(`https://api.postalpincode.in/pincode/${value}`);
+                const data = await response.json();
+                
+                if (data?.[0]?.Status === "Success" && data[0].PostOffice?.[0]) {
+                    const postOffice = data[0].PostOffice[0];
+                    setFormData((prev) => ({
+                        ...prev,
+                        city: postOffice.District || prev.city,
+                        state: postOffice.State || prev.state,
+                    }));
+                }
+            } catch (err) {
+                console.error("Error fetching pincode details:", err);
+            }
+        }
     };
 
     // Start add new
@@ -371,6 +392,37 @@ export default function AddressesPage() {
                             />
                         </div>
 
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                            <div>
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                    Pincode *
+                                </label>
+                                <input
+                                    type="text"
+                                    name="pincode"
+                                    value={formData.pincode}
+                                    onChange={handleInputChange}
+                                    required
+                                    maxLength={6}
+                                    placeholder="6-digit pincode"
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                    Country
+                                </label>
+                                <input
+                                    type="text"
+                                    name="country"
+                                    value={formData.country}
+                                    onChange={handleInputChange}
+                                    disabled
+                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background text-gray-500 text-sm sm:text-base"
+                                />
+                            </div>
+                        </div>
+
                         <div>
                             <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
                                 Address Line 1 *
@@ -438,36 +490,6 @@ export default function AddressesPage() {
                                     value={formData.state}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                            <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
-                                    Country
-                                </label>
-                                <input
-                                    type="text"
-                                    name="country"
-                                    value={formData.country}
-                                    onChange={handleInputChange}
-                                    disabled
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background text-gray-500 text-sm sm:text-base"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
-                                    Pincode *
-                                </label>
-                                <input
-                                    type="text"
-                                    name="pincode"
-                                    value={formData.pincode}
-                                    onChange={handleInputChange}
-                                    required
-                                    maxLength={6}
                                     className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
                                 />
                             </div>

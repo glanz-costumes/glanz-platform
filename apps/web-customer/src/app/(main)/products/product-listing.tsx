@@ -1,34 +1,32 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { ProductCard, Product } from "@/components/product-card";
+import { useState, useEffect, useRef } from "react";
+import { ProductCard, type Product } from "@/components/product-card";
 import { FilterSidebar } from "@/components/product/filter-sidebar";
-import { useFilterStore, SortOption } from "@/stores/use-filter-store";
+import { useFilterStore, type SortOption } from "@/stores/use-filter-store";
 import { useProductFilters } from "@/hooks/use-product-filters";
-import { Category } from "@glanz/supabase-client";
+import { type Category } from "@glanz/supabase-client";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { ProductSkeleton, ProductGridSkeleton } from "@/components/product/product-skeleton";
 
-const PRODUCTS_PER_PAGE = 16;
+const PRODUCTS_PER_PAGE = 20;
 
 interface ProductListingProps {
     products: Product[];
     totalCount?: number;
+    nextCursor?: string;
     initialCategories: Category[];
+    isFallback?: boolean;
 }
 
 export function ProductListing({
     products: initialProducts,
     totalCount: initialTotalCount,
+    nextCursor: initialNextCursor,
     initialCategories,
+    isFallback = false,
 }: ProductListingProps) {
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
-    const [products, setProducts] = useState<Product[]>(initialProducts);
-    const [totalCount, setTotalCount] = useState(initialTotalCount || initialProducts.length);
-    const [isLoading, setIsLoading] = useState(false);
-
-    // Infinite scroll state
-    const [page, setPage] = useState(0);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [hasMore, setHasMore] = useState((initialTotalCount || 0) > initialProducts.length);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
     const {
@@ -47,30 +45,32 @@ export function ProductListing({
     // Initialize filter sync (URL <-> Store) and get hydration state
     const { isHydratedRef } = useProductFilters();
 
-    // Create a stable filter key for dependency comparison
-    const filterKey = JSON.stringify({
-        categories: selectedCategories,
-        genders: selectedGenders,
-        ageGroups: selectedAgeGroups,
-        priceRange,
-        sortOption,
-        includeOutOfStock,
-        showDeals,
-        searchQuery,
-        vendorId,
-    });
-
-    // Track the previous filterKey to avoid duplicate fetches
-    const prevFilterKeyRef = useRef<string | null>(null);
-    // Track if we've seen the first filter change after hydration
-    const hasSeenFirstChangeRef = useRef(false);
-
-    // Build URL params for API calls
-    const buildParams = useCallback(
-        (offset: number) => {
+    // Fetch products using React Query for better caching and infinite scroll
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+        refetch,
+    } = useInfiniteQuery({
+        queryKey: [
+            "products",
+            selectedCategories,
+            selectedGenders,
+            selectedAgeGroups,
+            priceRange,
+            sortOption,
+            includeOutOfStock,
+            showDeals,
+            searchQuery,
+            vendorId,
+        ],
+        queryFn: async ({ pageParam = null }) => {
             const params = new URLSearchParams();
             params.set("limit", PRODUCTS_PER_PAGE.toString());
-            params.set("offset", offset.toString());
+            if (pageParam) params.set("cursor", pageParam as string);
 
             if (selectedCategories.length > 0) {
                 selectedCategories.forEach((slug) => params.append("category", slug));
@@ -102,136 +102,52 @@ export function ProductListing({
             if (vendorId) {
                 params.set("vendor_id", vendorId);
             }
-            return params;
-        },
-        [
-            selectedCategories,
-            selectedGenders,
-            selectedAgeGroups,
-            priceRange,
-            sortOption,
-            includeOutOfStock,
-            showDeals,
-            searchQuery,
-            vendorId,
-        ],
-    );
 
-    // Load more products (for infinite scroll)
-    const loadMore = useCallback(async () => {
-        if (isLoadingMore || !hasMore) return;
-
-        setIsLoadingMore(true);
-        const nextPage = page + 1;
-        const offset = nextPage * PRODUCTS_PER_PAGE;
-
-        try {
-            const params = buildParams(offset);
             const response = await fetch(`/api/products?${params.toString()}`);
-            const data = await response.json();
+            if (!response.ok) throw new Error("Failed to fetch products");
+            return response.json();
+        },
+        initialPageParam: null,
+        getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
+        initialData: {
+            pages: [
+                {
+                    products: initialProducts,
+                    totalCount: initialTotalCount || initialProducts.length,
+                    nextCursor: initialNextCursor || null,
+                },
+            ],
+            pageParams: [null],
+        },
+        enabled: isHydratedRef.current,
+        staleTime: 5 * 60 * 1000, // 5 minutes cache
+    });
 
-            if (data.products && data.products.length > 0) {
-                setProducts((prev) => [...prev, ...data.products]);
-                setPage(nextPage);
-                setHasMore(offset + data.products.length < (data.totalCount || 0));
-            } else {
-                setHasMore(false);
-            }
-        } catch (error) {
-            console.error("Error loading more products:", error);
-        } finally {
-            setIsLoadingMore(false);
-        }
-    }, [page, hasMore, isLoadingMore, buildParams]);
+    const queryProducts = data?.pages.flatMap((page) => page.products) || [];
+    const products = isFallback && queryProducts.length === 0 ? initialProducts : queryProducts;
+    const totalCount = data?.pages[0]?.totalCount ?? initialTotalCount ?? products.length;
 
     // Intersection Observer for infinite scroll
     useEffect(() => {
         const sentinel = sentinelRef.current;
-        if (!sentinel) return;
+        if (!sentinel || !hasNextPage || isFetchingNextPage) return;
 
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries[0].isIntersecting && hasMore && !isLoadingMore && !isLoading) {
-                    loadMore();
+                if (entries[0].isIntersecting) {
+                    fetchNextPage();
                 }
             },
-            { rootMargin: "200px" },
+            { rootMargin: "400px" },
         );
 
         observer.observe(sentinel);
         return () => observer.disconnect();
-    }, [loadMore, hasMore, isLoadingMore, isLoading]);
-
-    // Fetch products from API when filters change (resets to page 0)
-    useEffect(() => {
-        // Skip if filterKey hasn't actually changed (prevents duplicate fetches)
-        if (prevFilterKeyRef.current === filterKey) {
-            return;
-        }
-
-        // Skip fetching until URL has been synced to store (hydration complete)
-        // This prevents the flash where SSR data is replaced by a fetch
-        if (!isHydratedRef.current) {
-            prevFilterKeyRef.current = filterKey;
-            return;
-        }
-
-        // Skip the first change after hydration (that's the URL sync updating the store)
-        if (!hasSeenFirstChangeRef.current) {
-            hasSeenFirstChangeRef.current = true;
-            prevFilterKeyRef.current = filterKey;
-            return;
-        }
-
-        // Update the previous key
-        prevFilterKeyRef.current = filterKey;
-
-        // Always fetch from API when filters change (don't use stale initialProducts)
-        const controller = new AbortController();
-
-        const fetchData = async () => {
-            setIsLoading(true);
-            // Reset pagination on filter change
-            setPage(0);
-
-            try {
-                const params = buildParams(0);
-                const response = await fetch(`/api/products?${params.toString()}`, {
-                    signal: controller.signal,
-                });
-                const data = await response.json();
-
-                if (data.products) {
-                    setProducts(data.products);
-                    setTotalCount(data.totalCount || data.products.length);
-                    setHasMore(data.products.length < (data.totalCount || 0));
-                }
-            } catch (error) {
-                if ((error as Error).name !== "AbortError") {
-                    console.error("Error fetching products:", error);
-                }
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        const debounce = setTimeout(fetchData, 100);
-
-        return () => {
-            clearTimeout(debounce);
-            controller.abort();
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filterKey]);
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     return (
         <div className="container mx-auto px-3 sm:px-6 py-3 sm:py-4 relative">
-            {/* Loading Overlay */}
-            {isLoading && (
-                <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-(--primary) border-t-transparent rounded-full animate-spin"></div>
-                </div>
-            )}
+
 
             <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                 {/* Sidebar - Desktop */}
@@ -292,17 +208,17 @@ export function ProductListing({
                     </div>
 
                     {/* Product Grid */}
-                    {isLoading ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4 md:gap-6">
-                            {[...Array(6)].map((_, i) => (
-                                <div key={i} className="animate-pulse">
-                                    <div className="aspect-3/4 bg-gray-200 rounded-xl sm:rounded-2xl mb-2 sm:mb-4"></div>
-                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/3 mb-1.5 sm:mb-2"></div>
-                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-2/3 mb-1.5 sm:mb-2"></div>
-                                    <div className="h-3 sm:h-4 bg-gray-200 rounded w-1/4"></div>
-                                </div>
-                            ))}
+                    {isFallback && (
+                         <div className="mb-6 flex flex-col gap-1">
+                            <h2 className="text-2xl font-bold text-gray-900 font-playfair-custom">
+                                Recommended for You
+                            </h2>
+                            <p className="text-gray-500 text-sm">Since this category is currently empty, you might like these items</p>
                         </div>
+                    )}
+                    
+                    {isLoading ? (
+                        <ProductGridSkeleton count={8} />
                     ) : products.length > 0 ? (
                         <>
                             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4 md:gap-6">
@@ -315,9 +231,9 @@ export function ProductListing({
                             <div ref={sentinelRef} className="h-4" />
 
                             {/* Loading more indicator */}
-                            {isLoadingMore && (
-                                <div className="flex justify-center py-6 sm:py-8">
-                                    <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin"></div>
+                            {isFetchingNextPage && (
+                                <div className="mt-4">
+                                     <ProductGridSkeleton count={4} />
                                 </div>
                             )}
 
