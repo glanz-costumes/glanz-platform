@@ -429,8 +429,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             >
                                 {isGeneratingInvoice ? (
                                     <>
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                        Downloading...
+                                        <div className="flex gap-1.5">
+                                            <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
+                                            <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                            <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                        </div>
                                     </>
                                 ) : (
                                     <>
@@ -593,8 +596,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         >
                                             {isProcessingPayment ? (
                                                 <>
-                                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                                    Processing...
+                                                    <div className="flex gap-1.5">
+                                                        <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
+                                                        <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                                        <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                                    </div>
                                                 </>
                                             ) : (
                                                 <>

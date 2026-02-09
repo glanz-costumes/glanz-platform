@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
                 hostname: "via.placeholder.com",
             },
         ],
+        qualities: [60, 75, 90, 95],
     },
 };
 

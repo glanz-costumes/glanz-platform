@@ -298,8 +298,14 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                     </div>
 
                                     {/* Sentinel for infinite scroll */}
-                                    <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4">
-                                        {isLoadingMore && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+                                    <div ref={sentinelRef} className="w-full flex justify-center p-4">
+                                        {isLoadingMore && (
+                                            <div className="flex gap-2">
+                                                <div className="w-2 h-2 bg-primary/40 rounded-full animate-pulse"></div>
+                                                <div className="w-2 h-2 bg-primary/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                                <div className="w-2 h-2 bg-primary/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                            </div>
+                                        )}
                                     </div>
                                 </>
                             ) : (

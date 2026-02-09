@@ -117,8 +117,11 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                 >
                     {isSubmitting ? (
                         <>
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            Saving...
+                            <div className="flex gap-1">
+                                <div className="w-1.5 h-1.5 bg-white/40 rounded-full animate-pulse"></div>
+                                <div className="w-1.5 h-1.5 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                <div className="w-1.5 h-1.5 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                            </div>
                         </>
                     ) : initialData ? (
                         "Update Review"

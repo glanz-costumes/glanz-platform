@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
-import { useWishlistStore, WishlistItem } from "@/stores/use-wishlist-store";
+import { useWishlistStore, type WishlistItem } from "@/stores/use-wishlist-store";
 import { Loader2 } from "lucide-react";
+import { ProductGridSkeleton } from "@/components/product/product-skeleton";
 
 interface WishlistContentProps {
     initialItems: WishlistItem[];
@@ -195,8 +196,8 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                     </div>
 
                     {/* Sentinel for infinite scroll */}
-                    <div ref={sentinelRef} className="h-4 w-full flex justify-center p-4 mt-6 sm:mt-8">
-                        {isLoadingMore && <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-primary" />}
+                    <div ref={sentinelRef} className="mt-6 sm:mt-8">
+                        {isLoadingMore && <ProductGridSkeleton count={4} />}
                     </div>
                 </>
             )}

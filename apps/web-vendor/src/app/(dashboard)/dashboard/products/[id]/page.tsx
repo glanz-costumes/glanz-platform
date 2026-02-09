@@ -8,7 +8,7 @@ import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { useProductsStore, ProductVariant } from "@/stores/use-products-store";
-import { ProductImageUpload, VariantImageUpload, FormSection } from "@/components/products";
+import { ProductImageUpload, VariantImageUpload, FormSection, SearchableCategorySelect } from "@/components/products";
 import { toast } from "@/stores/use-toast-store";
 
 interface VariantForm {
@@ -464,10 +464,12 @@ export default function EditProductPage() {
                     <FormSection title="Organization" description="Category and filters for your product.">
                         <div className="pf-field">
                             <label className="pf-label">Category <span style={{ color: "var(--admin-error)" }}>*</span></label>
-                            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required className="pf-select">
-                                <option value="">Select category</option>
-                                {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-                            </select>
+                            <SearchableCategorySelect
+                                categories={categories}
+                                value={categoryId}
+                                onChange={setCategoryId}
+                                required
+                            />
                         </div>
                         <div className="pf-field">
                             <label className="pf-label">Gender</label>

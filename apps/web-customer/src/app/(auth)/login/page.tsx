@@ -9,14 +9,16 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { pollForUserRecord } from "@/lib/auth-utils";
 
 type View = "login" | "forgot-email" | "forgot-otp" | "forgot-reset";
 
 function LoginContent() {
+    const router = useRouter();
     // View state
     const [currentView, setCurrentView] = React.useState<View>("login");
 
@@ -34,6 +36,11 @@ function LoginContent() {
     // Loading state
     const [isLoading, setIsLoading] = React.useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
+
+    // Password visibility state
+    const [showPassword, setShowPassword] = React.useState(false);
+    const [showNewPassword, setShowNewPassword] = React.useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
     // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
@@ -97,9 +104,9 @@ function LoginContent() {
             // The auth provider will handle user record polling and state updates
             await new Promise((resolve) => setTimeout(resolve, 500));
 
-            // Use window.location for a full page reload to ensure auth state is synced
-            // This ensures the auth provider has time to update before navigation
-            window.location.href = returnTo;
+            // Use router.push for faster, SPA-style navigation
+            // We only use window.location if we absolutely need a hard refresh
+            router.push(returnTo);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
@@ -406,17 +413,26 @@ function LoginContent() {
                                 <label htmlFor="new-password" className="block text-sm font-medium mb-1.5 text-gray-700">
                                     New Password
                                 </label>
-                                <input
-                                    id="new-password"
-                                    type="password"
-                                    required
-                                    minLength={8}
-                                    value={newPassword}
-                                    onChange={(e) => setNewPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Enter new password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="new-password"
+                                        type={showNewPassword ? "text" : "password"}
+                                        required
+                                        minLength={8}
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Enter new password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <div>
@@ -426,17 +442,26 @@ function LoginContent() {
                                 >
                                     Confirm Password
                                 </label>
-                                <input
-                                    id="confirm-password"
-                                    type="password"
-                                    required
-                                    minLength={8}
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Confirm new password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="confirm-password"
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        required
+                                        minLength={8}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Confirm new password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <button
@@ -513,16 +538,25 @@ function LoginContent() {
                                         Forgot Password?
                                     </button>
                                 </div>
-                                <input
-                                    id="password"
-                                    type="password"
-                                    required
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Enter your password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Enter your password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <button

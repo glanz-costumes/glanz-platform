@@ -133,10 +133,10 @@ function VerifyEmailContent() {
 
     if (isLoading || isChecking) {
         return (
-            <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background)">
+            <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background) animate-pulse">
                 <div className="text-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
-                    <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">Checking verification status...</p>
+                    <div className="w-12 h-12 bg-gray-100 rounded-full mx-auto mb-4"></div>
+                    <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-500 font-medium">Checking verification...</p>
                 </div>
             </div>
         );
@@ -231,10 +231,10 @@ export default function VerifyEmailPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background)">
+                <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 bg-(--background) animate-pulse">
                     <div className="text-center">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
-                        <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">Loading...</p>
+                        <div className="w-12 h-12 bg-gray-100 rounded-full mx-auto mb-4"></div>
+                        <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-gray-500 font-medium">Loading...</p>
                     </div>
                 </div>
             }

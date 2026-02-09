@@ -30,9 +30,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     if (isLoading || !isInitialized) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-(--background)">
-                <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-gray-200 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
-                    <p className="mt-4 text-sm text-gray-600">Loading...</p>
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-12 h-12 bg-gray-100 rounded-full animate-pulse"></div>
+                    <div className="h-4 w-24 bg-gray-100 rounded animate-pulse"></div>
                 </div>
             </div>
         );

@@ -342,8 +342,10 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     // Don't block if items are empty - let the redirect handle it
     if ((authLoading || isLoadingAddresses) && items.length > 0) {
         return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8 animate-pulse">
+                <div className="w-12 h-12 bg-gray-100 rounded-lg mb-4"></div>
+                <div className="h-4 w-32 bg-gray-100 rounded mb-2"></div>
+                <div className="h-3 w-48 bg-gray-100 rounded"></div>
             </div>
         );
     }
@@ -602,6 +604,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
     const handleContinueToPayment = () => {
         if (selectedAddressId) {
+            setPaymentMethod(PaymentGateway.RAZORPAY); // Ensure Razorpay is default
             setCurrentStep(3);
         } else {
             toast.error("Please select a delivery address");
@@ -925,9 +928,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                 <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                     {/* UPI/Online Payment */}
                     <label
-                        className={`block p-3 sm:p-4 border-2 rounded-2xl cursor-pointer transition-all ${
+                        className={`block p-4 sm:p-5 border-2 rounded-2xl cursor-pointer transition-all ${
                             paymentMethod === PaymentGateway.RAZORPAY
-                                ? "border-primary bg-blue-50"
+                                ? "border-primary bg-primary/5 ring-1 ring-primary"
                                 : "border-gray-200 hover:border-gray-300"
                         }`}
                     >
@@ -940,22 +943,37 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                             className="sr-only"
                         />
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 sm:gap-3">
-                                <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-primary flex items-center justify-center">
+                            <div className="flex items-center gap-3 sm:gap-4">
+                                <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                    paymentMethod === PaymentGateway.RAZORPAY ? "border-primary" : "border-gray-300"
+                                }`}>
                                     {paymentMethod === PaymentGateway.RAZORPAY && (
-                                        <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-primary"></div>
+                                        <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-primary animate-in zoom-in-50 duration-300"></div>
                                     )}
                                 </div>
-                                <span className="font-medium text-gray-900 text-sm sm:text-base">UPI / Online Payment</span>
+                                <div className="flex flex-col">
+                                    <span className="font-bold text-gray-900 text-sm sm:text-base">UPI / Online Payment</span>
+                                    <span className="text-xs text-primary font-semibold mt-0.5">Recommended</span>
+                                </div>
                             </div>
-                            <div className="flex gap-2">
-                                <Image
-                                    src="/razorpay.svg"
-                                    alt="Razorpay"
-                                    width={50}
-                                    height={16}
-                                    className="opacity-70 sm:w-[60px]"
-                                />
+                            <div className="flex flex-col items-end gap-1">
+                                <div className="flex items-center gap-2">
+                                    <Image
+                                        src="/google-pay.svg"
+                                        alt="GPay"
+                                        width={32}
+                                        height={16}
+                                        className="grayscale opacity-50 sm:w-10"
+                                    />
+                                    <Image
+                                        src="/phonepe.svg"
+                                        alt="PhonePe"
+                                        width={32}
+                                        height={16}
+                                        className="grayscale opacity-50 sm:w-10"
+                                    />
+                                </div>
+                                <span className="text-[10px] text-gray-400 font-medium">Extra 2% off on Online Payments</span>
                             </div>
                         </div>
                     </label>

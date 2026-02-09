@@ -69,10 +69,11 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
                             className="w-full py-3 sm:py-3.5 bg-primary hover:bg-primary/90 active:scale-[0.98] text-white text-sm sm:text-base font-semibold rounded-lg sm:rounded-xl transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
                         >
                             {isLoading ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                                    <span>Signing out...</span>
-                                </>
+                                <div className="flex gap-2">
+                                    <div className="w-2.5 h-2.5 bg-white/40 rounded-full animate-pulse"></div>
+                                    <div className="w-2.5 h-2.5 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                    <div className="w-2.5 h-2.5 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                                </div>
                             ) : (
                                 <span>Yes, Sign Out</span>
                             )}

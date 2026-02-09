@@ -8,6 +8,7 @@ import * as React from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function ProfilePage() {
     const { user, isLoading } = useAuth();
@@ -25,6 +26,11 @@ export default function ProfilePage() {
     // Loading states
     const [isSaving, setIsSaving] = React.useState(false);
     const [isChangingPassword, setIsChangingPassword] = React.useState(false);
+
+    // Password visibility state
+    const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
+    const [showNewPassword, setShowNewPassword] = React.useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
     // Populate form with user data
     React.useEffect(() => {
@@ -217,15 +223,24 @@ export default function ProfilePage() {
                         >
                             Current Password
                         </label>
-                        <input
-                            id="currentPassword"
-                            type="password"
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            disabled={isChangingPassword}
-                            placeholder="Enter current password"
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                        />
+                        <div className="relative">
+                            <input
+                                id="currentPassword"
+                                type={showCurrentPassword ? "text" : "password"}
+                                value={currentPassword}
+                                onChange={(e) => setCurrentPassword(e.target.value)}
+                                disabled={isChangingPassword}
+                                placeholder="Enter current password"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showCurrentPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div>
@@ -235,15 +250,24 @@ export default function ProfilePage() {
                         >
                             New Password
                         </label>
-                        <input
-                            id="newPassword"
-                            type="password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            disabled={isChangingPassword}
-                            placeholder="Enter new password (min 8 characters)"
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                        />
+                        <div className="relative">
+                            <input
+                                id="newPassword"
+                                type={showNewPassword ? "text" : "password"}
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                disabled={isChangingPassword}
+                                placeholder="Enter new password (min 8 characters)"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowNewPassword(!showNewPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div>
@@ -253,15 +277,24 @@ export default function ProfilePage() {
                         >
                             Confirm New Password
                         </label>
-                        <input
-                            id="confirmPassword"
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={isChangingPassword}
-                            placeholder="Confirm new password"
-                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
-                        />
+                        <div className="relative">
+                            <input
+                                id="confirmPassword"
+                                type={showConfirmPassword ? "text" : "password"}
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                disabled={isChangingPassword}
+                                placeholder="Confirm new password"
+                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 outline-none transition-all text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <button

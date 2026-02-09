@@ -8,6 +8,7 @@ import type { ProductWithRelations, PageProps, FormattedProduct } from "@/types"
 
 // Import services
 import { getProducts, getCategories, parseProductSearchParams } from "@/services";
+import { formatProduct } from "@/lib/product-utils";
 
 async function ProductsPageContent({ searchParams }: PageProps) {
     const cookieStore = await cookies();
@@ -39,49 +40,10 @@ async function ProductsPageContent({ searchParams }: PageProps) {
 
     const products = productsResult.products;
     const totalCount = productsResult.totalCount;
+    const nextCursor = productsResult.nextCursor;
     const categories = categoriesResult.data || [];
 
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-    const formattedProducts: FormattedProduct[] = products.map((p: ProductWithRelations) => {
-        const variants = p.product_variants || [];
-        const availableVariants = variants.filter(
-            (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
-        );
-        const hasStock = availableVariants.length > 0;
-
-        // Prepare single variant info if only one variant
-        let singleVariant = undefined;
-        if (availableVariants.length === 1) {
-            const v = availableVariants[0];
-            singleVariant = {
-                id: v.id,
-                price: v.price || p.base_price,
-                originalPrice: v.compare_at_price || p.compare_at_price || undefined,
-                color: v.color || undefined,
-                size: v.size || undefined,
-                stock: v.stock_quantity,
-            };
-        }
-
-        return {
-            id: p.id,
-            name: p.name,
-            price: p.base_price,
-            originalPrice: p.compare_at_price || undefined,
-            image:
-                p.primary_image_url ||
-                p.image_urls?.[0] ||
-                "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
-            category: p.categories?.name || undefined,
-            slug: p.slug,
-            isNew: new Date(p.created_at) > thirtyDaysAgo,
-            inStock: hasStock,
-            variantCount: availableVariants.length,
-            singleVariant,
-        };
-    });
+    const formattedProducts: FormattedProduct[] = products.map(formatProduct as any);
 
     return (
         <div className="bg-background min-h-screen pb-8">
@@ -100,6 +62,7 @@ async function ProductsPageContent({ searchParams }: PageProps) {
             <ProductListing
                 products={formattedProducts}
                 totalCount={totalCount ?? undefined}
+                nextCursor={nextCursor ?? undefined}
                 initialCategories={categories}
             />
         </div>

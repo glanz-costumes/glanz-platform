@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -56,13 +56,10 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
     const { toggleWishlist, isInWishlist } = useWishlistStore();
-    // Use useSyncExternalStore for hydration-safe client detection
-    // This avoids the "setState in useEffect" lint warning
-    const isMounted = useSyncExternalStore(
-        () => () => {}, // subscribe (noop)
-        () => true, // getSnapshot (client)
-        () => false, // getServerSnapshot (server)
-    );
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     const isWishlisted = isMounted && isInWishlist(String(product.id));
 
@@ -125,6 +122,7 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
                         src={product.image}
                         alt={product.name}
                         fill
+                        loading="lazy"
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
                         className={`object-cover transition-transform duration-300 ${
                             isHovered ? "scale-105" : "scale-100"
@@ -152,6 +150,7 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
 
                 {/* Wishlist Button - Pink circle like rorcostumes */}
                 <button
+                    suppressHydrationWarning
                     onClick={(e) => {
                         e.preventDefault();
                         toggleWishlist({

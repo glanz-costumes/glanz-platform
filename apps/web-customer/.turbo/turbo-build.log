@@ -5,6 +5,78 @@
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 9.5s
+✓ Compiled successfully in 12.6s
   Running TypeScript ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/42) ...
+  Generating static pages using 11 workers (10/42) 
+  Generating static pages using 11 workers (20/42) 
+  Generating static pages using 11 workers (31/42) 
+✓ Generating static pages using 11 workers (42/42) in 2.9s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/addresses
+├ ƒ /account/addresses/[id]
+├ ○ /account/orders
+├ ○ /account/profile
+├ ○ /account/security
+├ ○ /account/settings
+├ ƒ /api/account/addresses
+├ ƒ /api/account/addresses/[id]
+├ ƒ /api/account/password
+├ ƒ /api/account/profile
+├ ƒ /api/account/settings
+├ ƒ /api/auth/forgot-password
+├ ƒ /api/auth/reset-password
+├ ƒ /api/auth/verify-otp
+├ ƒ /api/banners
+├ ƒ /api/categories
+├ ƒ /api/order-items
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/confirmation-email
+├ ƒ /api/orders/[id]/increment-order-count
+├ ƒ /api/products
+├ ƒ /api/products/[slug]
+├ ƒ /api/products/[slug]/view
+├ ƒ /api/search
+├ ƒ /api/wishlist/items
+├ ƒ /auth/callback
+├ ○ /auth/signin
+├ ○ /auth/signup
+├ ○ /cancellation-refund
+├ ƒ /cart
+├ ƒ /categories
+├ ƒ /category/[slug]
+├ ƒ /checkout
+├ ○ /contact-us
+├ ○ /forgot-password
+├ ○ /login
+├ ƒ /orders
+├ ƒ /orders/[id]
+├ ƒ /orders/[id]/confirmation
+├ ○ /payment
+├ ○ /privacy-policy
+├ ƒ /products
+├ ƒ /products/[slug]
+├ ○ /reset-password
+├ ○ /search
+├ ○ /shipping-policy
+├ ○ /signup
+├ ○ /terms-and-conditions
+├ ƒ /vendors/[slug]
+├ ○ /verify-email
+└ ƒ /wishlist
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

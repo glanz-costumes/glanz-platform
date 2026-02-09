@@ -193,10 +193,11 @@ function SigninContent() {
                         aria-label={signInMutation.isPending ? "Signing in..." : "Sign In"}
                     >
                         {signInMutation.isPending ? (
-                            <>
-                                <span className="inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
-                                Signing in...
-                            </>
+                            <div className="flex items-center justify-center gap-2">
+                                <div className="w-4 h-4 bg-white/40 rounded-full animate-pulse"></div>
+                                <div className="w-4 h-4 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                                <div className="w-4 h-4 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                            </div>
                         ) : (
                             "Sign In"
                         )}
@@ -221,7 +222,11 @@ function SigninContent() {
                     className="w-full cursor-pointer py-2.5 sm:py-3 px-4 rounded-lg font-medium text-sm sm:text-base border-2 border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 sm:gap-3 mb-4"
                 >
                     {googleSignInMutation.isPending ? (
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
+                        <div className="flex gap-2">
+                            <div className="w-2 h-2 bg-primary/40 rounded-full animate-pulse"></div>
+                            <div className="w-2 h-2 bg-primary/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
+                            <div className="w-2 h-2 bg-primary/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
+                        </div>
                     ) : (
                         <>
                             <svg width="18" height="18" viewBox="0 0 24 24" className="sm:w-5 sm:h-5">
@@ -273,9 +278,13 @@ export default function SigninPage() {
         <Suspense
             fallback={
                 <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8 sm:py-12 bg-(--background)">
-                    <div className="text-center">
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
-                        <p className="text-sm sm:text-base text-gray-600">Loading...</p>
+                    <div className="w-full max-w-md space-y-8 animate-pulse">
+                        <div className="h-8 bg-gray-200 rounded w-1/2 mx-auto"></div>
+                        <div className="space-y-4">
+                            <div className="h-10 bg-gray-100 rounded"></div>
+                            <div className="h-10 bg-gray-100 rounded"></div>
+                            <div className="h-12 bg-gray-200 rounded mt-8"></div>
+                        </div>
                     </div>
                 </div>
             }

@@ -26,9 +26,31 @@ function SearchPageContent() {
     const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
     const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
     const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
+    const [recentSearches, setRecentSearches] = useState<string[]>([]);
     const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
     const [hasSearched, setHasSearched] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
+
+    // Load recent searches from localStorage
+    useEffect(() => {
+        const saved = localStorage.getItem("recentSearches");
+        if (saved) {
+            try {
+                setRecentSearches(JSON.parse(saved).slice(0, 5));
+            } catch (e) {
+                console.error("Failed to parse recent searches", e);
+            }
+        }
+    }, []);
+
+    const saveRecentSearch = (query: string) => {
+        const trimmed = query.trim();
+        if (!trimmed) return;
+        
+        const updated = [trimmed, ...recentSearches.filter(s => s !== trimmed)].slice(0, 5);
+        setRecentSearches(updated);
+        localStorage.setItem("recentSearches", JSON.stringify(updated));
+    };
 
     // Focus input on mount
     useEffect(() => {
@@ -75,8 +97,15 @@ function SearchPageContent() {
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
         if (searchQuery.trim()) {
+            saveRecentSearch(searchQuery.trim());
             router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
         }
+    };
+
+    const handleRecentSearchClick = (query: string) => {
+        setSearchQuery(query);
+        saveRecentSearch(query);
+        router.push(`/products?search=${encodeURIComponent(query)}`);
     };
 
     const handleCategoryClick = (slug: string) => {
@@ -125,7 +154,7 @@ function SearchPageContent() {
                         </svg>
                         {isLoadingSuggestions && (
                             <div className="absolute right-8 sm:right-10 top-1/2 -translate-y-1/2">
-                                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-gray-400 border-t-gray-600 rounded-full animate-spin"></div>
+                                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
                             </div>
                         )}
                         {searchQuery && !isLoadingSuggestions && (
@@ -160,28 +189,82 @@ function SearchPageContent() {
             {/* Search Results */}
             <div className="px-3 sm:px-4 py-3 sm:py-4">
                 {!hasSearched && searchQuery.length < 2 && (
-                    <div className="text-center py-8 sm:py-12">
-                        <svg
-                            className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-gray-300 mb-3 sm:mb-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                            />
-                        </svg>
-                        <p className="text-gray-500 text-xs sm:text-sm">Start typing to search for products</p>
+                    <div className="space-y-8 sm:space-y-10">
+                        {/* Recently Searched */}
+                        {recentSearches.length > 0 && (
+                            <div>
+                                <h3 className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">
+                                    Recently Searched
+                                </h3>
+                                <div className="flex flex-wrap gap-2">
+                                    {recentSearches.map((term, i) => (
+                                        <button
+                                            key={i}
+                                            onClick={() => handleRecentSearchClick(term)}
+                                            className="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-xs sm:text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                                        >
+                                            {term}
+                                        </button>
+                                    ))}
+                                    <button 
+                                        onClick={() => {
+                                            setRecentSearches([]);
+                                            localStorage.removeItem("recentSearches");
+                                        }}
+                                        className="px-4 py-2 text-xs sm:text-sm text-red-500 font-medium"
+                                    >
+                                        Clear All
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Popular Searches/Categories */}
+                        <div>
+                            <h3 className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">
+                                Popular Categories
+                            </h3>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                {[
+                                    { name: "Traditional Wear", slug: "traditional-wear" },
+                                    { name: "Accessories", slug: "accessories" },
+                                    { name: "Men's Collection", slug: "male" },
+                                    { name: "Women's Fashion", slug: "female" },
+                                    { name: "New Arrivals", slug: "new-arrivals" },
+                                    { name: "Kids & Baby", slug: "child" }
+                                ].map((cat, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleCategoryClick(cat.slug)}
+                                        className="flex flex-col items-center justify-center p-4 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md hover:border-primary/20 transition-all text-center group"
+                                    >
+                                        <span className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-primary transition-colors">
+                                            {cat.name}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="text-center pt-4 sm:pt-6">
+                            <p className="text-gray-400 text-[10px] sm:text-xs uppercase tracking-widest font-bold">
+                                Try searching for "Suit", "Saree" or "Jewelry"
+                            </p>
+                        </div>
                     </div>
                 )}
 
                 {isLoadingSuggestions && (
-                    <div className="text-center py-8 sm:py-12">
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin mx-auto"></div>
-                        <p className="text-gray-500 text-xs sm:text-sm mt-3 sm:mt-4">Searching...</p>
+                    <div className="space-y-4 py-4">
+                        {[...Array(3)].map((_, i) => (
+                            <div key={i} className="flex gap-4 animate-pulse px-2">
+                                <div className="w-12 h-12 bg-gray-200 rounded shrink-0"></div>
+                                <div className="flex-1 space-y-2 py-1">
+                                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                                    <div className="h-3 bg-gray-200 rounded w-1/4"></div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
 
@@ -296,8 +379,18 @@ export default function SearchPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen pb-16 sm:pb-20 flex items-center justify-center">
-                    <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-gray-300 border-t-(--primary) rounded-full animate-spin"></div>
+                <div className="min-h-screen pb-16 sm:pb-20 px-4 pt-16">
+                    <div className="space-y-4">
+                        {[...Array(5)].map((_, i) => (
+                            <div key={i} className="flex gap-4 animate-pulse">
+                                <div className="w-16 h-16 bg-gray-200 rounded shrink-0"></div>
+                                <div className="flex-1 space-y-2 py-2">
+                                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                                    <div className="h-3 bg-gray-200 rounded w-1/4"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             }
         >

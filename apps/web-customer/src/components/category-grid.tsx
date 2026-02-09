@@ -39,7 +39,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                         {categories.map((category) => (
                             <Link
                                 key={category.id}
-                                href={`/products?category=${category.slug}`}
+                                href={`/category/${category.slug}`}
                                 className="flex flex-col items-center gap-2.5 min-w-[80px] group snap-start"
                             >
                                 <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-gray-200 group-hover:border-primary transition-all bg-white shadow-sm">
@@ -89,7 +89,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 h-auto md:h-[400px]">
                     {first && (
                         <Link
-                            href={`/products?category=${first.slug}`}
+                            href={`/category/${first.slug}`}
                             className="col-span-2 md:col-span-1 md:row-span-2 relative overflow-hidden rounded-xl cursor-pointer group aspect-square md:aspect-auto"
                         >
                             <Image
@@ -107,7 +107,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                     )}
                     {second && (
                          <Link
-                            href={`/products?category=${second.slug}`}
+                            href={`/category/${second.slug}`}
                             className="relative overflow-hidden rounded-xl cursor-pointer group aspect-square"
                         >
                             <Image
@@ -125,7 +125,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                     )}
                     {third && (
                          <Link
-                            href={`/products?category=${third.slug}`}
+                            href={`/category/${third.slug}`}
                             className="relative overflow-hidden rounded-xl cursor-pointer group aspect-square"
                         >
                             <Image
@@ -143,7 +143,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                     )}
                     {fourth && (
                          <Link
-                            href={`/products?category=${fourth.slug}`}
+                            href={`/category/${fourth.slug}`}
                             className="col-span-2 md:col-span-1 relative overflow-hidden rounded-xl cursor-pointer group aspect-2/1 md:aspect-square"
                         >
                             <Image
