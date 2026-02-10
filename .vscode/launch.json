@@ -1,0 +1,88 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "glanz_customer",
+            "cwd": "apps\\glanz_customer",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "glanz_customer (profile mode)",
+            "cwd": "apps\\glanz_customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "glanz_customer (release mode)",
+            "cwd": "apps\\glanz_customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "glanz_vendor",
+            "cwd": "apps\\glanz_vendor",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "glanz_vendor (profile mode)",
+            "cwd": "apps\\glanz_vendor",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "glanz_vendor (release mode)",
+            "cwd": "apps\\glanz_vendor",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "mobile-customer",
+            "cwd": "apps\\mobile-customer",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "mobile-customer (profile mode)",
+            "cwd": "apps\\mobile-customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "mobile-customer (release mode)",
+            "cwd": "apps\\mobile-customer",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "mobile-vendor",
+            "cwd": "apps\\mobile-vendor",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "mobile-vendor (profile mode)",
+            "cwd": "apps\\mobile-vendor",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "mobile-vendor (release mode)",
+            "cwd": "apps\\mobile-vendor",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        }
+    ]
+}

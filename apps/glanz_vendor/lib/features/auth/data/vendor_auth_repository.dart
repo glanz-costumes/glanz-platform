@@ -1,0 +1,225 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/config/app_config.dart';
+import '../models/vendor_user.dart';
+
+/// Repository encapsulating all vendor auth-related logic.
+///
+/// This mirrors the behavior of `use-auth-store.ts` and the
+/// Next.js API routes for OTP-based password reset.
+class VendorAuthRepository {
+  VendorAuthRepository(this._client);
+
+  final SupabaseClient _client;
+
+  SupabaseClient get client => _client;
+
+  /// Sign in with email/password and validate that:
+  /// - the user exists in `users` table
+  /// - has role `vendor`
+  /// - has a membership row in `vendor_members`
+  Future<(VendorUser, VendorMembership)> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _client.auth.signInWithPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
+
+    final authUser = response.user;
+    if (authUser == null) {
+      throw AuthException('Authentication failed');
+    }
+
+    // Look up user in `users` table (role, full_name)
+    final userRow = await _client
+        .from('users')
+        .select('id, email, role, full_name')
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+    if (userRow == null) {
+      await _client.auth.signOut();
+      throw AuthException('Account not found. Please contact support.');
+    }
+
+    if (userRow['role'] != 'vendor') {
+      await _client.auth.signOut();
+      throw AuthException('Access denied. This account is not a vendor.');
+    }
+
+    // Check vendor membership
+    final membershipRow = await _client
+        .from('vendor_members')
+        .select('id, vendor_id, role')
+        .eq('user_id', authUser.id)
+        .maybeSingle();
+
+    if (membershipRow == null) {
+      await _client.auth.signOut();
+      throw AuthException(
+        'Access denied. You are not a member of any vendor.',
+      );
+    }
+
+    final vendorUser = VendorUser(
+      id: userRow['id'] as String,
+      email: (userRow['email'] as String?) ?? email,
+      role: userRow['role'] as String,
+      fullName: (userRow['full_name'] as String?) ?? '',
+    );
+
+    final membership = VendorMembership(
+      id: membershipRow['id'] as String,
+      vendorId: membershipRow['vendor_id'] as String,
+      role: membershipRow['role'] as String,
+    );
+
+    return (vendorUser, membership);
+  }
+
+  Future<void> signOut() {
+    return _client.auth.signOut();
+  }
+
+  /// Send forgot-password OTP email using vendor web API.
+  Future<String?> sendForgotPasswordOtp({required String email}) async {
+    final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/forgot-password');
+
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email.trim().toLowerCase()}),
+    );
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      // API returns { success, message }
+      return body['message'] as String?;
+    }
+
+    throw AuthException(
+      (body['error'] as String?) ?? 'Failed to send OTP. Please try again.',
+    );
+  }
+
+  /// Verify OTP and receive a reset token for the password reset step.
+  Future<String> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/verify-otp');
+
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'email': email.trim().toLowerCase(),
+        'otp': otp.trim(),
+      }),
+    );
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final token = body['resetToken'] as String?;
+      if (token == null || token.isEmpty) {
+        throw AuthException('Invalid reset token from server.');
+      }
+      return token;
+    }
+
+    throw AuthException(
+      (body['error'] as String?) ?? 'Invalid or expired OTP.',
+    );
+  }
+
+  /// Reset password via vendor web API using reset token from verifyOtp.
+  Future<void> resetPassword({
+    required String resetToken,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/reset-password');
+
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'resetToken': resetToken,
+        'password': newPassword,
+        'confirmPassword': confirmPassword,
+      }),
+    );
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return;
+    }
+
+    throw AuthException(
+      (body['error'] as String?) ?? 'Failed to reset password. Please try again.',
+    );
+  }
+
+  /// Get the current vendor user (if any) and membership.
+  ///
+  /// This mirrors `checkUser()` from the web vendor auth store.
+  Future<(VendorUser?, VendorMembership?)> getCurrentVendor() async {
+    final userResponse = await _client.auth.getUser();
+    final authUser = userResponse.user;
+
+    if (authUser == null) {
+      return (null, null);
+    }
+
+    final userRow = await _client
+        .from('users')
+        .select('id, email, role, full_name')
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+    if (userRow == null || userRow['role'] != 'vendor') {
+      return (null, null);
+    }
+
+    final membershipRow = await _client
+        .from('vendor_members')
+        .select('id, vendor_id, role')
+        .eq('user_id', authUser.id)
+        .maybeSingle();
+
+    if (membershipRow == null) {
+      // User exists but not yet linked to vendor
+      final vendorUser = VendorUser(
+        id: userRow['id'] as String,
+        email: (userRow['email'] as String?) ?? '',
+        role: userRow['role'] as String,
+        fullName: (userRow['full_name'] as String?) ?? '',
+      );
+      return (vendorUser, null);
+    }
+
+    final vendorUser = VendorUser(
+      id: userRow['id'] as String,
+      email: (userRow['email'] as String?) ?? '',
+      role: userRow['role'] as String,
+      fullName: (userRow['full_name'] as String?) ?? '',
+    );
+
+    final membership = VendorMembership(
+      id: membershipRow['id'] as String,
+      vendorId: membershipRow['vendor_id'] as String,
+      role: membershipRow['role'] as String,
+    );
+
+    return (vendorUser, membership);
+  }
+}
+
