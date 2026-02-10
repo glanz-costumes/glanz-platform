@@ -7,6 +7,7 @@
 
 import * as React from "react";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { maybeCompress } from "@/lib/compress-image";
 
 interface ProductImageUploadProps {
     images: string[];
@@ -90,10 +91,12 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
             }
 
             const uploadPromises = Array.from(files).map(async (file) => {
-                const fileExt = file.name.split(".").pop();
+                // Auto-compress large images before upload
+                const compressed = await maybeCompress(file);
+                const fileExt = compressed.name.split(".").pop() || "jpg";
                 const fileName = `products/${vendorId}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
-                const { error: uploadError } = await supabase.storage.from("products").upload(fileName, file);
+                const { error: uploadError } = await supabase.storage.from("products").upload(fileName, compressed);
 
                 if (uploadError) throw uploadError;
 

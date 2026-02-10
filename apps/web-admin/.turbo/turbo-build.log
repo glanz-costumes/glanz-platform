@@ -2,19 +2,18 @@
 > web-admin@0.1.0 build
 > next build
 
-⚠ `images.domains` is deprecated in favor of `images.remotePatterns`. Please update next.config.ts to protect your application from malicious users.
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 15.0s
+✓ Compiled successfully in 8.9s
   Running TypeScript ...
   Collecting page data using 11 workers ...
   Generating static pages using 11 workers (0/36) ...
   Generating static pages using 11 workers (9/36) 
   Generating static pages using 11 workers (18/36) 
   Generating static pages using 11 workers (27/36) 
-✓ Generating static pages using 11 workers (36/36) in 1998.6ms
+✓ Generating static pages using 11 workers (36/36) in 1293.2ms
   Finalizing page optimization ...
 
 Route (app)
