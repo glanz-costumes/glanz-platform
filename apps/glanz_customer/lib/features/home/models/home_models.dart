@@ -1,0 +1,319 @@
+import 'package:flutter/foundation.dart';
+
+/// Core models for the home screen.
+///
+/// These are Dart counterparts to the TypeScript interfaces used in
+/// `apps/web-customer/src/types/home.ts` and `product.ts`.
+
+@immutable
+class ProductVariant {
+  final String id;
+  final int stockQuantity;
+  final bool isAvailable;
+  final double price;
+  final double? compareAtPrice;
+  final String? color;
+  final String? size;
+
+  const ProductVariant({
+    required this.id,
+    required this.stockQuantity,
+    required this.isAvailable,
+    required this.price,
+    this.compareAtPrice,
+    this.color,
+    this.size,
+  });
+
+  factory ProductVariant.fromJson(Map<String, dynamic> json) {
+    return ProductVariant(
+      id: json['id'] as String,
+      stockQuantity: (json['stock_quantity'] as num?)?.toInt() ?? 0,
+      isAvailable: json['is_available'] as bool? ?? false,
+      price: (json['price'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
+      color: json['color'] as String?,
+      size: json['size'] as String?,
+    );
+  }
+}
+
+@immutable
+class CategorySummary {
+  final String id;
+  final String name;
+  final String slug;
+
+  const CategorySummary({
+    required this.id,
+    required this.name,
+    required this.slug,
+  });
+
+  factory CategorySummary.fromJson(Map<String, dynamic> json) {
+    return CategorySummary(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      slug: json['slug'] as String,
+    );
+  }
+}
+
+@immutable
+class ProductWithVariants {
+  final String id;
+  final String name;
+  final String slug;
+  final double basePrice;
+  final double? compareAtPrice;
+  final String? primaryImageUrl;
+  final List<String> imageUrls;
+  final DateTime createdAt;
+  final double? ratingAverage;
+  final int? ratingCount;
+  final CategorySummary? category;
+  final List<ProductVariant> variants;
+
+  const ProductWithVariants({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.basePrice,
+    this.compareAtPrice,
+    this.primaryImageUrl,
+    required this.imageUrls,
+    required this.createdAt,
+    this.ratingAverage,
+    this.ratingCount,
+    this.category,
+    required this.variants,
+  });
+
+  factory ProductWithVariants.fromJson(Map<String, dynamic> json) {
+    return ProductWithVariants(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      slug: json['slug'] as String,
+      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
+      primaryImageUrl: json['primary_image_url'] as String?,
+      imageUrls: (json['image_urls'] as List?)
+              ?.whereType<String>()
+              .toList(growable: false) ??
+          const [],
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      ratingAverage: (json['rating_average'] as num?)?.toDouble(),
+      ratingCount: (json['rating_count'] as num?)?.toInt(),
+      category: json['categories'] != null
+          ? CategorySummary.fromJson(
+              json['categories'] as Map<String, dynamic>,
+            )
+          : null,
+      variants: (json['product_variants'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductVariant.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+@immutable
+class BannerRow {
+  final String id;
+  final String title;
+  final String? subtitle;
+  final String? imageUrl;
+  final String? linkUrl;
+  final String? categorySlug;
+
+  const BannerRow({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.imageUrl,
+    this.linkUrl,
+    this.categorySlug,
+  });
+
+  factory BannerRow.fromJson(Map<String, dynamic> json) {
+    return BannerRow(
+      id: json['id'] as String,
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String?,
+      imageUrl: json['image_url'] as String?,
+      linkUrl: json['link_url'] as String?,
+      categorySlug: (json['categories'] as Map<String, dynamic>?)?['slug']
+          as String?,
+    );
+  }
+}
+
+@immutable
+class PromotionProduct {
+  final String id;
+  final String name;
+  final String slug;
+  final double basePrice;
+  final double? compareAtPrice;
+  final String? primaryImageUrl;
+  final List<ProductVariant> variants;
+
+  const PromotionProduct({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.basePrice,
+    this.compareAtPrice,
+    this.primaryImageUrl,
+    required this.variants,
+  });
+
+  factory PromotionProduct.fromJson(Map<String, dynamic> json) {
+    return PromotionProduct(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      slug: json['slug'] as String,
+      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
+      primaryImageUrl: json['primary_image_url'] as String?,
+      variants: (json['product_variants'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductVariant.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+@immutable
+class PromotionRow {
+  final String id;
+  final List<PromotionProduct> products;
+
+  const PromotionRow({
+    required this.id,
+    required this.products,
+  });
+
+  factory PromotionRow.fromJson(Map<String, dynamic> json) {
+    final rawProducts = json['products'] as List? ?? [];
+    return PromotionRow(
+      id: json['id'] as String,
+      products: rawProducts
+          .whereType<Map<String, dynamic>>()
+          .map(PromotionProduct.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+@immutable
+class ReviewSummary {
+  final String id;
+  final int rating;
+  final String comment;
+  final DateTime createdAt;
+  final String? userName;
+  final String? userAvatarUrl;
+  final String? productName;
+  final String? productSlug;
+
+  const ReviewSummary({
+    required this.id,
+    required this.rating,
+    required this.comment,
+    required this.createdAt,
+    this.userName,
+    this.userAvatarUrl,
+    this.productName,
+    this.productSlug,
+  });
+
+  factory ReviewSummary.fromJson(Map<String, dynamic> json) {
+    final user = json['users'] as Map<String, dynamic>?;
+    final product = json['products'] as Map<String, dynamic>?;
+    return ReviewSummary(
+      id: json['id'] as String,
+      rating: (json['rating'] as num?)?.toInt() ?? 0,
+      comment: json['comment'] as String? ?? '',
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      userName: user?['full_name'] as String?,
+      userAvatarUrl: user?['avatar_url'] as String?,
+      productName: product?['name'] as String?,
+      productSlug: product?['slug'] as String?,
+    );
+  }
+}
+
+@immutable
+class VendorSummary {
+  final String id;
+  final String storeName;
+  final String slug;
+  final String? logoUrl;
+  final double? ratingAverage;
+  final int? ratingCount;
+  final String? description;
+
+  const VendorSummary({
+    required this.id,
+    required this.storeName,
+    required this.slug,
+    this.logoUrl,
+    this.ratingAverage,
+    this.ratingCount,
+    this.description,
+  });
+
+  factory VendorSummary.fromJson(Map<String, dynamic> json) {
+    return VendorSummary(
+      id: json['id'] as String,
+      storeName: json['store_name'] as String? ?? '',
+      slug: (json['slug'] ?? json['store_slug']) as String? ?? '',
+      logoUrl: json['logo_url'] as String?,
+      ratingAverage: (json['rating_average'] as num?)?.toDouble(),
+      ratingCount: (json['rating_count'] as num?)?.toInt(),
+      description: json['description'] as String?,
+    );
+  }
+}
+
+/// Aggregated home data used by the controller/state.
+@immutable
+class HomeData {
+  final List<BannerRow> banners;
+  final List<ProductWithVariants> newArrivals;
+  final List<ProductWithVariants> bestSellers;
+  final List<PromotionRow> promotions;
+  final List<ProductWithVariants> featuredProducts;
+  final List<ProductWithVariants> trendingProducts;
+  final Map<String, double> genderMinPrices;
+  final List<ReviewSummary> topReviews;
+  final List<VendorSummary> featuredVendors;
+
+  const HomeData({
+    required this.banners,
+    required this.newArrivals,
+    required this.bestSellers,
+    required this.promotions,
+    required this.featuredProducts,
+    required this.trendingProducts,
+    required this.genderMinPrices,
+    required this.topReviews,
+    required this.featuredVendors,
+  });
+
+  factory HomeData.empty() => const HomeData(
+        banners: [],
+        newArrivals: [],
+        bestSellers: [],
+        promotions: [],
+        featuredProducts: [],
+        trendingProducts: [],
+        genderMinPrices: {},
+        topReviews: [],
+        featuredVendors: [],
+      );
+}
+
