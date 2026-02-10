@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/vendor_auth_controller.dart';
-import '../../dashboard/views/dashboard_shell.dart';
 
 /// Views supported by the login screen (mirrors web-vendor).
 enum _LoginView {
@@ -43,20 +42,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _showConfirmPassword = false;
 
   _LoginView _view = _LoginView.login;
-  bool _didCheckUser = false;
-  bool _didRedirect = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Mirror AuthProvider.checkUser on web-vendor.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_didCheckUser) {
-        _didCheckUser = true;
-        ref.read(vendorAuthControllerProvider.notifier).checkUser();
-      }
-    });
-  }
 
   @override
   void dispose() {
@@ -89,7 +74,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Login successful')),
       );
-      _navigateToDashboard();
+      // No manual navigation here.
+      // `AuthGate` listens to auth state and will swap
+      // the UI to `DashboardShell` automatically.
     } else if (state.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(state.errorMessage!)),
@@ -195,15 +182,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(vendorAuthControllerProvider);
 
-    // Auto-redirect if already authenticated vendor.
-    if (authState.isVendor && !_didRedirect) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _didRedirect = true;
-        _navigateToDashboard();
-      });
-    }
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: const Color(0xFFF6F6F7),
@@ -288,15 +266,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             );
           },
         ),
-      ),
-    );
-  }
-
-  void _navigateToDashboard() {
-    // Push the dashboard shell and clear any intermediate routes.
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const DashboardShell(),
       ),
     );
   }

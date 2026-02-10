@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/config/app_config.dart';
-import 'features/auth/views/login_screen.dart';
+import 'features/auth/views/auth_gate.dart';
 
 /// Root widget for Glanz Vendor app.
 ///
@@ -36,8 +36,14 @@ class GlanzVendorApp extends StatelessWidget {
           elevation: 0,
           foregroundColor: Color(0xFF202223), // --admin-text
         ),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: Color(0xFF1A1F5C), // web sidebar navy
+          selectedItemColor: Color(0xFF2563EB), // website blue for selected item
+          unselectedItemColor: Color(0xCCFFFFFF),
+          elevation: 0,
+        ),
       ),
-      home: const LoginScreen(),
+      home: const AuthGate(),
     );
   }
 }

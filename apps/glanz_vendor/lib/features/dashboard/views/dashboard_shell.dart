@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 import '../../auth/controllers/vendor_auth_controller.dart';
 import '../../store/views/store_screen.dart';
@@ -28,20 +29,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     final authState = ref.watch(vendorAuthControllerProvider);
     final isMobile = MediaQuery.of(context).size.width < 800;
 
-    if (authState.isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
+    // If auth state says user is no longer a vendor,
+    // let `AuthGate` rebuild the tree instead of navigating here.
     if (!authState.isVendor) {
-      // If not a vendor, pop back to login.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      });
       return const Scaffold();
     }
 
@@ -178,8 +168,11 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _bottomNavIndexForSelected(),
         type: BottomNavigationBarType.fixed,
+        elevation: 0,
         onTap: (bottomIndex) {
           final index = _selectedIndexForBottomNav(bottomIndex);
+          if (index == _selectedIndex) return;
+          HapticFeedback.selectionClick();
           setState(() {
             _selectedIndex = index;
           });
@@ -266,8 +259,6 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
 
   Future<void> _handleLogout() async {
     await ref.read(vendorAuthControllerProvider.notifier).signOut();
-    if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   void _onNavIndexSelected(int index) {

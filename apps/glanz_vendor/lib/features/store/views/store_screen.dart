@@ -42,7 +42,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
     _tabController = TabController(length: 3, vsync: this);
     final controller = ref.read(storeControllerProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.loadProfile().then((_) => _syncFromState());
+      controller.loadProfile().then((_) {
+        if (!mounted) return;
+        _syncFromState();
+      });
     });
   }
 
@@ -71,6 +74,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
   }
 
   void _syncFromState() {
+    if (!mounted) return;
     final state = ref.read(storeControllerProvider);
     final p = state.profile;
     if (p == null) return;
