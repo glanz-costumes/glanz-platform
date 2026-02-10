@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../controllers/store_controller.dart';
 
@@ -13,6 +17,19 @@ class StoreScreen extends ConsumerStatefulWidget {
 class _StoreScreenState extends ConsumerState<StoreScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+
+  // Regex patterns mirroring web-vendor validation.
+  static final _phoneRegExp = RegExp(r'^(\+91[\-\s]?)?0?[6-9]\d{9}$');
+  static final _pincodeRegExp = RegExp(r'^[1-9][0-9]{5}$');
+  static final _gstRegExp =
+      RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$');
+  static final _panRegExp = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$');
+  static final _ifscRegExp = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
+  static final _bankAccountRegExp = RegExp(r'^\d{9,18}$');
+  static final _upiRegExp =
+      RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
+
+  Timer? _pincodeDebounce;
 
   final _formKey = GlobalKey<FormState>();
   final _storeNameController = TextEditingController();
@@ -39,7 +56,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
+    _pincodeController.addListener(_onPincodeChanged);
     final controller = ref.read(storeControllerProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       controller.loadProfile().then((_) {
@@ -52,6 +70,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _pincodeDebounce?.cancel();
+    _pincodeController.removeListener(_onPincodeChanged);
     _storeNameController.dispose();
     _ownerNameController.dispose();
     _descriptionController.dispose();
@@ -133,38 +153,95 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
     );
   }
 
+  void _onPincodeChanged() {
+    final value = _pincodeController.text.trim();
+    if (value.isEmpty || !_pincodeRegExp.hasMatch(value)) {
+      return;
+    }
+
+    _pincodeDebounce?.cancel();
+    _pincodeDebounce = Timer(const Duration(milliseconds: 500), () {
+      _lookupPincode(value);
+    });
+  }
+
+  Future<void> _lookupPincode(String pincode) async {
+    try {
+      final uri = Uri.parse('https://api.postalpincode.in/pincode/$pincode');
+      final resp = await http.get(uri).timeout(const Duration(seconds: 5));
+      if (resp.statusCode != 200) return;
+
+      final data = jsonDecode(resp.body) as List<dynamic>;
+      if (data.isEmpty) return;
+
+      final first = data[0] as Map<String, dynamic>;
+      if (first['Status'] != 'Success') return;
+
+      final offices = first['PostOffice'] as List<dynamic>?;
+      if (offices == null || offices.isEmpty) return;
+
+      final postOffice = offices[0] as Map<String, dynamic>;
+      final city = postOffice['District'] as String?;
+      final state = postOffice['State'] as String?;
+
+      if (!mounted) return;
+      setState(() {
+        if (city != null && city.isNotEmpty) {
+          _cityController.text = city;
+        }
+        if (state != null && state.isNotEmpty) {
+          _stateController.text = state;
+        }
+        _countryController.text = 'India';
+      });
+    } catch (_) {
+      // Silent fail – this is a convenience feature.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(storeControllerProvider);
+    // Ensure controllers are synced once profile loads, even if
+    // the initial post-frame callback was missed (e.g. hot restart).
+    if (state.profile != null && _storeNameController.text.isEmpty) {
+      _syncFromState();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Store management',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF202223),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 0, maxWidth: 420),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Store management',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF202223),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Manage your store details and branding',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF6D7175),
+                    SizedBox(height: 4),
+                    Text(
+                      'Manage your store details and branding',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF6D7175),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               FilledButton.icon(
                 onPressed: state.isSaving ? null : _save,
@@ -186,6 +263,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           unselectedLabelColor: const Color(0xFF6D7175),
           tabs: const [
             Tab(text: 'Profile'),
+          Tab(text: 'Branding'),
             Tab(text: 'Business'),
             Tab(text: 'Bank'),
           ],
@@ -195,15 +273,46 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
               ? const Center(
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Form(
-                  key: _formKey,
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildProfileTab(),
-                      _buildBusinessTab(),
-                      _buildBankTab(),
-                    ],
+              : Theme(
+                  data: Theme.of(context).copyWith(
+                    inputDecorationTheme: const InputDecorationTheme(
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                        borderSide: BorderSide(color: Color(0xFFE1E3E5)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                        borderSide: BorderSide(color: Color(0xFFE1E3E5)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                        borderSide: BorderSide(color: Color(0xFF2563EB)),
+                      ),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF6D7175),
+                      ),
+                      helperStyle: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8C9196),
+                      ),
+                    ),
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildProfileTab(),
+                        _buildBrandingTab(),
+                        _buildBusinessTab(),
+                        _buildBankTab(),
+                      ],
+                    ),
                   ),
                 ),
         ),
@@ -262,6 +371,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'Email',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!v.contains('@')) {
+                return 'Enter a valid email';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -269,6 +386,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'Phone',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_phoneRegExp.hasMatch(v)) {
+                return 'Invalid phone number';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -308,6 +433,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                   decoration: const InputDecoration(
                     labelText: 'Pincode',
                   ),
+                  validator: (value) {
+                    final v = value?.trim() ?? '';
+                    if (v.isEmpty) return null;
+                    if (!_pincodeRegExp.hasMatch(v)) {
+                      return 'Invalid pincode';
+                    }
+                    return null;
+                  },
                 ),
               ),
               const SizedBox(width: 12),
@@ -320,6 +453,128 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBrandingTab() {
+    final state = ref.watch(storeControllerProvider);
+    final profile = state.profile;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE1E3E5)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(36),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: profile?.logoUrl != null &&
+                          profile!.logoUrl!.isNotEmpty
+                      ? Image.network(
+                          profile.logoUrl!,
+                          fit: BoxFit.cover,
+                        )
+                      : const Icon(
+                          Icons.image_outlined,
+                          size: 32,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Store logo',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF202223),
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Upload your store logo to personalize your brand.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF6D7175),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE1E3E5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Store banner',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF202223),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: profile?.bannerUrl != null &&
+                          profile!.bannerUrl!.isNotEmpty
+                      ? Image.network(
+                          profile.bannerUrl!,
+                          fit: BoxFit.cover,
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 32,
+                            color: Color(0xFF9CA3AF),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Add a wide banner image to showcase your brand.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6D7175),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -343,6 +598,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'GST number',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_gstRegExp.hasMatch(v)) {
+                return 'Invalid GST number';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -350,6 +613,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'PAN number',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_panRegExp.hasMatch(v)) {
+                return 'Invalid PAN number';
+              }
+              return null;
+            },
           ),
         ],
       ),
@@ -380,6 +651,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'Account number',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_bankAccountRegExp.hasMatch(v)) {
+                return 'Invalid account number';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -387,6 +666,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
             decoration: const InputDecoration(
               labelText: 'IFSC code',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_ifscRegExp.hasMatch(v)) {
+                return 'Invalid IFSC code';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -395,6 +682,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
               labelText: 'UPI ID',
               helperText: 'e.g. merchant@upi or merchant@paytm',
             ),
+            validator: (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return null;
+              if (!_upiRegExp.hasMatch(v)) {
+                return 'Invalid UPI ID';
+              }
+              return null;
+            },
           ),
         ],
       ),

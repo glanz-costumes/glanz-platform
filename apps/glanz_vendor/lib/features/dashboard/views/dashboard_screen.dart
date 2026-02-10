@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/dashboard_controller.dart';
 import '../models/dashboard_models.dart';
+import '../../auth/controllers/vendor_auth_controller.dart';
+import '../../store/controllers/store_controller.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -20,12 +22,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     Future.microtask(() {
       if (!mounted) return;
       ref.read(dashboardControllerProvider.notifier).loadDashboard();
+      // Also load store profile so we can greet using owner name,
+      // mirroring the web dashboard behavior.
+      ref.read(storeControllerProvider.notifier).loadProfile();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(dashboardControllerProvider);
+    final authState = ref.watch(vendorAuthControllerProvider);
+    final storeState = ref.watch(storeControllerProvider);
 
     if (state.isLoading && state.stats == null) {
       return const _DashboardSkeleton();
@@ -51,8 +58,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           revenueAfterCommission: 0,
         );
 
-    final displayName =
-        state.user?.fullName.isNotEmpty == true ? state.user!.fullName : 'Vendor';
+    final ownerName = storeState.profile?.ownerName?.trim();
+    final dashName = state.user?.fullName.trim();
+    final authName = authState.user?.fullName.trim();
+    final email = authState.user?.email ?? state.user?.email ?? '';
+    final emailName =
+        email.contains('@') ? email.split('@').first.trim() : '';
+
+    final displayName = (ownerName != null && ownerName.isNotEmpty)
+        ? ownerName
+        : (dashName != null && dashName.isNotEmpty)
+            ? dashName
+            : (authName != null && authName.isNotEmpty)
+                ? authName
+                : (emailName.isNotEmpty ? emailName : 'Vendor');
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -359,6 +378,75 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
 
     Widget buildQuickActionsCard() {
+      Widget tile({
+        required IconData icon,
+        required String label,
+        required bool primary,
+        required VoidCallback onTap,
+      }) {
+        final Color bg =
+            primary ? const Color(0xFF2563EB) : Colors.white; // website blue
+        final Color border =
+            primary ? Colors.transparent : const Color(0xFFE1E3E5);
+        final Color textColor =
+            primary ? Colors.white : const Color(0xFF202223);
+        final Color iconBg = primary
+            ? Colors.white.withOpacity(0.16)
+            : const Color(0xFFF3F4F6);
+        final Color iconColor =
+            primary ? Colors.white : const Color(0xFF6D7175);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            height: 52,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: border),
+              boxShadow: primary
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x1F000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 16,
+                    color: iconColor,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -379,38 +467,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            _QuickActionButton(
+            tile(
+              icon: Icons.add,
               label: 'Create order',
               primary: true,
-              onPressed: () {
+              onTap: () {
                 // TODO: orders create
               },
             ),
-            const SizedBox(height: 8),
-            _QuickActionButton(
+            tile(
+              icon: Icons.inventory_2_outlined,
               label: 'Add product',
-              onPressed: () {
+              primary: false,
+              onTap: () {
                 // TODO: products new
               },
             ),
-            const SizedBox(height: 8),
-            _QuickActionButton(
+            tile(
+              icon: Icons.receipt_long_outlined,
               label: 'Manage orders',
-              onPressed: () {
+              primary: false,
+              onTap: () {
                 // TODO: orders list
               },
             ),
-            const SizedBox(height: 8),
-            _QuickActionButton(
+            tile(
+              icon: Icons.settings_outlined,
               label: 'Store settings',
-              onPressed: () {
+              primary: false,
+              onTap: () {
                 // TODO: store screen
               },
             ),
-            const SizedBox(height: 8),
-            _QuickActionButton(
+            tile(
+              icon: Icons.bar_chart_outlined,
               label: 'Analytics',
-              onPressed: () {
+              primary: false,
+              onTap: () {
                 // TODO: analytics screen
               },
             ),
@@ -427,9 +520,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildRecentOrdersCard(),
-              const SizedBox(height: 16),
               buildQuickActionsCard(),
+              const SizedBox(height: 16),
+              buildRecentOrdersCard(),
             ],
           );
         }
