@@ -22,7 +22,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
-    ref.read(analyticsTabIndexProvider.notifier).setTab(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(analyticsTabIndexProvider.notifier).setTab(0);
+    });
     Future.microtask(() {
       if (!mounted) return;
       ref.read(analyticsControllerProvider.notifier).load();
