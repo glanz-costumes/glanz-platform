@@ -35,6 +35,7 @@ export {
     getCategoryTree,
     getCategoriesByEventType,
     getTopCategories,
+    getSubcategories,
 } from "./queries/categories";
 
 // Query helpers - Products

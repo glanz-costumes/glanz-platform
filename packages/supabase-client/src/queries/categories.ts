@@ -318,12 +318,13 @@ export async function getTopCategories(
     limit: number = 6
 ): Promise<{ data: Category[] | null; error: unknown }> {
     try {
-        // Fetch categories with product counts
+        // Fetch parent-level categories only, with product counts
         const { data, error } = await supabase
             .from("categories")
             .select("*, products(count)")
             .eq("is_active", true)
-            .eq("is_deleted", false);
+            .eq("is_deleted", false)
+            .is("parent_id", null);
 
         if (error) {
             return {
@@ -338,11 +339,13 @@ export async function getTopCategories(
             return { data: [], error: null };
         }
 
-        // Map counts
-        const categoriesWithCounts = data.map((cat: any) => {
-            const productCount = cat.products?.[0]?.count || 0;
-            return { ...cat, product_count: productCount };
-        });
+        // Map counts and filter out empty categories
+        const categoriesWithCounts = data
+            .map((cat: any) => {
+                const productCount = cat.products?.[0]?.count || 0;
+                return { ...cat, product_count: productCount };
+            })
+            .filter((cat) => cat.product_count > 0);
 
         // Sort by product count descending
         const sortedCategories = categoriesWithCounts.sort((a, b) => b.product_count - a.product_count);
@@ -353,6 +356,46 @@ export async function getTopCategories(
             .map(({ products, product_count, ...category }) => category as Category);
 
         return { data: topCategories, error: null };
+    } catch (error) {
+        return {
+            data: null,
+            error: {
+                message: handleSupabaseError(error),
+            },
+        };
+    }
+}
+
+/**
+ * Get subcategories of a parent category
+ *
+ * @param supabase - Supabase client instance
+ * @param parentId - Parent category ID
+ * @returns Array of child categories
+ */
+export async function getSubcategories(
+    supabase: SupabaseClient,
+    parentId: string
+): Promise<{ data: Category[] | null; error: unknown }> {
+    try {
+        const { data, error } = await supabase
+            .from("categories")
+            .select("*")
+            .eq("parent_id", parentId)
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .order("name", { ascending: true });
+
+        if (error) {
+            return {
+                data: null,
+                error: {
+                    message: handleSupabaseError(error),
+                },
+            };
+        }
+
+        return { data, error: null };
     } catch (error) {
         return {
             data: null,

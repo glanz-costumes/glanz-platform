@@ -7,10 +7,22 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { useAuth } from "@/lib/auth-provider";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { useVendorStore } from "@/stores/use-vendor-store";
+import { useDashboardQuery } from "@/lib/hooks/use-dashboard-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+    Package,
+    ShoppingCart,
+    TrendingUp,
+    DollarSign,
+    AlertCircle,
+    ArrowRight,
+    Plus,
+} from "lucide-react";
 
 interface DashboardStats {
     totalProducts: number;
@@ -30,12 +42,6 @@ interface RecentOrder {
     created_at: string;
 }
 
-const cardBase = {
-    background: "var(--admin-bg-card)",
-    border: "1px solid var(--admin-border)",
-    borderRadius: "var(--admin-radius-xl)",
-    boxShadow: "var(--admin-shadow-sm)",
-};
 
 // Stats card: compact and scannable
 const StatsCard = React.memo(function StatsCard({
@@ -63,42 +69,32 @@ const StatsCard = React.memo(function StatsCard({
     const isHighlight = size === "highlight";
 
     return (
-        <div
-            className="rounded-xl p-5 border transition-all duration-200 hover:shadow-md focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[var(--admin-secondary)]"
-            style={{
-                ...cardBase,
-                ...(isHighlight ? { borderColor: "var(--admin-secondary)", boxShadow: "var(--admin-shadow)" } : {}),
-            }}
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: "var(--admin-text-muted)" }}>
-                        {title}
-                    </p>
-                    <p
-                        className="font-semibold tabular-nums tracking-tight"
-                        style={{
-                            color: "var(--admin-text)",
-                            fontSize: isHighlight ? "var(--admin-font-size-2xl)" : "var(--admin-font-size-xl)",
-                        }}
-                    >
-                        {value}
-                    </p>
-                    {subtitle && (
-                        <p className="text-xs mt-0.5" style={{ color: "var(--admin-text-subdued)" }}>
-                            {subtitle}
+        <Card className={isHighlight ? "border-primary shadow-md" : ""}>
+            <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium uppercase tracking-wider mb-1 text-muted-foreground">
+                            {title}
                         </p>
-                    )}
+                        <p className={`font-semibold tabular-nums tracking-tight ${isHighlight ? "text-2xl" : "text-xl"}`}>
+                            {value}
+                        </p>
+                        {subtitle && (
+                            <p className="text-xs mt-0.5 text-muted-foreground">
+                                {subtitle}
+                            </p>
+                        )}
+                    </div>
+                    <div
+                        className="flex-shrink-0 p-2.5 rounded-xl"
+                        style={{ background: c.bg, color: c.icon }}
+                        aria-hidden
+                    >
+                        {icon}
+                    </div>
                 </div>
-                <div
-                    className="flex-shrink-0 p-2.5 rounded-xl"
-                    style={{ background: c.bg, color: c.icon }}
-                    aria-hidden
-                >
-                    {icon}
-                </div>
-            </div>
-        </div>
+            </CardContent>
+        </Card>
     );
 });
 
@@ -112,17 +108,33 @@ function DashboardSkeleton() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-24 rounded-xl bg-[var(--admin-border-light)]" />
+                    <Card key={i} className="h-24">
+                        <CardContent className="p-5">
+                            <Skeleton className="h-full w-full" />
+                        </CardContent>
+                    </Card>
                 ))}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-24 rounded-xl bg-[var(--admin-border-light)]" />
+                    <Card key={i} className="h-24">
+                        <CardContent className="p-5">
+                            <Skeleton className="h-full w-full" />
+                        </CardContent>
+                    </Card>
                 ))}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-xl border p-6 h-80" style={{ ...cardBase }} />
-                <div className="rounded-xl border p-6 h-80" style={{ ...cardBase }} />
+                <Card className="h-80">
+                    <CardContent className="p-6">
+                        <Skeleton className="h-full w-full" />
+                    </CardContent>
+                </Card>
+                <Card className="h-80">
+                    <CardContent className="p-6">
+                        <Skeleton className="h-full w-full" />
+                    </CardContent>
+                </Card>
             </div>
         </div>
     );
@@ -146,7 +158,10 @@ export default function DashboardPage() {
         if (user?.id) fetchVendorProfile();
     }, [user?.id, fetchVendorProfile]);
 
-    const [stats, setStats] = React.useState<DashboardStats>({
+    // Use TanStack Query for dashboard data
+    const { data: dashboardData, isLoading: loading } = useDashboardQuery();
+    
+    const stats = dashboardData?.stats || {
         totalProducts: 0,
         activeProducts: 0,
         totalOrders: 0,
@@ -154,94 +169,15 @@ export default function DashboardPage() {
         totalRevenue: 0,
         totalCommission: 0,
         revenueAfterCommission: 0,
-    });
-    const [recentOrders, setRecentOrders] = React.useState<RecentOrder[]>([]);
-    const [loading, setLoading] = React.useState(true);
-
-    const fetchDashboardData = React.useCallback(async () => {
-        try {
-            const supabase = createBrowserClient();
-            const currentVendorId = vendorId || (await fetchVendorId());
-
-            if (!currentVendorId) {
-                setLoading(false);
-                return;
-            }
-
-            const [
-                totalProductsRes,
-                activeProductsRes,
-                totalOrdersRes,
-                pendingOrdersRes,
-                revenueRes,
-                recentOrdersRes,
-            ] = await Promise.all([
-                supabase
-                    .from("products")
-                    .select("*", { count: "exact", head: true })
-                    .eq("vendor_id", currentVendorId)
-                    .eq("is_deleted", false),
-                supabase
-                    .from("products")
-                    .select("*", { count: "exact", head: true })
-                    .eq("vendor_id", currentVendorId)
-                    .eq("is_active", true)
-                    .eq("is_deleted", false),
-                supabase
-                    .from("orders")
-                    .select("*", { count: "exact", head: true })
-                    .eq("vendor_id", currentVendorId),
-                supabase
-                    .from("orders")
-                    .select("*", { count: "exact", head: true })
-                    .eq("vendor_id", currentVendorId)
-                    .eq("status", "pending"),
-                supabase
-                    .from("orders")
-                    .select("total_amount, commission_amount, vendor_payable")
-                    .eq("vendor_id", currentVendorId),
-                supabase
-                    .from("orders")
-                    .select("id, order_number, status, total_amount, created_at")
-                    .eq("vendor_id", currentVendorId)
-                    .order("created_at", { ascending: false })
-                    .limit(5),
-            ]);
-
-            const orderRows = revenueRes.data || [];
-            const totalRevenue = orderRows.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
-            const totalCommission = orderRows.reduce((sum, o) => sum + (Number(o.commission_amount) || 0), 0);
-            const revenueAfterCommission = orderRows.reduce((sum, o) => sum + (Number(o.vendor_payable) || 0), 0);
-
-            setStats({
-                totalProducts: totalProductsRes.count || 0,
-                activeProducts: activeProductsRes.count || 0,
-                totalOrders: totalOrdersRes.count || 0,
-                pendingOrders: pendingOrdersRes.count || 0,
-                totalRevenue,
-                totalCommission,
-                revenueAfterCommission,
-            });
-            setRecentOrders(recentOrdersRes.data || []);
-        } catch (error) {
-            console.error("Dashboard fetch error:", error);
-        } finally {
-            setLoading(false);
+    };
+    const recentOrders = dashboardData?.recentOrders || [];
+    
+    // Ensure vendor ID is loaded
+    React.useEffect(() => {
+        if (!vendorId) {
+            fetchVendorId();
         }
     }, [vendorId, fetchVendorId]);
-
-    React.useEffect(() => {
-        const loadData = async () => {
-            await fetchVendorId();
-        };
-        loadData();
-    }, [fetchVendorId]);
-
-    React.useEffect(() => {
-        if (vendorId) {
-            fetchDashboardData();
-        }
-    }, [vendorId, fetchDashboardData]);
 
     const formatDate = React.useCallback((date: string) => {
         return new Date(date).toLocaleDateString("en-IN", {
@@ -281,11 +217,11 @@ export default function DashboardPage() {
         <div className="space-y-8">
             {/* Page header: greeting + short description */}
             <header className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--admin-text)" }}>
+                <h1 className="text-2xl font-semibold tracking-tight">
                     {getGreeting()}, {displayName}
                 </h1>
-                <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                    Here’s what’s happening with your store today.
+                <p className="text-sm text-muted-foreground">
+                    Here's what's happening with your store today.
                 </p>
             </header>
 
@@ -333,7 +269,7 @@ export default function DashboardPage() {
 
             {/* Revenue row: emphasis on "your earnings" */}
             <section aria-labelledby="stats-revenue">
-                <h2 id="stats-revenue" className="text-sm font-medium mb-3" style={{ color: "var(--admin-text-muted)" }}>
+                <h2 id="stats-revenue" className="text-sm font-medium mb-3 text-muted-foreground">
                     Revenue
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -377,37 +313,30 @@ export default function DashboardPage() {
             {/* Main content: recent orders + quick actions */}
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
                 {/* Recent orders - takes more space */}
-                <div
-                    className="lg:col-span-3 rounded-xl border overflow-hidden"
-                    style={cardBase}
-                >
-                    <div className="p-5 flex items-center justify-between border-b" style={{ borderColor: "var(--admin-border)" }}>
-                        <h2 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
-                            Recent orders
-                        </h2>
-                        <Link
-                            href="/dashboard/orders"
-                            prefetch
-                            className="text-sm font-medium py-1.5 px-2 rounded-md transition-colors hover:bg-[var(--admin-bg-hover)]"
-                            style={{ color: "var(--admin-secondary)" }}
-                        >
-                            View all →
-                        </Link>
-                    </div>
-                    <div className="min-h-[200px]">
+                <Card className="lg:col-span-3 overflow-hidden">
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Recent orders</CardTitle>
+                        <Button variant="link" size="sm" asChild>
+                            <Link href="/dashboard/orders" prefetch>
+                                View all
+                                <ArrowRight className="w-4 h-4 ml-1" />
+                            </Link>
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="min-h-[200px] p-0">
                         {recentOrders.length > 0 ? (
-                            <ul className="divide-y" style={{ borderColor: "var(--admin-border)" }}>
+                            <ul className="divide-y">
                                 {recentOrders.map((order) => (
                                     <li key={order.id}>
                                         <Link
                                             href={`/dashboard/orders/${order.id}`}
-                                            className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--admin-bg-hover)] focus:bg-[var(--admin-bg-hover)] focus:outline-none focus:ring-0"
+                                            className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/50 focus:bg-muted/50 focus:outline-none"
                                         >
                                             <div className="min-w-0">
-                                                <p className="font-medium truncate" style={{ color: "var(--admin-text)" }}>
+                                                <p className="font-medium truncate">
                                                     #{order.order_number}
                                                 </p>
-                                                <p className="text-sm mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
+                                                <p className="text-sm mt-0.5 text-muted-foreground">
                                                     {formatDate(order.created_at)}
                                                 </p>
                                             </div>
@@ -418,7 +347,7 @@ export default function DashboardPage() {
                                                 >
                                                     {order.status}
                                                 </span>
-                                                <span className="font-medium tabular-nums" style={{ color: "var(--admin-text)" }}>
+                                                <span className="font-medium tabular-nums">
                                                     {formatCurrency(order.total_amount)}
                                                 </span>
                                             </div>
@@ -432,9 +361,7 @@ export default function DashboardPage() {
                                     className="w-12 h-12 rounded-full flex items-center justify-center mb-3"
                                     style={{ background: "var(--admin-border-light)" }}
                                 >
-                                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text-muted)">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                    </svg>
+                                    <ShoppingCart className="w-6 h-6" style={{ color: "var(--admin-text-muted)" }} />
                                 </div>
                                 <p className="text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
                                     No orders yet
@@ -442,102 +369,92 @@ export default function DashboardPage() {
                                 <p className="text-sm mb-4 max-w-xs" style={{ color: "var(--admin-text-muted)" }}>
                                     Create an order or wait for customers to place orders.
                                 </p>
-                                <Link
-                                    href="/dashboard/orders/create"
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm text-white transition-colors hover:opacity-90"
-                                    style={{ background: "var(--admin-secondary)" }}
+                                <Button
+                                    asChild
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm"
+                                    style={{ background: "var(--admin-secondary)", color: "#fff" }}
                                 >
-                                    Create order
-                                </Link>
+                                    <Link href="/dashboard/orders/create">
+                                        Create order
+                                    </Link>
+                                </Button>
                             </div>
                         )}
-                    </div>
-                </div>
+                    </CardContent>
+                </Card>
 
                 {/* Quick actions */}
                 <div className="lg:col-span-2">
-                    <div className="rounded-xl border p-5 h-full" style={cardBase}>
-                        <h2 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
-                            Quick actions
-                        </h2>
-                        <nav className="space-y-2" aria-label="Quick actions">
-                            <Link
-                                href="/dashboard/orders/create"
-                                prefetch
-                                className="flex items-center gap-3 p-4 rounded-xl transition-all hover:shadow-md active:scale-[0.99] text-white font-medium"
-                                style={{
-                                    background: "var(--admin-secondary)",
-                                    boxShadow: "0 2px 8px rgba(45, 51, 148, 0.25)",
-                                }}
-                            >
-                                <span className="p-2 rounded-lg bg-white/20">
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                                    </svg>
-                                </span>
-                                <span className="text-left">
-                                    Create order
-                                </span>
-                            </Link>
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>Quick actions</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <nav className="space-y-2" aria-label="Quick actions">
+                                <Button
+                                    asChild
+                                    className="w-full justify-start h-auto p-4"
+                                    size="lg"
+                                    style={{ background: "var(--admin-secondary)", color: "#fff" }}
+                                >
+                                    <Link href="/dashboard/orders/create" prefetch>
+                                        <span className="p-2 rounded-lg bg-white/20 mr-3">
+                                            <Plus className="w-5 h-5" />
+                                        </span>
+                                        <span className="text-left">Create order</span>
+                                    </Link>
+                                </Button>
 
-                            <Link
-                                href="/dashboard/products/new"
-                                prefetch
-                                className="flex items-center gap-3 p-4 rounded-xl border transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99]"
-                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
-                            >
-                                <span className="p-2 rounded-lg" style={{ background: "var(--admin-secondary-light)" }}>
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-secondary)">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                    </svg>
-                                </span>
-                                <span className="font-medium">Add product</span>
-                            </Link>
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="w-full justify-start h-auto p-4 border"
+                                    size="lg"
+                                    style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                >
+                                    <Link href="/dashboard/products/new" prefetch>
+                                        <span
+                                            className="p-2 rounded-lg mr-3"
+                                            style={{ background: "var(--admin-secondary-light)" }}
+                                        >
+                                            <Package className="w-5 h-5" style={{ color: "var(--admin-secondary)" }} />
+                                        </span>
+                                        <span className="font-medium">Add product</span>
+                                    </Link>
+                                </Button>
 
-                            <Link
-                                href="/dashboard/orders"
-                                prefetch
-                                className="flex items-center gap-3 p-4 rounded-xl border transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99]"
-                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
-                            >
-                                <span className="p-2 rounded-lg" style={{ background: "var(--admin-border-light)" }}>
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text-muted)">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                    </svg>
-                                </span>
-                                <span className="font-medium">Manage orders</span>
-                            </Link>
+                                <Button asChild variant="outline" className="w-full justify-start h-auto p-4" size="lg">
+                                    <Link href="/dashboard/orders" prefetch>
+                                        <span className="p-2 rounded-lg bg-muted mr-3">
+                                            <ShoppingCart className="w-5 h-5 text-muted-foreground" />
+                                        </span>
+                                        <span className="font-medium">Manage orders</span>
+                                    </Link>
+                                </Button>
 
-                            <Link
-                                href="/dashboard/store"
-                                prefetch
-                                className="flex items-center gap-3 p-4 rounded-xl border transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99]"
-                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
-                            >
-                                <span className="p-2 rounded-lg" style={{ background: "var(--admin-border-light)" }}>
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text-muted)">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                </span>
-                                <span className="font-medium">Store settings</span>
-                            </Link>
+                                <Button asChild variant="outline" className="w-full justify-start h-auto p-4" size="lg">
+                                    <Link href="/dashboard/store" prefetch>
+                                        <span className="p-2 rounded-lg bg-muted mr-3">
+                                            <svg className="w-5 h-5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                        </span>
+                                        <span className="font-medium">Store settings</span>
+                                    </Link>
+                                </Button>
 
-                            <Link
-                                href="/dashboard/analytics"
-                                prefetch
-                                className="flex items-center gap-3 p-4 rounded-xl border transition-all hover:bg-[var(--admin-bg-hover)] active:scale-[0.99]"
-                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
-                            >
-                                <span className="p-2 rounded-lg" style={{ background: "var(--admin-border-light)" }}>
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="var(--admin-text-muted)">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                    </svg>
-                                </span>
-                                <span className="font-medium">Analytics</span>
-                            </Link>
-                        </nav>
-                    </div>
+                                <Button asChild variant="outline" className="w-full justify-start h-auto p-4" size="lg">
+                                    <Link href="/dashboard/analytics" prefetch>
+                                        <span className="p-2 rounded-lg bg-muted mr-3">
+                                            <TrendingUp className="w-5 h-5 text-muted-foreground" />
+                                        </span>
+                                        <span className="font-medium">Analytics</span>
+                                    </Link>
+                                </Button>
+                            </nav>
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
         </div>

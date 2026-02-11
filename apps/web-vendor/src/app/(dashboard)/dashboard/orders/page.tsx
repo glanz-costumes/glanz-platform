@@ -7,11 +7,23 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Search, X, Download, Info } from "lucide-react";
+// import { Plus } from "lucide-react"; // Commented out - order creation disabled
 import { useOrdersQuery, useOrdersStatsQuery, usePrefetchOrdersNextPage } from "@/lib/hooks/use-orders-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { usePagePerformance } from "@/lib/hooks/use-page-performance";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
+import { DateRangePicker } from "@/components/orders/date-range-picker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { OrderStatus, OrderFilters } from "@/domain/orders";
+import { getAuthToken } from "@/lib/api/client";
+import { toast } from "sonner";
 
 function formatCurrency(amount: number): string {
     return new Intl.NumberFormat("en-IN", {
@@ -30,8 +42,8 @@ function formatDate(dateString: string): string {
     });
 }
 
-const STATUS_OPTIONS: { value: OrderStatus | ""; label: string }[] = [
-    { value: "", label: "All statuses" },
+const STATUS_OPTIONS: { value: OrderStatus | "all"; label: string }[] = [
+    { value: "all", label: "All statuses" },
     { value: "pending", label: "Pending" },
     { value: "confirmed", label: "Confirmed" },
     { value: "processing", label: "Processing" },
@@ -42,12 +54,7 @@ const STATUS_OPTIONS: { value: OrderStatus | ""; label: string }[] = [
     { value: "refunded", label: "Refunded" },
 ];
 
-const cardStyle = {
-    background: "var(--admin-bg-card)",
-    border: "1px solid var(--admin-border)",
-    borderRadius: "12px",
-    boxShadow: "var(--admin-shadow-sm)",
-};
+
 
 export default function OrdersPage() {
     usePagePerformance();
@@ -58,36 +65,60 @@ export default function OrdersPage() {
 
     const [searchInput, setSearchInput] = React.useState("");
     const [statusFilter, setStatusFilter] = React.useState<OrderStatus | undefined>(undefined);
-    const [dateFrom, setDateFrom] = React.useState<string | undefined>(undefined);
-    const [dateTo, setDateTo] = React.useState<string | undefined>(undefined);
+    const [dateRange, setDateRange] = React.useState<{ from?: Date; to?: Date } | undefined>(undefined);
     const [page, setPage] = React.useState(1);
 
     const [debouncedSearch, setDebouncedSearch] = React.useState<string | undefined>(undefined);
+    
+    // Debounce search input for better performance
     React.useEffect(() => {
         const t = setTimeout(() => {
-            setDebouncedSearch(searchInput || undefined);
+            setDebouncedSearch(searchInput?.trim() || undefined);
             setPage(1);
         }, 300);
         return () => clearTimeout(t);
     }, [searchInput]);
 
+    // Convert Date objects to YYYY-MM-DD strings using local time (not UTC)
+    // This prevents timezone issues where selecting Feb 11 becomes Feb 10 in UTC
+    const dateFromString = React.useMemo(() => {
+        if (!dateRange?.from) return undefined;
+        const year = dateRange.from.getFullYear();
+        const month = String(dateRange.from.getMonth() + 1).padStart(2, '0');
+        const day = String(dateRange.from.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }, [dateRange?.from]);
+
+    const dateToString = React.useMemo(() => {
+        if (!dateRange?.to) return undefined;
+        const year = dateRange.to.getFullYear();
+        const month = String(dateRange.to.getMonth() + 1).padStart(2, '0');
+        const day = String(dateRange.to.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }, [dateRange?.to]);
+
     const filters: OrderFilters = React.useMemo(
-        () => ({
-            status: statusFilter,
-            search: debouncedSearch,
-            dateFrom,
-            dateTo,
-            page,
-            limit: 20,
-        }),
-        [statusFilter, debouncedSearch, dateFrom, dateTo, page]
+        () => {
+            const filterObj = {
+                status: statusFilter,
+                search: debouncedSearch,
+                dateFrom: dateFromString,
+                dateTo: dateToString,
+                page,
+                limit: 20,
+            };
+            // Debug logging
+            if (process.env.NODE_ENV === "development") {
+                console.log("[Orders Page] Filters:", filterObj);
+            }
+            return filterObj;
+        },
+        [statusFilter, debouncedSearch, dateFromString, dateToString, page]
     );
 
     const { data, isLoading, error, isPlaceholderData, refetch } = useOrdersQuery(filters);
-    const { data: orderStats, isLoading: statsLoading } = useOrdersStatsQuery({
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-    });
+    // Stats should always show all-time data, not filtered
+    const { data: orderStats, isLoading: statsLoading } = useOrdersStatsQuery();
     const prefetchOrdersNextPage = usePrefetchOrdersNextPage();
 
     const orders = data?.orders || [];
@@ -100,17 +131,18 @@ export default function OrdersPage() {
         }
     }, [orders.length, pagination.page, pagination.totalPages, prefetchOrdersNextPage, filters]);
 
+    // Listen for order status updates and refetch immediately
+    // React Query cache invalidation from mutation should handle this,
+    // but we keep this as a fallback for immediate UI updates
     React.useEffect(() => {
-        let t: ReturnType<typeof setTimeout> | null = null;
         const handler = () => {
-            if (t) clearTimeout(t);
-            t = setTimeout(() => refetch(), 300);
+            // Refetch immediately without debounce for instant updates
+            refetch();
         };
         if (typeof window !== "undefined") {
             window.addEventListener("order-status-updated", handler);
         }
         return () => {
-            if (t) clearTimeout(t);
             if (typeof window !== "undefined") {
                 window.removeEventListener("order-status-updated", handler);
             }
@@ -127,61 +159,130 @@ export default function OrdersPage() {
         }
         : { total: 0, pending: 0, totalRevenue: 0, totalCommission: 0, revenueAfterCommission: 0 };
 
+    // Check if invoice is ready (payment completed)
+    const isInvoiceReady = (order: any) => {
+        const payment = order.payments?.[0];
+        return payment?.status === "completed";
+    };
+
+    // Handle invoice download
+    const handleDownloadInvoice = async (orderId: string, orderNumber: string) => {
+        try {
+            const token = await getAuthToken();
+            const response = await fetch(`/api/orders/${orderId}/invoice`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            // Check content type first to determine if it's an error or PDF
+            const contentType = response.headers.get("content-type") || "";
+            
+            if (!response.ok || !contentType.includes("application/pdf")) {
+                // Try to get error message from response
+                let errorMessage = "Failed to download invoice";
+                try {
+                    // Clone response to read it without consuming the stream
+                    const responseClone = response.clone();
+                    const errorData = await responseClone.json();
+                    errorMessage = errorData.error || errorData.details || errorMessage;
+                    console.error("Invoice API error:", errorData);
+                } catch (parseError) {
+                    // If response is not JSON, use status text
+                    errorMessage = response.statusText || `HTTP ${response.status}: ${response.statusText}`;
+                    console.error("Failed to parse error response:", parseError);
+                }
+                throw new Error(errorMessage);
+            }
+
+            // Get PDF blob
+            const blob = await response.blob();
+            
+            // Verify blob is not empty
+            if (blob.size === 0) {
+                throw new Error("Received empty PDF file");
+            }
+
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `invoice-${orderNumber}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            toast.success("Invoice downloaded successfully");
+        } catch (error) {
+            console.error("Invoice download error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Failed to download invoice";
+            toast.error(errorMessage);
+        }
+    };
+
     const handleClearFilters = React.useCallback(() => {
         setSearchInput("");
         setStatusFilter(undefined);
-        setDateFrom(undefined);
-        setDateTo(undefined);
+        setDateRange(undefined);
         setPage(1);
     }, []);
 
-    const hasActiveFilters = !!(statusFilter || searchInput || dateFrom || dateTo);
+    const hasActiveFilters = !!(statusFilter || searchInput || dateRange?.from || dateRange?.to);
+    
+    // Max date is today
+    const maxDate = React.useMemo(() => new Date(), []);
 
     if (error) {
         return (
-            <div style={{ ...cardStyle, padding: "2rem", textAlign: "center" }}>
-                <p className="font-medium" style={{ color: "var(--admin-error)" }}>
-                    Failed to load orders
-                </p>
-                <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                    {error instanceof Error ? error.message : "Something went wrong."}
-                </p>
-            </div>
+            <Card className="p-8 text-center">
+                <CardContent>
+                    <p className="font-medium text-destructive">
+                        Failed to load orders
+                    </p>
+                    <p className="text-sm mt-1 text-muted-foreground">
+                        {error instanceof Error ? error.message : "Something went wrong."}
+                    </p>
+                </CardContent>
+            </Card>
         );
     }
 
     return (
-        <div className="space-y-6 pb-8">
+        <TooltipProvider>
+            <div className="space-y-6 pb-8">
             {/* Page header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-semibold tracking-tight" style={{ color: "var(--admin-text)" }}>
+                    <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
                         Orders
                     </h1>
-                    <p className="text-sm mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
+                    <p className="text-sm mt-0.5 text-muted-foreground">
                         View and manage customer orders
                     </p>
                 </div>
-                <Link
-                    href="/dashboard/orders/create"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
+                {/* Order creation disabled - orders can only be created from customer side */}
+                {/* <Button
+                    asChild
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
                     style={{ background: "var(--admin-secondary)", color: "#fff" }}
                 >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Create order
-                </Link>
+                    <Link href="/dashboard/orders/create">
+                        <Plus className="w-4 h-4" />
+                        <span>Create order</span>
+                    </Link>
+                </Button> */}
             </div>
 
             {/* Stats row */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
                 {statsLoading
                     ? [...Array(5)].map((_, i) => (
-                        <div key={i} style={{ ...cardStyle, padding: "1rem 1.25rem" }} className="animate-pulse">
-                            <div className="h-3 rounded w-2/3 mb-2" style={{ background: "var(--admin-border)" }} />
-                            <div className="h-7 rounded w-1/2" style={{ background: "var(--admin-border)" }} />
-                        </div>
+                        <Card key={i} className="p-4">
+                            <CardContent className="p-0">
+                                <Skeleton className="h-3 w-2/3 mb-2" />
+                                <Skeleton className="h-7 w-1/2" />
+                            </CardContent>
+                        </Card>
                     ))
                     : (
                         <>
@@ -192,161 +293,168 @@ export default function OrdersPage() {
                                 { title: "Commission", value: formatCurrency(stats.totalCommission), icon: "M13 17h8m0 0V9m0 8l-8-8-4 4-6-6", color: "var(--admin-warning)" },
                                 { title: "After commission", value: formatCurrency(stats.revenueAfterCommission), icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", color: "var(--admin-success)" },
                             ].map(({ title, value, icon, color }) => (
-                                <div key={title} style={{ ...cardStyle, padding: "1rem 1.25rem" }}>
-                                    <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: "var(--admin-text-muted)" }}>
-                                        {title}
-                                    </p>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-lg font-semibold truncate" style={{ color: "var(--admin-text)" }}>
-                                            {value}
-                                        </span>
-                                        <span style={{ color }} className="shrink-0">
-                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
-                                            </svg>
-                                        </span>
-                                    </div>
-                                </div>
+                                <Card key={title} className="p-4">
+                                    <CardContent className="p-0">
+                                        <p className="text-xs font-medium uppercase tracking-wider mb-1 text-muted-foreground">
+                                            {title}
+                                        </p>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-lg font-semibold truncate">
+                                                {value}
+                                            </span>
+                                            <span style={{ color }} className="shrink-0">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
+                                                </svg>
+                                            </span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
                             ))}
                         </>
                     )}
             </div>
 
             {/* Filters */}
-            <div style={{ ...cardStyle, padding: "1rem 1.25rem" }}>
-                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center">
-                    <div className="flex-1 relative">
-                        <svg
-                            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-                            style={{ color: "var(--admin-text-muted)" }}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <input
-                            type="text"
-                            placeholder="Search by order number..."
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border outline-none focus:ring-2 transition-shadow"
-                            style={{
-                                background: "var(--admin-bg)",
-                                borderColor: "var(--admin-border)",
-                                color: "var(--admin-text)",
+            <Card>
+                <CardContent className="p-4">
+                    <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+                        {/* Search */}
+                        <div className="flex-1 relative min-w-0">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none z-10" />
+                            <Input
+                                type="text"
+                                placeholder="Search by order number, customer name, email..."
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                                className="pl-9 w-full"
+                            />
+                        </div>
+                        
+                        {/* Order Status Filter */}
+                        <Select
+                            value={statusFilter ?? "all"}
+                            onValueChange={(value) => {
+                                setStatusFilter(value === "all" ? undefined : (value as OrderStatus));
+                                setPage(1);
                             }}
-                        />
-                    </div>
-                    <select
-                        value={statusFilter || ""}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value ? (e.target.value as OrderStatus) : undefined);
-                            setPage(1);
-                        }}
-                        className="px-3 py-2 rounded-lg text-sm border outline-none focus:ring-2 min-w-[140px]"
-                        style={{
-                            background: "var(--admin-bg)",
-                            borderColor: "var(--admin-border)",
-                            color: "var(--admin-text)",
-                        }}
-                    >
-                        {STATUS_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                    </select>
-                    <input
-                        type="date"
-                        value={dateFrom || ""}
-                        onChange={(e) => { setDateFrom(e.target.value || undefined); setPage(1); }}
-                        className="px-3 py-2 rounded-lg text-sm border outline-none focus:ring-2"
-                        style={{
-                            background: "var(--admin-bg)",
-                            borderColor: "var(--admin-border)",
-                            color: "var(--admin-text)",
-                        }}
-                    />
-                    <input
-                        type="date"
-                        value={dateTo || ""}
-                        onChange={(e) => { setDateTo(e.target.value || undefined); setPage(1); }}
-                        className="px-3 py-2 rounded-lg text-sm border outline-none focus:ring-2"
-                        style={{
-                            background: "var(--admin-bg)",
-                            borderColor: "var(--admin-border)",
-                            color: "var(--admin-text)",
-                        }}
-                    />
-                    {hasActiveFilters && (
-                        <button
-                            type="button"
-                            onClick={handleClearFilters}
-                            className="text-sm font-medium py-2 px-3 rounded-lg transition-colors"
-                            style={{ color: "var(--admin-text-muted)" }}
                         >
-                            Clear filters
-                        </button>
-                    )}
-                </div>
-            </div>
+                            <SelectTrigger className="w-full lg:w-[160px]">
+                                <SelectValue placeholder="All statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {STATUS_OPTIONS.map((opt) => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        
+                        {/* Date Range */}
+                        <div className="flex-1 lg:flex-initial min-w-[280px]">
+                            <DateRangePicker
+                                dateRange={dateRange}
+                                onDateRangeChange={(range) => {
+                                    setDateRange(range);
+                                    setPage(1);
+                                }}
+                                placeholder="Select date range"
+                                maxDate={maxDate}
+                                className="w-full"
+                            />
+                        </div>
+                        
+                        {/* Clear Filters - Always visible but disabled when no filters */}
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleClearFilters}
+                            disabled={!hasActiveFilters}
+                            className="w-full lg:w-auto"
+                        >
+                            <X className="w-4 h-4 mr-1" />
+                            Clear
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* List */}
             {loading ? (
                 <div className="space-y-3">
                     {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <div key={i} style={{ ...cardStyle, padding: "1.25rem 1.5rem" }} className="animate-pulse">
-                            <div className="flex items-center gap-4">
-                                <div className="h-5 rounded w-28" style={{ background: "var(--admin-border)" }} />
-                                <div className="h-4 rounded flex-1 max-w-[200px]" style={{ background: "var(--admin-border)" }} />
-                                <div className="h-4 rounded w-20" style={{ background: "var(--admin-border)" }} />
-                                <div className="h-6 rounded w-16 ml-auto" style={{ background: "var(--admin-border)" }} />
-                            </div>
-                        </div>
+                        <Card key={i} className="p-5">
+                            <CardContent className="p-0">
+                                <div className="flex items-center gap-4">
+                                    <Skeleton className="h-5 w-28" />
+                                    <Skeleton className="h-4 flex-1 max-w-[200px]" />
+                                    <Skeleton className="h-4 w-20" />
+                                    <Skeleton className="h-6 w-16 ml-auto" />
+                                </div>
+                            </CardContent>
+                        </Card>
                     ))}
                 </div>
             ) : orders.length === 0 ? (
-                <div style={{ ...cardStyle, padding: "3rem 2rem", textAlign: "center" }}>
-                    <div
-                        className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center"
-                        style={{ background: "var(--admin-bg)" }}
-                    >
-                        <svg className="w-7 h-7" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                    </div>
-                    <h3 className="font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
-                        No orders yet
-                    </h3>
-                    <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                        Orders will appear here when customers place them.
-                    </p>
-                </div>
+                <Card className="p-12 text-center">
+                    <CardContent>
+                        <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-muted">
+                            <svg className="w-7 h-7 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                        </div>
+                        <h3 className="font-semibold mb-1">
+                            No orders yet
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            {hasActiveFilters ? "Try adjusting your filters" : "Orders will appear here when customers place them."}
+                        </p>
+                    </CardContent>
+                </Card>
             ) : (
                 <>
                     {/* Desktop table */}
-                    <div className="hidden md:block overflow-hidden" style={{ ...cardStyle }}>
-                        <table className="w-full">
-                            <thead>
-                                <tr style={{ background: "var(--admin-bg)" }}>
-                                    {["Order", "Customer", "Date", "Items", "Amount", "Status", "Payment", ""].map((label) => (
-                                        <th
-                                            key={label}
-                                            className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider"
-                                            style={{ color: "var(--admin-text-muted)", borderBottom: "1px solid var(--admin-border)" }}
-                                        >
-                                            {label}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Card className="hidden md:block overflow-hidden">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Order</TableHead>
+                                    <TableHead>Customer</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Items</TableHead>
+                                    <TableHead>Amount</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Payment</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        <div className="flex items-center justify-end gap-1">
+                                            <span>Invoice</span>
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <button
+                                                            type="button"
+                                                            className="inline-flex items-center justify-center rounded-full p-0.5 hover:bg-muted transition-colors"
+                                                            style={{ color: "var(--admin-text-muted)" }}
+                                                        >
+                                                            <Info className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="top" className="max-w-xs">
+                                                        <p className="text-xs">
+                                                            Invoice can be downloaded only after payment is completed. 
+                                                            The invoice includes order details, items, tax breakdown, and payment information.
+                                                        </p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </div>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {orders.map((order) => (
-                                    <tr
-                                        key={order.id}
-                                        className="transition-colors hover:bg-[var(--admin-bg)]"
-                                        style={{ borderBottom: "1px solid var(--admin-border)" }}
-                                    >
-                                        <td className="px-4 py-3">
+                                    <TableRow key={order.id}>
+                                        <TableCell>
                                             <Link
                                                 href={`/dashboard/orders/${order.id}`}
                                                 className="font-medium text-sm hover:underline"
@@ -354,123 +462,187 @@ export default function OrdersPage() {
                                             >
                                                 #{order.order_number}
                                             </Link>
-                                        </td>
-                                        <td className="px-4 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="min-w-0 max-w-[180px]">
-                                                <p className="text-sm font-medium truncate" style={{ color: "var(--admin-text)" }}>
+                                                <p className="text-sm font-medium truncate">
                                                     {order.customer?.full_name || "—"}
                                                 </p>
-                                                <p className="text-xs truncate" style={{ color: "var(--admin-text-muted)" }}>
+                                                <p className="text-xs truncate text-muted-foreground">
                                                     {order.customer?.email}
                                                 </p>
                                             </div>
-                                        </td>
-                                        <td className="px-4 py-3 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                        </TableCell>
+                                        <TableCell className="text-sm text-muted-foreground">
                                             {formatDate(order.created_at)}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                        </TableCell>
+                                        <TableCell className="text-sm text-muted-foreground">
                                             {order.items_count ?? order.order_items?.length ?? 0}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm font-medium" style={{ color: "var(--admin-text)" }}>
+                                        </TableCell>
+                                        <TableCell className="text-sm font-medium">
                                             {formatCurrency(order.total_amount)}
-                                        </td>
-                                        <td className="px-4 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             <OrderStatusBadge status={order.status} size="sm" />
-                                        </td>
-                                        <td className="px-4 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             {order.payments?.[0] ? (
                                                 <PaymentStatusBadge status={order.payments[0].status} size="sm" />
                                             ) : (
                                                 <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>—</span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <Link
-                                                href={`/dashboard/orders/${order.id}`}
-                                                className="text-sm font-medium hover:underline"
-                                                style={{ color: "var(--admin-secondary)" }}
-                                            >
-                                                View
-                                            </Link>
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <Button variant="link" size="sm" asChild>
+                                                <Link href={`/dashboard/orders/${order.id}`}>
+                                                    View
+                                                </Link>
+                                            </Button>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <span>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => handleDownloadInvoice(order.id, order.order_number)}
+                                                                disabled={!isInvoiceReady(order)}
+                                                                className="gap-1"
+                                                            >
+                                                                <Download className="w-4 h-4" />
+                                                                <span className="hidden sm:inline">Download</span>
+                                                            </Button>
+                                                        </span>
+                                                    </TooltipTrigger>
+                                                    {!isInvoiceReady(order) && (
+                                                        <TooltipContent side="left">
+                                                            <p className="text-xs">
+                                                                Invoice will be available after payment is completed
+                                                            </p>
+                                                        </TooltipContent>
+                                                    )}
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
+                    </Card>
 
                     {/* Mobile cards */}
                     <div className="md:hidden space-y-3">
                         {orders.map((order) => (
-                            <Link
-                                key={order.id}
-                                href={`/dashboard/orders/${order.id}`}
-                                style={cardStyle}
-                                className="block p-4 transition-shadow hover:shadow-md"
-                            >
-                                <div className="flex items-start justify-between gap-3 mb-3">
-                                    <span className="font-semibold" style={{ color: "var(--admin-secondary)" }}>
-                                        #{order.order_number}
-                                    </span>
-                                    <OrderStatusBadge status={order.status} size="sm" />
-                                </div>
-                                <p className="text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                                    {order.customer?.full_name || "Customer"}
-                                </p>
-                                <p className="text-xs mb-3" style={{ color: "var(--admin-text-muted)" }}>
-                                    {formatDate(order.created_at)} · {order.items_count ?? order.order_items?.length ?? 0} items
-                                </p>
-                                <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid var(--admin-border)" }}>
-                                    <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
-                                        {formatCurrency(order.total_amount)}
-                                    </span>
-                                    {order.payments?.[0] ? (
-                                        <PaymentStatusBadge status={order.payments[0].status} size="sm" />
-                                    ) : null}
-                                </div>
-                            </Link>
+                            <Card key={order.id} className="p-4 transition-shadow hover:shadow-md">
+                                <CardContent className="p-0">
+                                    <Link href={`/dashboard/orders/${order.id}`} className="block">
+                                        <div className="flex items-start justify-between gap-3 mb-3">
+                                            <span className="font-semibold" style={{ color: "var(--admin-secondary)" }}>
+                                                #{order.order_number}
+                                            </span>
+                                            <OrderStatusBadge status={order.status} size="sm" />
+                                        </div>
+                                        <p className="text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                                            {order.customer?.full_name || "Customer"}
+                                        </p>
+                                        <p className="text-xs mb-3" style={{ color: "var(--admin-text-muted)" }}>
+                                            {formatDate(order.created_at)} · {order.items_count ?? order.order_items?.length ?? 0} items
+                                        </p>
+                                        <div className="flex items-center justify-between pt-3" style={{ borderTop: "1px solid var(--admin-border)" }}>
+                                            <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
+                                                {formatCurrency(order.total_amount)}
+                                            </span>
+                                            {order.payments?.[0] ? (
+                                                <PaymentStatusBadge status={order.payments[0].status} size="sm" />
+                                            ) : null}
+                                        </div>
+                                    </Link>
+                                    <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: "1px solid var(--admin-border)" }}>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="flex-1"
+                                            asChild
+                                        >
+                                            <Link href={`/dashboard/orders/${order.id}`}>
+                                                View Details
+                                            </Link>
+                                        </Button>
+                                        <TooltipProvider>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDownloadInvoice(order.id, order.order_number);
+                                                            }}
+                                                            disabled={!isInvoiceReady(order)}
+                                                            className="gap-1"
+                                                        >
+                                                            <Download className="w-4 h-4" />
+                                                            Invoice
+                                                        </Button>
+                                                    </span>
+                                                </TooltipTrigger>
+                                                {!isInvoiceReady(order) && (
+                                                    <TooltipContent side="top">
+                                                        <p className="text-xs">
+                                                            Invoice will be available after payment is completed
+                                                        </p>
+                                                    </TooltipContent>
+                                                )}
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                    </div>
+                                </CardContent>
+                            </Card>
                         ))}
                     </div>
 
                     {/* Pagination */}
                     {pagination.totalPages > 1 && (
-                        <div
-                            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1"
-                            style={{ color: "var(--admin-text-muted)" }}
-                        >
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1" style={{ color: "var(--admin-text-muted)" }}>
                             <p className="text-sm">
                                 Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}
                             </p>
                             <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                                     disabled={page <= 1}
-                                    className="px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-                                    style={{ color: "var(--admin-text)", background: "var(--admin-bg)" }}
+                                    className="border"
+                                    style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
                                 >
                                     Previous
-                                </button>
+                                </Button>
                                 <span
                                     className="px-3 py-2 rounded-lg text-sm font-medium"
                                     style={{ background: "var(--admin-secondary)", color: "#fff" }}
                                 >
                                     {pagination.page}
                                 </span>
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
                                     disabled={page >= pagination.totalPages}
-                                    className="px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
-                                    style={{ color: "var(--admin-text)", background: "var(--admin-bg)" }}
+                                    className="border"
+                                    style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
                                 >
                                     Next
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     )}
                 </>
             )}
         </div>
+        </TooltipProvider>
     );
 }

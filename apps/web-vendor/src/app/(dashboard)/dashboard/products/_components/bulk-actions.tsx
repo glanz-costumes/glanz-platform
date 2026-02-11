@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface BulkActionsProps {
     selectedCount: number;
@@ -20,78 +22,24 @@ export function BulkActions({
     if (selectedCount === 0) return null;
 
     return (
-        <div
-            className="flex items-center justify-between px-4 py-3 border-b"
-            style={{
-                background: "var(--admin-secondary-light)",
-                borderColor: "var(--admin-border)",
-            }}
-        >
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-secondary/50">
             <div className="flex items-center gap-4">
-                <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
-                    {selectedCount} selected
-                </span>
+                <Badge variant="secondary">{selectedCount} selected</Badge>
                 <div className="flex items-center gap-2">
-                    <button
-                        onClick={onActivate}
-                        className="px-3 py-1.5 text-sm font-medium rounded border transition-colors"
-                        style={{
-                            background: "var(--admin-bg-card)",
-                            borderColor: "var(--admin-border)",
-                            color: "var(--admin-text)",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = "var(--admin-bg-hover)";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "var(--admin-bg-card)";
-                        }}
-                    >
+                    <Button variant="outline" size="sm" onClick={onActivate}>
                         Activate
-                    </button>
-                    <button
-                        onClick={onDeactivate}
-                        className="px-3 py-1.5 text-sm font-medium rounded border transition-colors"
-                        style={{
-                            background: "var(--admin-bg-card)",
-                            borderColor: "var(--admin-border)",
-                            color: "var(--admin-text)",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = "var(--admin-bg-hover)";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "var(--admin-bg-card)";
-                        }}
-                    >
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={onDeactivate}>
                         Deactivate
-                    </button>
-                    <button
-                        onClick={onDelete}
-                        className="px-3 py-1.5 text-sm font-medium rounded border transition-colors"
-                        style={{
-                            background: "var(--admin-bg-card)",
-                            borderColor: "var(--admin-accent)",
-                            color: "var(--admin-accent)",
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = "var(--admin-accent-light)";
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = "var(--admin-bg-card)";
-                        }}
-                    >
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={onDelete}>
                         Delete
-                    </button>
+                    </Button>
                 </div>
             </div>
-            <button
-                onClick={onClearSelection}
-                className="text-sm transition-colors hover:opacity-80"
-                style={{ color: "var(--admin-text-muted)" }}
-            >
+            <Button variant="ghost" size="sm" onClick={onClearSelection}>
                 Clear selection
-            </button>
+            </Button>
         </div>
     );
 }

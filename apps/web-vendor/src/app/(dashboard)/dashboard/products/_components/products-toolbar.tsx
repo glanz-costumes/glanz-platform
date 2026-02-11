@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Search, LayoutGrid, Table2, Plus, X } from "lucide-react";
+import { SearchableCategorySelect } from "@/components/products";
 
 interface ProductsToolbarProps {
     search: string;
@@ -49,152 +54,90 @@ export function ProductsToolbar({
                     <div className="flex-1 flex flex-col sm:flex-row gap-3 min-w-0">
                         {/* Search */}
                         <div className="relative flex-1 max-w-[380px]">
-                            <svg
-                                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-                                style={{ color: "var(--admin-text-muted)" }}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <input
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                            <Input
                                 type="text"
                                 placeholder="Search products..."
                                 value={search}
                                 onChange={(e) => onSearchChange(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 text-sm rounded border outline-none transition-all"
-                                style={{
-                                    borderColor: "var(--admin-border)",
-                                    background: "var(--admin-bg-card)",
-                                    color: "var(--admin-text)",
-                                }}
-                                onFocus={(e) => {
-                                    e.target.style.borderColor = "var(--admin-secondary)";
-                                    e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
-                                }}
-                                onBlur={(e) => {
-                                    e.target.style.borderColor = "var(--admin-border)";
-                                    e.target.style.boxShadow = "none";
-                                }}
+                                className="pl-9"
                             />
                         </div>
 
                         {/* Status Filter */}
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => onStatusFilterChange(e.target.value)}
-                            className="px-3 py-2 text-sm rounded border outline-none transition-all min-w-[160px]"
-                            style={{
-                                borderColor: "var(--admin-border)",
-                                background: "var(--admin-bg-card)",
-                                color: "var(--admin-text)",
-                            }}
-                            onFocus={(e) => {
-                                e.target.style.borderColor = "var(--admin-secondary)";
-                                e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
-                            }}
-                            onBlur={(e) => {
-                                e.target.style.borderColor = "var(--admin-border)";
-                                e.target.style.boxShadow = "none";
-                            }}
+                        <Select
+                            value={statusFilter === "" ? "all" : statusFilter}
+                            onValueChange={(value) =>
+                                onStatusFilterChange(value === "all" ? "" : value)
+                            }
                         >
-                            <option value="">All status</option>
-                            <option value="true">Active</option>
-                            <option value="false">Inactive</option>
-                        </select>
+                            <SelectTrigger className="min-w-[160px]">
+                                <SelectValue placeholder="All status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All status</SelectItem>
+                                <SelectItem value="true">Active</SelectItem>
+                                <SelectItem value="false">Inactive</SelectItem>
+                            </SelectContent>
+                        </Select>
 
-                        {/* Category Filter */}
-                        <select
-                            value={categoryFilter}
-                            onChange={(e) => onCategoryFilterChange(e.target.value)}
-                            className="px-3 py-2 text-sm rounded border outline-none transition-all min-w-[180px]"
-                            style={{
-                                borderColor: "var(--admin-border)",
-                                background: "var(--admin-bg-card)",
-                                color: "var(--admin-text)",
-                            }}
-                            onFocus={(e) => {
-                                e.target.style.borderColor = "var(--admin-secondary)";
-                                e.target.style.boxShadow = "0 0 0 1px var(--admin-secondary)";
-                            }}
-                            onBlur={(e) => {
-                                e.target.style.borderColor = "var(--admin-border)";
-                                e.target.style.boxShadow = "none";
-                            }}
-                        >
-                            <option value="">All categories</option>
-                            {categories.map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                    {cat.name}
-                                </option>
-                            ))}
-                        </select>
+                        {/* Category Filter - same searchable behaviour as create form */}
+                        <div className="min-w-[200px]">
+                            <SearchableCategorySelect
+                                categories={categories}
+                                value={categoryFilter}
+                                onChange={onCategoryFilterChange}
+                                placeholder="Search categories..."
+                            />
+                        </div>
 
                         {/* Clear Filters */}
                         {hasActiveFilters && (
-                            <button
+                            <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={onClearFilters}
-                                className="px-3 py-2 text-sm whitespace-nowrap transition-colors hover:opacity-80"
-                                style={{ color: "var(--admin-text-muted)" }}
+                                className="whitespace-nowrap"
                             >
+                                <X className="w-4 h-4 mr-1" />
                                 Clear filters
-                            </button>
+                            </Button>
                         )}
                     </div>
 
                     {/* Right: View Toggle and Add Button */}
                     <div className="flex items-center gap-2">
                         {/* View Toggle */}
-                        <div
-                            className="flex items-center gap-1 p-1 rounded border"
-                            style={{
-                                borderColor: "var(--admin-border)",
-                                background: "var(--admin-bg-card)",
-                            }}
-                        >
-                            <button
+                        <div className="flex items-center gap-1 p-1 rounded-md border">
+                            <Button
+                                variant={viewMode === "table" ? "secondary" : "ghost"}
+                                size="icon"
                                 onClick={() => onViewModeChange("table")}
-                                className={`p-1.5 rounded transition-colors ${
-                                    viewMode === "table" ? "bg-white shadow-sm" : ""
-                                }`}
-                                style={{
-                                    color: viewMode === "table" ? "var(--admin-secondary)" : "var(--admin-text-muted)",
-                                }}
                                 title="Table view"
                             >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                </svg>
-                            </button>
-                            <button
+                                <Table2 className="w-4 h-4" />
+                            </Button>
+                            <Button
+                                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                                size="icon"
                                 onClick={() => onViewModeChange("grid")}
-                                className={`p-1.5 rounded transition-colors ${
-                                    viewMode === "grid" ? "bg-white shadow-sm" : ""
-                                }`}
-                                style={{
-                                    color: viewMode === "grid" ? "var(--admin-secondary)" : "var(--admin-text-muted)",
-                                }}
                                 title="Grid view"
                             >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                                </svg>
-                            </button>
+                                <LayoutGrid className="w-4 h-4" />
+                            </Button>
                         </div>
 
                         {/* Add Product Button */}
-                        <Link
-                            href="/dashboard/products/new"
-                            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90 whitespace-nowrap"
-                            style={{ background: "var(--admin-secondary)" }}
+                        <Button
+                            asChild
+                            className="whitespace-nowrap inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
+                            style={{ background: "var(--admin-secondary)", color: "#fff" }}
                         >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                            </svg>
-                            Add product
-                        </Link>
+                            <Link href="/dashboard/products/new">
+                                <Plus className="w-4 h-4" />
+                                <span>Add product</span>
+                            </Link>
+                        </Button>
                     </div>
                 </div>
 

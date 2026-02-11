@@ -45,7 +45,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         // Get category - only needed columns
         const { data: category, error } = await supabase
             .from("categories")
-            .select("id, name, slug, description, image_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
+            .select("id, name, slug, description, image_url, banner_url, parent_id, event_type, is_active, is_deleted, created_at, updated_at")
             .eq("id", id)
             .eq("is_deleted", false)
             .single();
@@ -101,7 +101,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
         // Get request data
         const data = await request.json();
-        const { name, description, image_url, parent_id, event_type, is_active } = data;
+        const { name, description, image_url, banner_url, parent_id, event_type, is_active } = data;
 
         // Build update object
         const updateData: Record<string, unknown> = {};
@@ -145,6 +145,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
         if (image_url !== undefined) {
             updateData.image_url = image_url || null;
+        }
+
+        if (banner_url !== undefined) {
+            updateData.banner_url = banner_url || null;
         }
 
         if (parent_id !== undefined) {

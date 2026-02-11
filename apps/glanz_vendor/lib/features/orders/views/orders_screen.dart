@@ -49,11 +49,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   }
 
   String _formatDate(DateTime date) {
+    final local = date.toLocal();
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 
   Color _statusBg(String status) {

@@ -403,8 +403,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: _showProductPicker ? _buildProductPicker() : _buildForm(),
-      bottomNavigationBar: _showProductPicker ? null : _buildBottomBar(),
+      body: _buildForm(),
+      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
@@ -633,13 +633,16 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       children: [
         OutlinedButton.icon(
           onPressed: () {
-            setState(() => _showProductPicker = true);
-            _loadProducts();
+            setState(() {
+              _showProductPicker = !_showProductPicker;
+              if (_showProductPicker) _loadProducts();
+            });
           },
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add products'),
+          icon: Icon(_showProductPicker ? Icons.close : Icons.add, size: 18),
+          label: Text(_showProductPicker ? 'Close product picker' : 'Add products'),
         ),
-        if (_orderItems.isEmpty)
+        if (_showProductPicker) _buildInlineProductPicker(),
+        if (_orderItems.isEmpty && !_showProductPicker)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(child: Text('No items added', style: TextStyle(color: Color(0xFF94A3B8)))),
@@ -843,72 +846,76 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     );
   }
 
-  Widget _buildProductPicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => setState(() => _showProductPicker = false),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _productSearchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search products',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
-                  onChanged: (v) {
-                    setState(() => _productSearchQuery = v);
-                    _loadProducts();
-                  },
-                ),
-              ),
-            ],
+  Widget _buildInlineProductPicker() {
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE1E3E5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _productSearchController,
+            decoration: InputDecoration(
+              hintText: 'Search products',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              isDense: true,
+            ),
+            onChanged: (v) {
+              setState(() => _productSearchQuery = v);
+              _loadProducts();
+            },
           ),
-        ),
-        Expanded(
-          child: _productsLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _products.isEmpty
-                  ? const Center(child: Text('No products found'))
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _products.length,
-                      itemBuilder: (_, i) {
-                        final p = _products[i];
-                        final hasVariants = p.variants != null && p.variants!.where((v) => v.isAvailable).isNotEmpty;
-                        return _buildProductTile(p, hasVariants);
-                      },
-                    ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 280,
+            child: _productsLoading
+                ? const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)))
+                : _products.isEmpty
+                    ? const Center(child: Text('No products found', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14)))
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _products.length,
+                        itemBuilder: (_, i) {
+                          final p = _products[i];
+                          final hasVariants = p.variants != null && p.variants!.where((v) => v.isAvailable).isNotEmpty;
+                          return _buildProductTile(p, hasVariants);
+                        },
+                      ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildProductTile(ProductSummary product, bool hasVariants) {
-    final placeholder = _placeholderImage();
+    final ph = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: const Color(0xFFE1E3E5), borderRadius: BorderRadius.circular(6)),
+      child: const Icon(Icons.image, color: Color(0xFF94A3B8), size: 20),
+    );
     final leading = product.primaryImageUrl != null
         ? ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(6),
             child: Image.network(
               product.primaryImageUrl!,
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               fit: BoxFit.cover,
-              errorBuilder: (_, err, stack) => placeholder,
+              errorBuilder: (_, err, stack) => ph,
             ),
           )
-        : placeholder;
+        : ph;
 
     if (hasVariants) {
       final variantTiles = product.variants
@@ -925,6 +932,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               .toList() ??
           [];
       return ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
         leading: leading,
         title: Text(product.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
         subtitle: Text(_formatCurrency(product.basePrice), style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB))),
@@ -940,10 +948,12 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       );
     }
     return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       leading: leading,
       title: Text(product.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
       subtitle: Text(_formatCurrency(product.basePrice), style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB))),
-      trailing: const Icon(Icons.add_circle_outline, color: Color(0xFF2563EB)),
+      trailing: const Icon(Icons.add_circle_outline, color: Color(0xFF2563EB), size: 22),
       onTap: () => _addProduct(product),
     );
   }

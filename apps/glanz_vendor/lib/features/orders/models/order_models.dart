@@ -131,6 +131,7 @@ class OrderDetail {
     this.estimatedDeliveryDate,
     this.shippedAt,
     this.deliveredAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -154,6 +155,7 @@ class OrderDetail {
   final DateTime? estimatedDeliveryDate;
   final DateTime? shippedAt;
   final DateTime? deliveredAt;
+  final DateTime? updatedAt;
 
   factory OrderDetail.fromJson(Map<String, dynamic> json) {
     final customer = json['customer'] as Map<String, dynamic>?;
@@ -183,6 +185,7 @@ class OrderDetail {
       estimatedDeliveryDate: _parseDate(json['estimated_delivery_date']),
       shippedAt: _parseDate(json['shipped_at']),
       deliveredAt: _parseDate(json['delivered_at']),
+      updatedAt: _parseDate(json['updated_at']),
     );
   }
 

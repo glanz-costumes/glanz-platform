@@ -80,6 +80,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   String _formatDate(DateTime? d) {
     if (d == null) return '—';
+    final local = d.toLocal();
     const months = [
       'Jan',
       'Feb',
@@ -94,14 +95,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       'Nov',
       'Dec',
     ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
+    return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 
   String _formatDateTime(DateTime? d) {
     if (d == null) return '—';
-    final hour = d.hour > 12 ? d.hour - 12 : (d.hour == 0 ? 12 : d.hour);
-    final ampm = d.hour >= 12 ? 'PM' : 'AM';
-    final min = d.minute.toString().padLeft(2, '0');
+    final local = d.toLocal();
+    final hour = local.hour > 12 ? local.hour - 12 : (local.hour == 0 ? 12 : local.hour);
+    final ampm = local.hour >= 12 ? 'PM' : 'AM';
+    final min = local.minute.toString().padLeft(2, '0');
     return '${_formatDate(d)}, ${hour}:$min $ampm';
   }
 
@@ -967,68 +969,101 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final steps = <_TimelineStep>[];
     final status = order.status.toLowerCase();
 
-    // Placed – always
-    steps.add(
+    // Cancelled flow: just Placed → Cancelled
+    if (status == 'cancelled') {
+      steps.add(
+        _TimelineStep(
+          label: 'Order placed',
+          timestamp: order.createdAt,
+          done: true,
+          isCurrent: false,
+          icon: Icons.shopping_cart_rounded,
+        ),
+      );
+      steps.add(
+        _TimelineStep(
+          label: 'Cancelled',
+          timestamp: order.updatedAt,
+          done: true,
+          isCurrent: true,
+          icon: Icons.cancel_rounded,
+        ),
+      );
+      return _buildTimelineColumn(steps);
+    }
+
+    // Returned/Refunded: full path + final step
+    if (status == 'returned' || status == 'refunded') {
+      steps.addAll(_buildNormalTimelineSteps(order));
+      steps.add(
+        _TimelineStep(
+          label: status == 'refunded' ? 'Refunded' : 'Returned',
+          timestamp: order.updatedAt,
+          done: true,
+          isCurrent: true,
+          icon: Icons.replay_rounded,
+        ),
+      );
+      return _buildTimelineColumn(steps);
+    }
+
+    // Normal flow: Placed → Confirmed → Processing → Shipped → Delivered
+    steps.addAll(_buildNormalTimelineSteps(order));
+    return _buildTimelineColumn(steps);
+  }
+
+  List<_TimelineStep> _buildNormalTimelineSteps(OrderDetail order) {
+    final status = order.status.toLowerCase();
+    final hasConfirmed = ['confirmed', 'processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
+    final hasProcessing = ['processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
+    final hasShipped = ['shipped', 'delivered', 'returned', 'refunded'].contains(status) || order.shippedAt != null;
+    final hasDelivered = ['delivered', 'returned', 'refunded'].contains(status) || order.deliveredAt != null;
+
+    final isConfirmed = status == 'confirmed';
+    final isProcessing = status == 'processing';
+    final isShipped = status == 'shipped';
+    final isDelivered = status == 'delivered';
+
+    return [
       _TimelineStep(
         label: 'Order placed',
         timestamp: order.createdAt,
         done: true,
+        isCurrent: status == 'pending',
         icon: Icons.shopping_cart_rounded,
       ),
-    );
-
-    // Shipped
-    final hasShipped =
-        order.shippedAt != null ||
-        status == 'shipped' ||
-        status == 'delivered' ||
-        status == 'returned' ||
-        status == 'refunded';
-    steps.add(
+      _TimelineStep(
+        label: 'Order confirmed',
+        timestamp: hasConfirmed ? (order.updatedAt ?? order.createdAt) : null,
+        done: hasConfirmed && !isConfirmed,
+        isCurrent: isConfirmed,
+        icon: Icons.thumb_up_alt_rounded,
+      ),
+      _TimelineStep(
+        label: 'Processing',
+        timestamp: hasProcessing ? (order.updatedAt ?? order.createdAt) : null,
+        done: hasProcessing && !isProcessing,
+        isCurrent: isProcessing,
+        icon: Icons.sync_rounded,
+      ),
       _TimelineStep(
         label: 'Shipped',
         timestamp: order.shippedAt,
-        done: hasShipped,
+        done: hasShipped && !isShipped,
+        isCurrent: isShipped,
         icon: Icons.local_shipping_rounded,
       ),
-    );
-
-    // Delivered
-    final hasDelivered =
-        order.deliveredAt != null ||
-        status == 'delivered' ||
-        status == 'returned' ||
-        status == 'refunded';
-    steps.add(
       _TimelineStep(
         label: 'Delivered',
         timestamp: order.deliveredAt,
-        done: hasDelivered,
+        done: hasDelivered && !isDelivered,
+        isCurrent: isDelivered,
         icon: Icons.check_circle_rounded,
       ),
-    );
+    ];
+  }
 
-    // Cancelled / Refunded – show as final step if applicable
-    if (status == 'cancelled') {
-      steps.add(
-        _TimelineStep(
-          label: 'Cancelled',
-          timestamp: null,
-          done: true,
-          icon: Icons.cancel_rounded,
-        ),
-      );
-    } else if (status == 'returned' || status == 'refunded') {
-      steps.add(
-        _TimelineStep(
-          label: status == 'refunded' ? 'Refunded' : 'Returned',
-          timestamp: null,
-          done: true,
-          icon: Icons.replay_rounded,
-        ),
-      );
-    }
-
+  Widget _buildTimelineColumn(List<_TimelineStep> steps) {
     return Column(
       children: [
         for (int i = 0; i < steps.length; i++) ...[
@@ -1396,12 +1431,14 @@ class _TimelineStep {
     required this.timestamp,
     required this.done,
     required this.icon,
+    this.isCurrent = false,
   });
 
   final String label;
   final DateTime? timestamp;
   final bool done;
   final IconData icon;
+  final bool isCurrent;
 }
 
 class _TimelineItem extends StatelessWidget {
@@ -1419,7 +1456,11 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = step.done ? const Color(0xFF16A34A) : Colors.grey[300]!;
+    final color = step.done
+        ? const Color(0xFF16A34A)
+        : step.isCurrent
+            ? const Color(0xFF2563EB)
+            : Colors.grey[300]!;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1430,15 +1471,20 @@ class _TimelineItem extends StatelessWidget {
               Container(
                 width: 2,
                 height: 8,
-                color: step.done ? color : Colors.grey[300],
+                color: (step.done || step.isCurrent) ? color : Colors.grey[300],
               ),
             Container(
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: step.done ? color.withOpacity(0.15) : Colors.grey[100],
+                color: (step.done || step.isCurrent)
+                    ? color.withValues(alpha: 0.15)
+                    : Colors.grey[100],
                 shape: BoxShape.circle,
-                border: Border.all(color: color, width: step.done ? 2 : 1),
+                border: Border.all(
+                  color: color,
+                  width: (step.done || step.isCurrent) ? 2 : 1,
+                ),
               ),
               child: Icon(step.icon, size: 14, color: color),
             ),
@@ -1446,7 +1492,7 @@ class _TimelineItem extends StatelessWidget {
               Container(
                 width: 2,
                 height: 40,
-                color: step.done ? color : Colors.grey[300],
+                color: (step.done || step.isCurrent) ? color : Colors.grey[300],
               ),
           ],
         ),
@@ -1461,8 +1507,9 @@ class _TimelineItem extends StatelessWidget {
                   step.label,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: step.done ? FontWeight.w600 : FontWeight.w500,
-                    color: step.done
+                    fontWeight:
+                        (step.done || step.isCurrent) ? FontWeight.w600 : FontWeight.w500,
+                    color: (step.done || step.isCurrent)
                         ? const Color(0xFF1A1F36)
                         : Colors.grey[500],
                   ),

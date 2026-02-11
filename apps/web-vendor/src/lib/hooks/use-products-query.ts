@@ -42,8 +42,10 @@ export function useProductsQuery(filters: ProductFilters = {}) {
             });
         },
         enabled: !!vendorId,
-        staleTime: 2 * 60 * 1000,
+        staleTime: 5 * 60 * 1000, // 5 minutes - use cached data longer
         gcTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false, // Don't refetch when window regains focus
+        // Keep default refetchOnMount so stale queries refetch when coming back
         placeholderData: (previousData) => previousData,
     });
 }
@@ -90,9 +92,31 @@ export function useProductQuery(productId: string) {
             return await ProductsService.getProduct(productId);
         },
         enabled: !!vendorId && !!productId,
-        staleTime: 60 * 1000,
-        gcTime: 5 * 60 * 1000,
+        staleTime: 5 * 60 * 1000, // 5 minutes - use cached data longer
+        gcTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false, // Don't refetch on focus
+        // Use default refetchOnMount so stale data refetches when reopening edit page
     });
+}
+
+/**
+ * Prefetch product for instant navigation
+ */
+export function usePrefetchProduct() {
+    const queryClient = useQueryClient();
+    const vendorId = useVendorIdStore((state) => state.vendorId);
+
+    return React.useCallback(
+        (productId: string) => {
+            if (!vendorId || !productId) return;
+            queryClient.prefetchQuery({
+                queryKey: productKeys.detail(productId),
+                queryFn: () => ProductsService.getProduct(productId),
+                staleTime: 5 * 60 * 1000,
+            });
+        },
+        [queryClient, vendorId]
+    );
 }
 
 /**
