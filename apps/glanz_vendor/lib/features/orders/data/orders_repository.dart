@@ -171,7 +171,120 @@ class OrdersRepository {
         .maybeSingle();
 
     if (res == null) return null;
-    return OrderDetail.fromJson(res as Map<String, dynamic>);
+    return OrderDetail.fromJson(res);
+  }
+
+  /// Update order (status, tracking, notes). Validates status transitions.
+  Future<OrderDetail?> updateOrder({
+    required String orderId,
+    String? status,
+    String? trackingNumber,
+    String? trackingUrl,
+    DateTime? estimatedDeliveryDate,
+    bool clearEstimatedDelivery = false,
+    String? vendorNotes,
+  }) async {
+    final current = await fetchOrder(orderId);
+    if (current == null) return null;
+
+    final updates = <String, dynamic>{
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    if (status != null && status != current.status) {
+      final valid = _validNextStatuses(current.status);
+      if (!valid.contains(status)) {
+        throw Exception(
+          'Invalid status transition. Valid options: ${valid.join(", ")}',
+        );
+      }
+      if (status == 'shipped' &&
+          (trackingNumber == null || trackingNumber.trim().isEmpty) &&
+          (current.trackingNumber == null || current.trackingNumber!.isEmpty)) {
+        throw Exception('Tracking number is required when marking as shipped');
+      }
+      updates['status'] = status;
+      if (status == 'shipped' && current.shippedAt == null) {
+        updates['shipped_at'] = DateTime.now().toUtc().toIso8601String();
+      }
+      if (status == 'delivered' && current.deliveredAt == null) {
+        updates['delivered_at'] = DateTime.now().toUtc().toIso8601String();
+      }
+    }
+
+    if (trackingNumber != null) updates['tracking_number'] = trackingNumber.isEmpty ? null : trackingNumber;
+    if (trackingUrl != null) updates['tracking_url'] = trackingUrl.isEmpty ? null : trackingUrl;
+    if (clearEstimatedDelivery) {
+      updates['estimated_delivery_date'] = null;
+    } else if (estimatedDeliveryDate != null) {
+      updates['estimated_delivery_date'] = estimatedDeliveryDate.toIso8601String().split('T')[0];
+    }
+    if (vendorNotes != null) updates['vendor_notes'] = vendorNotes.isEmpty ? null : vendorNotes;
+
+    final res = await _client
+        .from('orders')
+        .update(updates)
+        .eq('id', orderId)
+        .eq('vendor_id', _vendorId)
+        .select('''
+          *,
+          order_items (
+            id,
+            product_id,
+            variant_id,
+            product_name,
+            variant_name,
+            product_image_url,
+            unit_price,
+            quantity,
+            total_price
+          ),
+          payments (
+            id,
+            amount,
+            status,
+            gateway,
+            transaction_id,
+            paid_at
+          ),
+          customer:users!orders_customer_id_fkey (
+            id,
+            full_name,
+            email,
+            phone
+          ),
+          shipping_address:addresses!orders_shipping_address_id_fkey (
+            id,
+            full_name,
+            phone,
+            address_line1,
+            address_line2,
+            landmark,
+            city,
+            state,
+            pincode,
+            country
+          )
+        ''')
+        .maybeSingle();
+
+    if (res == null) return null;
+    return OrderDetail.fromJson(res);
+  }
+
+  static const _validTransitions = <String, List<String>>{
+    'pending': ['confirmed', 'processing', 'shipped', 'cancelled'],
+    'confirmed': ['processing', 'shipped', 'delivered', 'cancelled'],
+    'processing': ['shipped', 'delivered', 'cancelled'],
+    'shipped': ['delivered', 'returned'],
+    'delivered': ['returned'],
+    'cancelled': [],
+    'returned': ['refunded'],
+    'refunded': [],
+  };
+
+  List<String> _validNextStatuses(String current) {
+    return _validTransitions[current.toLowerCase()] ?? [];
   }
 
   /// Lightweight count using select('id') and counting in Dart.
