@@ -89,7 +89,9 @@ class VendorApiClient {
       debugPrint('[VendorApi] GET $uri failed: $e');
       debugPrint('[VendorApi] StackTrace: $stackTrace');
       if (kDebugMode && e.toString().toLowerCase().contains('host lookup')) {
-        debugPrint('[VendorApi] Hint: For local dev, run: flutter run --dart-define=VENDOR_API_BASE_URL=http://10.0.2.2:3001');
+        debugPrint(
+          '[VendorApi] Hint: For local dev, run: flutter run --dart-define=VENDOR_API_BASE_URL=http://10.0.2.2:3001',
+        );
         debugPrint('[VendorApi] Then start web-vendor: npm run dev:vendor');
       }
       rethrow;

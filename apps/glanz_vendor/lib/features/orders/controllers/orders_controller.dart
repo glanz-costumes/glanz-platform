@@ -39,6 +39,7 @@ class OrdersState {
     int? totalPages,
     int? total,
     String? statusFilter,
+    bool clearStatusFilter = false,
     String? search,
     bool clearError = false,
   }) {
@@ -50,7 +51,7 @@ class OrdersState {
       page: page ?? this.page,
       totalPages: totalPages ?? this.totalPages,
       total: total ?? this.total,
-      statusFilter: statusFilter ?? this.statusFilter,
+      statusFilter: clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
       search: search ?? this.search,
     );
   }
@@ -78,18 +79,22 @@ class OrdersController extends Notifier<OrdersState> {
   }
 
   void setStatusFilter(String? value) {
-    state = state.copyWith(statusFilter: value?.isEmpty ?? true ? null : value);
+    if (value == null || value.isEmpty) {
+      state = state.copyWith(clearStatusFilter: true);
+    } else {
+      state = state.copyWith(statusFilter: value);
+    }
   }
 
   void clearFilters() {
     state = state.copyWith(
       search: '',
-      statusFilter: null,
+      clearStatusFilter: true,
       page: 1,
     );
   }
 
-  Future<void> load({int? page, String? status, String? search}) async {
+  Future<void> load({int? page}) async {
     final repo = _repo;
     if (repo == null) {
       state = state.copyWith(
@@ -103,8 +108,6 @@ class OrdersController extends Notifier<OrdersState> {
       isLoading: true,
       clearError: true,
       page: page ?? state.page,
-      statusFilter: status ?? state.statusFilter,
-      search: search ?? state.search,
     );
 
     try {
