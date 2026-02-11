@@ -29,6 +29,16 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
+  void initState() {
+    super.initState();
+    // Preload analytics so it's instant when user taps Analytics tab
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(analyticsControllerProvider.notifier).load();
+      ref.read(analyticsControllerProvider.notifier).loadCustomerInsights();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authState = ref.watch(vendorAuthControllerProvider);
     final isMobile = MediaQuery.of(context).size.width < 800;

@@ -28,8 +28,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     });
     Future.microtask(() {
       if (!mounted) return;
-      ref.read(analyticsControllerProvider.notifier).load();
-      ref.read(analyticsControllerProvider.notifier).loadCustomerInsights();
+      final state = ref.read(analyticsControllerProvider);
+      if (state.data == null) {
+        ref.read(analyticsControllerProvider.notifier).load();
+      }
+      if (state.customerInsights == null) {
+        ref.read(analyticsControllerProvider.notifier).loadCustomerInsights();
+      }
     });
   }
 
@@ -177,7 +182,9 @@ class _OverviewTab extends StatelessWidget {
               ),
             )
           else if (state.data != null)
-            _AnalyticsContent(),
+            _AnalyticsContent()
+          else if (state.isLoading)
+            _AnalyticsSkeleton(),
         ],
       ),
     );
@@ -214,6 +221,125 @@ class _CustomerInsightTab extends StatelessWidget {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: _CustomerInsightContent(insights: insights),
+    );
+  }
+}
+
+class _AnalyticsSkeleton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 195,
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _SkeletonCard()),
+                    const SizedBox(width: 12),
+                    Expanded(child: _SkeletonCard()),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _SkeletonCard()),
+                    const SizedBox(width: 12),
+                    Expanded(child: _SkeletonCard()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _SkeletonCard(height: 260),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final useRow = constraints.maxWidth > 500;
+            if (useRow) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _SkeletonCard(height: 280)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _SkeletonCard(height: 280)),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SkeletonCard(height: 280),
+                const SizedBox(height: 16),
+                _SkeletonCard(height: 280),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard({this.height});
+
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE1E3E5)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: height != null
+            ? SizedBox(
+                height: height! - 20,
+                child: const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 12,
+                    width: 80,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 20,
+                    width: 120,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

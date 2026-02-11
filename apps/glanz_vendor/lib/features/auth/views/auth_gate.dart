@@ -26,24 +26,50 @@ class _AuthGateState extends ConsumerState<AuthGate> {
   @override
   void initState() {
     super.initState();
-    // Fast path: no session => show login immediately, no loading
-    final hasSession = Supabase.instance.client.auth.currentSession != null;
-    if (!hasSession) {
-      _initialCheckCompleted = true;
-      return;
-    }
-    // Has session: validate with timeout (max 2.5s)
-    WidgetsBinding.instance.addPostFrameCallback((_) => _runAuthCheck());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runInitialAuthCheck());
   }
 
-  Future<void> _runAuthCheck() async {
+  /// Restore session from storage, then validate or show login.
+  Future<void> _runInitialAuthCheck() async {
     if (!mounted) return;
     try {
-      await ref.read(vendorAuthControllerProvider.notifier).checkUser().timeout(
-        const Duration(seconds: 2),
-      );
-    } on TimeoutException {
-      ref.read(vendorAuthControllerProvider.notifier).resetToLoggedOut();
+      // Poll for session – storage loads async on cold start (check at 0, 80, 180, 330ms)
+      Session? session = Supabase.instance.client.auth.currentSession;
+      for (final delay in [0, 80, 100, 150]) {
+        if (session != null) break;
+        if (delay > 0) {
+          await Future.delayed(Duration(milliseconds: delay));
+          if (!mounted) return;
+        }
+        session = Supabase.instance.client.auth.currentSession;
+      }
+      if (!mounted) return;
+      if (session == null) {
+        setState(() => _initialCheckCompleted = true);
+        return;
+      }
+      // Session present – validate user + membership (retry once on timeout/error)
+      final notifier = ref.read(vendorAuthControllerProvider.notifier);
+      for (var attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+          await Future.delayed(const Duration(milliseconds: 300));
+          if (!mounted) return;
+        }
+        try {
+          await notifier.checkUser().timeout(
+            const Duration(seconds: 6),
+          );
+          if (!mounted) return;
+          final state = ref.read(vendorAuthControllerProvider);
+          if (state.isVendor) break;
+          if (attempt == 1) notifier.resetToLoggedOut();
+          break;
+        } on TimeoutException {
+          if (attempt == 1) notifier.resetToLoggedOut();
+        } catch (_) {
+          if (attempt == 1) notifier.resetToLoggedOut();
+        }
+      }
     } catch (_) {
       ref.read(vendorAuthControllerProvider.notifier).resetToLoggedOut();
     }
