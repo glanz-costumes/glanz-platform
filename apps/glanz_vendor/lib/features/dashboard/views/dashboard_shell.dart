@@ -9,6 +9,7 @@ import '../../orders/views/orders_screen.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
 import '../../store/controllers/store_controller.dart';
+import '../../members/controllers/members_controller.dart';
 import '../../members/views/members_screen.dart';
 import 'dashboard_screen.dart';
 
@@ -64,7 +65,19 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                 )
-              : null,
+              : _selectedIndex == 5 &&
+                      ref.watch(membersControllerProvider).currentUserRole ==
+                          'owner'
+                  ? FloatingActionButton.extended(
+                      onPressed: () {
+                        ref.read(membersAddMemberProvider)?.call();
+                      },
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Add member'),
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                    )
+                  : null,
       body: Row(
         children: [
           _VendorSidebar(
@@ -80,7 +93,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             child: Column(
               children: [
                 Container(
-                  height: (_selectedIndex == 1 || _selectedIndex == 2 || _selectedIndex == 3 || _selectedIndex == 4) ? 64 : 56,
+                  height: (_selectedIndex == 1 || _selectedIndex == 2 || _selectedIndex == 3 || _selectedIndex == 4 || _selectedIndex == 5) ? 64 : 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: const BoxDecoration(
                     color: Colors.white,
@@ -171,6 +184,8 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                         )
                       : _selectedIndex == 4
                       ? _AnalyticsHeader(tabIndex: ref.watch(analyticsTabIndexProvider))
+                      : _selectedIndex == 5
+                      ? _TeamMembersHeader(memberCount: ref.watch(membersControllerProvider).members.length)
                       : Text(
                           _titleForIndex(_selectedIndex),
                           style: const TextStyle(
@@ -278,6 +293,8 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   )
                 : _selectedIndex == 4
                     ? _AnalyticsHeader(tabIndex: ref.watch(analyticsTabIndexProvider))
+                    : _selectedIndex == 5
+                    ? _TeamMembersHeader(memberCount: ref.watch(membersControllerProvider).members.length)
                     : Text(_titleForIndex(_selectedIndex)),
         actions: _selectedIndex == 1 && ref.watch(storeAppBarActionProvider) != null
             ? [ref.watch(storeAppBarActionProvider)!]
@@ -303,7 +320,19 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                 )
-              : null,
+              : _selectedIndex == 5 &&
+                      ref.watch(membersControllerProvider).currentUserRole ==
+                          'owner'
+                  ? FloatingActionButton.extended(
+                      onPressed: () {
+                        ref.read(membersAddMemberProvider)?.call();
+                      },
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Add member'),
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                    )
+                  : null,
       drawer: Drawer(
         child: SafeArea(
           child: Column(
@@ -678,6 +707,39 @@ class _AnalyticsHeader extends StatelessWidget {
           isCustomerInsight
               ? 'Understand your customer base and purchase patterns'
               : 'Understand how your store is performing',
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF94A3B8),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TeamMembersHeader extends StatelessWidget {
+  const _TeamMembersHeader({required this.memberCount});
+
+  final int memberCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Team Members',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1A1F36),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Manage who can access and manage your store ($memberCount members)',
           style: const TextStyle(
             fontSize: 12,
             color: Color(0xFF94A3B8),

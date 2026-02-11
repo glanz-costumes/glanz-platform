@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/network_errors.dart';
-import '../../auth/controllers/vendor_auth_controller.dart';
 import '../data/members_repository.dart';
 import '../models/member_models.dart';
 
@@ -40,14 +38,6 @@ class MembersState {
   }
 }
 
-final membersRepositoryProvider = Provider<MembersRepository?>((ref) {
-  final authState = ref.watch(vendorAuthControllerProvider);
-  final vendorId = authState.membership?.vendorId;
-  final userId = authState.user?.id;
-  if (vendorId == null || userId == null) return null;
-  return MembersRepository(Supabase.instance.client, vendorId, userId);
-});
-
 class MembersController extends Notifier<MembersState> {
   @override
   MembersState build() => const MembersState();
@@ -83,17 +73,71 @@ class MembersController extends Notifier<MembersState> {
     }
   }
 
-  Future<bool> addMember(String email, String role) async {
+  Future<bool> addMember({
+    required String email,
+    required String role,
+    String? fullName,
+    String? password,
+  }) async {
     final repo = _repo;
     if (repo == null) return false;
 
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await repo.addMember(email: email, role: role);
-      await load();
+      final result = await repo.addMember(
+        email: email,
+        role: role,
+        fullName: fullName,
+        password: password,
+      );
+      state = state.copyWith(
+        members: [...state.members, result.member],
+        isSaving: false,
+        clearError: true,
+      );
       return true;
     } catch (e, stackTrace) {
       debugPrint('[Members] addMember Error: $e');
+      debugPrint('[Members] StackTrace: $stackTrace');
+      state = state.copyWith(
+        isSaving: false,
+        errorMessage: userFriendlyNetworkMessage(e),
+      );
+      return false;
+    } finally {
+      state = state.copyWith(isSaving: false);
+    }
+  }
+
+  Future<bool> updateMember(
+    String memberId, {
+    String? role,
+    String? email,
+    String? fullName,
+    String? password,
+  }) async {
+    final repo = _repo;
+    if (repo == null) return false;
+
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      final updated = await repo.updateMember(
+        memberId,
+        role: role,
+        email: email,
+        fullName: fullName,
+        password: password,
+      );
+      state = state.copyWith(
+        members: state.members
+            .map((m) => m.id == memberId ? updated : m)
+            .toList(),
+        isSaving: false,
+        clearError: true,
+      );
+      return true;
+    } catch (e, stackTrace) {
+      debugPrint('[Members] updateMember Error: $e');
       debugPrint('[Members] StackTrace: $stackTrace');
       state = state.copyWith(
         isSaving: false,
@@ -129,4 +173,19 @@ class MembersController extends Notifier<MembersState> {
 final membersControllerProvider =
     NotifierProvider<MembersController, MembersState>(
   MembersController.new,
+);
+
+/// Callback for Add Member FAB. Set by MembersScreen when visible and user is owner.
+class MembersAddMemberNotifier extends Notifier<void Function()?> {
+  @override
+  void Function()? build() => null;
+
+  void setCallback(void Function()? callback) {
+    state = callback;
+  }
+}
+
+final membersAddMemberProvider =
+    NotifierProvider<MembersAddMemberNotifier, void Function()?>(
+  MembersAddMemberNotifier.new,
 );

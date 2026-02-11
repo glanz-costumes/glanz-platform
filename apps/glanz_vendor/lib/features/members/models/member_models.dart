@@ -8,20 +8,30 @@ class VendorMember {
     required this.role,
     required this.email,
     this.fullName,
+    this.createdAt,
   });
 
   final String id;
   final String role;
   final String email;
   final String? fullName;
+  final DateTime? createdAt;
 
   factory VendorMember.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
+    final users = json['users'] as Map<String, dynamic>?;
+    final u = user ?? users;
+    DateTime? createdAt;
+    final createdAtStr = json['created_at'] as String?;
+    if (createdAtStr != null) {
+      createdAt = DateTime.tryParse(createdAtStr);
+    }
     return VendorMember(
       id: json['id'] as String,
       role: json['role'] as String? ?? 'basic',
-      email: user?['email'] as String? ?? '',
-      fullName: user?['full_name'] as String?,
+      email: u?['email'] as String? ?? '',
+      fullName: u?['full_name'] as String?,
+      createdAt: createdAt,
     );
   }
 }

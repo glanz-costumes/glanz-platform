@@ -11,27 +11,9 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@glanz/supabase-client";
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient, createAdminClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { getAuthenticatedUser } from "@/lib/api/auth";
-
-// Create admin client for server-side operations
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
-    if (!supabaseUrl || !serviceRoleKey) {
-        throw new Error("Supabase configuration is missing. Please check your environment variables.");
-    }
-
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
-        },
-    });
-}
 
 // Valid member roles
 const VALID_ROLES = ["admin", "basic"] as const;
@@ -60,19 +42,12 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        // Get membership from vendor_members (works for both owner and members)
+        // Get current user's vendor membership (use admin client to bypass RLS)
         const { data: currentMembership, error: membershipError } = await adminSupabase
             .from("vendor_members")
             .select("vendor_id, role")
             .eq("user_id", user.id)
             .maybeSingle();
-
-        // Get current user's vendor membership
-        const { data: currentMembership, error: membershipError } = await supabase
-            .from("vendor_members")
-            .select("vendor_id, role")
-            .eq("user_id", user.id)
-            .single();
 
         if (membershipError || !currentMembership) {
             return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });

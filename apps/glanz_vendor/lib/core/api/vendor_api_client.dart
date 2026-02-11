@@ -128,6 +128,30 @@ class VendorApiClient {
     }
   }
 
+  /// PUT request. Returns parsed JSON body or throws.
+  Future<Map<String, dynamic>> put(
+    String path,
+    Map<String, dynamic> jsonBody,
+  ) async {
+    final uri = _uri(path);
+    final (:client, :headers) = await _client();
+    try {
+      final response = await client
+          .put(uri, headers: headers, body: jsonEncode(jsonBody))
+          .timeout(AppConfig.apiTimeout);
+      final body = _parseBody(response.body);
+      _throwOnError(response, body);
+      if (body == null) throw Exception('Invalid response from server');
+      return body;
+    } catch (e, stackTrace) {
+      debugPrint('[VendorApi] PUT $uri failed: $e');
+      debugPrint('[VendorApi] StackTrace: $stackTrace');
+      rethrow;
+    } finally {
+      client.close();
+    }
+  }
+
   /// PATCH request. Returns parsed JSON body or throws.
   Future<Map<String, dynamic>> patch(
     String path,
