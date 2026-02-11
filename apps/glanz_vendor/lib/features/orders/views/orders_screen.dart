@@ -185,10 +185,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                   decoration: InputDecoration(
                     hintText: 'Search orders...',
-                    hintStyle: TextStyle(
-                      color: Colors.grey[400],
-                      fontWeight: FontWeight.w400,
-                    ),
                     prefixIcon: Icon(Icons.search_rounded, size: 20, color: Colors.grey[400]),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
@@ -199,21 +195,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                               _onSearchChanged('');
                             },
                           ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),

@@ -42,17 +42,27 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   Widget _buildDesktopScaffold() {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F7), // --admin-bg
-      floatingActionButton: _selectedIndex == 3
+      floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(
               onPressed: () {
-                // TODO: navigate to create-order screen
+                // TODO: navigate to add-product screen
               },
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Create order'),
+              label: const Text('Add product'),
               backgroundColor: const Color(0xFF2563EB),
               foregroundColor: Colors.white,
             )
-          : null,
+          : _selectedIndex == 3
+              ? FloatingActionButton.extended(
+                  onPressed: () {
+                    // TODO: navigate to create-order screen
+                  },
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create order'),
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                )
+              : null,
       body: Row(
         children: [
           _VendorSidebar(
@@ -68,7 +78,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             child: Column(
               children: [
                 Container(
-                  height: _selectedIndex == 3 ? 64 : 56,
+                  height: (_selectedIndex == 2 || _selectedIndex == 3) ? 64 : 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: const BoxDecoration(
                     color: Colors.white,
@@ -77,7 +87,31 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                     ),
                   ),
                   alignment: Alignment.centerLeft,
-                  child: _selectedIndex == 3
+                  child: _selectedIndex == 2
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'Products',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1A1F36),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Manage your product catalog',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF94A3B8),
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        )
+                      : _selectedIndex == 3
                       ? Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,13 +168,13 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
               )
             : null,
-        title: _selectedIndex == 3
+        title: _selectedIndex == 2
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: const [
                   Text(
-                    'Orders',
+                    'Products',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -149,7 +183,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Track and manage customer orders',
+                    'Manage your product catalog',
                     style: TextStyle(
                       fontSize: 12,
                       color: Color(0xFF94A3B8),
@@ -158,19 +192,53 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                   ),
                 ],
               )
-            : Text(_titleForIndex(_selectedIndex)),
+            : _selectedIndex == 3
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Text(
+                        'Orders',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1A1F36),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Track and manage customer orders',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF94A3B8),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(_titleForIndex(_selectedIndex)),
       ),
-      floatingActionButton: _selectedIndex == 3
+      floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(
               onPressed: () {
-                // TODO: navigate to create-order screen
+                // TODO: navigate to add-product screen
               },
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Create order'),
+              label: const Text('Add product'),
               backgroundColor: const Color(0xFF2563EB),
               foregroundColor: Colors.white,
             )
-          : null,
+          : _selectedIndex == 3
+              ? FloatingActionButton.extended(
+                  onPressed: () {
+                    // TODO: navigate to create-order screen
+                  },
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create order'),
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                )
+              : null,
       drawer: Drawer(
         child: SafeArea(
           child: Column(

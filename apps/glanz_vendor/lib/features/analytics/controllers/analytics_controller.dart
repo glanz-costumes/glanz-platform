@@ -10,26 +10,34 @@ import '../models/analytics_models.dart';
 class AnalyticsState {
   const AnalyticsState({
     this.data,
+    this.customerInsights,
     this.isLoading = false,
+    this.customerInsightsLoading = false,
     this.errorMessage,
     this.period = 'month',
   });
 
   final AnalyticsDataModel? data;
+  final CustomerInsightsModel? customerInsights;
   final bool isLoading;
+  final bool customerInsightsLoading;
   final String? errorMessage;
   final String period;
 
   AnalyticsState copyWith({
     AnalyticsDataModel? data,
+    CustomerInsightsModel? customerInsights,
     bool? isLoading,
+    bool? customerInsightsLoading,
     String? errorMessage,
     String? period,
     bool clearError = false,
   }) {
     return AnalyticsState(
       data: data ?? this.data,
+      customerInsights: customerInsights ?? this.customerInsights,
       isLoading: isLoading ?? this.isLoading,
+      customerInsightsLoading: customerInsightsLoading ?? this.customerInsightsLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       period: period ?? this.period,
     );
@@ -79,6 +87,24 @@ class AnalyticsController extends Notifier<AnalyticsState> {
         isLoading: false,
         errorMessage: userFriendlyNetworkMessage(e),
       );
+    }
+  }
+
+  Future<void> loadCustomerInsights() async {
+    final repo = _repo;
+    if (repo == null) return;
+
+    state = state.copyWith(customerInsightsLoading: true);
+
+    try {
+      final insights = await repo.fetchCustomerInsights();
+      state = state.copyWith(
+        customerInsights: insights,
+        customerInsightsLoading: false,
+      );
+    } catch (e) {
+      debugPrint('[Analytics] Customer insights error: $e');
+      state = state.copyWith(customerInsightsLoading: false);
     }
   }
 }

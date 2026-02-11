@@ -1065,15 +1065,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               controller: _vendorNotesController,
               enabled: !_updating,
               maxLines: 3,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Add internal notes...',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             if (_updateError != null) ...[
@@ -1175,15 +1168,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             TextField(
               controller: _trackingController,
               enabled: !_updating,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Enter tracking number',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             const SizedBox(height: 12),
@@ -1201,15 +1187,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             TextField(
               controller: _trackingUrlController,
               enabled: !_updating,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'https://...',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             const SizedBox(height: 12),
@@ -1227,15 +1206,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             TextField(
               controller: _estimatedDeliveryController,
               enabled: !_updating,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'YYYY-MM-DD',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             const SizedBox(height: 12),
@@ -1254,15 +1226,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               controller: _vendorNotesController,
               enabled: !_updating,
               maxLines: 3,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Add internal notes...',
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             if (_updateError != null) ...[

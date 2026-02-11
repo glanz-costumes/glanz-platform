@@ -3,6 +3,14 @@
 /// This mirrors a subset of the web-vendor `Product` and
 /// `ProductListResponse` types from `domain/products/types.ts`
 /// and `docs/mobile-api/02-vendor-api.md`.
+class CategorySummary {
+  CategorySummary({required this.id, required this.name, this.slug});
+
+  final String id;
+  final String name;
+  final String? slug;
+}
+
 class ProductVariant {
   ProductVariant({
     required this.id,
@@ -48,6 +56,9 @@ class ProductSummary {
     this.primaryImageUrl,
     this.categoryName,
     this.createdAt,
+    this.updatedAt,
+    this.trackInventory = true,
+    this.lowStockThreshold,
     this.variants,
   });
 
@@ -59,10 +70,14 @@ class ProductSummary {
   final String? primaryImageUrl;
   final String? categoryName;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final bool trackInventory;
+  final int? lowStockThreshold;
   final List<ProductVariant>? variants;
 
   factory ProductSummary.fromJson(Map<String, dynamic> json) {
     final createdAtStr = json['created_at'] as String?;
+    final updatedAtStr = json['updated_at'] as String?;
     final variantsJson = json['product_variants'] as List<dynamic>? ??
         json['variants'] as List<dynamic>?;
 
@@ -76,11 +91,131 @@ class ProductSummary {
       categoryName: (json['category'] as Map<String, dynamic>?)?['name'] as String? ??
           (json['categories'] as Map<String, dynamic>?)?['name'] as String?,
       createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) : null,
+      updatedAt: updatedAtStr != null ? DateTime.tryParse(updatedAtStr) : null,
+      trackInventory: json['track_inventory'] as bool? ?? true,
+      lowStockThreshold: (json['low_stock_threshold'] as num?)?.toInt(),
       variants: variantsJson
           ?.whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
           .toList(),
     );
+  }
+}
+
+/// Full product with all fields for edit screen (mirrors web Product type).
+class ProductDetail {
+  ProductDetail({
+    required this.id,
+    required this.name,
+    required this.basePrice,
+    required this.isActive,
+    required this.totalStock,
+    this.slug,
+    this.description,
+    this.shortDescription,
+    this.categoryId,
+    this.categoryName,
+    this.compareAtPrice,
+    this.primaryImageUrl,
+    this.imageUrls = const [],
+    this.gender = const [],
+    this.ageGroup = const [],
+    this.tags = const [],
+    this.trackInventory = true,
+    this.lowStockThreshold = 5,
+    this.metaTitle,
+    this.metaDescription,
+    this.createdAt,
+    this.updatedAt,
+    this.variants = const [],
+  });
+
+  final String id;
+  final String name;
+  final String? slug;
+  final String? description;
+  final String? shortDescription;
+  final String? categoryId;
+  final String? categoryName;
+  final double basePrice;
+  final double? compareAtPrice;
+  final String? primaryImageUrl;
+  final List<String> imageUrls;
+  final List<String> gender;
+  final List<String> ageGroup;
+  final List<String> tags;
+  final bool trackInventory;
+  final int lowStockThreshold;
+  final bool isActive;
+  final int totalStock;
+  final String? metaTitle;
+  final String? metaDescription;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final List<ProductVariant> variants;
+
+  factory ProductDetail.fromJson(Map<String, dynamic> json) {
+    final variantsJson = json['product_variants'] as List<dynamic>? ??
+        json['variants'] as List<dynamic>?;
+    final variants = (variantsJson ?? [])
+        .whereType<Map<String, dynamic>>()
+        .where((v) => v['is_deleted'] != true)
+        .map(ProductVariant.fromJson)
+        .toList();
+
+    final imageUrlsRaw = json['image_urls'];
+    final imageUrls = imageUrlsRaw is List
+        ? (imageUrlsRaw).map((e) => e.toString()).toList()
+        : <String>[];
+
+    final genderRaw = json['gender'];
+    final gender = genderRaw is List
+        ? (genderRaw).map((e) => e.toString()).toList()
+        : <String>[];
+
+    final ageGroupRaw = json['age_group'];
+    final ageGroup = ageGroupRaw is List
+        ? (ageGroupRaw).map((e) => e.toString()).toList()
+        : <String>[];
+
+    final tagsRaw = json['tags'];
+    final tags = tagsRaw is List
+        ? (tagsRaw).map((e) => e.toString()).toList()
+        : <String>[];
+
+    final category = json['category'] as Map<String, dynamic>?;
+    final categoryName = category?['name'] as String?;
+
+    return ProductDetail(
+      id: json['id'] as String,
+      name: json['name'] as String? ?? 'Unnamed product',
+      slug: json['slug'] as String?,
+      description: json['description'] as String?,
+      shortDescription: json['short_description'] as String?,
+      categoryId: json['category_id'] as String?,
+      categoryName: categoryName,
+      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
+      primaryImageUrl: json['primary_image_url'] as String?,
+      imageUrls: imageUrls,
+      gender: gender,
+      ageGroup: ageGroup,
+      tags: tags,
+      trackInventory: json['track_inventory'] as bool? ?? true,
+      lowStockThreshold: (json['low_stock_threshold'] as num?)?.toInt() ?? 5,
+      isActive: json['is_active'] as bool? ?? false,
+      totalStock: (json['total_stock'] as num?)?.toInt() ?? 0,
+      metaTitle: json['meta_title'] as String?,
+      metaDescription: json['meta_description'] as String?,
+      createdAt: _parseDateTime(json['created_at']),
+      updatedAt: _parseDateTime(json['updated_at']),
+      variants: variants,
+    );
+  }
+
+  static DateTime? _parseDateTime(dynamic v) {
+    if (v == null) return null;
+    return DateTime.tryParse(v.toString());
   }
 }
 
