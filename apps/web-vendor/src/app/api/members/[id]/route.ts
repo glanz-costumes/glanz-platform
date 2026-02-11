@@ -5,11 +5,13 @@
  * DELETE - Remove member (owner only)
  *
  * Note: Owner cannot be modified or deleted through this route.
+ * Auth: Supports both cookie-based (web) and Bearer token (Flutter app).
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, createAdminClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
+import { getAuthenticatedUser } from "@/lib/api/auth";
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -19,18 +21,24 @@ interface RouteParams {
 const VALID_ROLES = ["admin", "basic"] as const;
 type MemberRole = (typeof VALID_ROLES)[number];
 
+async function getCurrentUser(request: NextRequest) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+        const { user } = await getAuthenticatedUser(request);
+        return user;
+    }
+    const cookieStore = await cookies();
+    const supabase = createServerClient(cookieStore);
+    const { data: { user } } = await supabase.auth.getUser();
+    return user;
+}
+
 // PUT - Update member (role, email, name, password)
-export async function PUT(request: Request, { params }: RouteParams) {
+export async function PUT(request: NextRequest, { params }: RouteParams) {
     try {
         const { id: memberId } = await params;
-        const cookieStore = await cookies();
-        const supabase = createServerClient(cookieStore);
         const adminSupabase = createAdminClient();
-
-        // Get current user
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+        const user = await getCurrentUser(request);
 
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -46,11 +54,11 @@ export async function PUT(request: Request, { params }: RouteParams) {
         }
 
         // Get current user's vendor membership (must be owner)
-        const { data: currentMembership, error: membershipError } = await supabase
+        const { data: currentMembership, error: membershipError } = await adminSupabase
             .from("vendor_members")
             .select("vendor_id, role")
             .eq("user_id", user.id)
-            .single();
+            .maybeSingle();
 
         if (membershipError || !currentMembership) {
             return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });
@@ -61,7 +69,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
         }
 
         // Get the member to update
-        const { data: member, error: memberError } = await supabase
+        const { data: member, error: memberError } = await adminSupabase
             .from("vendor_members")
             .select("id, vendor_id, user_id, role")
             .eq("id", memberId)
@@ -200,27 +208,22 @@ export async function PUT(request: Request, { params }: RouteParams) {
 }
 
 // DELETE - Remove member
-export async function DELETE(request: Request, { params }: RouteParams) {
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
     try {
         const { id: memberId } = await params;
-        const cookieStore = await cookies();
-        const supabase = createServerClient(cookieStore);
-
-        // Get current user
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+        const adminSupabase = createAdminClient();
+        const user = await getCurrentUser(request);
 
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         // Get current user's vendor membership (must be owner)
-        const { data: currentMembership, error: membershipError } = await supabase
+        const { data: currentMembership, error: membershipError } = await adminSupabase
             .from("vendor_members")
             .select("vendor_id, role")
             .eq("user_id", user.id)
-            .single();
+            .maybeSingle();
 
         if (membershipError || !currentMembership) {
             return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });
@@ -231,7 +234,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
         }
 
         // Get the member to delete
-        const { data: member, error: memberError } = await supabase
+        const { data: member, error: memberError } = await adminSupabase
             .from("vendor_members")
             .select("id, vendor_id, role")
             .eq("id", memberId)
@@ -250,7 +253,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
         }
 
         // Delete the member
-        const { error: deleteError } = await supabase.from("vendor_members").delete().eq("id", memberId);
+        const { error: deleteError } = await adminSupabase.from("vendor_members").delete().eq("id", memberId);
 
         if (deleteError) {
             console.error("Error removing member:", deleteError);

@@ -18,6 +18,8 @@
         "name": "next"
       }
     ],
+    "typeRoots": ["../../node_modules/@types", "./node_modules/@types"],
+    "types": ["node", "react", "react-dom"],
     "paths": {
       "@/*": ["./src/*"]
     }
