@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../../../widgets/segmented_tab_bar.dart';
 import '../controllers/analytics_controller.dart';
 import '../models/analytics_models.dart';
 
@@ -21,6 +22,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
+    ref.read(analyticsTabIndexProvider.notifier).setTab(0);
     Future.microtask(() {
       if (!mounted) return;
       ref.read(analyticsControllerProvider.notifier).load();
@@ -49,19 +51,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color: Colors.white,
-          child: TabBar(
-            controller: _tabController,
-            labelColor: const Color(0xFF2563EB),
-            unselectedLabelColor: const Color(0xFF6D7175),
-            indicatorColor: const Color(0xFF2563EB),
-            indicatorWeight: 3,
-            tabs: const [
-              Tab(text: 'Overview'),
-              Tab(text: 'Customer Insight'),
-            ],
-          ),
+        SegmentedTabBar(
+          controller: _tabController,
+          labels: const ['Overview', 'Customer Insight'],
+          onTabChanged: (i) =>
+              ref.read(analyticsTabIndexProvider.notifier).setTab(i),
         ),
         Expanded(
           child: TabBarView(

@@ -8,6 +8,7 @@ import '../../products/views/products_screen.dart';
 import '../../orders/views/orders_screen.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
+import '../../store/controllers/store_controller.dart';
 import '../../members/views/members_screen.dart';
 import 'dashboard_screen.dart';
 
@@ -79,7 +80,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             child: Column(
               children: [
                 Container(
-                  height: (_selectedIndex == 2 || _selectedIndex == 3 || _selectedIndex == 4) ? 64 : 56,
+                  height: (_selectedIndex == 1 || _selectedIndex == 2 || _selectedIndex == 3 || _selectedIndex == 4) ? 64 : 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: const BoxDecoration(
                     color: Colors.white,
@@ -88,7 +89,39 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                     ),
                   ),
                   alignment: Alignment.centerLeft,
-                  child: _selectedIndex == 2
+                  child: _selectedIndex == 1
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'Store management',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF1A1F36),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Manage your store details and branding',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF94A3B8),
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (ref.watch(storeAppBarActionProvider) != null)
+                              ref.watch(storeAppBarActionProvider)!,
+                          ],
+                        )
+                      : _selectedIndex == 2
                       ? Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +204,31 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
               )
             : null,
-        title: _selectedIndex == 2
+        title: _selectedIndex == 1
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Text(
+                    'Store management',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1A1F36),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Manage your store details and branding',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF94A3B8),
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              )
+            : _selectedIndex == 2
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -222,6 +279,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                 : _selectedIndex == 4
                     ? _AnalyticsHeader(tabIndex: ref.watch(analyticsTabIndexProvider))
                     : Text(_titleForIndex(_selectedIndex)),
+        actions: _selectedIndex == 1 && ref.watch(storeAppBarActionProvider) != null
+            ? [ref.watch(storeAppBarActionProvider)!]
+            : null,
       ),
       floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(

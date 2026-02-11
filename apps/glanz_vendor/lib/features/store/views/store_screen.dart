@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../widgets/segmented_tab_bar.dart';
 import '../controllers/store_controller.dart';
 
 class StoreScreen extends ConsumerStatefulWidget {
@@ -21,13 +22,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
   // Regex patterns mirroring web-vendor validation.
   static final _phoneRegExp = RegExp(r'^(\+91[\-\s]?)?0?[6-9]\d{9}$');
   static final _pincodeRegExp = RegExp(r'^[1-9][0-9]{5}$');
-  static final _gstRegExp =
-      RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$');
+  static final _gstRegExp = RegExp(
+    r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$',
+  );
   static final _panRegExp = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$');
   static final _ifscRegExp = RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$');
   static final _bankAccountRegExp = RegExp(r'^\d{9,18}$');
-  static final _upiRegExp =
-      RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
+  static final _upiRegExp = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
 
   Timer? _pincodeDebounce;
 
@@ -208,42 +209,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
       _syncFromState();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 0, maxWidth: 420),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Store management',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF202223),
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage your store details and branding',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6D7175),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
+    // Provide Save button to app bar (defer to avoid modifying provider during build)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(storeAppBarActionProvider.notifier)
+          .setAction(
+            Padding(
+              padding: const EdgeInsets.only(left: 8.0),
+              child: FilledButton.icon(
                 onPressed: state.isSaving ? null : _save,
                 icon: state.isSaving
                     ? const SizedBox(
@@ -252,27 +226,22 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: const Text('Save changes'),
+                label: const Text('Save'),
               ),
-            ],
-          ),
-        ),
-        TabBar(
+            ),
+          );
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedTabBar(
           controller: _tabController,
-          labelColor: const Color(0xFF2563EB),
-          unselectedLabelColor: const Color(0xFF6D7175),
-          tabs: const [
-            Tab(text: 'Profile'),
-          Tab(text: 'Branding'),
-            Tab(text: 'Business'),
-            Tab(text: 'Bank'),
-          ],
+          labels: const ['Profile', 'Branding', 'Business', 'Bank'],
         ),
         Expanded(
           child: state.isLoading && state.profile == null
-              ? const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
               : Theme(
                   data: Theme.of(context).copyWith(
                     inputDecorationTheme: const InputDecorationTheme(
@@ -290,8 +259,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                         borderRadius: BorderRadius.all(Radius.circular(10)),
                         borderSide: BorderSide(color: Color(0xFF2563EB)),
                       ),
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       labelStyle: TextStyle(
                         fontSize: 13,
                         color: Color(0xFF6D7175),
@@ -327,9 +298,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
         children: [
           TextFormField(
             controller: _storeNameController,
-            decoration: const InputDecoration(
-              labelText: 'Store name *',
-            ),
+            decoration: const InputDecoration(labelText: 'Store name *'),
             validator: (value) {
               if (value == null || value.trim().length < 3) {
                 return 'Store name must be at least 3 characters';
@@ -350,9 +319,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           TextFormField(
             controller: _descriptionController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Description',
-            ),
+            decoration: const InputDecoration(labelText: 'Description'),
           ),
           const SizedBox(height: 16),
           const Align(
@@ -368,9 +335,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           const SizedBox(height: 8),
           TextFormField(
             controller: _emailController,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-            ),
+            decoration: const InputDecoration(labelText: 'Email'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -383,9 +348,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           const SizedBox(height: 12),
           TextFormField(
             controller: _phoneController,
-            decoration: const InputDecoration(
-              labelText: 'Phone',
-            ),
+            decoration: const InputDecoration(labelText: 'Phone'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -398,9 +361,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           const SizedBox(height: 12),
           TextFormField(
             controller: _addressController,
-            decoration: const InputDecoration(
-              labelText: 'Address',
-            ),
+            decoration: const InputDecoration(labelText: 'Address'),
           ),
           const SizedBox(height: 12),
           Row(
@@ -408,18 +369,14 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
               Expanded(
                 child: TextFormField(
                   controller: _cityController,
-                  decoration: const InputDecoration(
-                    labelText: 'City',
-                  ),
+                  decoration: const InputDecoration(labelText: 'City'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _stateController,
-                  decoration: const InputDecoration(
-                    labelText: 'State',
-                  ),
+                  decoration: const InputDecoration(labelText: 'State'),
                 ),
               ),
             ],
@@ -430,9 +387,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
               Expanded(
                 child: TextFormField(
                   controller: _pincodeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Pincode',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Pincode'),
                   validator: (value) {
                     final v = value?.trim() ?? '';
                     if (v.isEmpty) return null;
@@ -447,9 +402,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
               Expanded(
                 child: TextFormField(
                   controller: _countryController,
-                  decoration: const InputDecoration(
-                    labelText: 'Country',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Country'),
                 ),
               ),
             ],
@@ -485,12 +438,9 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                     borderRadius: BorderRadius.circular(36),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: profile?.logoUrl != null &&
-                          profile!.logoUrl!.isNotEmpty
-                      ? Image.network(
-                          profile.logoUrl!,
-                          fit: BoxFit.cover,
-                        )
+                  child:
+                      profile?.logoUrl != null && profile!.logoUrl!.isNotEmpty
+                      ? Image.network(profile.logoUrl!, fit: BoxFit.cover)
                       : const Icon(
                           Icons.image_outlined,
                           size: 32,
@@ -551,12 +501,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: profile?.bannerUrl != null &&
+                  child:
+                      profile?.bannerUrl != null &&
                           profile!.bannerUrl!.isNotEmpty
-                      ? Image.network(
-                          profile.bannerUrl!,
-                          fit: BoxFit.cover,
-                        )
+                      ? Image.network(profile.bannerUrl!, fit: BoxFit.cover)
                       : const Center(
                           child: Icon(
                             Icons.image_outlined,
@@ -568,10 +516,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
                 const SizedBox(height: 8),
                 const Text(
                   'Add a wide banner image to showcase your brand.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF6D7175),
-                  ),
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6D7175)),
                 ),
               ],
             ),
@@ -588,16 +533,12 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
         children: [
           TextFormField(
             controller: _businessNameController,
-            decoration: const InputDecoration(
-              labelText: 'Legal business name',
-            ),
+            decoration: const InputDecoration(labelText: 'Legal business name'),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _gstController,
-            decoration: const InputDecoration(
-              labelText: 'GST number',
-            ),
+            decoration: const InputDecoration(labelText: 'GST number'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -610,9 +551,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           const SizedBox(height: 12),
           TextFormField(
             controller: _panController,
-            decoration: const InputDecoration(
-              labelText: 'PAN number',
-            ),
+            decoration: const InputDecoration(labelText: 'PAN number'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -634,23 +573,17 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
         children: [
           TextFormField(
             controller: _bankAccountNameController,
-            decoration: const InputDecoration(
-              labelText: 'Account holder name',
-            ),
+            decoration: const InputDecoration(labelText: 'Account holder name'),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _bankNameController,
-            decoration: const InputDecoration(
-              labelText: 'Bank name',
-            ),
+            decoration: const InputDecoration(labelText: 'Bank name'),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _bankAccountNumberController,
-            decoration: const InputDecoration(
-              labelText: 'Account number',
-            ),
+            decoration: const InputDecoration(labelText: 'Account number'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -663,9 +596,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           const SizedBox(height: 12),
           TextFormField(
             controller: _bankIfscController,
-            decoration: const InputDecoration(
-              labelText: 'IFSC code',
-            ),
+            decoration: const InputDecoration(labelText: 'IFSC code'),
             validator: (value) {
               final v = value?.trim() ?? '';
               if (v.isEmpty) return null;
@@ -696,4 +627,3 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
     );
   }
 }
-

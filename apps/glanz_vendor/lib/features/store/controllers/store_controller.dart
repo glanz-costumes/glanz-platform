@@ -1,8 +1,25 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/store_repository.dart';
 import '../models/vendor_profile.dart';
+
+/// App bar action widget for Store screen (e.g. Save button).
+/// Set by StoreScreen when it builds, cleared when disposed.
+class StoreAppBarActionNotifier extends Notifier<Widget?> {
+  @override
+  Widget? build() => null;
+
+  void setAction(Widget? widget) {
+    state = widget;
+  }
+}
+
+final storeAppBarActionProvider =
+    NotifierProvider<StoreAppBarActionNotifier, Widget?>(
+  StoreAppBarActionNotifier.new,
+);
 
 class StoreState {
   const StoreState({
