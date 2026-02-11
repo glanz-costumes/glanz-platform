@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/api/vendor_api_providers.dart';
 import '../../../core/utils/network_errors.dart';
+import '../../auth/controllers/vendor_auth_controller.dart';
 import '../data/members_repository.dart';
 import '../models/member_models.dart';
 
@@ -39,21 +40,33 @@ class MembersState {
   }
 }
 
-final membersRepositoryProvider = Provider<MembersRepository>((ref) {
-  final api = ref.watch(vendorApiClientProvider);
-  return MembersRepository(api);
+final membersRepositoryProvider = Provider<MembersRepository?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  final userId = authState.user?.id;
+  if (vendorId == null || userId == null) return null;
+  return MembersRepository(Supabase.instance.client, vendorId, userId);
 });
 
 class MembersController extends Notifier<MembersState> {
   @override
   MembersState build() => const MembersState();
 
-  MembersRepository get _repo => ref.read(membersRepositoryProvider);
+  MembersRepository? get _repo => ref.read(membersRepositoryProvider);
 
   Future<void> load() async {
+    final repo = _repo;
+    if (repo == null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Not authenticated. Please sign in.',
+      );
+      return;
+    }
+
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final list = await _repo.fetchMembers();
+      final list = await repo.fetchMembers();
       state = state.copyWith(
         members: list.members,
         currentUserRole: list.currentUserRole,
@@ -71,9 +84,12 @@ class MembersController extends Notifier<MembersState> {
   }
 
   Future<bool> addMember(String email, String role) async {
+    final repo = _repo;
+    if (repo == null) return false;
+
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repo.addMember(email: email, role: role);
+      await repo.addMember(email: email, role: role);
       await load();
       return true;
     } catch (e, stackTrace) {
@@ -90,9 +106,12 @@ class MembersController extends Notifier<MembersState> {
   }
 
   Future<void> removeMember(String memberId) async {
+    final repo = _repo;
+    if (repo == null) return;
+
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repo.removeMember(memberId);
+      await repo.removeMember(memberId);
       await load();
     } catch (e, stackTrace) {
       debugPrint('[Members] removeMember Error: $e');
@@ -111,4 +130,3 @@ final membersControllerProvider =
     NotifierProvider<MembersController, MembersState>(
   MembersController.new,
 );
-

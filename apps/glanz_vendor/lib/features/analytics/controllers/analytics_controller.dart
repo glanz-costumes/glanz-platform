@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/api/vendor_api_providers.dart';
 import '../../../core/utils/network_errors.dart';
+import '../../auth/controllers/vendor_auth_controller.dart';
 import '../data/analytics_repository.dart';
 import '../models/analytics_models.dart';
 
@@ -35,18 +36,29 @@ class AnalyticsState {
   }
 }
 
-final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {
-  final api = ref.watch(vendorApiClientProvider);
-  return AnalyticsRepository(api);
+final analyticsRepositoryProvider = Provider<AnalyticsRepository?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  if (vendorId == null) return null;
+  return AnalyticsRepository(Supabase.instance.client, vendorId);
 });
 
 class AnalyticsController extends Notifier<AnalyticsState> {
   @override
   AnalyticsState build() => const AnalyticsState();
 
-  AnalyticsRepository get _repo => ref.read(analyticsRepositoryProvider);
+  AnalyticsRepository? get _repo => ref.read(analyticsRepositoryProvider);
 
   Future<void> load({String? period}) async {
+    final repo = _repo;
+    if (repo == null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Not authenticated. Please sign in.',
+      );
+      return;
+    }
+
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -54,7 +66,7 @@ class AnalyticsController extends Notifier<AnalyticsState> {
     );
 
     try {
-      final data = await _repo.fetchAnalytics(period: state.period);
+      final data = await repo.fetchAnalytics(period: state.period);
       state = state.copyWith(
         data: data,
         isLoading: false,
@@ -75,4 +87,3 @@ final analyticsControllerProvider =
     NotifierProvider<AnalyticsController, AnalyticsState>(
   AnalyticsController.new,
 );
-

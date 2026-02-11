@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/api/vendor_api_providers.dart';
 import '../../../core/utils/network_errors.dart';
+import '../../auth/controllers/vendor_auth_controller.dart';
 import '../data/orders_repository.dart';
 import '../models/order_models.dart';
 
@@ -43,22 +44,33 @@ class OrdersState {
   }
 }
 
-final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
-  final api = ref.watch(vendorApiClientProvider);
-  return OrdersRepository(api);
+final ordersRepositoryProvider = Provider<OrdersRepository?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  if (vendorId == null) return null;
+  return OrdersRepository(Supabase.instance.client, vendorId);
 });
 
 class OrdersController extends Notifier<OrdersState> {
   @override
   OrdersState build() => const OrdersState();
 
-  OrdersRepository get _repo => ref.read(ordersRepositoryProvider);
+  OrdersRepository? get _repo => ref.read(ordersRepositoryProvider);
 
   Future<void> loadFirstPage() async {
     return load(page: 1);
   }
 
   Future<void> load({int? page, String? status}) async {
+    final repo = _repo;
+    if (repo == null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Not authenticated. Please sign in.',
+      );
+      return;
+    }
+
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -67,7 +79,7 @@ class OrdersController extends Notifier<OrdersState> {
     );
 
     try {
-      final result = await _repo.fetchOrders(
+      final result = await repo.fetchOrders(
         status: state.statusFilter,
         page: state.page,
         limit: 20,
@@ -95,4 +107,3 @@ final ordersControllerProvider =
     NotifierProvider<OrdersController, OrdersState>(
   OrdersController.new,
 );
-

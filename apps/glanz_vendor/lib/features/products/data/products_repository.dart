@@ -1,12 +1,17 @@
-import '../../../core/api/vendor_api_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/product_models.dart';
 
-/// Repository for vendor products backed by the Next.js vendor API.
-/// Mirrors web-vendor domain/products/service.ts and GET /api/products.
+/// Repository for vendor products – queries Supabase directly.
+///
+/// Mirrors the logic in web-vendor `app/api/products/route.ts` GET handler.
+/// RLS policy "Vendors can view own products" ensures only this vendor's
+/// products are returned.
 class ProductsRepository {
-  ProductsRepository(this._api);
+  ProductsRepository(this._client, this._vendorId);
 
-  final VendorApiClient _api;
+  final SupabaseClient _client;
+  final String _vendorId;
 
   Future<ProductListResponse> fetchProducts({
     String? search,
@@ -14,19 +19,73 @@ class ProductsRepository {
     int page = 1,
     int limit = 20,
   }) async {
-    final query = <String, String>{
-      'page': '$page',
-      'limit': '$limit',
-    };
+    // Count
+    final total = await _countProducts(search: search, isActive: isActive);
+    final totalPages = total > 0 ? (total / limit).ceil() : 1;
+
+    // Build filter query first – all filters before transforms
+    var query = _client
+        .from('products')
+        .select('''
+          id, name, slug, primary_image_url, base_price, compare_at_price,
+          is_active, total_stock, track_inventory, low_stock_threshold,
+          created_at, updated_at, category_id,
+          category:categories(id, name, slug),
+          variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
+        ''')
+        .eq('vendor_id', _vendorId)
+        .eq('is_deleted', false);
+
     if (search != null && search.isNotEmpty) {
-      query['search'] = search;
+      query = query.or('name.ilike.%$search%,description.ilike.%$search%');
     }
     if (isActive != null) {
-      query['is_active'] = isActive.toString();
+      query = query.eq('is_active', isActive);
     }
 
-    final body = await _api.get('/api/products', query);
-    return ProductListResponse.fromJson(body);
+    // Transforms last
+    final from = (page - 1) * limit;
+    final to = from + limit - 1;
+    final response = await query
+        .order('created_at', ascending: false)
+        .range(from, to);
+
+    final rows = (response as List<dynamic>?) ?? [];
+
+    // Filter out soft-deleted variants (same as web API)
+    final products = rows.whereType<Map<String, dynamic>>().map((row) {
+      final variants = (row['variants'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .where((v) => v['is_deleted'] != true)
+              .toList() ??
+          [];
+      return ProductSummary.fromJson({...row, 'variants': variants});
+    }).toList();
+
+    return ProductListResponse(
+      products: products,
+      total: total,
+      page: page,
+      limit: limit,
+      totalPages: totalPages,
+    );
+  }
+
+  Future<int> _countProducts({String? search, bool? isActive}) async {
+    var query = _client
+        .from('products')
+        .select('id')
+        .eq('vendor_id', _vendorId)
+        .eq('is_deleted', false);
+
+    if (search != null && search.isNotEmpty) {
+      query = query.or('name.ilike.%$search%,description.ilike.%$search%');
+    }
+    if (isActive != null) {
+      query = query.eq('is_active', isActive);
+    }
+
+    final res = await query;
+    return (res as List<dynamic>?)?.length ?? 0;
   }
 }
-

@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/api/vendor_api_providers.dart';
 import '../../../core/utils/network_errors.dart';
+import '../../auth/controllers/vendor_auth_controller.dart';
 import '../data/products_repository.dart';
 import '../models/product_models.dart';
 
@@ -47,16 +48,18 @@ class ProductsState {
   }
 }
 
-final productsRepositoryProvider = Provider<ProductsRepository>((ref) {
-  final api = ref.watch(vendorApiClientProvider);
-  return ProductsRepository(api);
+final productsRepositoryProvider = Provider<ProductsRepository?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  if (vendorId == null) return null;
+  return ProductsRepository(Supabase.instance.client, vendorId);
 });
 
 class ProductsController extends Notifier<ProductsState> {
   @override
   ProductsState build() => const ProductsState();
 
-  ProductsRepository get _repo => ref.read(productsRepositoryProvider);
+  ProductsRepository? get _repo => ref.read(productsRepositoryProvider);
 
   Future<void> loadFirstPage() async {
     return load(page: 1);
@@ -67,6 +70,15 @@ class ProductsController extends Notifier<ProductsState> {
     String? search,
     bool? isActive,
   }) async {
+    final repo = _repo;
+    if (repo == null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Not authenticated. Please sign in.',
+      );
+      return;
+    }
+
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -76,7 +88,7 @@ class ProductsController extends Notifier<ProductsState> {
     );
 
     try {
-      final result = await _repo.fetchProducts(
+      final result = await repo.fetchProducts(
         search: state.search,
         isActive: state.isActive,
         page: state.page,
@@ -105,4 +117,3 @@ final productsControllerProvider =
     NotifierProvider<ProductsController, ProductsState>(
   ProductsController.new,
 );
-
