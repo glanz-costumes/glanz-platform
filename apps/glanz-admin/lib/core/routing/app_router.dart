@@ -13,6 +13,7 @@ import 'package:glanz_admin/features/vendors/ui/screens/vendor_details_screen.da
 import 'package:glanz_admin/features/products/ui/screens/category_details_screen.dart';
 import 'package:glanz_admin/features/products/ui/screens/product_details_screen.dart';
 import 'package:glanz_admin/features/more/ui/screens/more_screen.dart';
+import 'package:glanz_admin/features/team/ui/screens/team_screen.dart';
 
 // Navigation keys for StatefulShellRoute branches
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -128,6 +129,12 @@ GoRouter createAppRouter() {
               GoRoute(
                 path: '/more',
                 builder: (context, state) => const MoreScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'teams',
+                    builder: (context, state) => const TeamScreen(),
+                  ),
+                ],
               ),
             ],
           ),

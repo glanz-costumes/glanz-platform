@@ -57,10 +57,10 @@ class MoreScreen extends StatelessWidget {
         route: '/banners',
       ),
       _MoreItem(
-        title: 'Support',
-        icon: Icons.help_outline,
-        color: Colors.red,
-        route: '/support',
+        title: 'Teams',
+        icon: Icons.group_outlined,
+        color: Colors.indigo,
+        route: '/teams',
       ),
     ];
 
@@ -77,9 +77,15 @@ class MoreScreen extends StatelessWidget {
       itemBuilder: (context, index) {
         final item = items[index];
         return InkWell(
-          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${item.title} feature coming soon!')),
-          ),
+          onTap: () {
+            if (item.route == '/teams') {
+              context.push('/more/teams');
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('${item.title} feature coming soon!')),
+              );
+            }
+          },
           borderRadius: BorderRadius.circular(16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../features/vendors/data/models/vendor_model.dart';
 import '../../features/products/data/models/product_model.dart';
@@ -14,13 +15,25 @@ class CacheService {
   static const String statsBoxName = 'dashboard_stats';
   static const String recentOrdersBoxName = 'recent_orders';
 
+  /// Safely open a Hive box, deleting and recreating it if corrupted.
+  static Future<Box<T>> _safeOpenBox<T>(String name) async {
+    try {
+      return await Hive.openBox<T>(name);
+    } catch (e) {
+      debugPrint('[CacheService] Box "$name" corrupted, deleting and recreating: $e');
+      await Hive.deleteBoxFromDisk(name);
+      return await Hive.openBox<T>(name);
+    }
+  }
+
+  /// Initialize all Hive boxes with corruption recovery.
   static Future<void> init() async {
-    await Hive.openBox<Vendor>(vendorsBoxName);
-    await Hive.openBox<Product>(productsBoxName);
-    await Hive.openBox<Category>(categoriesBoxName);
-    await Hive.openBox<Order>(ordersBoxName);
-    await Hive.openBox<DashboardStats>(statsBoxName);
-    await Hive.openBox<OrderSummary>(recentOrdersBoxName);
+    await _safeOpenBox<Vendor>(vendorsBoxName);
+    await _safeOpenBox<Product>(productsBoxName);
+    await _safeOpenBox<Category>(categoriesBoxName);
+    await _safeOpenBox<Order>(ordersBoxName);
+    await _safeOpenBox<DashboardStats>(statsBoxName);
+    await _safeOpenBox<OrderSummary>(recentOrdersBoxName);
   }
 
   // --- Vendors ---

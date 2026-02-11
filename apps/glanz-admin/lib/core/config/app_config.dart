@@ -20,7 +20,7 @@ class AppConfig {
   // ---------------------------------------------------------------------------
   // App info
   // ---------------------------------------------------------------------------
-  static const String appName = 'Glanz Admin';
+  static const String appName = 'JomonGlanz';
   static const String appVersion = '1.0.0';
 
   // Storage keys (e.g. for non-auth app state)

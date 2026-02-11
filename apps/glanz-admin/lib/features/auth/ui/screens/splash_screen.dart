@@ -6,6 +6,8 @@ import 'package:glanz_admin/features/auth/logic/auth_provider.dart';
 import 'package:provider/provider.dart';
 
 /// Splash screen: shows logo, runs auth check, then redirects to login or dashboard.
+/// Has a built-in safety timeout — if auth check doesn't complete in 8 seconds,
+/// automatically redirects to login to avoid a permanent blank screen.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -19,10 +21,25 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Defer so we never notifyListeners during build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<AuthProvider>().checkAuth();
+      _startAuthCheck();
+    });
+  }
+
+  Future<void> _startAuthCheck() async {
+    final auth = context.read<AuthProvider>();
+
+    // Start the auth check
+    auth.checkAuth();
+
+    // Safety timeout: if auth check hasn't completed in 8 seconds, go to login
+    Future.delayed(const Duration(seconds: 8), () {
+      if (mounted && !_redirectDone) {
+        debugPrint('[Splash] Safety timeout reached — redirecting to login');
+        _redirectDone = true;
+        context.go('/login');
+      }
     });
   }
 

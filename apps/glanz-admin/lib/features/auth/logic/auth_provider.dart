@@ -21,14 +21,21 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoggedIn => _user != null;
 
   /// Call on app start (splash). Loads stored user and sets authCheckDone.
+  /// Always completes — even on error — so the splash screen can navigate.
   Future<void> checkAuth() async {
-    if (_authCheckDone) return;
     _isLoading = true;
     _error = null;
+    _authCheckDone = false;
     notifyListeners();
     try {
-      _user = await _repository.getStoredUser();
+      _user = await _repository.getStoredUser()
+          .timeout(const Duration(seconds: 5), onTimeout: () {
+        debugPrint('[AuthProvider] Session check timed out');
+        return null;
+      });
     } catch (e) {
+      debugPrint('[AuthProvider] Auth check failed: $e');
+      _user = null; // ensure we go to login on any error
       _error = e.toString();
     } finally {
       _authCheckDone = true;
@@ -58,9 +65,14 @@ class AuthProvider extends ChangeNotifier {
   /// Logout and clear user. Resets loading so login screen button is not stuck.
   Future<void> logout() async {
     _isLoading = false;
-    await _repository.logout();
+    try {
+      await _repository.logout();
+    } catch (e) {
+      debugPrint('[AuthProvider] Logout error (ignored): $e');
+    }
     _user = null;
     _error = null;
+    _authCheckDone = false; // reset so next app open re-checks
     notifyListeners();
   }
 
