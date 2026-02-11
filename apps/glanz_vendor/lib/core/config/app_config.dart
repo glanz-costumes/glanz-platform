@@ -17,15 +17,26 @@ class AppConfig {
   static const String appName = 'Glanz Vendor';
   static const String appVersion = '1.0.0';
 
-  // Vendor web API base URL (for OTP-based auth flows, etc.)
-  // This mirrors docs in `docs/mobile-api/02-vendor-api.md`.
-  static const String vendorApiBaseUrl = String.fromEnvironment(
+  // Vendor web API base URL. Must match the URL where the vendor website is deployed.
+  // The app calls the same /api/* routes as the web (orders, products, analytics, members).
+  //
+  // Override when the website is at a different URL:
+  //   flutter run --dart-define=VENDOR_API_BASE_URL=https://vendor.glanzcostumes.com
+  //   flutter run --dart-define=VENDOR_API_BASE_URL=https://glanz-vendor.vercel.app
+  //   flutter run --dart-define=VENDOR_API_BASE_URL=http://10.0.2.2:3001  (local dev)
+  static const String _vendorApiBaseUrlEnv = String.fromEnvironment(
     'VENDOR_API_BASE_URL',
-    defaultValue: 'https://vendor.glanzcostumes.com',
+    defaultValue: '',
   );
 
+  static String get vendorApiBaseUrl {
+    if (_vendorApiBaseUrlEnv.isNotEmpty) return _vendorApiBaseUrlEnv;
+    return 'https://vendor.glanzcostumes.com';
+  }
+
   // API configuration
-  static const Duration apiTimeout = Duration(seconds: 30);
+  static const Duration apiTimeout = Duration(seconds: 60);
+  static const Duration sessionRefreshTimeout = Duration(seconds: 10);
 
   // Storage keys
   static const String storageKeyAuthToken = 'vendor_auth_token';

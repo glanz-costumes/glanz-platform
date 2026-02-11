@@ -6,12 +6,15 @@
  *
  * Note: All vendor users (including owner) are stored in vendor_members.
  * The owner is created by super-admin when they create the vendor.
+ *
+ * Auth: Supports both cookie-based (web) and Bearer token (Flutter app).
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@glanz/supabase-client";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { getAuthenticatedUser } from "@/lib/api/auth";
 
 // Create admin client for server-side operations
 function createAdminClient() {
@@ -34,21 +37,35 @@ function createAdminClient() {
 const VALID_ROLES = ["admin", "basic"] as const;
 type MemberRole = (typeof VALID_ROLES)[number];
 
-// GET - List members
-export async function GET() {
-    try {
-        const cookieStore = await cookies();
-        const supabase = createServerClient(cookieStore);
-        const adminSupabase = createAdminClient();
+/** Get current user from cookies (web) or Bearer token (Flutter/mobile). */
+async function getCurrentUser(request: NextRequest) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+        const { user } = await getAuthenticatedUser(request);
+        return user;
+    }
+    const cookieStore = await cookies();
+    const supabase = createServerClient(cookieStore);
+    const { data: { user } } = await supabase.auth.getUser();
+    return user;
+}
 
-        // Get current user
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+// GET - List members
+export async function GET(request: NextRequest) {
+    try {
+        const adminSupabase = createAdminClient();
+        const user = await getCurrentUser(request);
 
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+
+        // Get membership from vendor_members (works for both owner and members)
+        const { data: currentMembership, error: membershipError } = await adminSupabase
+            .from("vendor_members")
+            .select("vendor_id, role")
+            .eq("user_id", user.id)
+            .maybeSingle();
 
         // Get current user's vendor membership
         const { data: currentMembership, error: membershipError } = await supabase
@@ -112,16 +129,10 @@ export async function GET() {
 
 // POST - Add a new member (owner only)
 // Creates auth user and users record if they don't exist
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
     try {
-        const cookieStore = await cookies();
-        const supabase = createServerClient(cookieStore);
         const adminSupabase = createAdminClient();
-
-        // Get current user
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+        const user = await getCurrentUser(request);
 
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -140,11 +151,11 @@ export async function POST(request: Request) {
         }
 
         // Get current user's vendor membership (must be owner)
-        const { data: currentMembership, error: membershipError } = await supabase
+        const { data: currentMembership, error: membershipError } = await adminSupabase
             .from("vendor_members")
             .select("vendor_id, role")
             .eq("user_id", user.id)
-            .single();
+            .maybeSingle();
 
         if (membershipError || !currentMembership) {
             return NextResponse.json({ error: "You are not a member of any vendor" }, { status: 403 });
@@ -167,12 +178,12 @@ export async function POST(request: Request) {
 
         if (existingUser) {
             // User exists - check if already a member of this vendor
-            const { data: existingMember } = await supabase
+            const { data: existingMember } = await adminSupabase
                 .from("vendor_members")
                 .select("id")
                 .eq("vendor_id", vendorId)
                 .eq("user_id", existingUser.id)
-                .single();
+                .maybeSingle();
 
             if (existingMember) {
                 return NextResponse.json({ error: "User is already a team member" }, { status: 400 });

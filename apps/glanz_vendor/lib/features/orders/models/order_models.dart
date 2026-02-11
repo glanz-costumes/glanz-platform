@@ -20,7 +20,7 @@ class OrderSummary {
   factory OrderSummary.fromJson(Map<String, dynamic> json) {
     final createdAtStr = json['created_at'] as String? ?? '';
     return OrderSummary(
-      id: json['id'] as String,
+      id: json['id'] as String? ?? '',
       orderNumber: json['order_number'] as String? ?? '',
       status: json['status'] as String? ?? 'pending',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0,

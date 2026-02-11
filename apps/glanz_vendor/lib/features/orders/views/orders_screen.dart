@@ -77,9 +77,27 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
                 if (state.errorMessage != null && state.items.isEmpty) {
                   return Center(
-                    child: Text(
-                      state.errorMessage!,
-                      style: const TextStyle(color: Colors.redAccent),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            state.errorMessage!,
+                            style: const TextStyle(
+                              color: Colors.redAccent,
+                              fontSize: 14,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: () => controller.loadFirstPage(),
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: const Text('Try again'),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }

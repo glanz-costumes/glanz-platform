@@ -52,14 +52,21 @@ class DashboardController extends Notifier<DashboardState> {
 
   DashboardRepository get _repo => ref.read(dashboardRepositoryProvider);
 
-  Future<void> loadDashboard() async {
+  /// Load dashboard. Pass [vendorId] and [user] from auth state to skip redundant lookup.
+  Future<void> loadDashboard({String? vendorId, VendorUser? user}) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final (user, vendorId) = await _repo.getCurrentVendorAndId();
+      VendorUser? resolvedUser = user;
+      String? resolvedVendorId = vendorId;
+      if (resolvedVendorId == null || resolvedUser == null) {
+        final result = await _repo.getCurrentVendorAndId();
+        resolvedUser ??= result.$1;
+        resolvedVendorId ??= result.$2;
+      }
 
-      if (vendorId == null) {
+      if (resolvedVendorId == null) {
         state = state.copyWith(
-          user: user,
+          user: resolvedUser,
           vendorId: null,
           stats: const DashboardStats(
             totalProducts: 0,
@@ -72,18 +79,18 @@ class DashboardController extends Notifier<DashboardState> {
           ),
           recentOrders: const [],
           isLoading: false,
-          errorMessage: user == null
+          errorMessage: resolvedUser == null
               ? 'You are not logged in.'
               : 'Vendor not found. Please contact support.',
         );
         return;
       }
 
-      final (stats, recentOrders) = await _repo.fetchDashboard(vendorId);
+      final (stats, recentOrders) = await _repo.fetchDashboard(resolvedVendorId);
 
       state = state.copyWith(
-        user: user,
-        vendorId: vendorId,
+        user: resolvedUser,
+        vendorId: resolvedVendorId,
         stats: stats,
         recentOrders: recentOrders,
         isLoading: false,

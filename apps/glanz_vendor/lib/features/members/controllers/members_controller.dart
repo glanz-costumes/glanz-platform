@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../auth/data/vendor_auth_repository.dart';
+import '../../../core/api/vendor_api_providers.dart';
+import '../../../core/utils/network_errors.dart';
 import '../data/members_repository.dart';
 import '../models/member_models.dart';
 
@@ -39,9 +40,8 @@ class MembersState {
 }
 
 final membersRepositoryProvider = Provider<MembersRepository>((ref) {
-  final supabase = Supabase.instance.client;
-  final authRepo = VendorAuthRepository(supabase);
-  return MembersRepository(authRepo);
+  final api = ref.watch(vendorApiClientProvider);
+  return MembersRepository(api);
 });
 
 class MembersController extends Notifier<MembersState> {
@@ -60,10 +60,12 @@ class MembersController extends Notifier<MembersState> {
         isLoading: false,
         clearError: true,
       );
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('[Members] load Error: $e');
+      debugPrint('[Members] StackTrace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load team members.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
     }
   }
@@ -74,10 +76,12 @@ class MembersController extends Notifier<MembersState> {
       await _repo.addMember(email: email, role: role);
       await load();
       return true;
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('[Members] addMember Error: $e');
+      debugPrint('[Members] StackTrace: $stackTrace');
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Failed to add member.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
       return false;
     } finally {
@@ -90,10 +94,12 @@ class MembersController extends Notifier<MembersState> {
     try {
       await _repo.removeMember(memberId);
       await load();
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('[Members] removeMember Error: $e');
+      debugPrint('[Members] StackTrace: $stackTrace');
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Failed to remove member.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
     } finally {
       state = state.copyWith(isSaving: false);

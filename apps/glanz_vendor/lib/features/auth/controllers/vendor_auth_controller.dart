@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/api/vendor_api_providers.dart';
 import '../data/vendor_auth_repository.dart';
 import '../models/vendor_user.dart';
 
@@ -47,11 +48,6 @@ class VendorAuthState {
     );
   }
 }
-
-/// Provider for the underlying repository.
-final vendorAuthRepositoryProvider = Provider<VendorAuthRepository>((ref) {
-  return VendorAuthRepository(Supabase.instance.client);
-});
 
 /// Riverpod notifier mirroring `use-auth-store.ts` behavior.
 class VendorAuthController extends Notifier<VendorAuthState> {

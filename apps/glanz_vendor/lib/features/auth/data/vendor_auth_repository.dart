@@ -171,29 +171,33 @@ class VendorAuthRepository {
   /// Get the current vendor user (if any) and membership.
   ///
   /// This mirrors `checkUser()` from the web vendor auth store.
+  /// Uses currentSession for fast path; runs users + vendor_members in parallel.
   Future<(VendorUser?, VendorMembership?)> getCurrentVendor() async {
-    final userResponse = await _client.auth.getUser();
-    final authUser = userResponse.user;
-
+    final session = _client.auth.currentSession;
+    final authUser = session?.user;
     if (authUser == null) {
       return (null, null);
     }
 
-    final userRow = await _client
-        .from('users')
-        .select('id, email, role, full_name')
-        .eq('id', authUser.id)
-        .maybeSingle();
+    final results = await Future.wait([
+      _client
+          .from('users')
+          .select('id, email, role, full_name')
+          .eq('id', authUser.id)
+          .maybeSingle(),
+      _client
+          .from('vendor_members')
+          .select('id, vendor_id, role')
+          .eq('user_id', authUser.id)
+          .maybeSingle(),
+    ]);
+
+    final userRow = results[0];
+    final membershipRow = results[1];
 
     if (userRow == null || userRow['role'] != 'vendor') {
       return (null, null);
     }
-
-    final membershipRow = await _client
-        .from('vendor_members')
-        .select('id, vendor_id, role')
-        .eq('user_id', authUser.id)
-        .maybeSingle();
 
     if (membershipRow == null) {
       // User exists but not yet linked to vendor

@@ -27,7 +27,7 @@ class ProductVariant {
   factory ProductVariant.fromJson(Map<String, dynamic> json) {
     return ProductVariant(
       id: json['id'] as String,
-      name: json['name'] as String?,
+      name: json['name'] as String? ?? json['variant_name'] as String?,
       size: json['size'] as String?,
       color: json['color'] as String?,
       price: (json['price'] as num?)?.toDouble() ?? 0,
@@ -63,7 +63,8 @@ class ProductSummary {
 
   factory ProductSummary.fromJson(Map<String, dynamic> json) {
     final createdAtStr = json['created_at'] as String?;
-    final variantsJson = json['product_variants'] as List<dynamic>?;
+    final variantsJson = json['product_variants'] as List<dynamic>? ??
+        json['variants'] as List<dynamic>?;
 
     return ProductSummary(
       id: json['id'] as String,
@@ -72,7 +73,8 @@ class ProductSummary {
       isActive: json['is_active'] as bool? ?? false,
       totalStock: (json['total_stock'] as num?)?.toInt() ?? 0,
       primaryImageUrl: json['primary_image_url'] as String?,
-      categoryName: (json['categories'] as Map<String, dynamic>?)?['name'] as String?,
+      categoryName: (json['category'] as Map<String, dynamic>?)?['name'] as String? ??
+          (json['categories'] as Map<String, dynamic>?)?['name'] as String?,
       createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) : null,
       variants: variantsJson
           ?.whereType<Map<String, dynamic>>()

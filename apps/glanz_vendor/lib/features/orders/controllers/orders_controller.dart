@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../auth/data/vendor_auth_repository.dart';
+import '../../../core/api/vendor_api_providers.dart';
+import '../../../core/utils/network_errors.dart';
 import '../data/orders_repository.dart';
 import '../models/order_models.dart';
 
@@ -43,9 +44,8 @@ class OrdersState {
 }
 
 final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
-  final supabase = Supabase.instance.client;
-  final authRepo = VendorAuthRepository(supabase);
-  return OrdersRepository(authRepo);
+  final api = ref.watch(vendorApiClientProvider);
+  return OrdersRepository(api);
 });
 
 class OrdersController extends Notifier<OrdersState> {
@@ -80,10 +80,12 @@ class OrdersController extends Notifier<OrdersState> {
         isLoading: false,
         clearError: true,
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('[Orders] Error: $e');
+      debugPrint('[Orders] StackTrace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load orders. Please try again.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
     }
   }

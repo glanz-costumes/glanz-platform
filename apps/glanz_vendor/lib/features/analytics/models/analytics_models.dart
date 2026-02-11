@@ -64,10 +64,20 @@ class AnalyticsDataModel {
   final List<StatusBreakdownItem> statusBreakdown;
 
   factory AnalyticsDataModel.fromJson(Map<String, dynamic> json) {
+    final salesJson = json['salesSummary'];
     final statusJson = json['statusBreakdown'] as List<dynamic>? ?? [];
     return AnalyticsDataModel(
-      salesSummary:
-          SalesSummary.fromJson(json['salesSummary'] as Map<String, dynamic>),
+      salesSummary: salesJson is Map<String, dynamic>
+          ? SalesSummary.fromJson(salesJson)
+          : SalesSummary(
+              totalOrders: 0,
+              totalRevenue: 0,
+              averageOrderValue: 0,
+              ordersThisPeriod: 0,
+              revenueThisPeriod: 0,
+              ordersGrowth: 0,
+              revenueGrowth: 0,
+            ),
       statusBreakdown: statusJson
           .whereType<Map<String, dynamic>>()
           .map(StatusBreakdownItem.fromJson)

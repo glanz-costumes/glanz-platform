@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../auth/data/vendor_auth_repository.dart';
+import '../../../core/api/vendor_api_providers.dart';
+import '../../../core/utils/network_errors.dart';
 import '../data/products_repository.dart';
 import '../models/product_models.dart';
 
@@ -47,9 +48,8 @@ class ProductsState {
 }
 
 final productsRepositoryProvider = Provider<ProductsRepository>((ref) {
-  final supabase = Supabase.instance.client;
-  final authRepo = VendorAuthRepository(supabase);
-  return ProductsRepository(authRepo);
+  final api = ref.watch(vendorApiClientProvider);
+  return ProductsRepository(api);
 });
 
 class ProductsController extends Notifier<ProductsState> {
@@ -90,10 +90,12 @@ class ProductsController extends Notifier<ProductsState> {
         isLoading: false,
         clearError: true,
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('[Products] Error: $e');
+      debugPrint('[Products] StackTrace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load products. Please try again.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
     }
   }

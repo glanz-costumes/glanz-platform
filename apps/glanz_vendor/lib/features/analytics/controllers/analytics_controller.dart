@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../auth/data/vendor_auth_repository.dart';
+import '../../../core/api/vendor_api_providers.dart';
+import '../../../core/utils/network_errors.dart';
 import '../data/analytics_repository.dart';
 import '../models/analytics_models.dart';
 
@@ -35,9 +36,8 @@ class AnalyticsState {
 }
 
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {
-  final supabase = Supabase.instance.client;
-  final authRepo = VendorAuthRepository(supabase);
-  return AnalyticsRepository(authRepo);
+  final api = ref.watch(vendorApiClientProvider);
+  return AnalyticsRepository(api);
 });
 
 class AnalyticsController extends Notifier<AnalyticsState> {
@@ -60,10 +60,12 @@ class AnalyticsController extends Notifier<AnalyticsState> {
         isLoading: false,
         clearError: true,
       );
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('[Analytics] Error: $e');
+      debugPrint('[Analytics] StackTrace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load analytics. Please try again.',
+        errorMessage: userFriendlyNetworkMessage(e),
       );
     }
   }

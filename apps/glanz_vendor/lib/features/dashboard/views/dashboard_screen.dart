@@ -17,13 +17,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Trigger initial load after first frame to avoid modifying providers
-    // during the build phase.
     Future.microtask(() {
       if (!mounted) return;
-      ref.read(dashboardControllerProvider.notifier).loadDashboard();
-      // Also load store profile so we can greet using owner name,
-      // mirroring the web dashboard behavior.
+      final authState = ref.read(vendorAuthControllerProvider);
+      ref.read(dashboardControllerProvider.notifier).loadDashboard(
+        vendorId: authState.membership?.vendorId,
+        user: authState.user,
+      );
       ref.read(storeControllerProvider.notifier).loadProfile();
     });
   }
