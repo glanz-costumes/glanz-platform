@@ -69,6 +69,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
+  String _formatPaymentStatus(String? status) {
+    if (status == null || status.isEmpty) return '—';
+    final s = status.toLowerCase();
+    if (s == 'completed' || s == 'paid') return 'Paid';
+    return status[0].toUpperCase() + status.substring(1);
+  }
+
   String _formatAddress(OrderAddress a) {
     final parts = <String>[];
     if (a.addressLine1 != null) parts.add(a.addressLine1!);
@@ -243,7 +250,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _DetailRow('Status', order.payments.first.status ?? '—'),
+                      _DetailRow('Status', _formatPaymentStatus(order.payments.first.status)),
                       _DetailRow('Gateway', order.payments.first.gateway?.replaceAll('_', ' ') ?? '—'),
                       _DetailRow('Amount', order.payments.first.amount != null
                           ? _formatCurrency(order.payments.first.amount!)

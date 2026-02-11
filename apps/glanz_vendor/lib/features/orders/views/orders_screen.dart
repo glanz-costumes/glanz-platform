@@ -86,6 +86,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     return const Color(0xFFD97706);
   }
 
+  String _formatPaymentStatus(String? status) {
+    if (status == null || status.isEmpty) return '—';
+    final s = status.toLowerCase();
+    if (s == 'completed' || s == 'paid') return 'Paid';
+    return status[0].toUpperCase() + status.substring(1);
+  }
+
   static const _statusOptions = [
     ('', 'All statuses'),
     ('pending', 'Pending'),
@@ -108,55 +115,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              bottom: BorderSide(color: Color(0xFFEEF2F6), width: 1),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Orders',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A1F36),
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Track and manage customer orders',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                  ),
-                ],
-              ),
-              FilledButton.icon(
-                onPressed: () {
-                  // TODO: navigate to create-order screen
-                },
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Create'),
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                ),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 14),
-
         // Stats row – horizontal scroll on mobile
         if (state.stats != null) ...[
           SizedBox(
@@ -466,6 +425,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                           order: o,
                           formatCurrency: _formatCurrency,
                           formatDate: _formatDate,
+                          formatPaymentStatus: _formatPaymentStatus,
                           statusBg: _statusBg,
                           statusFg: _statusFg,
                           paymentBg: _paymentBg,
@@ -587,6 +547,7 @@ class _OrderCard extends StatelessWidget {
     required this.order,
     required this.formatCurrency,
     required this.formatDate,
+    required this.formatPaymentStatus,
     required this.statusBg,
     required this.statusFg,
     required this.paymentBg,
@@ -597,6 +558,7 @@ class _OrderCard extends StatelessWidget {
   final OrderSummary order;
   final String Function(double) formatCurrency;
   final String Function(DateTime) formatDate;
+  final String Function(String?) formatPaymentStatus;
   final Color Function(String) statusBg;
   final Color Function(String) statusFg;
   final Color Function(String?) paymentBg;
@@ -847,7 +809,7 @@ class _OrderCard extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            order.paymentStatus!,
+                            formatPaymentStatus(order.paymentStatus),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
