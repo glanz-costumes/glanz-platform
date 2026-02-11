@@ -220,8 +220,84 @@ export function ProductDetailsContent({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                     {/* Left: Gallery (Sticky on Desktop) */}
-                    <div className="lg:col-span-5 lg:sticky lg:top-8 self-start">
+                    <div className="lg:col-span-5 lg:sticky lg:top-8 self-start space-y-4">
                         <ProductGallery images={product.image_urls || []} />
+
+                        {/* Size chart (optional) */}
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {(((product as any).size_chart_table && (product as any).size_chart_table.length > 0) || (product as any).size_chart_url) && (
+                            <div className="rounded-2xl border border-neutral-100 bg-white p-3 sm:p-4 shadow-sm">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h2 className="text-xs font-semibold tracking-[0.18em] uppercase text-gray-500">
+                                        Size chart
+                                    </h2>
+                                </div>
+                                {/* Table from structured data if available */}
+                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                {Array.isArray((product as any).size_chart_table) && (product as any).size_chart_table.length > 0 && (
+                                    <div className="overflow-x-auto rounded-xl border border-neutral-100 mb-3">
+                                        <table className="w-full text-xs sm:text-sm border-collapse">
+                                            <thead className="bg-neutral-50">
+                                                <tr>
+                                                    <th className="px-3 py-2 text-left font-semibold text-gray-700">Size</th>
+                                                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                                    {(((product as any).size_chart_columns as any[]) || []).map((col: any) => (
+                                                        <th
+                                                            key={col.key}
+                                                            className="px-3 py-2 text-left font-semibold text-gray-700"
+                                                        >
+                                                            {col.label}
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                                {(product as any).size_chart_table.map((row: any, idx: number) => (
+                                                    <tr
+                                                        key={idx}
+                                                        className={idx % 2 === 0 ? "bg-white" : "bg-neutral-50/60"}
+                                                    >
+                                                        <td className="px-3 py-1.5 font-semibold text-gray-800">
+                                                            {row.size}
+                                                        </td>
+                                                        {/* Follow configured columns; fall back to raw keys if needed */}
+                                                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                                        {(((product as any).size_chart_columns as any[]) || []).map((col: any) => (
+                                                            <td key={col.key} className="px-3 py-1.5 text-gray-700">
+                                                                {row[col.key] ?? "-"}
+                                                            </td>
+                                                        ))}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+
+                                {/* Guidelines text if present */}
+                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                {(product as any).size_chart_guidelines && (
+                                    <p className="text-[11px] sm:text-xs text-gray-700 mb-3 whitespace-pre-line">
+                                        {(product as any).size_chart_guidelines}
+                                    </p>
+                                )}
+
+                                {/* Diagram image fallback / extra */}
+                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                {(product as any).size_chart_url && (
+                                    <div className="relative w-full max-h-64 overflow-hidden rounded-xl bg-neutral-50 border border-dashed border-neutral-200 flex items-center justify-center">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            src={(product as any).size_chart_url}
+                                            alt="Size chart"
+                                            className="max-h-64 w-full object-contain"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     {/* Right: Info, Actions & Details */}

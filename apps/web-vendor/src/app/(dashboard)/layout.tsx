@@ -11,6 +11,7 @@ import { VendorSidebar, MobileHeader } from "@/components/vendor-sidebar";
 import { ProtectedRoute } from "@/components/protected-route";
 import { QueryProvider } from "@/lib/query-client";
 import DashboardLoading from "./loading";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = React.useState(false);
@@ -37,6 +38,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         </div>
                     </main>
                 </div>
+                {/* React Query DevTools - only in development */}
+                {process.env.NODE_ENV === "development" && <ReactQueryDevtools initialIsOpen={false} />}
             </QueryProvider>
         </ProtectedRoute>
     );

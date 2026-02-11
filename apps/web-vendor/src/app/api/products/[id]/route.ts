@@ -175,6 +175,10 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             compare_at_price,
             primary_image_url,
             image_urls,
+            size_chart_url,
+            size_chart_table,
+            size_chart_columns,
+            size_chart_guidelines,
             gender,
             age_group,
             theme,
@@ -239,6 +243,10 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             updates.compare_at_price = compare_at_price ? parseFloat(compare_at_price) : null;
         if (primary_image_url !== undefined) updates.primary_image_url = primary_image_url || null;
         if (image_urls !== undefined) updates.image_urls = image_urls || [];
+        if (size_chart_url !== undefined) updates.size_chart_url = size_chart_url || null;
+        if (size_chart_table !== undefined) updates.size_chart_table = size_chart_table || null;
+        if (size_chart_columns !== undefined) updates.size_chart_columns = size_chart_columns || null;
+        if (size_chart_guidelines !== undefined) updates.size_chart_guidelines = size_chart_guidelines?.trim() || null;
         if (gender !== undefined) updates.gender = gender || [];
         if (age_group !== undefined) updates.age_group = age_group || [];
         if (theme !== undefined) updates.theme = theme || [];

@@ -6,12 +6,23 @@ import { createBrowserClient } from "@glanz/supabase-client";
 
 /**
  * Get authentication token for API calls
+ * Refreshes the session if needed to ensure we have a valid token
  */
 export async function getAuthToken(): Promise<string> {
     const supabase = createBrowserClient();
-    const {
+    
+    // First try to get current session
+    let {
         data: { session },
     } = await supabase.auth.getSession();
+
+    // If no session or token is missing, try to refresh
+    if (!session?.access_token) {
+        const {
+            data: { session: refreshedSession },
+        } = await supabase.auth.refreshSession();
+        session = refreshedSession;
+    }
 
     if (!session?.access_token) {
         throw new Error("Session expired. Please sign in again.");

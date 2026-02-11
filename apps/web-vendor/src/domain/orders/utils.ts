@@ -4,12 +4,12 @@
 
 /**
  * Valid status transitions for vendor orders
- * More flexible transitions to allow skipping intermediate states
+ * Enforces proper workflow: must be shipped before delivered
  */
 export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-    pending: ["confirmed", "processing", "shipped", "cancelled"],
-    confirmed: ["processing", "shipped", "delivered", "cancelled"],
-    processing: ["shipped", "delivered", "cancelled"],
+    pending: ["confirmed", "processing", "cancelled"],
+    confirmed: ["processing", "cancelled"],
+    processing: ["shipped", "cancelled"], // Cannot go directly to delivered - must ship first
     shipped: ["delivered", "returned"],
     delivered: ["returned"],
     cancelled: [], // Terminal state
