@@ -14,6 +14,8 @@ class MembersScreen extends ConsumerStatefulWidget {
 }
 
 class _MembersScreenState extends ConsumerState<MembersScreen> {
+  MembersAddMemberNotifier? _addMemberNotifier;
+
   @override
   void initState() {
     super.initState();
@@ -25,7 +27,12 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 
   @override
   void dispose() {
-    ref.read(membersAddMemberProvider.notifier).setCallback(null);
+    final notifier = _addMemberNotifier;
+    if (notifier != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        notifier.setCallback(null);
+      });
+    }
     super.dispose();
   }
 
@@ -36,12 +43,14 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     final authState = ref.watch(vendorAuthControllerProvider);
     final isOwner = state.currentUserRole == 'owner';
 
-    // Register FAB callback when owner (FAB is in dashboard shell)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Register FAB callback when owner (FAB is in dashboard shell).
+    // Defer to avoid modifying provider during build.
+    _addMemberNotifier ??= ref.read(membersAddMemberProvider.notifier);
+    Future(() {
       if (!mounted) return;
-      ref.read(membersAddMemberProvider.notifier).setCallback(
-            isOwner ? () => _showAddMemberDialog(context, controller) : null,
-          );
+      _addMemberNotifier!.setCallback(
+        isOwner ? () => _showAddMemberDialog(context, controller) : null,
+      );
     });
 
     return Column(
@@ -539,6 +548,7 @@ class _AddMemberModalState extends State<_AddMemberModal> {
   final _fullNameController = TextEditingController();
   final _passwordController = TextEditingController();
   String _role = 'basic';
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -581,10 +591,17 @@ class _AddMemberModalState extends State<_AddMemberModal> {
             const SizedBox(height: 16),
             TextField(
               controller: _passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
                 labelText: 'Password *',
                 hintText: 'Min 6 characters',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.grey[600],
+                  ),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -594,7 +611,8 @@ class _AddMemberModalState extends State<_AddMemberModal> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              initialValue: _role,
+              value: _role,
+              isExpanded: true,
               items: const [
                 DropdownMenuItem(
                   value: 'basic',
@@ -683,6 +701,8 @@ class _EditMemberDialogState extends State<_EditMemberDialog> {
     _role = widget.member.role == 'owner' ? 'admin' : widget.member.role;
   }
 
+  bool _obscurePassword = true;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -716,10 +736,17 @@ class _EditMemberDialogState extends State<_EditMemberDialog> {
             const SizedBox(height: 16),
             TextField(
               controller: _passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
                 labelText: 'New Password',
                 hintText: 'Leave empty to keep current',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.grey[600],
+                  ),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -730,7 +757,8 @@ class _EditMemberDialogState extends State<_EditMemberDialog> {
             if (widget.member.role != 'owner') ...[
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: _role == 'owner' ? 'basic' : _role,
+                value: _role == 'owner' ? 'basic' : _role,
+                isExpanded: true,
                 items: const [
                   DropdownMenuItem(
                     value: 'basic',
