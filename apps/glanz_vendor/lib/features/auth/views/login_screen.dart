@@ -4,6 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/vendor_auth_controller.dart';
 
+void _showToast(BuildContext context, String msg, {bool isSuccess = true}) {
+  final overlay = Overlay.of(context);
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (ctx) => Positioned(
+      top: MediaQuery.of(ctx).padding.top + 16,
+      left: 16,
+      right: 16,
+      child: Material(
+        color: isSuccess ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Text(msg, style: const TextStyle(color: Colors.white, fontSize: 14)),
+        ),
+      ),
+    ),
+  );
+  overlay.insert(entry);
+  Future.delayed(const Duration(seconds: 3), () => entry.remove());
+}
+
 /// Views supported by the login screen (mirrors web-vendor).
 enum _LoginView { login, forgotEmail, forgotOtp, forgotReset }
 
@@ -66,16 +88,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final state = _authState;
     if (success && state.isVendor) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Login successful')));
+      _showToast(context, 'Login successful');
       // No manual navigation here.
       // `AuthGate` listens to auth state and will swap
       // the UI to `DashboardShell` automatically.
     } else if (state.errorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+      _showToast(context, state.errorMessage!, isSuccess: false);
     }
   }
 
@@ -87,15 +105,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
 
     if (message == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Failed to send OTP')));
+      _showToast(context, 'Failed to send OTP', isSuccess: false);
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    _showToast(context, message);
 
     setState(() {
       _view = _LoginView.forgotOtp;
@@ -109,16 +123,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
 
     if (error == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('OTP verified. Please set new password.')),
-      );
+      _showToast(context, 'OTP verified. Please set new password.');
       setState(() {
         _view = _LoginView.forgotReset;
       });
     } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
+      _showToast(context, error, isSuccess: false);
     }
   }
 
@@ -129,9 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final confirmPassword = _confirmPasswordController.text;
 
     if (newPassword != confirmPassword) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Passwords do not match')));
+      _showToast(context, 'Passwords do not match', isSuccess: false);
       return;
     }
 
@@ -143,19 +151,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
 
     if (error == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password reset successfully. Please login.'),
-        ),
-      );
+      _showToast(context, 'Password reset successfully. Please login.');
       _resetForgotState();
       setState(() {
         _view = _LoginView.login;
       });
     } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
+      _showToast(context, error, isSuccess: false);
     }
   }
 
