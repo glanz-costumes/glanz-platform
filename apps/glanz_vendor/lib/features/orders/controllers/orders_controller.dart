@@ -2,8 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/api/vendor_api_providers.dart';
 import '../../../core/utils/network_errors.dart';
 import '../../auth/controllers/vendor_auth_controller.dart';
+import '../data/create_order_service.dart';
+import '../data/customers_repository.dart';
 import '../data/orders_repository.dart';
 import '../models/order_models.dart';
 
@@ -62,6 +65,20 @@ final ordersRepositoryProvider = Provider<OrdersRepository?>((ref) {
   final vendorId = authState.membership?.vendorId;
   if (vendorId == null) return null;
   return OrdersRepository(Supabase.instance.client, vendorId);
+});
+
+final customersRepositoryProvider = Provider<CustomersRepository?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  if (vendorId == null) return null;
+  return CustomersRepository(ref.read(vendorApiClientProvider), vendorId);
+});
+
+final createOrderServiceProvider = Provider<CreateOrderService?>((ref) {
+  final authState = ref.watch(vendorAuthControllerProvider);
+  final vendorId = authState.membership?.vendorId;
+  if (vendorId == null) return null;
+  return CreateOrderService(ref.read(vendorApiClientProvider), vendorId);
 });
 
 class OrdersController extends Notifier<OrdersState> {

@@ -6,6 +6,7 @@ import '../../auth/controllers/vendor_auth_controller.dart';
 import '../../store/views/store_screen.dart';
 import '../../products/views/products_screen.dart';
 import '../../orders/views/orders_screen.dart';
+import '../../orders/views/create_order_screen.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
 import '../../store/controllers/store_controller.dart';
@@ -66,7 +67,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
           : _selectedIndex == 3
               ? FloatingActionButton.extended(
                   onPressed: () {
-                    // TODO: navigate to create-order screen
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
+                    );
                   },
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Create order'),
@@ -324,7 +327,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
           : _selectedIndex == 3
               ? FloatingActionButton.extended(
                   onPressed: () {
-                    // TODO: navigate to create-order screen
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
+                    );
                   },
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Create order'),
