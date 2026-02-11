@@ -113,3 +113,19 @@ final analyticsControllerProvider =
     NotifierProvider<AnalyticsController, AnalyticsState>(
   AnalyticsController.new,
 );
+
+/// Current analytics tab index: 0 = Overview, 1 = Customer Insight.
+/// Used by dashboard shell to show tab-specific app bar title.
+class AnalyticsTabIndexNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void setTab(int index) {
+    state = index;
+  }
+}
+
+final analyticsTabIndexProvider =
+    NotifierProvider<AnalyticsTabIndexNotifier, int>(
+  AnalyticsTabIndexNotifier.new,
+);

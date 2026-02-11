@@ -6,6 +6,7 @@ import '../../auth/controllers/vendor_auth_controller.dart';
 import '../../store/views/store_screen.dart';
 import '../../products/views/products_screen.dart';
 import '../../orders/views/orders_screen.dart';
+import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
 import '../../members/views/members_screen.dart';
 import 'dashboard_screen.dart';
@@ -78,7 +79,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             child: Column(
               children: [
                 Container(
-                  height: (_selectedIndex == 2 || _selectedIndex == 3) ? 64 : 56,
+                  height: (_selectedIndex == 2 || _selectedIndex == 3 || _selectedIndex == 4) ? 64 : 56,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: const BoxDecoration(
                     color: Colors.white,
@@ -135,6 +136,8 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                             ),
                           ],
                         )
+                      : _selectedIndex == 4
+                      ? _AnalyticsHeader(tabIndex: ref.watch(analyticsTabIndexProvider))
                       : Text(
                           _titleForIndex(_selectedIndex),
                           style: const TextStyle(
@@ -216,7 +219,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                       ),
                     ],
                   )
-                : Text(_titleForIndex(_selectedIndex)),
+                : _selectedIndex == 4
+                    ? _AnalyticsHeader(tabIndex: ref.watch(analyticsTabIndexProvider))
+                    : Text(_titleForIndex(_selectedIndex)),
       ),
       floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(
@@ -584,6 +589,42 @@ class _VendorSidebar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AnalyticsHeader extends StatelessWidget {
+  const _AnalyticsHeader({required this.tabIndex});
+
+  final int tabIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCustomerInsight = tabIndex == 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          isCustomerInsight ? 'Customer Insight' : 'Analytics',
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1A1F36),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          isCustomerInsight
+              ? 'Understand your customer base and purchase patterns'
+              : 'Understand how your store is performing',
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF94A3B8),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
     );
   }
 }

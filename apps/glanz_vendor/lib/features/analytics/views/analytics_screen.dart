@@ -20,6 +20,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(_onTabChanged);
     Future.microtask(() {
       if (!mounted) return;
       ref.read(analyticsControllerProvider.notifier).load();
@@ -27,8 +28,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     });
   }
 
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging) {
+      ref.read(analyticsTabIndexProvider.notifier).setTab(_tabController.index);
+    }
+  }
+
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
   }
@@ -41,24 +49,6 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            'Analytics',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF202223),
-            ),
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Text(
-            'Understand how your store is performing',
-            style: TextStyle(fontSize: 13, color: Color(0xFF6D7175)),
-          ),
-        ),
         Container(
           color: Colors.white,
           child: TabBar(
@@ -96,6 +86,14 @@ class _OverviewTab extends StatelessWidget {
   final AnalyticsState state;
   final AnalyticsController controller;
 
+  static const _periodOptions = [
+    ('today', 'Today'),
+    ('week', 'This week'),
+    ('month', 'This month'),
+    ('year', 'This year'),
+    ('all', 'All time'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -103,24 +101,67 @@ class _OverviewTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Period filter chips (like Orders/Products)
           Row(
             children: [
-              DropdownButton<String>(
-                value: state.period,
-                onChanged: state.isLoading
-                    ? null
-                    : (value) {
-                        if (value != null) controller.load(period: value);
-                      },
-                items: const [
-                  DropdownMenuItem(value: 'today', child: Text('Today')),
-                  DropdownMenuItem(value: 'week', child: Text('This week')),
-                  DropdownMenuItem(value: 'month', child: Text('This month')),
-                  DropdownMenuItem(value: 'year', child: Text('This year')),
-                  DropdownMenuItem(value: 'all', child: Text('All time')),
-                ],
+              Expanded(
+                child: SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: _periodOptions.map((o) {
+                      final isSelected = state.period == o.$1;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: GestureDetector(
+                          onTap: state.isLoading
+                              ? null
+                              : () => controller.load(period: o.$1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF2563EB)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFF2563EB)
+                                            .withValues(alpha: 0.25),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              o.$2,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight:
+                                    isSelected ? FontWeight.w600 : FontWeight.w500,
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
-              if (state.isLoading) const SizedBox(width: 12),
               if (state.isLoading)
                 const SizedBox(
                   width: 18,
@@ -817,6 +858,8 @@ class _CustomerInsightContent extends StatelessWidget {
                 title: 'Total Customers',
                 value: insights.totalCustomers.toString(),
                 subtitle: 'Unique buyers',
+                icon: Icons.people_rounded,
+                color: const Color(0xFF6366F1),
               ),
             ),
             const SizedBox(width: 12),
@@ -827,6 +870,8 @@ class _CustomerInsightContent extends StatelessWidget {
                 subtitle: insights.totalCustomers > 0
                     ? '${((insights.repeatCustomers / insights.totalCustomers) * 100).round()}% retention'
                     : null,
+                icon: Icons.repeat_rounded,
+                color: const Color(0xFF16A34A),
               ),
             ),
           ],
@@ -839,6 +884,8 @@ class _CustomerInsightContent extends StatelessWidget {
                 title: 'Avg. Order Value',
                 value: formatCurrency(insights.averageOrderValue),
                 subtitle: 'Per transaction',
+                icon: Icons.bar_chart_rounded,
+                color: const Color(0xFFF59E0B),
               ),
             ),
             const SizedBox(width: 12),
@@ -847,6 +894,8 @@ class _CustomerInsightContent extends StatelessWidget {
                 title: 'Total Revenue',
                 value: formatCurrency(insights.totalRevenue),
                 subtitle: 'From all customers',
+                icon: Icons.attach_money_rounded,
+                color: const Color(0xFF8B5CF6),
               ),
             ),
           ],
@@ -1056,14 +1105,20 @@ class _MetricCard extends StatelessWidget {
     required this.title,
     required this.value,
     this.subtitle,
+    this.icon,
+    this.color,
   });
 
   final String title;
   final String value;
   final String? subtitle;
+  final IconData? icon;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final showIcon = icon != null && color != null;
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -1071,38 +1126,89 @@ class _MetricCard extends StatelessWidget {
         side: const BorderSide(color: Color(0xFFE1E3E5)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF6D7175),
+        padding: const EdgeInsets.all(10),
+        child: showIcon
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6D7175),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF202223),
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF8C9196),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color!.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 22),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6D7175),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF202223),
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8C9196),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF202223),
-              ),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                subtitle!,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF8C9196),
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

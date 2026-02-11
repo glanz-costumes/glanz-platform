@@ -220,12 +220,18 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         : '';
     final hasEstChange = estStr != orderEst;
 
-    if (!hasStatusChange && !hasTrackingChange && !hasUrlChange && !hasNotesChange && !hasEstChange) {
+    if (!hasStatusChange &&
+        !hasTrackingChange &&
+        !hasUrlChange &&
+        !hasNotesChange &&
+        !hasEstChange) {
       setState(() => _updateError = 'No changes to save');
       return;
     }
 
-    if (newStatus == 'shipped' && tracking.isEmpty && (order.trackingNumber ?? '').isEmpty) {
+    if (newStatus == 'shipped' &&
+        tracking.isEmpty &&
+        (order.trackingNumber ?? '').isEmpty) {
       setState(() {
         _updateError = 'Tracking number is required when marking as shipped';
       });
@@ -962,53 +968,65 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final status = order.status.toLowerCase();
 
     // Placed – always
-    steps.add(_TimelineStep(
-      label: 'Order placed',
-      timestamp: order.createdAt,
-      done: true,
-      icon: Icons.shopping_cart_rounded,
-    ));
+    steps.add(
+      _TimelineStep(
+        label: 'Order placed',
+        timestamp: order.createdAt,
+        done: true,
+        icon: Icons.shopping_cart_rounded,
+      ),
+    );
 
     // Shipped
-    final hasShipped = order.shippedAt != null ||
+    final hasShipped =
+        order.shippedAt != null ||
         status == 'shipped' ||
         status == 'delivered' ||
         status == 'returned' ||
         status == 'refunded';
-    steps.add(_TimelineStep(
-      label: 'Shipped',
-      timestamp: order.shippedAt,
-      done: hasShipped,
-      icon: Icons.local_shipping_rounded,
-    ));
+    steps.add(
+      _TimelineStep(
+        label: 'Shipped',
+        timestamp: order.shippedAt,
+        done: hasShipped,
+        icon: Icons.local_shipping_rounded,
+      ),
+    );
 
     // Delivered
-    final hasDelivered = order.deliveredAt != null ||
+    final hasDelivered =
+        order.deliveredAt != null ||
         status == 'delivered' ||
         status == 'returned' ||
         status == 'refunded';
-    steps.add(_TimelineStep(
-      label: 'Delivered',
-      timestamp: order.deliveredAt,
-      done: hasDelivered,
-      icon: Icons.check_circle_rounded,
-    ));
+    steps.add(
+      _TimelineStep(
+        label: 'Delivered',
+        timestamp: order.deliveredAt,
+        done: hasDelivered,
+        icon: Icons.check_circle_rounded,
+      ),
+    );
 
     // Cancelled / Refunded – show as final step if applicable
     if (status == 'cancelled') {
-      steps.add(_TimelineStep(
-        label: 'Cancelled',
-        timestamp: null,
-        done: true,
-        icon: Icons.cancel_rounded,
-      ));
+      steps.add(
+        _TimelineStep(
+          label: 'Cancelled',
+          timestamp: null,
+          done: true,
+          icon: Icons.cancel_rounded,
+        ),
+      );
     } else if (status == 'returned' || status == 'refunded') {
-      steps.add(_TimelineStep(
-        label: status == 'refunded' ? 'Refunded' : 'Returned',
-        timestamp: null,
-        done: true,
-        icon: Icons.replay_rounded,
-      ));
+      steps.add(
+        _TimelineStep(
+          label: status == 'refunded' ? 'Refunded' : 'Returned',
+          timestamp: null,
+          done: true,
+          icon: Icons.replay_rounded,
+        ),
+      );
     }
 
     return Column(
@@ -1020,8 +1038,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             isLast: i == steps.length - 1,
             formatDateTime: _formatDateTime,
           ),
-          if (i < steps.length - 1)
-            const SizedBox(height: 4),
+          if (i < steps.length - 1) const SizedBox(height: 4),
         ],
       ],
     );
@@ -1079,7 +1096,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ),
                 child: Text(
                   _updateError!,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFDC2626),
+                  ),
                 ),
               ),
             ],
@@ -1139,13 +1159,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         style: const TextStyle(fontSize: 14),
                       ),
                     ),
-                    ...validNext.map((s) => DropdownMenuItem(
-                          value: s,
-                          child: Text(
-                            '${s[0].toUpperCase()}${s.substring(1)}',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        )),
+                    ...validNext.map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(
+                          '${s[0].toUpperCase()}${s.substring(1)}',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    ),
                   ],
                   onChanged: _updating
                       ? null
@@ -1187,9 +1209,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             TextField(
               controller: _trackingUrlController,
               enabled: !_updating,
-              decoration: const InputDecoration(
-                hintText: 'https://...',
-              ),
+              decoration: const InputDecoration(hintText: 'https://...'),
             ),
             const SizedBox(height: 12),
 
@@ -1206,9 +1226,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             TextField(
               controller: _estimatedDeliveryController,
               enabled: !_updating,
-              decoration: const InputDecoration(
-                hintText: 'YYYY-MM-DD',
-              ),
+              decoration: const InputDecoration(hintText: 'YYYY-MM-DD'),
             ),
             const SizedBox(height: 12),
 
@@ -1240,7 +1258,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ),
                 child: Text(
                   _updateError!,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFDC2626),
+                  ),
                 ),
               ),
             ],
@@ -1248,9 +1269,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _updating
-                    ? null
-                    : () => _handleUpdateOrder(order),
+                onPressed: _updating ? null : () => _handleUpdateOrder(order),
                 icon: _updating
                     ? const SizedBox(
                         width: 18,
@@ -1419,10 +1438,7 @@ class _TimelineItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: step.done ? color.withOpacity(0.15) : Colors.grey[100],
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: color,
-                  width: step.done ? 2 : 1,
-                ),
+                border: Border.all(color: color, width: step.done ? 2 : 1),
               ),
               child: Icon(step.icon, size: 14, color: color),
             ),
@@ -1446,7 +1462,9 @@ class _TimelineItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: step.done ? FontWeight.w600 : FontWeight.w500,
-                    color: step.done ? const Color(0xFF1A1F36) : Colors.grey[500],
+                    color: step.done
+                        ? const Color(0xFF1A1F36)
+                        : Colors.grey[500],
                   ),
                 ),
                 if (step.timestamp != null) ...[
