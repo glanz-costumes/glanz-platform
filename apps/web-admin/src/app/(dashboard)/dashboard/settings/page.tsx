@@ -314,7 +314,7 @@ export default function SettingsPage() {
             { id: "commission" as TabType, label: "Commission & Tax", enabled: true },
             { id: "subscription" as TabType, label: "Subscription Plans", enabled: true },
             { id: "email" as TabType, label: "Email Configuration", enabled: false },
-            { id: "general" as TabType, label: "General Settings", enabled: false },
+            { id: "general" as TabType, label: "General Settings", enabled: true },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -393,14 +393,12 @@ export default function SettingsPage() {
         )}
 
         {activeTab === "general" && (
-          <div className="text-center py-12">
-            <p className="text-lg font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-              General Settings
-            </p>
-            <p style={{ color: "var(--admin-text-muted)" }}>
-              This feature is coming soon. General settings will be available in a future update.
-            </p>
-          </div>
+          <GeneralSettingsTab
+            settings={generalSettings}
+            onChange={setGeneralSettings}
+            onSave={handleGeneralUpdate}
+            saving={saving}
+          />
         )}
       </div>
     </div>
@@ -1474,94 +1472,249 @@ function GeneralSettingsTab({
   onSave: () => void;
   saving: boolean;
 }) {
-  if (!settings) {
-    return <p style={{ color: "var(--admin-text-muted)" }}>Loading...</p>;
-  }
+  // Initialize settings with defaults if null
+  const s = settings || {};
+
+  const updateField = (path: string, value: any) => {
+    const parts = path.split(".");
+    const updated = JSON.parse(JSON.stringify(s));
+    let current = updated;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!current[parts[i]]) current[parts[i]] = {};
+      current = current[parts[i]];
+    }
+    current[parts[parts.length - 1]] = value;
+    onChange(updated);
+  };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
-        General Platform Settings
-      </h2>
+    <div className="space-y-8">
+      {/* Announcement Bar Section */}
+      <div>
+        <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
+          📢 Announcement Bar
+        </h2>
+        <p className="text-sm mb-4" style={{ color: "var(--admin-text-muted)" }}>
+          Show a banner message at the top of the customer website
+        </p>
 
-      <div className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Platform Name
-          </label>
-          <input
-            type="text"
-            value={settings.platform_name || ""}
-            onChange={(e) => onChange({ ...settings, platform_name: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border text-sm"
-            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Support Email
-          </label>
-          <input
-            type="email"
-            value={settings.support_email || ""}
-            onChange={(e) => onChange({ ...settings, support_email: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border text-sm"
-            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Support Phone
-          </label>
-          <input
-            type="tel"
-            value={settings.support_phone || ""}
-            onChange={(e) => onChange({ ...settings, support_phone: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border text-sm"
-            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Currency
-          </label>
-          <input
-            type="text"
-            value={settings.currency || "INR"}
-            onChange={(e) => onChange({ ...settings, currency: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border text-sm"
-            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-            Timezone
-          </label>
-          <input
-            type="text"
-            value={settings.timezone || "Asia/Kolkata"}
-            onChange={(e) => onChange({ ...settings, timezone: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border text-sm"
-            style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-            placeholder="Asia/Kolkata"
-          />
-        </div>
-
-        <div>
-          <label className="flex items-center gap-2">
+        <div className="space-y-4 p-4 rounded-lg border" style={{ background: "var(--admin-bg)", borderColor: "var(--admin-border)" }}>
+          <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
-              checked={settings.maintenance_mode || false}
-              onChange={(e) => onChange({ ...settings, maintenance_mode: e.target.checked })}
-              className="rounded"
+              checked={s.announcement?.enabled || false}
+              onChange={(e) => updateField("announcement.enabled", e.target.checked)}
+              className="w-5 h-5 rounded"
+              style={{ accentColor: "var(--admin-secondary)" }}
             />
-            <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-              Maintenance Mode
-            </span>
+            <div>
+              <span className="text-sm font-medium block" style={{ color: "var(--admin-text)" }}>
+                Enable Announcement Bar
+              </span>
+              <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                When enabled, a banner will appear at the top of the customer website
+              </span>
+            </div>
+          </label>
+
+          {s.announcement?.enabled && (
+            <>
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                  Announcement Text
+                </label>
+                <input
+                  type="text"
+                  value={s.announcement?.text || ""}
+                  onChange={(e) => updateField("announcement.text", e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                  placeholder="🎉 New Year Sale! Up to 50% off on all costumes"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                  Link URL (optional)
+                </label>
+                <input
+                  type="text"
+                  value={s.announcement?.link || ""}
+                  onChange={(e) => updateField("announcement.link", e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                  placeholder="/products?sale=true"
+                />
+                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                  When set, clicking the announcement will navigate to this URL
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Free Shipping Section */}
+      <div>
+        <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
+          🚚 Free Shipping Banner
+        </h2>
+        <p className="text-sm mb-4" style={{ color: "var(--admin-text-muted)" }}>
+          Show a free shipping message in the utility bar
+        </p>
+
+        <div className="space-y-4 p-4 rounded-lg border" style={{ background: "var(--admin-bg)", borderColor: "var(--admin-border)" }}>
+          <label className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={s.free_shipping?.enabled || false}
+              onChange={(e) => updateField("free_shipping.enabled", e.target.checked)}
+              className="w-5 h-5 rounded"
+              style={{ accentColor: "var(--admin-secondary)" }}
+            />
+            <div>
+              <span className="text-sm font-medium block" style={{ color: "var(--admin-text)" }}>
+                Enable Free Shipping Banner
+              </span>
+              <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                Show free shipping info in the customer site utility bar
+              </span>
+            </div>
+          </label>
+
+          {s.free_shipping?.enabled && (
+            <>
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                  Minimum Order Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={s.free_shipping?.min_amount ?? 999}
+                  onChange={(e) => updateField("free_shipping.min_amount", parseInt(e.target.value) || 0)}
+                  className="w-40 px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                />
+                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                  Orders above this amount get free shipping
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                  Display Text
+                </label>
+                <input
+                  type="text"
+                  value={s.free_shipping?.text || ""}
+                  onChange={(e) => updateField("free_shipping.text", e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                  placeholder="Free Shipping on orders above ₹{amount}"
+                />
+                <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                  Use {'{amount}'} as a placeholder for the minimum amount
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* General Platform Settings */}
+      <div className="pt-6 border-t" style={{ borderColor: "var(--admin-border)" }}>
+        <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>
+          ⚙️ Platform Details
+        </h2>
+        <p className="text-sm mb-4" style={{ color: "var(--admin-text-muted)" }}>
+          Basic platform configuration
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+              Platform Name
+            </label>
+            <input
+              type="text"
+              value={s.platform_name || ""}
+              onChange={(e) => updateField("platform_name", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+              Support Email
+            </label>
+            <input
+              type="email"
+              value={s.support_email || ""}
+              onChange={(e) => updateField("support_email", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+              Support Phone
+            </label>
+            <input
+              type="tel"
+              value={s.support_phone || ""}
+              onChange={(e) => updateField("support_phone", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+              Currency
+            </label>
+            <input
+              type="text"
+              value={s.currency || "INR"}
+              onChange={(e) => updateField("currency", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+              Timezone
+            </label>
+            <input
+              type="text"
+              value={s.timezone || "Asia/Kolkata"}
+              onChange={(e) => updateField("timezone", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+              placeholder="Asia/Kolkata"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg border" style={{ background: "var(--admin-bg)", borderColor: "var(--admin-border)" }}>
+            <input
+              type="checkbox"
+              checked={s.maintenance_mode || false}
+              onChange={(e) => updateField("maintenance_mode", e.target.checked)}
+              className="w-5 h-5 rounded"
+              style={{ accentColor: "var(--admin-error)" }}
+            />
+            <div>
+              <span className="text-sm font-medium block" style={{ color: "var(--admin-text)" }}>
+                Maintenance Mode
+              </span>
+              <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                Enable to put the customer website in maintenance mode
+              </span>
+            </div>
           </label>
         </div>
       </div>
@@ -1569,10 +1722,20 @@ function GeneralSettingsTab({
       <button
         onClick={onSave}
         disabled={saving}
-        className="mt-4 px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50"
+        className="px-6 py-2.5 rounded-lg text-sm font-semibold text-white disabled:opacity-50 transition-all hover:opacity-90"
         style={{ background: "var(--admin-secondary)" }}
       >
-        {saving ? "Saving..." : "Save General Settings"}
+        {saving ? (
+          <span className="flex items-center gap-2">
+            <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Saving...
+          </span>
+        ) : (
+          "💾 Save General Settings"
+        )}
       </button>
     </div>
   );

@@ -38,12 +38,18 @@ export async function GET(request: NextRequest) {
 
         // Parse query params
         const { searchParams } = new URL(request.url);
-        const status = searchParams.get("status");
-        const search = searchParams.get("search");
-        const dateFrom = searchParams.get("date_from");
-        const dateTo = searchParams.get("date_to");
+        const status = searchParams.get("status") || undefined;
+        const search = searchParams.get("search") || undefined;
+        const dateFrom = searchParams.get("date_from") || undefined;
+        const dateTo = searchParams.get("date_to") || undefined;
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+        
+        // Normalize empty strings to undefined
+        const normalizedStatus = status && status !== "" && status !== "all" ? status : undefined;
+        const normalizedSearch = search && search.trim() !== "" ? search.trim() : undefined;
+        const normalizedDateFrom = dateFrom && dateFrom !== "" ? dateFrom : undefined;
+        const normalizedDateTo = dateTo && dateTo !== "" ? dateTo : undefined;
 
         // Build query - optimized to fetch only essential fields
         let query = supabase
@@ -116,30 +122,73 @@ export async function GET(request: NextRequest) {
             .eq("vendor_id", vendorId)
             .order("created_at", { ascending: false });
 
-        // Apply status filter
-        if (status && VALID_ORDER_STATUSES.includes(status)) {
-            query = query.eq("status", status);
+        // Apply filters in correct order for optimal query performance
+        
+        // 1. Apply status filter first (most selective)
+        if (normalizedStatus && VALID_ORDER_STATUSES.includes(normalizedStatus)) {
+            query = query.eq("status", normalizedStatus);
+            console.log("[Orders API] Status filter applied:", {
+                input: status,
+                normalized: normalizedStatus,
+                isValid: VALID_ORDER_STATUSES.includes(normalizedStatus)
+            });
+        } else if (status) {
+            console.log("[Orders API] Status filter skipped:", {
+                input: status,
+                normalized: normalizedStatus,
+                reason: !normalizedStatus ? "empty or 'all'" : "not in valid statuses"
+            });
         }
 
-        // Apply search filter (order number or customer name/email)
-        if (search) {
-            query = query.or(`order_number.ilike.%${search}%`);
+        // 2. Apply date range filters (also selective)
+        if (normalizedDateFrom) {
+            // Parse date string (YYYY-MM-DD) - treat as UTC date to avoid timezone issues
+            // Database stores timestamps in UTC, so we compare UTC dates
+            const fromDate = new Date(normalizedDateFrom + "T00:00:00.000Z");
+            query = query.gte("created_at", fromDate.toISOString());
+            console.log("[Orders API] Date from filter:", {
+                input: normalizedDateFrom,
+                parsed: fromDate.toISOString()
+            });
+        }
+        if (normalizedDateTo) {
+            // Parse date string (YYYY-MM-DD) - treat as UTC date to avoid timezone issues
+            // Database stores timestamps in UTC, so we compare UTC dates
+            // Use end of day (23:59:59.999) to include the entire day
+            const endDate = new Date(normalizedDateTo + "T23:59:59.999Z");
+            query = query.lte("created_at", endDate.toISOString());
+            console.log("[Orders API] Date to filter:", {
+                input: normalizedDateTo,
+                parsed: endDate.toISOString()
+            });
         }
 
-        // Apply date range filters
-        if (dateFrom) {
-            query = query.gte("created_at", dateFrom);
-        }
-        if (dateTo) {
-            // Add 1 day to include the end date fully
-            const endDate = new Date(dateTo);
-            endDate.setDate(endDate.getDate() + 1);
-            query = query.lt("created_at", endDate.toISOString());
+        // 3. Apply search filter
+        const searchTerm = normalizedSearch;
+        
+        // Determine if search looks like an order number (contains digits or special chars)
+        // This helps optimize: order number searches can use DB-level filtering and pagination
+        const looksLikeOrderNumber = searchTerm ? /[0-9\-_]/.test(searchTerm) : false;
+        
+        if (searchTerm) {
+            if (looksLikeOrderNumber) {
+                // Order number search - filter at database level (efficient)
+                query = query.ilike("order_number", `%${searchTerm}%`);
+            }
+            // For customer searches, don't filter at DB level - we'll filter by customer fields after fetch
         }
 
-        // Pagination
-        const from = (page - 1) * limit;
-        query = query.range(from, from + limit - 1);
+        // 4. Apply pagination
+        // For order number searches, paginate at DB level (efficient)
+        // For customer searches, fetch more records to filter by customer fields
+        if (searchTerm && !looksLikeOrderNumber) {
+            // Customer search - fetch more records to filter by customer name/email/phone
+            query = query.limit(1000); // Fetch more for customer filtering
+        } else {
+            // Order number search or no search - paginate at database level
+            const from = (page - 1) * limit;
+            query = query.range(from, from + limit - 1);
+        }
 
         const { data: orders, count, error } = await query;
 
@@ -148,21 +197,97 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
         }
 
+        // Debug logging
+        console.log("[Orders API] Request filters:", { 
+            status: normalizedStatus, 
+            search: searchTerm, 
+            dateFrom: normalizedDateFrom, 
+            dateTo: normalizedDateTo, 
+            page, 
+            limit,
+            looksLikeOrderNumber 
+        });
+        console.log("[Orders API] Query results:", { 
+            ordersCount: orders?.length || 0, 
+            dbCount: count,
+            searchType: searchTerm ? (looksLikeOrderNumber ? "order_number" : "customer") : "none"
+        });
+
+        // Apply filters that require post-fetch processing (customer search)
+        let filteredOrders = orders || [];
+        
+        // Apply customer name/email/phone search filter for customer searches
+        if (searchTerm && !looksLikeOrderNumber) {
+            // Customer search - filter by customer fields (name, email, phone) and order number
+            const searchLower = searchTerm.toLowerCase();
+            filteredOrders = filteredOrders.filter((order: any) => {
+                // Check order number (in case user searches for order number that doesn't match pattern)
+                if (order.order_number?.toLowerCase().includes(searchLower)) {
+                    return true;
+                }
+                // Check customer fields (name, email, phone)
+                const customer = order.customer;
+                if (customer) {
+                    const matchesName = customer.full_name?.toLowerCase().includes(searchLower);
+                    const matchesEmail = customer.email?.toLowerCase().includes(searchLower);
+                    const matchesPhone = customer.phone?.toLowerCase().includes(searchLower);
+                    return matchesName || matchesEmail || matchesPhone;
+                }
+                return false;
+            });
+            
+            // Debug logging
+            if (process.env.NODE_ENV === "development") {
+                console.log("[Orders API] Customer search filter:", { 
+                    searchTerm, 
+                    beforeFilter: orders?.length || 0, 
+                    afterFilter: filteredOrders.length
+                });
+            }
+        }
+
         // Calculate items count for each order
-        const ordersWithItemsCount = orders?.map((order) => ({
+        const ordersWithItemsCount = filteredOrders.map((order) => ({
             ...order,
             items_count: order.order_items?.length || 0,
         }));
 
-        return NextResponse.json({
-            orders: ordersWithItemsCount || [],
+        // Handle pagination and count
+        let paginatedOrders = ordersWithItemsCount;
+        let totalCount = count || 0;
+        
+        // If customer search, apply pagination to filtered results
+        if (searchTerm && !looksLikeOrderNumber) {
+            // Customer search - pagination must be applied to filtered results
+            totalCount = ordersWithItemsCount.length;
+            const from = (page - 1) * limit;
+            const to = from + limit;
+            paginatedOrders = ordersWithItemsCount.slice(from, to);
+        } else {
+            // For order number search or no search, use database count (already paginated)
+            totalCount = count || 0;
+        }
+
+        const response = {
+            orders: paginatedOrders || [],
             pagination: {
                 page,
                 limit,
-                total: count || 0,
-                totalPages: Math.ceil((count || 0) / limit),
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit),
             },
+        };
+
+        // Final debug log
+        console.log("[Orders API] Response:", {
+            ordersReturned: paginatedOrders.length,
+            totalCount,
+            totalPages: Math.ceil(totalCount / limit),
+            page,
+            limit
         });
+
+        return NextResponse.json(response);
     } catch (error) {
         console.error("Orders API error:", error);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -227,6 +352,11 @@ export async function POST(request: NextRequest) {
 
         if (!shippingAddress || !shippingAddress.address_line1 || !shippingAddress.city || !shippingAddress.state || !shippingAddress.pincode) {
             return NextResponse.json({ error: "Complete shipping address is required" }, { status: 400 });
+        }
+
+        // Phone number is mandatory in shipping address
+        if (!shippingAddress.phone || !shippingAddress.phone.trim()) {
+            return NextResponse.json({ error: "Phone number is required in shipping address" }, { status: 400 });
         }
 
         const adminClient = createAdminClient();

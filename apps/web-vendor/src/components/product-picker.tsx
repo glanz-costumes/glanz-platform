@@ -159,6 +159,7 @@ export function ProductPicker({ products, isLoading = false, onSelectProduct, on
                                                     width={80}
                                                     height={80}
                                                     className="w-full h-full object-cover"
+                                                    unoptimized
                                                 />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
@@ -216,6 +217,121 @@ export function ProductPicker({ products, isLoading = false, onSelectProduct, on
                                         )}
                                     </div>
                                 </button>
+
+                                {/* Product Details Panel (shown when product is selected) */}
+                                {isSelected && (
+                                    <div
+                                        className="mt-2 p-4 rounded-lg border space-y-4"
+                                        style={{
+                                            background: "var(--admin-bg-card)",
+                                            borderColor: "var(--admin-border)",
+                                        }}
+                                    >
+                                        {/* Product Description */}
+                                        {product.short_description && (
+                                            <div>
+                                                <p className="text-xs font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
+                                                    Description
+                                                </p>
+                                                <p className="text-sm" style={{ color: "var(--admin-text)" }}>
+                                                    {product.short_description}
+                                                </p>
+                                            </div>
+                                        )}
+                                        {product.description && (
+                                            <div>
+                                                <p className="text-xs font-medium mb-1" style={{ color: "var(--admin-text-muted)" }}>
+                                                    Full Description
+                                                </p>
+                                                <p className="text-sm line-clamp-3" style={{ color: "var(--admin-text)" }}>
+                                                    {product.description}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {/* Product Info */}
+                                        <div className="grid grid-cols-2 gap-3 text-xs">
+                                            {product.category && (
+                                                <div>
+                                                    <span style={{ color: "var(--admin-text-muted)" }}>Category: </span>
+                                                    <span style={{ color: "var(--admin-text)" }}>{product.category.name}</span>
+                                                </div>
+                                            )}
+                                            <div>
+                                                <span style={{ color: "var(--admin-text-muted)" }}>Stock: </span>
+                                                <span style={{ color: "var(--admin-text)" }}>{product.total_stock || 0}</span>
+                                            </div>
+                                            {product.compare_at_price && (
+                                                <div>
+                                                    <span style={{ color: "var(--admin-text-muted)" }}>MRP: </span>
+                                                    <span className="line-through" style={{ color: "var(--admin-text-muted)" }}>
+                                                        {formatCurrency(product.compare_at_price)}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Size Chart Preview */}
+                                        {((product as any).size_chart_table || (product as any).size_chart_url) && (
+                                            <div className="pt-3 border-t" style={{ borderColor: "var(--admin-border)" }}>
+                                                <p className="text-xs font-medium mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                                                    Size Chart
+                                                </p>
+                                                {(product as any).size_chart_url && (
+                                                    <div className="relative w-full h-32 rounded overflow-hidden border mb-2" style={{ borderColor: "var(--admin-border)" }}>
+                                                        <Image
+                                                            src={(product as any).size_chart_url}
+                                                            alt="Size Chart"
+                                                            fill
+                                                            className="object-contain"
+                                                            unoptimized
+                                                        />
+                                                    </div>
+                                                )}
+                                                {(product as any).size_chart_table && Array.isArray((product as any).size_chart_table) && (product as any).size_chart_table.length > 0 && (
+                                                    <div className="overflow-x-auto rounded border" style={{ borderColor: "var(--admin-border)" }}>
+                                                        <table className="w-full text-xs border-collapse">
+                                                            <thead>
+                                                                <tr style={{ background: "var(--admin-bg)" }}>
+                                                                    <th className="px-2 py-1.5 text-left font-medium border-b" style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}>
+                                                                        Size
+                                                                    </th>
+                                                                    {((product as any).size_chart_columns || []).slice(0, 3).map((col: any) => (
+                                                                        <th
+                                                                            key={col.key}
+                                                                            className="px-2 py-1.5 text-left font-medium border-b"
+                                                                            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                                                        >
+                                                                            {col.label}
+                                                                        </th>
+                                                                    ))}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {((product as any).size_chart_table || []).slice(0, 3).map((row: any, idx: number) => (
+                                                                    <tr key={idx} style={{ background: idx % 2 === 0 ? "var(--admin-bg-card)" : "var(--admin-bg)" }}>
+                                                                        <td className="px-2 py-1.5 border-b" style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}>
+                                                                            {row.size}
+                                                                        </td>
+                                                                        {((product as any).size_chart_columns || []).slice(0, 3).map((col: any) => (
+                                                                            <td
+                                                                                key={col.key}
+                                                                                className="px-2 py-1.5 border-b"
+                                                                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                                                            >
+                                                                                {row[col.key]}
+                                                                            </td>
+                                                                        ))}
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
 
                                 {/* Variants Selection (shown when product is selected) */}
                                 {isSelected && hasVariants && (
@@ -300,6 +416,7 @@ export function ProductPicker({ products, isLoading = false, onSelectProduct, on
                                                                             width={48}
                                                                             height={48}
                                                                             className="w-full h-full object-cover"
+                                                                            unoptimized
                                                                         />
                                                                     </div>
                                                                 )}
@@ -307,6 +424,23 @@ export function ProductPicker({ products, isLoading = false, onSelectProduct, on
                                                                     <p className="font-medium text-sm truncate" style={{ color: "var(--admin-text)" }}>
                                                                         {variantName}
                                                                     </p>
+                                                                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                                                                        {variant.size && (
+                                                                            <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "var(--admin-bg)", color: "var(--admin-text-muted)" }}>
+                                                                                Size: {variant.size}
+                                                                            </span>
+                                                                        )}
+                                                                        {variant.color && (
+                                                                            <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "var(--admin-bg)", color: "var(--admin-text-muted)" }}>
+                                                                                Color: {variant.color}
+                                                                            </span>
+                                                                        )}
+                                                                        {variant.material && (
+                                                                            <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "var(--admin-bg)", color: "var(--admin-text-muted)" }}>
+                                                                                {variant.material}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
                                                                     <div className="flex items-center gap-2 mt-1">
                                                                         <p className="text-xs font-semibold" style={{ color: "var(--admin-secondary)" }}>
                                                                             {formatCurrency(variant.price)}

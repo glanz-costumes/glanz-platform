@@ -221,6 +221,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                                 width={40}
                                 height={40}
                                 className="object-contain w-full h-full"
+                                unoptimized
                             />
                         </div>
                         <div>

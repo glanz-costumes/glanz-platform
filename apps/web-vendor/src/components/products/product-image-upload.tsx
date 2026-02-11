@@ -7,6 +7,7 @@
 
 import * as React from "react";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { maybeCompress } from "@/lib/compress-image";
 
 interface ProductImageUploadProps {
     images: string[];
@@ -90,10 +91,12 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
             }
 
             const uploadPromises = Array.from(files).map(async (file) => {
-                const fileExt = file.name.split(".").pop();
+                // Auto-compress large images before upload
+                const compressed = await maybeCompress(file);
+                const fileExt = compressed.name.split(".").pop() || "jpg";
                 const fileName = `products/${vendorId}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
-                const { error: uploadError } = await supabase.storage.from("products").upload(fileName, file);
+                const { error: uploadError } = await supabase.storage.from("products").upload(fileName, compressed);
 
                 if (uploadError) throw uploadError;
 
@@ -128,75 +131,94 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
 
     return (
         <div className="space-y-4">
-            <div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    {images.map((url, index) => (
-                        <div key={index} className="relative group">
-                            <img src={url} alt={`Product ${index + 1}`} className="w-full h-32 object-cover rounded-lg" />
-                            {index === 0 && (
-                                <span className="absolute top-2 left-2 px-2 py-0.5 text-xs font-medium bg-blue-600 text-white rounded">
-                                    Primary
-                                </span>
-                            )}
-                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-opacity rounded-lg flex items-center justify-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => handleSetPrimary(index)}
-                                    disabled={index === 0 || disabled}
-                                    className="opacity-0 group-hover:opacity-100 px-2 py-1 text-xs text-white bg-blue-600 rounded hover:bg-blue-700 disabled:opacity-50"
-                                >
-                                    Set Primary
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleRemove(index)}
-                                    disabled={disabled}
-                                    className="opacity-0 group-hover:opacity-100 px-2 py-1 text-xs text-white bg-red-600 rounded hover:bg-red-700"
-                                >
-                                    Remove
-                                </button>
-                            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {images.map((url, index) => (
+                    <div
+                        key={index}
+                        className="relative group rounded-lg border bg-background overflow-hidden shadow-sm"
+                        style={{ borderColor: "var(--admin-border)" }}
+                    >
+                        <img
+                            src={url}
+                            alt={`Product ${index + 1}`}
+                            className="h-40 w-full object-cover"
+                        />
+                        {index === 0 && (
+                            <span className="absolute top-2 left-2 px-2 py-0.5 text-xs font-medium rounded-full"
+                                style={{ background: "var(--admin-success-light)", color: "var(--admin-success-dark)" }}
+                            >
+                                Primary
+                            </span>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between gap-2 p-2">
+                            <button
+                                type="button"
+                                onClick={() => handleSetPrimary(index)}
+                                disabled={index === 0 || disabled}
+                                className="px-2 py-1 text-xs rounded-md border text-white/90 bg-black/30 hover:bg-black/50 disabled:opacity-50"
+                            >
+                                Set primary
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleRemove(index)}
+                                disabled={disabled}
+                                className="px-2 py-1 text-xs rounded-md bg-red-600/90 text-white hover:bg-red-700"
+                            >
+                                Remove
+                            </button>
                         </div>
-                    ))}
-                    {images.length < maxImages && (
-                        <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-gray-400 transition-colors">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                multiple
-                                accept="image/*"
-                                onChange={handleFileSelect}
-                                disabled={disabled || isUploading}
-                                className="hidden"
-                            />
-                            {isUploading ? (
-                                <svg className="w-8 h-8 text-gray-400 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    </div>
+                ))}
+                {images.length < maxImages && (
+                    <label className="flex flex-col items-center justify-center h-40 border-2 border-dashed rounded-lg cursor-pointer transition-colors"
+                        style={{ borderColor: "var(--admin-border)" }}
+                    >
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={handleFileSelect}
+                            disabled={disabled || isUploading}
+                            className="hidden"
+                        />
+                        {isUploading ? (
+                            <svg className="w-8 h-8 text-muted-foreground animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                />
+                            </svg>
+                        ) : (
+                            <>
+                                <svg className="w-8 h-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path
-                                        className="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M12 4v16m8-8H4"
                                     />
                                 </svg>
-                            ) : (
-                                <>
-                                    <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M12 4v16m8-8H4"
-                                        />
-                                    </svg>
-                                    <span className="text-xs text-gray-500 mt-1">Add Image</span>
-                                </>
-                            )}
-                        </label>
-                    )}
-                </div>
-                {error && <p className="text-sm mt-2" style={{ color: "var(--admin-error)" }}>{error}</p>}
-                <p className="pf-hint mt-2">{images.length} / {maxImages} · First image is primary</p>
+                                <span className="mt-1 text-xs text-muted-foreground">Click to upload</span>
+                                <span className="mt-1 text-[11px] text-muted-foreground/80">
+                                    PNG, JPG up to 5MB
+                                </span>
+                            </>
+                        )}
+                    </label>
+                )}
             </div>
+            {error && (
+                <p className="mt-2 text-sm" style={{ color: "var(--admin-error)" }}>
+                    {error}
+                </p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+                {images.length} / {maxImages} images · Drag to reorder by setting primary first.
+            </p>
         </div>
     );
 }
