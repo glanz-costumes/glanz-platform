@@ -53,6 +53,13 @@ class OrdersRepository {
             full_name,
             email,
             phone
+          ),
+          payments (
+            id,
+            status,
+            amount,
+            gateway,
+            paid_at
           )
         ''')
         .eq('vendor_id', _vendorId);
@@ -85,6 +92,86 @@ class OrdersRepository {
       total: total,
       totalPages: totalPages,
     );
+  }
+
+  /// Order stats for the orders screen header (matches web-vendor stats).
+  Future<OrderStats> fetchOrderStats() async {
+    final res = await _client
+        .from('orders')
+        .select('id, status, total_amount, commission_amount, vendor_payable')
+        .eq('vendor_id', _vendorId);
+
+    final rows = (res as List<dynamic>?) ?? [];
+    int total = 0, pending = 0;
+    double revenue = 0, commission = 0, afterCommission = 0;
+
+    for (final r in rows.whereType<Map<String, dynamic>>()) {
+      total++;
+      if ((r['status'] as String?)?.toLowerCase() == 'pending') pending++;
+      revenue += (r['total_amount'] as num?)?.toDouble() ?? 0;
+      commission += (r['commission_amount'] as num?)?.toDouble() ?? 0;
+      afterCommission += (r['vendor_payable'] as num?)?.toDouble() ?? 0;
+    }
+
+    return OrderStats(
+      totalOrders: total,
+      pendingOrders: pending,
+      totalRevenue: revenue,
+      totalCommission: commission,
+      revenueAfterCommission: afterCommission,
+    );
+  }
+
+  /// Fetch single order with full details (for order detail screen).
+  Future<OrderDetail?> fetchOrder(String orderId) async {
+    final res = await _client
+        .from('orders')
+        .select('''
+          *,
+          order_items (
+            id,
+            product_id,
+            variant_id,
+            product_name,
+            variant_name,
+            product_image_url,
+            unit_price,
+            quantity,
+            total_price
+          ),
+          payments (
+            id,
+            amount,
+            status,
+            gateway,
+            transaction_id,
+            paid_at
+          ),
+          customer:users!orders_customer_id_fkey (
+            id,
+            full_name,
+            email,
+            phone
+          ),
+          shipping_address:addresses!orders_shipping_address_id_fkey (
+            id,
+            full_name,
+            phone,
+            address_line1,
+            address_line2,
+            landmark,
+            city,
+            state,
+            pincode,
+            country
+          )
+        ''')
+        .eq('id', orderId)
+        .eq('vendor_id', _vendorId)
+        .maybeSingle();
+
+    if (res == null) return null;
+    return OrderDetail.fromJson(res as Map<String, dynamic>);
   }
 
   /// Lightweight count using select('id') and counting in Dart.

@@ -10,36 +10,48 @@ import '../models/order_models.dart';
 class OrdersState {
   const OrdersState({
     this.items = const [],
+    this.stats,
     this.isLoading = false,
     this.errorMessage,
     this.page = 1,
     this.totalPages = 1,
+    this.total = 0,
     this.statusFilter,
+    this.search = '',
   });
 
   final List<OrderSummary> items;
+  final OrderStats? stats;
   final bool isLoading;
   final String? errorMessage;
   final int page;
   final int totalPages;
+  final int total;
   final String? statusFilter;
+  final String search;
 
   OrdersState copyWith({
     List<OrderSummary>? items,
+    OrderStats? stats,
     bool? isLoading,
     String? errorMessage,
     int? page,
     int? totalPages,
+    int? total,
     String? statusFilter,
+    String? search,
     bool clearError = false,
   }) {
     return OrdersState(
       items: items ?? this.items,
+      stats: stats ?? this.stats,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       page: page ?? this.page,
       totalPages: totalPages ?? this.totalPages,
+      total: total ?? this.total,
       statusFilter: statusFilter ?? this.statusFilter,
+      search: search ?? this.search,
     );
   }
 }
@@ -61,7 +73,23 @@ class OrdersController extends Notifier<OrdersState> {
     return load(page: 1);
   }
 
-  Future<void> load({int? page, String? status}) async {
+  void setSearch(String value) {
+    state = state.copyWith(search: value);
+  }
+
+  void setStatusFilter(String? value) {
+    state = state.copyWith(statusFilter: value?.isEmpty ?? true ? null : value);
+  }
+
+  void clearFilters() {
+    state = state.copyWith(
+      search: '',
+      statusFilter: null,
+      page: 1,
+    );
+  }
+
+  Future<void> load({int? page, String? status, String? search}) async {
     final repo = _repo;
     if (repo == null) {
       state = state.copyWith(
@@ -76,19 +104,30 @@ class OrdersController extends Notifier<OrdersState> {
       clearError: true,
       page: page ?? state.page,
       statusFilter: status ?? state.statusFilter,
+      search: search ?? state.search,
     );
 
     try {
-      final result = await repo.fetchOrders(
-        status: state.statusFilter,
-        page: state.page,
-        limit: 20,
-      );
+      // Load stats and orders in parallel
+      final results = await Future.wait([
+        repo.fetchOrderStats(),
+        repo.fetchOrders(
+          status: state.statusFilter,
+          search: state.search.isEmpty ? null : state.search,
+          page: state.page,
+          limit: 20,
+        ),
+      ]);
+
+      final stats = results[0] as OrderStats;
+      final result = results[1] as OrderListResponse;
 
       state = state.copyWith(
         items: result.orders,
+        stats: stats,
         page: result.page,
         totalPages: result.totalPages,
+        total: result.total,
         isLoading: false,
         clearError: true,
       );
