@@ -216,7 +216,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen>
           .read(storeAppBarActionProvider.notifier)
           .setAction(
             Padding(
-              padding: const EdgeInsets.only(left: 8.0),
+              padding: const EdgeInsets.only(right: 8.0),
               child: FilledButton.icon(
                 onPressed: state.isSaving ? null : _save,
                 icon: state.isSaving

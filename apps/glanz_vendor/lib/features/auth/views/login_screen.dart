@@ -5,12 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/vendor_auth_controller.dart';
 
 /// Views supported by the login screen (mirrors web-vendor).
-enum _LoginView {
-  login,
-  forgotEmail,
-  forgotOtp,
-  forgotReset,
-}
+enum _LoginView { login, forgotEmail, forgotOtp, forgotReset }
 
 /// Vendor login screen.
 ///
@@ -71,16 +66,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final state = _authState;
     if (success && state.isVendor) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login successful')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Login successful')));
       // No manual navigation here.
       // `AuthGate` listens to auth state and will swap
       // the UI to `DashboardShell` automatically.
     } else if (state.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
     }
   }
 
@@ -92,15 +87,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
 
     if (message == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to send OTP')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to send OTP')));
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
 
     setState(() {
       _view = _LoginView.forgotOtp;
@@ -121,9 +116,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _view = _LoginView.forgotReset;
       });
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
@@ -134,9 +129,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final confirmPassword = _confirmPasswordController.text;
 
     if (newPassword != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Passwords do not match')));
       return;
     }
 
@@ -158,9 +153,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _view = _LoginView.login;
       });
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
@@ -220,10 +215,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           flex: 10,
                           child: _buildBrandingPanel(isMobile: false),
                         ),
-                        Expanded(
-                          flex: 12,
-                          child: _buildFormPanel(authState),
-                        ),
+                        Expanded(flex: 12, child: _buildFormPanel(authState)),
                       ],
                     ),
             );
@@ -253,8 +245,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const TextSpan(text: ' · '),
                           TextSpan(
-                            text:
-                                '© ${DateTime.now().year} Glanz Costumes',
+                            text: '© ${DateTime.now().year} Glanz Costumes',
                           ),
                         ],
                       ),
@@ -275,9 +266,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: const BoxDecoration(
         color: Color(0xFF1E40AF), // --admin-secondary-dark
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(24),
-          bottomLeft: Radius.circular(24),
+        borderRadius: BorderRadius.all(
+          Radius.circular(24),
+          // topLeft: Radius.circular(24),
+          // bottomLeft: Radius.circular(24),
         ),
       ),
       child: Column(
@@ -292,7 +284,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(28),
               ),
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(7),
               child: Image.network(
                 'https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png',
                 fit: BoxFit.contain,
@@ -311,10 +303,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 4),
           const Text(
             'Vendor Portal',
-            style: TextStyle(
-              color: Color(0xCCFFFFFF),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
           ),
           const SizedBox(height: 24),
           const _FeatureList(),
@@ -420,11 +409,7 @@ class _FeatureList extends StatelessWidget {
                   color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.check,
-                  size: 16,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.check, size: 16, color: Colors.white),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -596,10 +581,7 @@ class _ForgotEmailView extends StatelessWidget {
         const SizedBox(height: 4),
         const Text(
           'Enter your email to receive a verification code.',
-          style: TextStyle(
-            fontSize: 13,
-            color: Color(0xFF6D7175),
-          ),
+          style: TextStyle(fontSize: 13, color: Color(0xFF6D7175)),
         ),
         const SizedBox(height: 24),
         Form(
@@ -609,9 +591,7 @@ class _ForgotEmailView extends StatelessWidget {
               TextFormField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email address',
-                ),
+                decoration: const InputDecoration(labelText: 'Email address'),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter your email';
@@ -684,10 +664,7 @@ class _ForgotOtpView extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'We sent a code to $email',
-          style: const TextStyle(
-            fontSize: 13,
-            color: Color(0xFF6D7175),
-          ),
+          style: const TextStyle(fontSize: 13, color: Color(0xFF6D7175)),
         ),
         const SizedBox(height: 24),
         Form(
@@ -703,9 +680,7 @@ class _ForgotOtpView extends StatelessWidget {
                   labelText: 'Verification code',
                   counterText: '',
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 validator: (value) {
                   if (value == null || value.trim().length != 6) {
                     return 'Enter the 6-digit code';
@@ -791,10 +766,7 @@ class _ForgotResetView extends StatelessWidget {
         const SizedBox(height: 4),
         const Text(
           'Enter your new password.',
-          style: TextStyle(
-            fontSize: 13,
-            color: Color(0xFF6D7175),
-          ),
+          style: TextStyle(fontSize: 13, color: Color(0xFF6D7175)),
         ),
         const SizedBox(height: 24),
         Form(
@@ -872,5 +844,3 @@ class _ForgotResetView extends StatelessWidget {
     );
   }
 }
-
-
