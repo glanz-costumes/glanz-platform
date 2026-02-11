@@ -56,6 +56,11 @@ class VendorAuthController extends Notifier<VendorAuthState> {
 
   VendorAuthRepository get _repo => ref.read(vendorAuthRepositoryProvider);
 
+  /// Reset to logged-out state (e.g. on timeout).
+  void resetToLoggedOut() {
+    state = const VendorAuthState();
+  }
+
   /// Check current user + membership; used by guards.
   Future<void> checkUser() async {
     state = state.copyWith(isLoading: true, clearError: true);

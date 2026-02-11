@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -25,6 +26,18 @@ class VendorAuthRepository {
     required String email,
     required String password,
   }) async {
+    try {
+      return await _signInWithPasswordImpl(email: email, password: password)
+          .timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw AuthException('Connection timed out. Please check your network.');
+    }
+  }
+
+  Future<(VendorUser, VendorMembership)> _signInWithPasswordImpl({
+    required String email,
+    required String password,
+  }) async {
     final response = await _client.auth.signInWithPassword(
       email: email.trim().toLowerCase(),
       password: password,
@@ -35,12 +48,22 @@ class VendorAuthRepository {
       throw AuthException('Authentication failed');
     }
 
-    // Look up user in `users` table (role, full_name)
-    final userRow = await _client
-        .from('users')
-        .select('id, email, role, full_name')
-        .eq('id', authUser.id)
-        .maybeSingle();
+    // Look up user + membership in parallel (both use authUser.id)
+    final results = await Future.wait([
+      _client
+          .from('users')
+          .select('id, email, role, full_name')
+          .eq('id', authUser.id)
+          .maybeSingle(),
+      _client
+          .from('vendor_members')
+          .select('id, vendor_id, role')
+          .eq('user_id', authUser.id)
+          .maybeSingle(),
+    ]);
+
+    final userRow = results[0];
+    final membershipRow = results[1];
 
     if (userRow == null) {
       await _client.auth.signOut();
@@ -51,13 +74,6 @@ class VendorAuthRepository {
       await _client.auth.signOut();
       throw AuthException('Access denied. This account is not a vendor.');
     }
-
-    // Check vendor membership
-    final membershipRow = await _client
-        .from('vendor_members')
-        .select('id, vendor_id, role')
-        .eq('user_id', authUser.id)
-        .maybeSingle();
 
     if (membershipRow == null) {
       await _client.auth.signOut();
