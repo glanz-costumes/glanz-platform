@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../controllers/orders_controller.dart';
 import '../data/invoice_service.dart';
 import '../models/order_models.dart';
@@ -148,10 +149,18 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         vendor: profile,
       );
       if (!mounted) return;
+
+      // Show system notification like Flipkart / Amazon
+      await NotificationService.showDownloadComplete(
+        title: 'Invoice Downloaded',
+        body: 'Invoice #${order.orderNumber} saved to Downloads',
+        filePath: file.path,
+      );
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Invoice saved to ${file.path}'),
-          duration: const Duration(seconds: 4),
+        const SnackBar(
+          content: Text('Invoice downloaded successfully'),
+          duration: Duration(seconds: 3),
         ),
       );
     } catch (e) {
