@@ -12,6 +12,7 @@ import '../../analytics/views/analytics_screen.dart';
 import '../../store/controllers/store_controller.dart';
 import '../../members/controllers/members_controller.dart';
 import '../../members/views/members_screen.dart';
+import '../controllers/dashboard_controller.dart';
 import 'dashboard_screen.dart';
 
 /// High-level shell for vendor dashboard with sidebar navigation.
@@ -42,6 +43,19 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   Widget build(BuildContext context) {
     final authState = ref.watch(vendorAuthControllerProvider);
     final isMobile = MediaQuery.of(context).size.width < 800;
+
+    // Register navigate callback for dashboard quick actions (defer to avoid modifying provider during build)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(dashboardShellNavigateProvider.notifier).setNavigate((index) {
+        if (mounted) {
+          if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+            Navigator.of(context).pop();
+          }
+          setState(() => _selectedIndex = index);
+        }
+      });
+    });
 
     // If auth state says user is no longer a vendor,
     // let `AuthGate` rebuild the tree instead of navigating here.

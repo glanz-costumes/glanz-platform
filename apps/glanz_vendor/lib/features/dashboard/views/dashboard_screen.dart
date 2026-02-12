@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/dashboard_controller.dart';
 import '../models/dashboard_models.dart';
 import '../../auth/controllers/vendor_auth_controller.dart';
+import '../../products/views/add_product_screen.dart';
 import '../../store/controllers/store_controller.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -479,7 +480,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Add product',
               primary: true,
               onTap: () {
-                // TODO: products new
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductScreen()),
+                );
               },
             ),
             tile(
@@ -487,7 +490,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Manage orders',
               primary: false,
               onTap: () {
-                // TODO: orders list
+                ref.read(dashboardShellNavigateProvider)?.call(3);
               },
             ),
             tile(
@@ -495,7 +498,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Store settings',
               primary: false,
               onTap: () {
-                // TODO: store screen
+                ref.read(dashboardShellNavigateProvider)?.call(1);
               },
             ),
             tile(
@@ -503,7 +506,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Analytics',
               primary: false,
               onTap: () {
-                // TODO: analytics screen
+                ref.read(dashboardShellNavigateProvider)?.call(4);
               },
             ),
           ],

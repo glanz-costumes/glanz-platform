@@ -110,3 +110,17 @@ final dashboardControllerProvider =
   DashboardController.new,
 );
 
+/// Callback for dashboard shell to switch tabs. Set by [DashboardShell], used by quick actions.
+class DashboardShellNavigateNotifier
+    extends Notifier<void Function(int index)?> {
+  @override
+  void Function(int index)? build() => null;
+
+  void setNavigate(void Function(int index)? cb) => state = cb;
+}
+
+final dashboardShellNavigateProvider =
+    NotifierProvider<DashboardShellNavigateNotifier, void Function(int index)?>(
+  DashboardShellNavigateNotifier.new,
+);
+
