@@ -475,17 +475,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             tile(
-              icon: Icons.add,
-              label: 'Create order',
-              primary: true,
-              onTap: () {
-                // TODO: orders create
-              },
-            ),
-            tile(
               icon: Icons.inventory_2_outlined,
               label: 'Add product',
-              primary: false,
+              primary: true,
               onTap: () {
                 // TODO: products new
               },

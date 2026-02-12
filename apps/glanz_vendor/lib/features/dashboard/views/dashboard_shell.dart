@@ -6,7 +6,6 @@ import '../../auth/controllers/vendor_auth_controller.dart';
 import '../../store/views/store_screen.dart';
 import '../../products/views/products_screen.dart';
 import '../../orders/views/orders_screen.dart';
-import '../../orders/views/create_order_screen.dart';
 import '../../products/views/add_product_screen.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
@@ -78,17 +77,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
               foregroundColor: Colors.white,
             )
           : _selectedIndex == 3
-              ? FloatingActionButton.extended(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Create order'),
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                )
+              ? null // Create order FAB hidden (not in use; restore: add CreateOrderScreen import, replace null with FAB)
               : _selectedIndex == 5 &&
                       ref.watch(membersControllerProvider).currentUserRole ==
                           'owner'
@@ -340,17 +329,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
               foregroundColor: Colors.white,
             )
           : _selectedIndex == 3
-              ? FloatingActionButton.extended(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Create order'),
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                )
+              ? null // Create order FAB hidden (not in use; restore: add CreateOrderScreen import, replace null with FAB)
               : _selectedIndex == 5 &&
                       ref.watch(membersControllerProvider).currentUserRole ==
                           'owner'
