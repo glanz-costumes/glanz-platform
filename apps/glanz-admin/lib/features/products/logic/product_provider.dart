@@ -36,15 +36,17 @@ class ProductProvider with ChangeNotifier {
     if (refresh) {
       _page = 1;
       // Load from cache first for immediate display
-      final cached = await _repository.fetchProducts(page: 1); 
-      // This will return cache if remote fails, but we want to SHOW cache while fetching
-      // Actually, since fetchProducts in repo returns remote OR cache on error
-      // Let's modify Repo to separate them or use a safer approach in Provider
+      final cachedResult = await _repository.fetchProducts(page: 1);
+      final List<Product> localProducts = cachedResult['products'] as List<Product>;
       
-      final localProducts = (await _repository.fetchProducts(page: 1))['products'] as List<Product>;
       if (localProducts.isNotEmpty) {
-        _products = localProducts;
-        _total = localProducts.length;
+        if (_categoryId != null && _categoryId != 'all') {
+          // Filter cache locally if a category is selected for immediate display
+          _products = localProducts.where((p) => p.categoryId == _categoryId).toList();
+        } else {
+          _products = localProducts;
+        }
+        _total = _products.length;
         notifyListeners();
       }
     } else if (!hasNextPage && _products.isNotEmpty) {
@@ -92,6 +94,12 @@ class ProductProvider with ChangeNotifier {
 
   void setCategoryFilter(String? categoryId) {
     _categoryId = categoryId;
+    fetchProducts(refresh: true);
+  }
+
+  void clearFilters() {
+    _search = '';
+    _categoryId = null;
     fetchProducts(refresh: true);
   }
 

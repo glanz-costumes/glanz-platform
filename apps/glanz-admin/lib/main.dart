@@ -8,7 +8,7 @@ import 'package:glanz_admin/features/dashboard/logic/dashboard_provider.dart';
 import 'package:glanz_admin/features/orders/logic/order_provider.dart';
 import 'package:glanz_admin/features/orders/data/repositories/order_repository.dart';
 import 'package:glanz_admin/features/products/logic/product_provider.dart';
-import 'package:glanz_admin/features/products/logic/category_provider.dart';
+import 'package:glanz_admin/features/categories/logic/category_provider.dart';
 import 'package:glanz_admin/features/products/data/repositories/product_repository.dart';
 import 'package:glanz_admin/features/vendors/data/repositories/vendor_repository.dart';
 import 'package:glanz_admin/features/vendors/logic/vendor_provider.dart';
@@ -20,7 +20,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:glanz_admin/features/vendors/data/models/vendor_model.dart';
 import 'package:glanz_admin/features/products/data/models/product_model.dart';
-import 'package:glanz_admin/features/products/data/models/category_model.dart';
+import 'package:glanz_admin/features/categories/data/models/category_model.dart';
 import 'package:glanz_admin/features/orders/data/models/order_model.dart';
 import 'package:glanz_admin/features/dashboard/data/models/dashboard_stats_model.dart';
 import 'package:glanz_admin/features/dashboard/data/models/order_summary_model.dart';

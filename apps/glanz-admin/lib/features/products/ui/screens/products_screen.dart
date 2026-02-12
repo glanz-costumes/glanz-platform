@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../logic/product_provider.dart';
-import '../../logic/category_provider.dart';
+import '../../../categories/logic/category_provider.dart';
 import '../widgets/products_list_tab.dart';
-import '../widgets/categories_list_tab.dart';
+import '../../../categories/ui/screens/categories_list_screen.dart';
 
 class ProductsScreen extends StatelessWidget {
   const ProductsScreen({super.key});

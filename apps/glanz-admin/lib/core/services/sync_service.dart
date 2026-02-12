@@ -2,7 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'cache_service.dart';
 import '../../features/vendors/data/models/vendor_model.dart';
 import '../../features/products/data/models/product_model.dart';
-import '../../features/products/data/models/category_model.dart';
+import '../../features/categories/data/models/category_model.dart';
 import '../../features/orders/data/models/order_model.dart';
 
 class SyncService {

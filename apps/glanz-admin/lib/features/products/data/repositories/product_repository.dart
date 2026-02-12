@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/product_model.dart';
-import '../models/category_model.dart';
+import '../../../categories/data/models/category_model.dart';
 import '../../../../core/services/cache_service.dart';
 
 class ProductRepository {
