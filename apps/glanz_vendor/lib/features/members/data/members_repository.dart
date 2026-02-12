@@ -10,8 +10,8 @@ import '../models/member_models.dart';
 /// Repository for vendor team members.
 ///
 /// - READ (fetchMembers) queries Supabase directly – always works.
-/// - WRITE (add/update/remove) uses the vendor web API because creating
-///   users and updating auth credentials requires admin/service-role access.
+/// - ADD (addMember) uses SQL RPC – handles both existing and new users.
+/// - UPDATE/REMOVE use vendor web API (or Supabase fallback for remove).
 class MembersRepository {
   MembersRepository(this._client, this._vendorId, this._currentUserId, this._api);
 
@@ -66,7 +66,7 @@ class MembersRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // WRITE – vendor web API (needs admin privileges)
+  // WRITE – SQL RPC (handles both existing and new users)
   // ---------------------------------------------------------------------------
 
   Future<({VendorMember member, bool isNewUser})> addMember({
@@ -75,17 +75,39 @@ class MembersRepository {
     String? fullName,
     String? password,
   }) async {
-    final payload = <String, dynamic>{
-      'email': email.trim().toLowerCase(),
-      'role': role,
-    };
-    if (fullName != null && fullName.isNotEmpty) payload['fullName'] = fullName;
-    if (password != null && password.isNotEmpty) payload['password'] = password;
+    final emailTrim = email.trim().toLowerCase();
+    final roleVal = role.toLowerCase();
+    if (roleVal != 'admin' && roleVal != 'basic') {
+      throw Exception('Invalid role. Must be admin or basic');
+    }
 
-    final body = await _api.post(_apiBase, payload);
-    final member = VendorMember.fromJson(body['member'] as Map<String, dynamic>);
-    final isNewUser = body['isNewUser'] as bool? ?? false;
-    return (member: member, isNewUser: isNewUser);
+    try {
+      final params = <String, dynamic>{
+        'p_email': emailTrim,
+        'p_role': roleVal,
+      };
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        params['p_full_name'] = fullName.trim();
+      }
+      if (password != null && password.isNotEmpty) {
+        params['p_password'] = password;
+      }
+
+      final rpcResult = await _client.rpc(
+        'add_vendor_member',
+        params: params,
+      );
+      final body = rpcResult as Map<String, dynamic>?;
+      if (body != null && body.containsKey('member')) {
+        final member =
+            VendorMember.fromJson(body['member'] as Map<String, dynamic>);
+        final isNewUser = body['isNewUser'] as bool? ?? false;
+        return (member: member, isNewUser: isNewUser);
+      }
+      throw Exception('Failed to add member');
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
   }
 
   Future<VendorMember> updateMember(
