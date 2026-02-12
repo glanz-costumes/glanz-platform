@@ -200,7 +200,7 @@ class ProductsRepository {
         })
         .select()
         .single();
-    return ProductVariant.fromJson(res as Map<String, dynamic>);
+    return ProductVariant.fromJson(Map<String, dynamic>.from(res as Map));
   }
 
   /// Update variant.
@@ -219,6 +219,130 @@ class ProductsRepository {
         .update({'is_deleted': true})
         .eq('id', variantId)
         .eq('product_id', productId);
+  }
+
+  /// Generate unique slug from product name (mirrors web domain/products/utils.ts).
+  String _generateSlug(String name, List<String> existingSlugs) {
+    final baseSlug = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-|-$'), '');
+    if (!existingSlugs.contains(baseSlug)) return baseSlug;
+    var counter = 1;
+    var slug = '$baseSlug-$counter';
+    while (existingSlugs.contains(slug)) {
+      counter++;
+      slug = '$baseSlug-$counter';
+    }
+    return slug;
+  }
+
+  /// Calculate total stock from variants.
+  int _calculateTotalStock(List<Map<String, dynamic>>? variants) {
+    if (variants == null || variants.isEmpty) return 0;
+    return variants.fold<int>(
+      0,
+      (sum, v) => sum + ((v['stock_quantity'] as num?)?.toInt() ?? 0),
+    );
+  }
+
+  /// Create new product (mirrors web API POST /api/products).
+  Future<ProductSummary> createProduct(Map<String, dynamic> data) async {
+    final name = (data['name'] as String?)?.trim() ?? '';
+    if (name.isEmpty) throw Exception('Product name is required');
+
+    final basePrice = (data['base_price'] as num?)?.toDouble();
+    if (basePrice == null || basePrice < 0) {
+      throw Exception('Valid base price is required');
+    }
+
+    final existingSlugs = await _client
+        .from('products')
+        .select('slug')
+        .eq('vendor_id', _vendorId)
+        .like('slug', '${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}%');
+    final slugs = (existingSlugs as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map((r) => r['slug'] as String? ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList() ??
+        [];
+    final slug = _generateSlug(name, slugs);
+
+    final variants = data['variants'] as List<dynamic>?;
+    final variantMaps = variants
+            ?.whereType<Map<String, dynamic>>()
+            .toList() ??
+        [];
+    final totalStock = _calculateTotalStock(variantMaps);
+
+    final productData = <String, dynamic>{
+      'vendor_id': _vendorId,
+      'name': name,
+      'slug': slug,
+      'description': (data['description'] as String?)?.trim(),
+      'short_description': (data['short_description'] as String?)?.trim(),
+      'category_id': data['category_id'],
+      'base_price': basePrice,
+      'compare_at_price': data['compare_at_price'] != null
+          ? (data['compare_at_price'] as num).toDouble()
+          : null,
+      'primary_image_url': data['primary_image_url'],
+      'image_urls': data['image_urls'] ?? [],
+      'gender': data['gender'] ?? [],
+      'age_group': data['age_group'] ?? [],
+      'tags': data['tags'] ?? [],
+      'track_inventory': data['track_inventory'] ?? true,
+      'total_stock': totalStock,
+      'low_stock_threshold': data['low_stock_threshold'] ?? 5,
+      'is_active': data['is_active'] ?? true,
+      'is_deleted': false,
+      'meta_title': (data['meta_title'] as String?)?.trim(),
+      'meta_description': (data['meta_description'] as String?)?.trim(),
+    };
+
+    final res = await _client
+        .from('products')
+        .insert(productData)
+        .select('''
+          id, name, slug, primary_image_url, base_price, compare_at_price,
+          is_active, total_stock, track_inventory, low_stock_threshold,
+          created_at, updated_at, category_id,
+          category:categories(id, name, slug),
+          variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
+        ''')
+        .single();
+
+    final productId = res['id'] as String;
+
+    if (variantMaps.isNotEmpty) {
+      final basePriceVal = basePrice;
+      final variantRecords = variantMaps.map((v) => {
+            'product_id': productId,
+            'sku': v['sku'],
+            'name': v['name'] ?? 'Variant',
+            'size': v['size'],
+            'color': v['color'],
+            'style': v['style'],
+            'material': v['material'],
+            'price': (v['price'] as num?)?.toDouble() ?? basePriceVal,
+            'compare_at_price': v['compare_at_price'] != null
+                ? (v['compare_at_price'] as num).toDouble()
+                : null,
+            'stock_quantity': (v['stock_quantity'] as num?)?.toInt() ?? 0,
+            'is_available': v['is_available'] ?? true,
+            'image_url': v['image_url'],
+          }).toList();
+      await _client.from('product_variants').insert(variantRecords);
+    }
+
+    final row = Map<String, dynamic>.from(res as Map);
+    final variantsRes = (row['variants'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .where((v) => v['is_deleted'] != true)
+            .toList() ??
+        [];
+    return ProductSummary.fromJson({...row, 'variants': variantsRes});
   }
 
   /// Upload product image to Supabase Storage (products bucket).
