@@ -9,6 +9,54 @@ import '../../../widgets/segmented_tab_bar.dart';
 import '../controllers/products_controller.dart';
 import '../models/product_models.dart';
 
+class _SizeChartTableCell extends StatefulWidget {
+  final String value;
+  final void Function(String) onChanged;
+
+  const _SizeChartTableCell({required this.value, required this.onChanged});
+
+  @override
+  State<_SizeChartTableCell> createState() => _SizeChartTableCellState();
+}
+
+class _SizeChartTableCellState extends State<_SizeChartTableCell> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.value);
+  }
+
+  @override
+  void didUpdateWidget(_SizeChartTableCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && _controller.text != widget.value) {
+      _controller.text = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: _controller,
+      decoration: const InputDecoration(
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        border: OutlineInputBorder(),
+      ),
+      style: const TextStyle(fontSize: 12),
+      onChanged: widget.onChanged,
+    );
+  }
+}
+
 class _VariantTextField extends StatefulWidget {
   final String value;
   final String label;
@@ -1002,6 +1050,38 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     });
   }
 
+  Widget _tableHeaderCell(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF202223)),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  Widget _tableCell({required String value, required void Function(String) onChanged}) {
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: _SizeChartTableCell(
+        value: value,
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  Widget _tableRemoveCell(VoidCallback onRemove) {
+    return Center(
+      child: IconButton(
+        icon: const Icon(Icons.close, size: 18, color: Color(0xFFEF4444)),
+        onPressed: onRemove,
+        padding: const EdgeInsets.all(4),
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+
   Widget _buildSizeChartTableSection() {
     return Column(
       key: ValueKey('sizechart-${_sizeChartColumns.length}-${_sizeChartRows.length}-$_selectedSizeChartTemplateId'),
@@ -1142,90 +1222,94 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             ),
           )
         else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-              columns: [
-                const DataColumn(label: Text('Size', style: TextStyle(fontWeight: FontWeight.w600))),
-                ..._sizeChartColumns.map((c) => DataColumn(
-                  label: Text(c['label']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                )),
-                const DataColumn(label: SizedBox.shrink()),
-              ],
-              rows: _sizeChartRows.asMap().entries.map((entry) {
-              final i = entry.key;
-              final row = entry.value;
-              return DataRow(
-                cells: [
-                  DataCell(
-                    SizedBox(
-                      width: 60,
-                      child: TextFormField(
-                        initialValue: row['size']?.toString() ?? '',
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          border: OutlineInputBorder(),
-                        ),
-                        style: const TextStyle(fontSize: 12),
-                        onChanged: (val) {
-                          setState(() {
-                            if (i < _sizeChartRows.length) _sizeChartRows[i]['size'] = val;
-                          });
-                        },
-                      ),
-                    ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final colCount = 1 + _sizeChartColumns.length + 1;
+              return Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Table(
+                  columnWidths: {
+                    for (var i = 0; i < colCount; i++)
+                      i: i == colCount - 1
+                          ? const FixedColumnWidth(44)
+                          : FlexColumnWidth(1),
+                  },
+                  border: TableBorder.symmetric(
+                    inside: const BorderSide(color: Color(0xFFE2E8F0)),
+                    outside: BorderSide.none,
                   ),
-                  ..._sizeChartColumns.map((col) {
-                    final key = col['key']!;
-                    final val = row[key]?.toString() ?? '';
-                    return DataCell(
-                      SizedBox(
-                        width: 60,
-                        child: TextFormField(
-                          initialValue: val,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            border: OutlineInputBorder(),
+                  children: [
+                    TableRow(
+                      decoration: const BoxDecoration(color: Color(0xFFF8FAFC)),
+                      children: [
+                        _tableHeaderCell('Size'),
+                        ..._sizeChartColumns.map((c) => _tableHeaderCell(c['label']?.toString() ?? '')),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
+                    ..._sizeChartRows.asMap().entries.map((entry) {
+                      final i = entry.key;
+                      final row = entry.value;
+                      return TableRow(
+                        decoration: BoxDecoration(
+                          color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                        ),
+                        children: [
+                          _tableCell(
+                            value: row['size']?.toString() ?? '',
+                            onChanged: (v) {
+                              if (i < _sizeChartRows.length) {
+                                setState(() => _sizeChartRows[i]['size'] = v);
+                              }
+                            },
                           ),
-                          style: const TextStyle(fontSize: 12),
-                          onChanged: (v) {
+                          ..._sizeChartColumns.map((col) {
+                            final key = col['key']!;
+                            final val = row[key]?.toString() ?? '';
+                            return _tableCell(
+                              value: val,
+                              onChanged: (v) {
+                                if (i < _sizeChartRows.length) {
+                                  setState(() => _sizeChartRows[i][key] = v);
+                                }
+                              },
+                            );
+                          }),
+                          _tableRemoveCell(() {
                             setState(() {
-                              if (i < _sizeChartRows.length) _sizeChartRows[i][key] = v;
+                              _selectedSizeChartTemplateId = null;
+                              _sizeChartRows = [..._sizeChartRows]..removeAt(i);
                             });
-                          },
-                        ),
-                      ),
-                    );
-                  }),
-                  DataCell(
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 18, color: Color(0xFFEF4444)),
-                      onPressed: () {
-                        setState(() {
-                          _selectedSizeChartTemplateId = null;
-                          _sizeChartRows = [..._sizeChartRows]..removeAt(i);
-                        });
-                      },
-                    ),
-                  ),
-                ],
+                          }),
+                        ],
+                      );
+                    }),
+                  ],
+                ),
               );
-            }).toList(),
-            ),
+            },
           ),
         const SizedBox(height: 16),
-        const Text('Measurement guidelines', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+        const Text(
+          'Measurement guidelines',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF202223)),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: _sizeChartGuidelinesController,
           decoration: const InputDecoration(
-            hintText: 'Describe how to measure chest, shoulder, length, etc.',
+            hintText: 'Describe how to measure chest, shoulder, length, etc. This text is shown under the table on the product page.',
             border: OutlineInputBorder(),
+            alignLabelWithHint: true,
           ),
           maxLines: 4,
+          minLines: 4,
         ),
       ],
     );
