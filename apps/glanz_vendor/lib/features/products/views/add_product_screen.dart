@@ -298,6 +298,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   bool _submitting = false;
   bool _uploadingImage = false;
   bool _uploadingSizeChart = false;
+  String? _uploadingVariantId;
   bool _hasVariants = false;
   List<_VariantForm> _variants = [];
   int _variantIdCounter = 0;
@@ -383,6 +384,28 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
 
   void _removeImage(int index) {
     setState(() => _imageUrls = [..._imageUrls]..removeAt(index));
+  }
+
+  Future<void> _pickAndUploadVariantImage(String variantId) async {
+    final repo = ref.read(productsRepositoryProvider);
+    if (repo == null) return;
+    setState(() => _uploadingVariantId = variantId);
+    try {
+      final picker = ImagePicker();
+      final x = await picker.pickImage(source: ImageSource.gallery);
+      if (x == null || !mounted) return;
+      final file = File(x.path);
+      final url = await repo.uploadProductImage(file);
+      if (mounted) _updateVariant(variantId, 'imageUrl', url);
+    } catch (e) {
+      if (mounted) _showToast(context, 'Failed to upload variant image', isSuccess: false);
+    } finally {
+      if (mounted) setState(() => _uploadingVariantId = null);
+    }
+  }
+
+  void _removeVariantImage(String variantId) {
+    _updateVariant(variantId, 'imageUrl', '');
   }
 
   void _setPrimaryImage(int index) {
@@ -1583,6 +1606,71 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     style: TextButton.styleFrom(foregroundColor: const Color(0xFFEF4444)),
                                     child: const Text('Remove'),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Text('Photo (optional)', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                  const SizedBox(width: 12),
+                                  if (v.imageUrl.isNotEmpty)
+                                    Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: Image.network(
+                                            v.imageUrl,
+                                            width: 56,
+                                            height: 56,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) => Container(
+                                              width: 56,
+                                              height: 56,
+                                              color: const Color(0xFFF1F5F9),
+                                              child: const Icon(Icons.broken_image, color: Color(0xFF94A3B8)),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: -4,
+                                          right: -4,
+                                          child: GestureDetector(
+                                            onTap: () => _removeVariantImage(v.id),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFEF4444),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    GestureDetector(
+                                      onTap: _uploadingVariantId != null ? null : () => _pickAndUploadVariantImage(v.id),
+                                      child: Container(
+                                        width: 56,
+                                        height: 56,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                                        ),
+                                        child: _uploadingVariantId == v.id
+                                            ? const Center(
+                                                child: SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                ),
+                                              )
+                                            : const Icon(Icons.add_photo_alternate, size: 24, color: Color(0xFF94A3B8)),
+                                      ),
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 8),
