@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../controllers/orders_controller.dart';
+import '../data/invoice_service.dart';
 import '../models/order_models.dart';
+import '../../store/controllers/store_controller.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -20,6 +22,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   String? _error;
   bool _updating = false;
   String? _updateError;
+  bool _isDownloadingInvoice = false;
 
   final _trackingController = TextEditingController();
   final _trackingUrlController = TextEditingController();
@@ -105,6 +108,61 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final ampm = local.hour >= 12 ? 'PM' : 'AM';
     final min = local.minute.toString().padLeft(2, '0');
     return '${_formatDate(d)}, ${hour}:$min $ampm';
+  }
+
+  bool _isInvoiceReady(OrderDetail order) {
+    final payment = order.payments.isNotEmpty ? order.payments.first : null;
+    final s = payment?.status?.toLowerCase();
+    return s == 'completed' || s == 'paid';
+  }
+
+  Future<void> _downloadInvoice() async {
+    final order = _order;
+    if (order == null || !_isInvoiceReady(order)) return;
+    var profile = ref.read(storeControllerProvider).profile;
+    if (profile == null) {
+      await ref.read(storeControllerProvider.notifier).loadProfile();
+      if (!mounted) return;
+      profile = ref.read(storeControllerProvider).profile;
+    }
+    if (profile == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Store profile not loaded')),
+        );
+      }
+      return;
+    }
+    if (order.orderItems.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order has no items')),
+        );
+      }
+      return;
+    }
+    setState(() => _isDownloadingInvoice = true);
+    try {
+      final file = await InvoiceService.saveInvoice(
+        order: order,
+        vendor: profile,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invoice saved to ${file.path}'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to generate invoice: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDownloadingInvoice = false);
+    }
   }
 
   String _formatPaymentStatus(String? status) {
@@ -396,6 +454,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             color: Color(0xFF1A1F36),
           ),
         ),
+        actions: [
+          if (_isInvoiceReady(order))
+            IconButton(
+              onPressed: _isDownloadingInvoice ? null : _downloadInvoice,
+              icon: _isDownloadingInvoice
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_outlined),
+              tooltip: 'Download invoice',
+            ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _load,

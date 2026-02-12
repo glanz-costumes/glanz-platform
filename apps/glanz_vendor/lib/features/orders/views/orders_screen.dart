@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/orders_controller.dart';
+import '../data/invoice_service.dart';
 import '../models/order_models.dart';
+import '../../store/controllers/store_controller.dart';
 import 'order_detail_screen.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
@@ -92,6 +94,67 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final s = status.toLowerCase();
     if (s == 'completed' || s == 'paid') return 'Paid';
     return status[0].toUpperCase() + status.substring(1);
+  }
+
+  bool _isInvoiceReady(OrderSummary order) {
+    final s = order.paymentStatus?.toLowerCase();
+    return s == 'completed' || s == 'paid';
+  }
+
+  Future<void> _downloadInvoice(OrderSummary order) async {
+    if (!_isInvoiceReady(order)) return;
+    final repo = ref.read(ordersRepositoryProvider);
+    if (repo == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load order')),
+        );
+      }
+      return;
+    }
+    var profile = ref.read(storeControllerProvider).profile;
+    if (profile == null) {
+      await ref.read(storeControllerProvider.notifier).loadProfile();
+      if (!mounted) return;
+      profile = ref.read(storeControllerProvider).profile;
+    }
+    if (profile == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load store profile')),
+        );
+      }
+      return;
+    }
+    try {
+      final fullOrder = await repo.fetchOrder(order.id);
+      if (fullOrder == null || !mounted) return;
+      if (fullOrder.orderItems.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Order has no items')),
+          );
+        }
+        return;
+      }
+      final file = await InvoiceService.saveInvoice(
+        order: fullOrder,
+        vendor: profile,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invoice saved to ${file.path}'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to generate invoice: $e')),
+        );
+      }
+    }
   }
 
   static const _statusOptions = [
@@ -412,6 +475,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                           statusFg: _statusFg,
                           paymentBg: _paymentBg,
                           paymentFg: _paymentFg,
+                          isInvoiceReady: _isInvoiceReady(o),
+                          onDownloadInvoice: () => _downloadInvoice(o),
                           onTap: () async {
                             await Navigator.of(context).push(
                               MaterialPageRoute(
@@ -534,6 +599,8 @@ class _OrderCard extends StatelessWidget {
     required this.statusFg,
     required this.paymentBg,
     required this.paymentFg,
+    required this.isInvoiceReady,
+    required this.onDownloadInvoice,
     required this.onTap,
   });
 
@@ -545,6 +612,8 @@ class _OrderCard extends StatelessWidget {
   final Color Function(String) statusFg;
   final Color Function(String?) paymentBg;
   final Color Function(String?) paymentFg;
+  final bool isInvoiceReady;
+  final VoidCallback onDownloadInvoice;
   final VoidCallback onTap;
 
   IconData _statusIcon(String status) {
@@ -759,7 +828,7 @@ class _OrderCard extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Bottom row: amount + payment + arrow
+                // Bottom row: amount + payment + download invoice + arrow
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
@@ -779,6 +848,19 @@ class _OrderCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      // Download invoice (when payment completed)
+                      if (isInvoiceReady) ...[
+                        IconButton(
+                          onPressed: onDownloadInvoice,
+                          icon: const Icon(Icons.download_outlined, size: 20),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          tooltip: 'Download invoice',
+                          style: IconButton.styleFrom(
+                            foregroundColor: const Color(0xFF2563EB),
+                          ),
+                        ),
+                      ],
                       // Payment badge
                       if (order.paymentStatus != null) ...[
                         Container(
