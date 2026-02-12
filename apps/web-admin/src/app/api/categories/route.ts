@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
         // Get request data
         const data = await request.json();
-        const { name, description, image_url, parent_id, event_type, is_active } = data;
+        const { name, description, image_url, banner_url, parent_id, event_type, is_active } = data;
 
         // Validate required fields
         if (!name || name.trim().length === 0) {
@@ -91,6 +91,7 @@ export async function POST(request: NextRequest) {
                 slug,
                 description: description?.trim() || null,
                 image_url: image_url || null,
+                banner_url: banner_url || null,
                 parent_id: parent_id || null,
                 event_type: event_type || null,
                 is_active: is_active ?? true,

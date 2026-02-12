@@ -1,0 +1,7 @@
+﻿Analyzing dashboard...
+
+  error - data\repositories\dashboard_repository.dart:50:24 - A value of type 'PostgrestFilterBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+  error - data\repositories\dashboard_repository.dart:55:26 - A value of type 'PostgrestFilterBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+  error - data\repositories\dashboard_repository.dart:61:20 - A value of type 'PostgrestFilterBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+
+3 issues found.

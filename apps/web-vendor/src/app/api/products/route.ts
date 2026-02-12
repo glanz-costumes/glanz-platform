@@ -32,12 +32,14 @@ export async function GET(request: NextRequest) {
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
 
-        // Slim select for list: skip description, image_urls, meta_*, etc. for faster response
+        // Slim select for list: include size chart and variant details for order creation
         const listSelect = `
             id, name, slug, primary_image_url, base_price, compare_at_price, is_active,
             total_stock, track_inventory, low_stock_threshold, created_at, updated_at, category_id,
+            short_description, description,
+            size_chart_url, size_chart_table, size_chart_columns, size_chart_guidelines,
             category:categories(id, name, slug),
-            variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
+            variants:product_variants(id, name, size, color, material, style, sku, image_url, price, stock_quantity, is_available, is_deleted)
         `;
         let query = supabase
             .from("products")
@@ -78,13 +80,18 @@ export async function GET(request: NextRequest) {
             variants: product.variants?.filter((v: { is_deleted?: boolean }) => !v.is_deleted) || [],
         }));
 
-        return NextResponse.json({
+        const response = NextResponse.json({
             products: filteredProducts,
             total: count,
             page,
             limit,
             totalPages: Math.ceil((count || 0) / limit),
         });
+
+        // Add caching headers for better performance
+        response.headers.set("Cache-Control", "private, max-age=60, stale-while-revalidate=120");
+        
+        return response;
     } catch (error) {
         console.error("Products API error:", error);
         // Log the full error details for debugging
@@ -126,6 +133,10 @@ export async function POST(request: NextRequest) {
             compare_at_price,
             primary_image_url,
             image_urls,
+            size_chart_url,
+            size_chart_table,
+            size_chart_columns,
+            size_chart_guidelines,
             gender,
             age_group,
             theme,
@@ -176,6 +187,10 @@ export async function POST(request: NextRequest) {
                 compare_at_price: compare_at_price ? parseFloat(compare_at_price) : null,
                 primary_image_url: primary_image_url || null,
                 image_urls: image_urls || [],
+                size_chart_url: size_chart_url || null,
+                size_chart_table: size_chart_table || null,
+                size_chart_columns: size_chart_columns || null,
+                size_chart_guidelines: size_chart_guidelines?.trim() || null,
                 gender: gender || [],
                 age_group: age_group || [],
                 theme: theme || [],

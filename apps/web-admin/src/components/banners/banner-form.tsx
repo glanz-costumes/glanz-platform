@@ -83,6 +83,46 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
     fetchBanner();
   }, [isEdit, bannerId]);
 
+  const compressImage = async (
+    file: File,
+    maxWidth = 1920,
+    maxHeight = 1080,
+    initialQuality = 0.85,
+    targetSizeBytes = 4.5 * 1024 * 1024
+  ): Promise<File> => {
+    return new Promise((resolve, reject) => {
+      const img = new window.Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let { width, height } = img;
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { reject(new Error("No canvas context")); return; }
+        ctx.drawImage(img, 0, 0, width, height);
+        let quality = initialQuality;
+        const tryCompress = () => {
+          canvas.toBlob((blob) => {
+            if (!blob) { reject(new Error("Compression failed")); return; }
+            if (blob.size <= targetSizeBytes || quality <= 0.3) {
+              resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg", lastModified: Date.now() }));
+            } else { quality -= 0.1; tryCompress(); }
+          }, "image/jpeg", quality);
+        };
+        tryCompress();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Failed to load image")); };
+      img.src = url;
+    });
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -92,20 +132,32 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image must be less than 5MB");
-      return;
-    }
-
     try {
       setUploading(true);
       setError(null);
+
+      // Auto-compress if over 2MB
+      let fileToUpload = file;
+      if (file.size > 2 * 1024 * 1024) {
+        try {
+          fileToUpload = await compressImage(file);
+        } catch (compressErr) {
+          console.error("Compression failed, using original:", compressErr);
+          fileToUpload = file;
+        }
+      }
+
+      if (fileToUpload.size > 5 * 1024 * 1024) {
+        setError("Image is still too large after compression. Please use a smaller image.");
+        setUploading(false);
+        return;
+      }
+
       const supabase = createBrowserClient();
-      
-      const fileExt = file.name.split(".").pop();
+      const fileExt = fileToUpload.name.split(".").pop() || "jpg";
       const fileName = `banner_${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage.from("banners").upload(fileName, file);
+      const { error: uploadError } = await supabase.storage.from("banners").upload(fileName, fileToUpload);
 
       if (uploadError) throw uploadError;
 

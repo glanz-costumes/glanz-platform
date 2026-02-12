@@ -116,7 +116,7 @@ export default function MyStorePage() {
     const [uploadingBanner, setUploadingBanner] = useState(false);
 
     const form = useForm<StoreFormValues>({
-        resolver: zodResolver(storeSchema),
+        resolver: zodResolver(storeSchema as any),
         defaultValues: {
             store_name: "",
             owner_name: "",

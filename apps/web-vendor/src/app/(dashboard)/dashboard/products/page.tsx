@@ -7,41 +7,64 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useProductsStore, Product } from "@/stores/use-products-store";
-import { useProductsQuery, productKeys, usePrefetchProductsNextPage } from "@/lib/hooks/use-products-query";
+import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { toast } from "@/stores/use-toast-store";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { Product } from "@/domain/products";
 import { ProductsToolbar } from "./_components/products-toolbar";
 import { ProductsTable } from "./_components/products-table";
 import { ProductsEmpty } from "./_components/products-empty";
 import { ProductsSkeleton } from "./_components/products-skeleton";
 import { BulkActions } from "./_components/bulk-actions";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./_components/dropdown-menu";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const ITEMS_PER_PAGE = 12;
 
+// Lazy load heavy components
 const StockManagementModalLazy = React.lazy(() =>
     import("./_components/stock-management-modal").then((m) => ({ default: m.StockManagementModal }))
 );
 
+const ProductsTableLazy = React.lazy(() =>
+    import("./_components/products-table").then((m) => ({ default: m.ProductsTable }))
+);
+
 export default function ProductsPage() {
+    const router = useRouter();
     const queryClient = useQueryClient();
-    const {
-        categories,
-        search,
-        debouncedSearch,
-        categoryFilter,
-        statusFilter,
-        currentPage,
-        setSearch,
-        setDebouncedSearch,
-        setCategoryFilter,
-        setStatusFilter,
-        setCurrentPage,
-        fetchCategories,
-        deleteProduct,
-        updateProduct,
-    } = useProductsStore();
+    const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
+
+    React.useEffect(() => {
+        fetchVendorId();
+    }, [fetchVendorId]);
+
+    // Local state for filters (no Zustand dependency)
+    const [search, setSearch] = React.useState("");
+    const [debouncedSearch, setDebouncedSearch] = React.useState("");
+    const [categoryFilter, setCategoryFilter] = React.useState("");
+    const [statusFilter, setStatusFilter] = React.useState("");
+    const [currentPage, setCurrentPage] = React.useState(1);
+    
+    // TanStack Query hooks
+    const { data: categoriesData } = useCategoriesQuery();
+    const categories = categoriesData || [];
+    const prefetchProduct = usePrefetchProduct();
+    
+    // Mutations
+    const updateProductMutation = useUpdateProductMutation();
+    const deleteProductMutation = useDeleteProductMutation();
 
     const filters = React.useMemo(
         () => ({
@@ -76,15 +99,11 @@ export default function ProductsPage() {
     const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
     const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
 
+    // Debounce search
     React.useEffect(() => {
-        const t = setTimeout(() => setDebouncedSearch(search), 300);
-        return () => clearTimeout(t);
-    }, [search, setDebouncedSearch]);
-
-    // Categories once
-    React.useEffect(() => {
-        fetchCategories();
-    }, [fetchCategories]);
+        const timer = setTimeout(() => setDebouncedSearch(search), 500);
+        return () => clearTimeout(timer);
+    }, [search]);
 
     // Clear selection when filters change
     React.useEffect(() => {
@@ -101,10 +120,9 @@ export default function ProductsPage() {
                 next.delete(id);
                 return next;
             });
-            await deleteProduct(id);
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await deleteProductMutation.mutateAsync(id);
         } catch {
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            // Error handled by mutation
         } finally {
             setDeletingProduct(null);
         }
@@ -114,10 +132,12 @@ export default function ProductsPage() {
         if (updatingStatus) return;
         setUpdatingStatus(product.id);
         try {
-            await updateProduct(product.id, { is_active: !product.is_active });
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await updateProductMutation.mutateAsync({
+                id: product.id,
+                updates: { is_active: !product.is_active },
+            });
         } catch {
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            // Error handled by mutation
         } finally {
             setUpdatingStatus(null);
         }
@@ -126,8 +146,7 @@ export default function ProductsPage() {
     const handleBulkActivate = async () => {
         const ids = Array.from(selectedProducts);
         try {
-            await Promise.all(ids.map((id) => updateProduct(id, { is_active: true })));
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await Promise.all(ids.map((id) => updateProductMutation.mutateAsync({ id, updates: { is_active: true } })));
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products activated`);
         } catch {
@@ -138,8 +157,7 @@ export default function ProductsPage() {
     const handleBulkDeactivate = async () => {
         const ids = Array.from(selectedProducts);
         try {
-            await Promise.all(ids.map((id) => updateProduct(id, { is_active: false })));
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await Promise.all(ids.map((id) => updateProductMutation.mutateAsync({ id, updates: { is_active: false } })));
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products deactivated`);
         } catch {
@@ -151,8 +169,7 @@ export default function ProductsPage() {
         const ids = Array.from(selectedProducts);
         if (!confirm(`Are you sure you want to delete ${ids.length} product(s)?`)) return;
         try {
-            await Promise.all(ids.map((id) => deleteProduct(id)));
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await Promise.all(ids.map((id) => deleteProductMutation.mutateAsync(id)));
             setSelectedProducts(new Set());
             toast.success(`${ids.length} products deleted`);
         } catch {
@@ -197,8 +214,10 @@ export default function ProductsPage() {
         }
         setUpdatingStock(stockManageProduct.id);
         try {
-            await updateProduct(stockManageProduct.id, { total_stock: parsedValue });
-            queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            await updateProductMutation.mutateAsync({
+                id: stockManageProduct.id,
+                updates: { total_stock: parsedValue },
+            });
             handleCloseStockModal();
             toast.success("Stock updated successfully");
         } catch {
@@ -260,30 +279,21 @@ export default function ProductsPage() {
     const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
 
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 md:px-6 py-6">
+        <div className="space-y-6 pb-8">
             {/* Page Header */}
-            <div className="mb-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
-                            Products
-                        </h1>
-                        <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                            Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
-                        </p>
-                    </div>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                        Products
+                    </h1>
+                    <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
+                        Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
+                    </p>
                 </div>
             </div>
 
             {/* Main Content Card */}
-            <div
-                className="rounded-xl border overflow-visible"
-                style={{
-                    borderColor: "var(--admin-border)",
-                    background: "var(--admin-bg-card)",
-                    boxShadow: "var(--admin-shadow)",
-                }}
-            >
+            <Card className="overflow-visible">
                 {/* Toolbar */}
                 <ProductsToolbar
                     search={search}
@@ -316,31 +326,33 @@ export default function ProductsPage() {
                 ) : products.length === 0 ? (
                     <ProductsEmpty hasFilters={hasActiveFilters} onClearFilters={handleClearFilters} />
                 ) : viewMode === "table" ? (
-                    <ProductsTable
-                        products={products}
-                        selectedProducts={selectedProducts}
-                        onSelectProduct={handleSelectProduct}
-                        onSelectAll={handleSelectAll}
-                        onEdit={(id) => (window.location.href = `/dashboard/products/${id}`)}
-                        onDelete={(id) => {
-                            if (!deletingProduct) {
-                                setDeleteConfirmId(id);
-                            }
-                        }}
-                        onStatusToggle={handleStatusToggle}
-                        onStockManage={handleOpenStockModal}
-                        formatCurrency={formatCurrency}
-                        formatDate={formatDate}
-                    />
+                    <React.Suspense fallback={<ProductsSkeleton />}>
+                        <ProductsTableLazy
+                            products={products}
+                            selectedProducts={selectedProducts}
+                            onSelectProduct={handleSelectProduct}
+                            onSelectAll={handleSelectAll}
+                            onEdit={(id) => router.push(`/dashboard/products/${id}`)}
+                            onDelete={(id) => {
+                                if (!deletingProduct) {
+                                    setDeleteConfirmId(id);
+                                }
+                            }}
+                            onStatusToggle={handleStatusToggle}
+                            onStockManage={handleOpenStockModal}
+                            formatCurrency={formatCurrency}
+                            formatDate={formatDate}
+                        />
+                    </React.Suspense>
                 ) : (
                     <div className="p-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {products.map((product) => (
                                 <ProductGridCard
                                     key={product.id}
                                     product={product}
                                     formatCurrency={formatCurrency}
-                                    onEdit={() => (window.location.href = `/dashboard/products/${product.id}`)}
+                                    onEdit={() => router.push(`/dashboard/products/${product.id}`)}
                                     onDelete={() => {
                                         if (!deletingProduct) {
                                             setDeleteConfirmId(product.id);
@@ -364,109 +376,38 @@ export default function ProductsPage() {
                             Page {currentPage} of {totalPages}
                         </div>
                         <div className="flex items-center gap-2">
-                            <button
+                            <Button
+                                variant="outline"
+                                size="sm"
                                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                                 disabled={currentPage === 1}
-                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                style={{
-                                    background: "var(--admin-bg-card)",
-                                    borderColor: "var(--admin-border)",
-                                    color: "var(--admin-text)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (!e.currentTarget.disabled) {
-                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-card)";
-                                }}
                             >
                                 Previous
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
                                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                                 disabled={currentPage === totalPages}
-                                className="px-3 py-1.5 text-sm font-medium rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                style={{
-                                    background: "var(--admin-bg-card)",
-                                    borderColor: "var(--admin-border)",
-                                    color: "var(--admin-text)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (!e.currentTarget.disabled) {
-                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-card)";
-                                }}
                             >
                                 Next
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 )}
-            </div>
+            </Card>
 
             {/* Delete Confirmation Modal */}
-            {deleteConfirmId && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
-                    style={{ background: "rgba(0, 0, 0, 0.5)" }}
-                    onClick={() => setDeleteConfirmId(null)}
-                >
-                    <div
-                        className="rounded-xl p-6 w-full max-w-md"
-                        style={{
-                            background: "var(--admin-bg-card)",
-                            boxShadow: "var(--admin-shadow-lg)",
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <h3 className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
-                            Delete Product?
-                        </h3>
-                        <p className="text-sm mb-6" style={{ color: "var(--admin-text-muted)" }}>
-                            This product will be deactivated and hidden from your store. This action can be undone.
-                        </p>
-                        <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={() => setDeleteConfirmId(null)}
-                                className="px-4 py-2 text-sm font-medium rounded border transition-colors"
-                                style={{
-                                    background: "var(--admin-bg-card)",
-                                    borderColor: "var(--admin-border)",
-                                    color: "var(--admin-text)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-card)";
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => handleDelete(deleteConfirmId)}
-                                disabled={deletingProduct === deleteConfirmId}
-                                className="px-4 py-2 text-sm font-medium text-white rounded transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                                style={{ background: "var(--admin-accent)" }}
-                            >
-                                {deletingProduct === deleteConfirmId ? (
-                                    <>
-                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        Deleting...
-                                    </>
-                                ) : (
-                                    "Delete"
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDialog
+                open={!!deleteConfirmId}
+                title="Delete Product?"
+                message="This product will be deactivated and hidden from your store. This action can be undone."
+                confirmText={deletingProduct === deleteConfirmId ? "Deleting..." : "Delete"}
+                cancelText="Cancel"
+                variant="danger"
+                onConfirm={() => deleteConfirmId && handleDelete(deleteConfirmId)}
+                onCancel={() => setDeleteConfirmId(null)}
+            />
 
             {/* Stock Management Modal - lazy loaded */}
             {stockManageProduct && (
@@ -512,12 +453,16 @@ const ProductGridCard = React.memo(function ProductGridCard({
                 boxShadow: "var(--admin-shadow-sm)",
             }}
         >
-            <div className="relative h-48" style={{ background: "var(--admin-bg)" }}>
+            <div className="relative aspect-[3/4] w-full" style={{ background: "var(--admin-bg)" }}>
                 {product.primary_image_url ? (
-                    <img
+                    <Image
                         src={product.primary_image_url}
                         alt={product.name}
-                        className="w-full h-full object-cover"
+                        fill
+                        className="object-contain"
+                        loading="lazy"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        unoptimized
                     />
                 ) : (
                     <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
@@ -573,29 +518,18 @@ const ProductGridCard = React.memo(function ProductGridCard({
                     >
                         Edit
                     </button>
-                    <DropdownMenu
-                        align="right"
-                        trigger={
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
                             <button
-                                className="p-1.5 rounded transition-colors"
-                                style={{
-                                    color: "var(--admin-text-muted)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "transparent";
-                                }}
+                                className="p-1.5 rounded transition-colors hover:bg-accent"
                                 aria-label="More actions"
                             >
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
                                 </svg>
                             </button>
-                        }
-                    >
-                        <div className="py-1">
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
                             {product.track_inventory === true && (
                                 <DropdownMenuItem onClick={() => onStockManage()}>
                                     Manage stock
@@ -608,7 +542,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
                             <DropdownMenuItem variant="destructive" onClick={() => onDelete()}>
                                 Delete
                             </DropdownMenuItem>
-                        </div>
+                        </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </div>

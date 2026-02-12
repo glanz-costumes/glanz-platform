@@ -206,7 +206,7 @@ glanz-platform/
 │   │   ├── ios/                  # iOS configuration
 │   │   └── pubspec.yaml          # Dependencies
 │   │
-│   └── mobile-vendor/            # Vendor Flutter app (iOS & Android only)
+│   └── glanz-admin/             # Admin Flutter app (iOS & Android only)
 │       ├── lib/                  # Dart source code
 │       ├── android/              # Android configuration
 │       ├── ios/                  # iOS configuration
@@ -267,7 +267,7 @@ cd apps/web-customer && npm run dev
 cd apps/web-vendor && npm run dev
 cd apps/web-admin && npm run dev
 cd apps/mobile-customer && flutter run -d ios    # or -d android
-cd apps/mobile-vendor && flutter run -d ios      # or -d android
+cd apps/glanz-admin && flutter run -d ios        # or -d android
 ```
 
 ### Environment Setup

@@ -27,6 +27,7 @@ export default function AddCategoryPage() {
     const [eventType, setEventType] = React.useState("");
     const [isActive, setIsActive] = React.useState(true);
     const [imageUrl, setImageUrl] = React.useState("");
+    const [bannerUrl, setBannerUrl] = React.useState("");
 
     // Get parent_id from URL query params
     React.useEffect(() => {
@@ -73,6 +74,7 @@ export default function AddCategoryPage() {
             name: name.trim(),
             description: description.trim() || null,
             image_url: imageUrl.trim() || null,
+            banner_url: bannerUrl.trim() || null,
             parent_id: parentId || null,
             event_type: eventType || null,
             is_active: isActive,
@@ -180,6 +182,16 @@ export default function AddCategoryPage() {
                                     Category Image
                                 </label>
                                 <ImageUpload value={imageUrl} onChange={setImageUrl} disabled={isLoading} />
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Banner Image
+                                </label>
+                                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                                    Wide banner shown at the top of the category page on the customer site (recommended: 1200×400)
+                                </p>
+                                <ImageUpload value={bannerUrl} onChange={setBannerUrl} disabled={isLoading} />
                             </div>
 
                             <div>

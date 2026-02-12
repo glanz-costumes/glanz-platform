@@ -8,7 +8,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useOrdersStore } from "@/stores/use-orders-store";
+import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
 import type { OrderUpdateInput } from "@/domain/orders";
 
@@ -127,42 +127,45 @@ export default function OrderDetailPage() {
     const router = useRouter();
     const orderId = params.id as string;
 
-    const { currentOrder, loading, error, fetchOrder, updateOrder, clearError } = useOrdersStore();
-
-    // Fetch order on mount
-    React.useEffect(() => {
-        if (orderId) {
-            fetchOrder(orderId);
-        }
-    }, [orderId, fetchOrder]);
+    const { data: order, isLoading: loading, error } = useOrderQuery(orderId);
+    const updateOrderMutation = useUpdateOrderMutation();
 
     // Handle order update
     const handleUpdate = async (updates: OrderUpdateInput) => {
-        await updateOrder(orderId, updates);
-        
-        // Dispatch event to notify order list page to refresh
-        if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("order-status-updated", { 
-                detail: { orderId } 
-            }));
+        try {
+            await updateOrderMutation.mutateAsync({ id: orderId, updates });
+            // React Query will automatically invalidate and refetch the list
+            // Dispatch event as fallback for immediate UI updates
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("order-status-updated", { 
+                    detail: { orderId } 
+                }));
+            }
+        } catch (err) {
+            // Error is handled by the mutation
+            throw err;
         }
     };
 
     // Handle retry
     const handleRetry = () => {
-        clearError();
-        fetchOrder(orderId);
+        // React Query will automatically retry on refetch
+        if (orderId) {
+            // Force refetch
+            window.location.reload();
+        }
     };
 
-    if (loading && !currentOrder) {
+    if (loading && !order) {
         return <OrderDetailSkeleton />;
     }
 
-    if (error && !currentOrder) {
-        return <ErrorState message={error} onRetry={handleRetry} />;
+    if (error && !order) {
+        const errorMessage = error instanceof Error ? error.message : "Failed to load order";
+        return <ErrorState message={errorMessage} onRetry={handleRetry} />;
     }
 
-    if (!currentOrder) {
+    if (!order) {
         return (
             <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
                 <h3 className="text-lg font-semibold text-gray-900 mb-1">Order not found</h3>
@@ -176,8 +179,6 @@ export default function OrderDetailPage() {
             </div>
         );
     }
-
-    const order = currentOrder;
 
     return (
         <div className="space-y-6">
@@ -387,7 +388,7 @@ export default function OrderDetailPage() {
                         <UpdateOrderStatusForm
                             order={order}
                             onUpdate={handleUpdate}
-                            isLoading={loading}
+                            isLoading={loading || updateOrderMutation.isPending}
                         />
                     </Card>
 

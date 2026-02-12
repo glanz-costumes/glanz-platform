@@ -121,9 +121,28 @@ export function useUpdateOrderMutation() {
             return await OrdersService.updateOrder(id, updates);
         },
         onSuccess: (updatedOrder, variables) => {
-            queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
-            queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "stats"] });
+            // Update the detail query cache immediately
             queryClient.setQueryData(orderKeys.detail(variables.id), updatedOrder);
+            
+            // Invalidate and refetch all order lists to reflect the update
+            queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+            
+            // Invalidate stats to reflect updated counts
+            queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "stats"] });
+            
+            // Also update any existing list queries optimistically
+            queryClient.setQueriesData(
+                { queryKey: orderKeys.lists(), exact: false },
+                (oldData: any) => {
+                    if (!oldData?.orders) return oldData;
+                    return {
+                        ...oldData,
+                        orders: oldData.orders.map((o: OrderWithRelations) =>
+                            o.id === variables.id ? updatedOrder : o
+                        ),
+                    };
+                }
+            );
         },
     });
 }

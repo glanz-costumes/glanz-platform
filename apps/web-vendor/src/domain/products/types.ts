@@ -27,6 +27,19 @@ export interface Category {
     slug: string;
 }
 
+export interface SizeChartColumn {
+    key: string;
+    label: string;
+}
+
+export interface SizeChartRow {
+    size?: string | null;
+    // Other dynamic keys per column (e.g. chest, waist, shoulder, length, etc.)
+    // Values are stored as string/number but typed loosely for flexibility.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    [key: string]: any;
+}
+
 export interface Product {
     id: string;
     vendor_id: string;
@@ -39,6 +52,14 @@ export interface Product {
     compare_at_price: number | null;
     primary_image_url: string | null;
     image_urls: string[];
+    /** Optional: per-product size chart image (diagram) */
+    size_chart_url?: string | null;
+    /** Optional: structured size chart table data */
+    size_chart_table?: SizeChartRow[] | null;
+    /** Optional: column definitions for size chart table */
+    size_chart_columns?: SizeChartColumn[] | null;
+    /** Optional: measurement guidelines text */
+    size_chart_guidelines?: string | null;
     gender: string[];
     age_group: string[];
     theme: string[];
