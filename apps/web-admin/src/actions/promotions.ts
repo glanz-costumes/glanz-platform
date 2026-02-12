@@ -62,22 +62,22 @@ export async function getPromotions() {
     return data as Promotion[];
 }
 
-export async function addPromotion(productId: string) {
+export async function addPromotion(productId: string, promotionType: string = "special_deal") {
     // Use AdminClient to bypass RLS for writing
     const supabase = await createAdminClient();
 
     const { error } = await supabase.from("promotions").insert({
         product_id: productId,
-        promotion_type: "deal_of_the_week",
+        promotion_type: promotionType,
     });
 
     if (error) {
         // Check for unique constraint violation
         if (error.code === "23505") {
-            return { error: "This product is already in promotions." };
+            return { error: "This product is already in this section." };
         }
         console.error("Error adding promotion:", error);
-        return { error: "Failed to add promotion: " + error.message };
+        return { error: "Failed to add product: " + error.message };
     }
 
     revalidatePath("/dashboard/promotions");
@@ -100,20 +100,76 @@ export async function removePromotion(id: string) {
     return { success: true };
 }
 
-export async function searchProducts(query: string) {
+export async function addPromotionsBulk(productIds: string[], promotionType: string = "special_deal") {
+    const supabase = await createAdminClient();
+
+    const inserts = productIds.map(productId => ({
+        product_id: productId,
+        promotion_type: promotionType,
+    }));
+
+    const { error } = await supabase.from("promotions").insert(inserts);
+
+
+    if (error) {
+        console.error("Error adding promotions bulk:", error);
+        return { error: "Failed to add products: " + error.message };
+    }
+
+    revalidatePath("/dashboard/promotions");
+    return { success: true };
+}
+
+export async function searchProductsAdvanced(params: {
+    query?: string;
+    categoryId?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    sortBy?: "newest" | "price_asc" | "price_desc" | "orders";
+}) {
     const supabase = await createClient();
-
-    if (!query || query.length < 2) return [];
-
-    const { data, error } = await supabase
+    
+    let queryBuilder = supabase
         .from("products")
         .select("id, name, primary_image_url, base_price, vendor_id, vendors(store_name)")
         .eq("is_active", true)
-        .ilike("name", `%${query}%`)
-        .limit(10);
+        .eq("is_deleted", false);
+
+    if (params.query) {
+        queryBuilder = queryBuilder.ilike("name", `%${params.query}%`);
+    }
+
+    if (params.categoryId && params.categoryId !== "all") {
+        queryBuilder = queryBuilder.eq("category_id", params.categoryId);
+    }
+
+    if (params.minPrice !== undefined) {
+        queryBuilder = queryBuilder.gte("base_price", params.minPrice);
+    }
+
+    if (params.maxPrice !== undefined) {
+        queryBuilder = queryBuilder.lte("base_price", params.maxPrice);
+    }
+
+    // Sorting
+    switch (params.sortBy) {
+        case "price_asc":
+            queryBuilder = queryBuilder.order("base_price", { ascending: true });
+            break;
+        case "price_desc":
+            queryBuilder = queryBuilder.order("base_price", { ascending: false });
+            break;
+        case "orders":
+            queryBuilder = queryBuilder.order("order_count", { ascending: false });
+            break;
+        default:
+            queryBuilder = queryBuilder.order("created_at", { ascending: false });
+    }
+
+    const { data, error } = await queryBuilder.limit(20);
 
     if (error) {
-        console.error("Error searching products:", error);
+        console.error("Error searching products advanced:", error);
         return [];
     }
 

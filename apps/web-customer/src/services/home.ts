@@ -57,9 +57,33 @@ export async function getNewArrivals(supabase: ReturnType<typeof createServerCli
 }
 
 /**
- * Fetch best sellers (products ordered by order_count)
+ * Fetch best sellers (manually curated from promotions, with automatic fallback)
  */
 export async function getBestSellers(supabase: ReturnType<typeof createServerClient>, limit = 8) {
+    // 1. Try to fetch manually curated best sellers
+    const { data: curatedData, error: curatedError } = await supabase
+        .from("promotions")
+        .select(`
+            products!inner(
+                *, categories(id, name, slug), 
+                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+        `)
+        .eq("promotion_type", "best_seller")
+        .eq("is_active", true)
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false)
+        .eq("products.product_variants.is_available", true)
+        .gt("products.product_variants.stock_quantity", 0)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (!curatedError && curatedData && curatedData.length > 0) {
+        return curatedData.map(item => item.products) as any as ProductWithVariants[];
+    }
+
+    // 2. Fallback to automatic logic
     const { data, error } = await supabase
         .from("products")
         .select(
@@ -81,7 +105,7 @@ export async function getBestSellers(supabase: ReturnType<typeof createServerCli
 }
 
 /**
- * Fetch active promotions (deals of the week)
+ * Fetch active promotions (Special Deals)
  */
 export async function getPromotions(supabase: ReturnType<typeof createServerClient>, limit = 8) {
     const { data, error } = await supabase
@@ -96,11 +120,13 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
             )
         `,
         )
+        .or("promotion_type.eq.special_deal,promotion_type.eq.deal_of_the_week")
         .eq("is_active", true)
         .eq("products.is_active", true)
         .eq("products.is_deleted", false)
         .eq("products.product_variants.is_available", true)
         .gt("products.product_variants.stock_quantity", 0)
+        .order("position", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(limit);
 
@@ -141,9 +167,33 @@ export async function getFeaturedProducts(supabase: ReturnType<typeof createServ
 }
 
 /**
- * Fetch trending products (products ordered by view_count - most viewed)
+ * Fetch trending products (manually curated, with view_count fallback)
  */
 export async function getTrendingProducts(supabase: ReturnType<typeof createServerClient>, limit = 10) {
+    // 1. Try manually curated trending products
+    const { data: curatedData, error: curatedError } = await supabase
+        .from("promotions")
+        .select(`
+            products!inner(
+                *, categories(id, name, slug), 
+                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+        `)
+        .eq("promotion_type", "trending_now")
+        .eq("is_active", true)
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false)
+        .eq("products.product_variants.is_available", true)
+        .gt("products.product_variants.stock_quantity", 0)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (!curatedError && curatedData && curatedData.length > 0) {
+        return curatedData.map(item => item.products) as any as ProductWithVariants[];
+    }
+
+    // 2. Fallback to most viewed
     const { data, error } = await supabase
         .from("products")
         .select(
