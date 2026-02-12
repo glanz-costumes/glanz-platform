@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/products_controller.dart';
 import '../models/product_models.dart';
-import 'product_detail_screen.dart';
+import 'add_product_screen.dart';
 
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
@@ -395,7 +395,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                             onTap: () async {
                               final ok = await Navigator.of(context).push<bool>(
                                 MaterialPageRoute(
-                                  builder: (_) => ProductDetailScreen(productId: p.id),
+                                  builder: (_) => AddProductScreen(productId: p.id),
                                 ),
                               );
                               if (ok == true && context.mounted) {

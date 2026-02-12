@@ -262,8 +262,11 @@ void _showToast(BuildContext context, String msg, {bool isSuccess = true}) {
 
 /// Add product screen – mirrors web-vendor products/new page.
 /// Stepper: Basics → Media → Pricing → Organization.
+/// When [productId] is set, loads product and updates instead of creating.
 class AddProductScreen extends ConsumerStatefulWidget {
-  const AddProductScreen({super.key});
+  const AddProductScreen({super.key, this.productId});
+
+  final String? productId;
 
   @override
   ConsumerState<AddProductScreen> createState() => _AddProductScreenState();
@@ -302,6 +305,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   bool _hasVariants = false;
   List<_VariantForm> _variants = [];
   int _variantIdCounter = 0;
+  bool _loading = false;
+  String? _loadError;
+  List<String> _existingVariantIds = [];
 
   static const _steps = [
     'Basics',
@@ -316,7 +322,92 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     _tabController = TabController(length: _steps.length, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(productsControllerProvider.notifier).loadCategories();
+      final id = widget.productId;
+      if (id != null && id.isNotEmpty) _loadProduct(id);
     });
+  }
+
+  Future<void> _loadProduct(String productId) async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final repo = ref.read(productsRepositoryProvider);
+    if (repo == null) {
+      setState(() {
+        _loading = false;
+        _loadError = 'Not authenticated.';
+      });
+      return;
+    }
+    try {
+      await ref.read(productsControllerProvider.notifier).loadCategories();
+      final product = await repo.fetchProduct(productId);
+      if (!mounted) return;
+      if (product == null) {
+        setState(() {
+          _loading = false;
+          _loadError = 'Product not found.';
+        });
+        return;
+      }
+      _syncFormFromProduct(product);
+      setState(() {
+        _loading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = e.toString();
+        });
+      }
+    }
+  }
+
+  void _syncFormFromProduct(ProductDetail p) {
+    _nameController.text = p.name;
+    _shortDescController.text = p.shortDescription ?? '';
+    _descController.text = p.description ?? '';
+    _basePriceController.text = p.basePrice.toStringAsFixed(0);
+    _comparePriceController.text = p.compareAtPrice?.toStringAsFixed(0) ?? '';
+    _lowStockController.text = p.lowStockThreshold.toString();
+    _metaTitleController.text = p.metaTitle ?? '';
+    _metaDescController.text = p.metaDescription ?? '';
+    _tagsController.text = p.tags.join(', ');
+    _sizeChartGuidelinesController.text = p.sizeChartGuidelines ?? '';
+    _categoryId = p.categoryId;
+    _gender = List.from(p.gender);
+    _ageGroup = List.from(p.ageGroup);
+    _trackInventory = p.trackInventory;
+    _isActive = p.isActive;
+    _imageUrls = [
+      if (p.primaryImageUrl != null) p.primaryImageUrl!,
+      ...p.imageUrls,
+    ];
+    _sizeChartUrl = p.sizeChartUrl ?? '';
+    _sizeChartColumns = (p.sizeChartColumns ?? []).map((m) => Map<String, String>.from(m)).toList();
+    _sizeChartRows = (p.sizeChartTable ?? []).map((m) => Map<String, dynamic>.from(m)).toList();
+    _hasVariants = p.variants.isNotEmpty;
+    _variantIdCounter = p.variants.length;
+    _existingVariantIds = p.variants.map((v) => v.id).toList();
+    _variants = p.variants.map((v) {
+      return _VariantForm(
+        id: v.id,
+        sku: v.sku ?? '',
+        name: v.name ?? '',
+        size: v.size ?? '',
+        color: v.color ?? '',
+        style: v.style ?? '',
+        material: v.material ?? '',
+        price: v.price.toStringAsFixed(0),
+        compareAtPrice: v.compareAtPrice?.toStringAsFixed(0) ?? '',
+        stockQuantity: v.stockQuantity.toString(),
+        isAvailable: v.isAvailable,
+        imageUrl: v.imageUrl ?? '',
+      );
+    }).toList();
   }
 
   @override
@@ -607,6 +698,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     if (repo == null) return;
 
     setState(() => _submitting = true);
+    final productId = widget.productId;
+    final isUpdate = productId != null && productId.isNotEmpty;
     try {
       final tags = _tagsController.text
           .split(',')
@@ -630,38 +723,71 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
               }).toList()
           : <Map<String, dynamic>>[];
 
-      await repo.createProduct({
-        'name': _nameController.text.trim(),
-        'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
-        'short_description': _shortDescController.text.trim().isEmpty ? null : _shortDescController.text.trim(),
-        'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
-        'base_price': double.tryParse(_basePriceController.text) ?? 0,
-        'compare_at_price': double.tryParse(_comparePriceController.text),
-        'primary_image_url': _imageUrls.isNotEmpty ? _imageUrls.first : null,
-        'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
-        'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
-        'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
-        'size_chart_columns': _sizeChartColumns.isEmpty ? null : _sizeChartColumns,
-        'size_chart_guidelines': _sizeChartGuidelinesController.text.trim().isEmpty ? null : _sizeChartGuidelinesController.text.trim(),
-        'gender': _gender,
-        'age_group': _ageGroup,
-        'tags': tags,
-        'track_inventory': _trackInventory,
-        'low_stock_threshold': int.tryParse(_lowStockController.text) ?? 5,
-        'is_active': _isActive,
-        'meta_title': _metaTitleController.text.trim().isEmpty ? null : _metaTitleController.text.trim(),
-        'meta_description': _metaDescController.text.trim().isEmpty ? null : _metaDescController.text.trim(),
-        'variants': variantMaps,
-      });
-
-      if (!mounted) return;
-      ref.read(productsControllerProvider.notifier)
-        ..loadCategories()
-        ..loadFirstPage();
-      _showToast(context, 'Product created successfully');
-      Navigator.of(context).pop();
+      if (isUpdate) {
+        await repo.updateProduct(productId, {
+          'name': _nameController.text.trim(),
+          'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
+          'short_description': _shortDescController.text.trim().isEmpty ? null : _shortDescController.text.trim(),
+          'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
+          'base_price': double.tryParse(_basePriceController.text) ?? 0,
+          'compare_at_price': double.tryParse(_comparePriceController.text),
+          'primary_image_url': _imageUrls.isNotEmpty ? _imageUrls.first : null,
+          'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
+          'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
+          'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
+          'size_chart_columns': _sizeChartColumns.isEmpty ? null : _sizeChartColumns,
+          'size_chart_guidelines': _sizeChartGuidelinesController.text.trim().isEmpty ? null : _sizeChartGuidelinesController.text.trim(),
+          'gender': _gender,
+          'age_group': _ageGroup,
+          'tags': tags,
+          'track_inventory': _trackInventory,
+          'low_stock_threshold': int.tryParse(_lowStockController.text) ?? 5,
+          'is_active': _isActive,
+          'meta_title': _metaTitleController.text.trim().isEmpty ? null : _metaTitleController.text.trim(),
+          'meta_description': _metaDescController.text.trim().isEmpty ? null : _metaDescController.text.trim(),
+        });
+        for (final vid in _existingVariantIds) {
+          await repo.deleteVariant(productId, vid);
+        }
+        for (final v in variantMaps) {
+          await repo.addVariant(productId, v);
+        }
+        if (!mounted) return;
+        ref.read(productsControllerProvider.notifier).load(page: ref.read(productsControllerProvider).page);
+        _showToast(context, 'Product updated successfully');
+      } else {
+        await repo.createProduct({
+          'name': _nameController.text.trim(),
+          'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
+          'short_description': _shortDescController.text.trim().isEmpty ? null : _shortDescController.text.trim(),
+          'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
+          'base_price': double.tryParse(_basePriceController.text) ?? 0,
+          'compare_at_price': double.tryParse(_comparePriceController.text),
+          'primary_image_url': _imageUrls.isNotEmpty ? _imageUrls.first : null,
+          'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
+          'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
+          'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
+          'size_chart_columns': _sizeChartColumns.isEmpty ? null : _sizeChartColumns,
+          'size_chart_guidelines': _sizeChartGuidelinesController.text.trim().isEmpty ? null : _sizeChartGuidelinesController.text.trim(),
+          'gender': _gender,
+          'age_group': _ageGroup,
+          'tags': tags,
+          'track_inventory': _trackInventory,
+          'low_stock_threshold': int.tryParse(_lowStockController.text) ?? 5,
+          'is_active': _isActive,
+          'meta_title': _metaTitleController.text.trim().isEmpty ? null : _metaTitleController.text.trim(),
+          'meta_description': _metaDescController.text.trim().isEmpty ? null : _metaDescController.text.trim(),
+          'variants': variantMaps,
+        });
+        if (!mounted) return;
+        ref.read(productsControllerProvider.notifier)
+          ..loadCategories()
+          ..loadFirstPage();
+        _showToast(context, 'Product created successfully');
+      }
+      Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _showToast(context, 'Failed to create product: $e', isSuccess: false);
+      if (mounted) _showToast(context, 'Failed to ${isUpdate ? 'update' : 'create'} product: $e', isSuccess: false);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -671,6 +797,75 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   Widget build(BuildContext context) {
     final state = ref.watch(productsControllerProvider);
     final categories = state.categories;
+    final isEdit = widget.productId != null;
+
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          elevation: 0,
+          backgroundColor: Colors.white,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: Text(
+            isEdit ? 'Edit product' : 'Add product',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1A1F36),
+            ),
+          ),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2563EB)),
+        ),
+      );
+    }
+
+    if (_loadError != null) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          elevation: 0,
+          backgroundColor: Colors.white,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: Text(
+            isEdit ? 'Edit product' : 'Add product',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1A1F36),
+            ),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _loadError!,
+                  style: const TextStyle(color: Color(0xFFDC2626), fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('Back to products'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -681,9 +876,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Add product',
-          style: TextStyle(
+        title: Text(
+          isEdit ? 'Edit product' : 'Add product',
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: Color(0xFF1A1F36),
@@ -777,7 +972,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                             : Text(
                                 index < _steps.length - 1
                                     ? 'Next'
-                                    : 'Add product',
+                                    : (isEdit ? 'Save changes' : 'Add product'),
                               ),
                       ),
                     ),

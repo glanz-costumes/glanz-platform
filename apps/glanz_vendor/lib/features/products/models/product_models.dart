@@ -20,6 +20,10 @@ class ProductVariant {
     required this.isAvailable,
     this.size,
     this.color,
+    this.sku,
+    this.style,
+    this.material,
+    this.compareAtPrice,
     this.imageUrl,
   });
 
@@ -27,7 +31,11 @@ class ProductVariant {
   final String? name;
   final String? size;
   final String? color;
+  final String? sku;
+  final String? style;
+  final String? material;
   final double price;
+  final double? compareAtPrice;
   final int stockQuantity;
   final bool isAvailable;
   final String? imageUrl;
@@ -38,7 +46,11 @@ class ProductVariant {
       name: json['name'] as String? ?? json['variant_name'] as String?,
       size: json['size'] as String?,
       color: json['color'] as String?,
+      sku: json['sku'] as String?,
+      style: json['style'] as String?,
+      material: json['material'] as String?,
       price: (json['price'] as num?)?.toDouble() ?? 0,
+      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       stockQuantity: (json['stock_quantity'] as num?)?.toInt() ?? 0,
       isAvailable: json['is_available'] as bool? ?? false,
       imageUrl: json['image_url'] as String?,
@@ -128,6 +140,10 @@ class ProductDetail {
     this.createdAt,
     this.updatedAt,
     this.variants = const [],
+    this.sizeChartUrl,
+    this.sizeChartTable,
+    this.sizeChartColumns,
+    this.sizeChartGuidelines,
   });
 
   final String id;
@@ -153,6 +169,10 @@ class ProductDetail {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<ProductVariant> variants;
+  final String? sizeChartUrl;
+  final List<Map<String, dynamic>>? sizeChartTable;
+  final List<Map<String, String>>? sizeChartColumns;
+  final String? sizeChartGuidelines;
 
   factory ProductDetail.fromJson(Map<String, dynamic> json) {
     final variantsJson = json['product_variants'] as List<dynamic>? ??
@@ -186,6 +206,15 @@ class ProductDetail {
     final category = json['category'] as Map<String, dynamic>?;
     final categoryName = category?['name'] as String?;
 
+    final sizeChartTableRaw = json['size_chart_table'];
+    final sizeChartTable = sizeChartTableRaw is List
+        ? (sizeChartTableRaw).whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : null;
+    final sizeChartColumnsRaw = json['size_chart_columns'];
+    final sizeChartColumns = sizeChartColumnsRaw is List
+        ? (sizeChartColumnsRaw).whereType<Map<String, dynamic>>().map((e) => Map<String, String>.from(e.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))).toList()
+        : null;
+
     return ProductDetail(
       id: json['id'] as String,
       name: json['name'] as String? ?? 'Unnamed product',
@@ -210,6 +239,10 @@ class ProductDetail {
       createdAt: _parseDateTime(json['created_at']),
       updatedAt: _parseDateTime(json['updated_at']),
       variants: variants,
+      sizeChartUrl: json['size_chart_url'] as String?,
+      sizeChartTable: sizeChartTable,
+      sizeChartColumns: sizeChartColumns,
+      sizeChartGuidelines: json['size_chart_guidelines'] as String?,
     );
   }
 
