@@ -9,6 +9,99 @@ import '../../../widgets/segmented_tab_bar.dart';
 import '../controllers/products_controller.dart';
 import '../models/product_models.dart';
 
+class _MarqueeHeader extends StatefulWidget {
+  final String text;
+  final TextStyle? style;
+
+  const _MarqueeHeader({required this.text, this.style});
+
+  @override
+  State<_MarqueeHeader> createState() => _MarqueeHeaderState();
+}
+
+class _MarqueeHeaderState extends State<_MarqueeHeader>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: Color(0xFF202223),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textPainter = TextPainter(
+          text: TextSpan(text: widget.text, style: widget.style ?? style),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: double.infinity);
+
+        final needsMarquee = textPainter.width > constraints.maxWidth - 16;
+
+        if (!needsMarquee) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Text(
+              widget.text,
+              style: widget.style ?? style,
+            ),
+          );
+        }
+
+        final scrollWidth = textPainter.width + 32;
+        final height = textPainter.height + 20; // 10 padding top + 10 bottom
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: ClipRect(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  final offset = _controller.value * scrollWidth;
+                  return Transform.translate(
+                    offset: Offset(-offset, 0),
+                    child: OverflowBox(
+                      alignment: Alignment.centerLeft,
+                      maxWidth: double.infinity,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(widget.text, style: widget.style ?? style),
+                          const SizedBox(width: 32),
+                          Text(widget.text, style: widget.style ?? style),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _SizeChartTableCell extends StatefulWidget {
   final String value;
   final void Function(String) onChanged;
@@ -1051,14 +1144,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   }
 
   Widget _tableHeaderCell(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF202223)),
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
+    return _MarqueeHeader(text: text);
   }
 
   Widget _tableCell({required String value, required void Function(String) onChanged}) {
