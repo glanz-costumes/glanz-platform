@@ -1669,12 +1669,14 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                       onChanged: (val) => _updateVariant(v.id, 'sku', val),
                                     ),
                                   ),
-                                  CheckboxListTile(
-                                    title: const Text('Available', style: TextStyle(fontSize: 12)),
-                                    value: v.isAvailable,
-                                    onChanged: (val) => _updateVariant(v.id, 'isAvailable', val ?? true),
-                                    controlAffinity: ListTileControlAffinity.leading,
-                                    contentPadding: EdgeInsets.zero,
+                                  Flexible(
+                                    child: CheckboxListTile(
+                                      title: const Text('Available', style: TextStyle(fontSize: 12)),
+                                      value: v.isAvailable,
+                                      onChanged: (val) => _updateVariant(v.id, 'isAvailable', val ?? true),
+                                      controlAffinity: ListTileControlAffinity.leading,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
                                   ),
                                 ],
                               ),
