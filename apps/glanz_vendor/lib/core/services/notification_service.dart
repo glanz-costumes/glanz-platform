@@ -45,14 +45,6 @@ class NotificationService {
     }
 
     _initialized = true;
-
-    // Handle app launch from notification tap (app was terminated)
-    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
-    if (launchDetails?.didNotificationLaunchApp == true &&
-        launchDetails?.notificationResponse?.payload != null &&
-        launchDetails!.notificationResponse!.payload!.isNotEmpty) {
-      _openFile(launchDetails.notificationResponse!.payload!);
-    }
   }
 
   static void _onNotificationTapped(NotificationResponse response) {

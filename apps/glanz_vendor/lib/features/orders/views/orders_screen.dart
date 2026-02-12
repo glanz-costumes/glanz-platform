@@ -859,16 +859,29 @@ class _OrderCard extends StatelessWidget {
                       const Spacer(),
                       // Download invoice (when payment completed)
                       if (isInvoiceReady) ...[
-                        IconButton(
-                          onPressed: onDownloadInvoice,
-                          icon: const Icon(Icons.download_outlined, size: 20),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                          tooltip: 'Download invoice',
-                          style: IconButton.styleFrom(
-                            foregroundColor: const Color(0xFF2563EB),
+                        InkWell(
+                          onTap: onDownloadInvoice,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Invoice',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.download_outlined, size: 18, color: Color(0xFF2563EB)),
+                              ],
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                       ],
                       // Payment badge
                       if (order.paymentStatus != null) ...[
