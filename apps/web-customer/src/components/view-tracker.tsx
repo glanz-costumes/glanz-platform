@@ -1,31 +1,53 @@
 "use client";
 
 import { useEffect } from "react";
+import { Product } from "./product-card";
 
 interface ViewTrackerProps {
-    productSlug: string;
+    product: Product;
 }
 
-export function ViewTracker({ productSlug }: ViewTrackerProps) {
-    useEffect(() => {
-        // Use sessionStorage to avoid counting duplicate views in the same session
-        const viewedKey = `viewed_product_${productSlug}`;
-        const alreadyViewed = sessionStorage.getItem(viewedKey);
+const MAX_RECENTLY_VIEWED = 10;
+const STORAGE_KEY = "recently_viewed_products";
 
-        if (alreadyViewed) {
-            return; // Already viewed in this session
+export function ViewTracker({ product }: ViewTrackerProps) {
+    const productSlug = product.slug;
+
+    useEffect(() => {
+        // 1. Increment view count via API
+        const viewedSessionKey = `viewed_product_session_${productSlug}`;
+        const alreadyViewedInSession = sessionStorage.getItem(viewedSessionKey);
+
+        if (!alreadyViewedInSession) {
+            sessionStorage.setItem(viewedSessionKey, "true");
+            fetch(`/api/products/${productSlug}/view`, {
+                method: "POST",
+            }).catch((error) => {
+                console.error("Failed to track view API:", error);
+            });
         }
 
-        // Mark as viewed in this session
-        sessionStorage.setItem(viewedKey, "true");
+        // 2. Save to localStorage for "Recently Viewed" section
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            let recentlyViewed: Product[] = stored ? JSON.parse(stored) : [];
 
-        // Increment view count via API
-        fetch(`/api/products/${productSlug}/view`, {
-            method: "POST",
-        }).catch((error) => {
-            console.error("Failed to track view:", error);
-        });
-    }, [productSlug]);
+            // Remove if already exists to move it to the front
+            recentlyViewed = recentlyViewed.filter((p) => p.slug !== productSlug);
 
-    return null; // This component doesn't render anything
+            // Add to the front
+            recentlyViewed.unshift(product);
+
+            // Limit the list
+            if (recentlyViewed.length > MAX_RECENTLY_VIEWED) {
+                recentlyViewed = recentlyViewed.slice(0, MAX_RECENTLY_VIEWED);
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(recentlyViewed));
+        } catch (error) {
+            console.error("Failed to save to recently viewed:", error);
+        }
+    }, [product, productSlug]);
+
+    return null;
 }

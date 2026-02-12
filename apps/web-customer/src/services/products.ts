@@ -204,3 +204,57 @@ export async function getProducts(
         nextCursor,
     };
 }
+
+/**
+ * Fetch related products for a given product
+ * Priority: Same category > Same gender/age group > Popular in platform
+ */
+export async function getRelatedProducts(
+    supabase: ReturnType<typeof createServerClient>,
+    product: { id: string; category_id?: string; gender?: string[]; age_group?: string[] },
+    limit = 10,
+): Promise<ProductWithRelations[]> {
+    let query = supabase
+        .from("products")
+        .select(`
+            id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, 
+            categories(id, name, slug), 
+            product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+        `)
+        .eq("is_active", true)
+        .eq("is_deleted", false)
+        .neq("id", product.id)
+        .eq("product_variants.is_available", true)
+        .gt("product_variants.stock_quantity", 0);
+
+    // 1. Try to match by category
+    if (product.category_id) {
+        const { data: catMatches } = await query
+            .eq("category_id", product.category_id)
+            .order("view_count", { ascending: false })
+            .limit(limit);
+        
+        if (catMatches && catMatches.length >= limit) {
+            return catMatches as unknown as ProductWithRelations[];
+        }
+        
+        // If not enough category matches, we'll combine with gender matches
+    }
+
+    // 2. Combine category matches with gender/age group matches
+    let combinedQuery = query;
+    const filterParts = [];
+    
+    if (product.category_id) filterParts.push(`category_id.eq.${product.category_id}`);
+    if (product.gender && product.gender.length > 0) filterParts.push(`gender.overlaps.{${product.gender.join(",")}}`);
+    
+    if (filterParts.length > 0) {
+        combinedQuery = combinedQuery.or(filterParts.join(","));
+    }
+
+    const { data } = await combinedQuery
+        .order("view_count", { ascending: false })
+        .limit(limit);
+
+    return (data || []) as unknown as ProductWithRelations[];
+}

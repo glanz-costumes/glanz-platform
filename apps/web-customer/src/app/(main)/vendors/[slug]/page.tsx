@@ -113,8 +113,14 @@ export default async function VendorPage({ params }: VendorPageProps) {
                                 )}
                                 <div className="flex items-center gap-1.5 grayscale opacity-80 text-primary font-bold">
                                     <Package size={16} />
-                                    <span>Premium Collections</span>
+                                    <span>{vendor.total_products || totalCount || 0} Products</span>
                                 </div>
+                                {vendor.total_orders > 0 && (
+                                    <div className="flex items-center gap-1.5 text-slate-600 font-bold bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">
+                                        <Clock size={16} />
+                                        <span>{vendor.total_orders}+ Orders</span>
+                                    </div>
+                                )}
                                 <div className="flex items-center gap-1.5 text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded-lg">
                                     <Award size={16} />
                                     <span>Verified Store</span>

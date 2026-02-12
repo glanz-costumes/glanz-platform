@@ -38,7 +38,7 @@ export function formatProduct(p: ProductWithVariants): FormattedProduct {
         category: p.categories?.name || "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
-        inStock: availableVariants.length > 0,
+        inStock: variants.length === 0 || availableVariants.length > 0,
         // Rating info from DB
         ratingAverage: p.rating_average || undefined,
         ratingCount: p.rating_count || undefined,

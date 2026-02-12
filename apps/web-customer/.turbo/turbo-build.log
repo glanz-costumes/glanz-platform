@@ -3,81 +3,30 @@
 > next build
 
 ▲ Next.js 16.1.1 (Turbopack)
-⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
 - Environments: .env.local
 
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 11.1s
+✓ Compiled successfully in 12.1s
   Running TypeScript ...
-  Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/43) ...
-  Generating static pages using 11 workers (10/43) 
-  Generating static pages using 11 workers (21/43) 
-  Generating static pages using 11 workers (32/43) 
-✓ Generating static pages using 11 workers (43/43) in 2.4s
-  Finalizing page optimization ...
+Failed to compile.
 
-Route (app)
-┌ ƒ /
-├ ○ /_not-found
-├ ○ /account
-├ ○ /account/addresses
-├ ƒ /account/addresses/[id]
-├ ○ /account/orders
-├ ○ /account/profile
-├ ○ /account/security
-├ ○ /account/settings
-├ ƒ /api/account/addresses
-├ ƒ /api/account/addresses/[id]
-├ ƒ /api/account/password
-├ ƒ /api/account/profile
-├ ƒ /api/account/settings
-├ ƒ /api/auth/forgot-password
-├ ƒ /api/auth/reset-password
-├ ƒ /api/auth/verify-otp
-├ ƒ /api/banners
-├ ƒ /api/categories
-├ ƒ /api/order-items
-├ ƒ /api/orders
-├ ƒ /api/orders/[id]
-├ ƒ /api/orders/[id]/confirmation-email
-├ ƒ /api/orders/[id]/increment-order-count
-├ ƒ /api/products
-├ ƒ /api/products/[slug]
-├ ƒ /api/products/[slug]/view
-├ ƒ /api/search
-├ ƒ /api/settings/public
-├ ƒ /api/wishlist/items
-├ ƒ /auth/callback
-├ ○ /auth/signin
-├ ○ /auth/signup
-├ ○ /cancellation-refund
-├ ƒ /cart
-├ ƒ /categories
-├ ƒ /category/[slug]
-├ ƒ /checkout
-├ ○ /contact-us
-├ ○ /forgot-password
-├ ○ /login
-├ ƒ /orders
-├ ƒ /orders/[id]
-├ ƒ /orders/[id]/confirmation
-├ ○ /payment
-├ ○ /privacy-policy
-├ ƒ /products
-├ ƒ /products/[slug]
-├ ○ /reset-password
-├ ○ /search
-├ ○ /shipping-policy
-├ ○ /signup
-├ ○ /terms-and-conditions
-├ ƒ /vendors/[slug]
-├ ○ /verify-email
-└ ƒ /wishlist
+./src/app/(main)/category/[slug]/page.tsx:185:21
+Type error: Type '{ products: FormattedProduct[]; totalCount: number | undefined; nextCursor: string | undefined; initialCategories: any[]; isFallback: boolean; }' is not assignable to type 'IntrinsicAttributes & ProductListingProps'.
+  Property 'products' does not exist on type 'IntrinsicAttributes & ProductListingProps'.
 
-
-ƒ Proxy (Middleware)
-
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
-
+[0m [90m 183 |[39m             [33m<[39m[33mdiv[39m className[33m=[39m[32m"mt-2"[39m[33m>[39m
+ [90m 184 |[39m                 [33m<[39m[33mProductListing[39m
+[31m[1m>[22m[39m[90m 185 |[39m                     products[33m=[39m{formattedProducts}
+ [90m     |[39m                     [31m[1m^[22m[39m
+ [90m 186 |[39m                     totalCount[33m=[39m{totalCount [33m?[39m[33m?[39m undefined}
+ [90m 187 |[39m                     nextCursor[33m=[39m{nextCursor [33m?[39m[33m?[39m undefined}
+ [90m 188 |[39m                     initialCategories[33m=[39m{[category [36mas[39m any]}[0m
+Next.js build worker exited with code: 1 and signal: null
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path D:\personal\glanz-platform\apps\web-customer
+npm error workspace web-customer@0.1.0
+npm error location D:\personal\glanz-platform\apps\web-customer
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next build

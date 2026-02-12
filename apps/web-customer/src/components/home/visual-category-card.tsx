@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 
 interface VisualCategoryCardProps {
     title: string;
@@ -8,69 +8,76 @@ interface VisualCategoryCardProps {
     image: string;
     href: string;
     badge?: string;
+    isLarge?: boolean;
 }
 
-export function VisualCategoryCard({ title, subtitle, image, href, badge }: VisualCategoryCardProps) {
+export function VisualCategoryCard({ title, subtitle, image, href, badge, isLarge }: VisualCategoryCardProps) {
     return (
         <Link 
             href={href} 
-            className="group relative block overflow-hidden rounded-xl sm:rounded-2xl aspect-[4/5] sm:aspect-square md:aspect-[4/5] shadow-sm hover:shadow-xl transition-all duration-500 bg-gray-100"
+            className={`group relative block overflow-hidden rounded-xl shadow-sm hover:shadow-xl transition-all duration-700 bg-gray-50 border border-gray-100 ${
+                isLarge ? "aspect-[16/10] md:aspect-auto md:h-full" : "aspect-[4/5] sm:aspect-square lg:aspect-[4/5]"
+            }`}
         >
             <Image
                 src={image}
                 alt={title}
                 fill
-                className="object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1"
-                sizes="(max-width: 640px) 280px, (max-width: 1024px) 400px, 500px"
+                className="object-cover transition-transform duration-1000 group-hover:scale-110"
+                sizes={isLarge ? "100vw" : "(max-width: 640px) 150px, (max-width: 1024px) 300px, 400px"}
             />
-            {/* Overlay - Multi-layered for depth */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-90 group-hover:opacity-100 transition-opacity duration-500" />
-            <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500" />
+            {/* Dark Gradient Overlay */}
+            <div className={`absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-700 ${
+                isLarge ? "opacity-60 group-hover:opacity-70" : "opacity-70 group-hover:opacity-80"
+            }`} />
             
-            {/* Badge - Premium Glassmorphism style */}
+            {/* Badge */}
             {badge && (
-                <div className="absolute top-4 left-4 z-10 transition-transform duration-500 group-hover:scale-110">
-                    <span className="backdrop-blur-md bg-white/20 border border-white/30 text-white text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-widest shadow-lg">
+                <div className="absolute top-3 left-3 z-10">
+                    <span className="bg-black/50 backdrop-blur-md border border-white/10 text-white text-[7px] sm:text-[9px] font-black px-2 py-1 rounded-sm uppercase tracking-[0.15em] shadow-lg">
                         {badge}
                     </span>
                 </div>
             )}
-
-            {/* Desktop Content - Clear & Traditional */}
-            <div className="hidden sm:block absolute bottom-8 left-8 right-8 z-10">
-                <div className="overflow-hidden mb-2">
+ 
+            {/* Content Area */}
+            <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col items-center text-center ${
+                isLarge ? "p-6 sm:p-12" : "p-3 sm:p-6"
+            }`}>
+                <div className="overflow-hidden">
                     {subtitle && (
-                        <p className="text-white/80 text-[10px] font-bold uppercase tracking-[0.2em] transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                        <p className={`text-white/70 font-black uppercase tracking-[0.3em] mb-1 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ${
+                            isLarge ? "text-[9px] sm:text-xs" : "text-[7px] sm:text-[9px]"
+                        }`}>
                             {subtitle}
                         </p>
                     )}
                 </div>
                 
-                <div className="flex items-end justify-between gap-4">
-                    <div className="overflow-hidden">
-                        <h3 className="text-white text-4xl font-extrabold font-playfair-custom tracking-tight transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-75">
-                            {title}
-                        </h3>
-                    </div>
-                    
-                    <div className="bg-primary text-white rounded-full p-2.5 shadow-lg transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-150 group-hover:scale-110">
-                        <ArrowRight size={20} className="stroke-[2.5px]" />
+                <h3 className={`text-white font-black font-playfair-custom tracking-tight mb-2 sm:mb-4 transform group-hover:scale-105 transition-transform duration-500 ${
+                    isLarge ? "text-2xl sm:text-5xl lg:text-6xl" : "text-lg sm:text-2xl lg:text-3xl"
+                }`}>
+                    {title}
+                </h3>
+                
+                <div className="mt-auto transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-100">
+                    <div className={`flex items-center gap-2 bg-white text-gray-900 font-black uppercase tracking-widest rounded-md shadow-2xl hover:bg-gray-100 active:scale-95 transition-all ${
+                        isLarge ? "px-6 py-2.5 text-[10px]" : "px-3 py-1.5 text-[8px]"
+                    }`}>
+                        {isLarge ? "Explore Collection" : "Discover"}
+                        <ArrowRight size={isLarge ? 14 : 10} className="stroke-[3px]" />
                     </div>
                 </div>
             </div>
-
-            {/* Mobile Content - Badge Style (Bottom Left) */}
-            <div className="sm:hidden absolute bottom-4 left-4 z-10 flex">
-                <div className="backdrop-blur-md bg-white/20 border border-white/30 rounded-full px-4 py-2 flex items-center gap-3 shadow-lg group-active:scale-95 transition-transform duration-200">
-                    <span className="text-white text-[12px] font-bold uppercase tracking-widest leading-none">
-                        {title}
-                    </span>
-                    <ArrowRight size={14} className="text-white stroke-[3px]" />
+ 
+            {/* Mobile-only Arrow Indicator */}
+            {!isLarge && (
+                <div className="sm:hidden absolute top-3 right-3 z-10">
+                    <div className="w-7 h-7 rounded-md bg-black/20 backdrop-blur-md border border-white/10 flex items-center justify-center">
+                        <ArrowRight size={12} className="text-white stroke-[3px]" />
+                    </div>
                 </div>
-            </div>
-
-            {/* Subtle Inner Border on Hover */}
-            <div className="absolute inset-0 border-[0px] group-hover:border-[1px] border-white/20 rounded-2xl transition-all duration-500" />
+            )}
         </Link>
     );
 }

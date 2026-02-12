@@ -29,21 +29,15 @@ async function ProductsPageContent({ searchParams }: PageProps) {
         },
     });
 
-    // Parse URL params using service helper
     const productParams = parseProductSearchParams(resolvedSearchParams);
 
-    // Fetch products and categories using services
-    const [productsResult, categoriesResult] = await Promise.all([
-        getProducts(supabase, productParams),
-        getCategories(supabase, undefined, undefined, 12, 0, "product_count"),
-    ]);
-
-    const products = productsResult.products;
-    const totalCount = productsResult.totalCount;
-    const nextCursor = productsResult.nextCursor;
-    const categories = categoriesResult.data || [];
-
-    const formattedProducts: FormattedProduct[] = products.map(formatProduct as any);
+    // Pass promises directly to children for streaming with React.use()
+    const productsPromise = getProducts(supabase, productParams).then(res => ({
+        ...res,
+        products: res.products.map(formatProduct as any)
+    }));
+    
+    const categoriesPromise = getCategories(supabase, undefined, undefined, 12, 0, "product_count");
 
     return (
         <div className="bg-background min-h-screen pb-8">
@@ -53,17 +47,15 @@ async function ProductsPageContent({ searchParams }: PageProps) {
                     <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-1 sm:mb-2 text-gray-900">
                         All Products
                     </h1>
-                    <p className="text-gray-600 text-xs sm:text-sm md:text-base">
+                    <p className="text-gray-600 text-xs sm:text-sm md:text-base font-medium">
                         Discover our premium collection of fashion and accessories.
                     </p>
                 </div>
             </div>
 
             <ProductListing
-                products={formattedProducts}
-                totalCount={totalCount ?? undefined}
-                nextCursor={nextCursor ?? undefined}
-                initialCategories={categories}
+                productsPromise={productsPromise}
+                categoriesPromise={categoriesPromise}
             />
         </div>
     );

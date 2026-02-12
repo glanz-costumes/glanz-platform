@@ -12,33 +12,31 @@ export async function NewArrivalsSection() {
 
     return (
         <section className="py-4 sm:py-6">
-            <div className="container mx-auto px-4 sm:px-6">
-                <ProductGrid
-                    title="New Arrivals"
-                    subtitle="Latest in our collection"
-                    products={formattedProducts}
-                    viewAllHref="/products"
-                />
-            </div>
+            <ProductGrid
+                title="New Arrivals"
+                subtitle="Latest in our collection"
+                products={formattedProducts}
+                viewAllHref="/products?sort=newest"
+            />
         </section>
     );
 }
 
 export function ProductGridSkeleton() {
     return (
-        <section className="py-4 sm:py-6">
+        <section className="py-2 sm:py-4">
             <div className="container mx-auto px-4 sm:px-6">
-                <div className="flex justify-between items-center mb-6">
-                    <div className="space-y-2">
-                        <div className="h-8 w-48 bg-gray-200 animate-pulse rounded" />
-                        <div className="h-4 w-32 bg-gray-100 animate-pulse rounded" />
-                    </div>
-                    <div className="h-6 w-16 bg-gray-200 animate-pulse rounded" />
+                <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-10">
+                    <div className="h-8 sm:h-16 w-64 sm:w-96 bg-gray-100 animate-pulse rounded-lg" />
+                    <div className="h-4 w-32 bg-gray-50 animate-pulse rounded-lg mt-1" />
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="aspect-[3/4] bg-gray-100 animate-pulse rounded-2xl" />
-                    ))}
+                
+                <div className="px-4 sm:px-0">
+                    <div className="flex gap-3 sm:gap-6 overflow-hidden pb-4 sm:pb-8">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="min-w-[42%] w-[42%] sm:min-w-[240px] sm:w-[240px] aspect-[3/4] bg-gray-50 animate-pulse rounded-2xl shrink-0" />
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>

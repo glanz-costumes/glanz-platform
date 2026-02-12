@@ -36,11 +36,26 @@ export async function HeroSection() {
 
 export function HeroSkeleton() {
     return (
-        <div className="w-full aspect-video bg-gray-100 animate-pulse flex items-center justify-center">
-            <div className="max-w-xl w-full px-6 space-y-4">
-                <div className="h-12 bg-gray-200 rounded-lg w-3/4" />
-                <div className="h-6 bg-gray-200 rounded-lg w-1/2" />
-                <div className="h-12 bg-gray-300 rounded-full w-40" />
+        <div className="w-full">
+            {/* Mobile Skeleton */}
+            <div className="lg:hidden px-4 pt-4">
+                <div className="w-full aspect-[16/9] bg-gray-100 animate-pulse rounded-2xl flex items-end p-6">
+                    <div className="space-y-3 w-full">
+                        <div className="h-8 bg-gray-200 rounded-lg w-3/4" />
+                        <div className="h-10 bg-gray-200 rounded-full w-32" />
+                    </div>
+                </div>
+            </div>
+            
+            {/* Desktop Skeleton */}
+            <div className="hidden lg:block px-8 pt-8 xl:px-12 xl:pt-10">
+                <div className="w-full h-[380px] xl:h-[480px] bg-gray-100 animate-pulse rounded-2xl flex items-center px-16 xl:px-24">
+                    <div className="max-w-xl space-y-6 w-full">
+                        <div className="h-20 bg-gray-200 rounded-lg w-full" />
+                        <div className="h-8 bg-gray-200 rounded-lg w-3/4" />
+                        <div className="h-12 bg-gray-300 rounded-full w-48 mt-4" />
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -12,14 +12,12 @@ export async function BestSellersSection() {
 
     return (
         <section className="py-4 sm:py-6 bg-gradient-to-b from-white to-gray-50/50">
-            <div className="container mx-auto px-4 sm:px-6">
-                <ProductGrid
-                    title="Best Sellers"
-                    subtitle="Most loved costumes"
-                    products={formattedProducts}
-                    viewAllHref="/products?sort=popularity"
-                />
-            </div>
+            <ProductGrid
+                title="Best Sellers"
+                subtitle="Most loved costumes"
+                products={formattedProducts}
+                viewAllHref="/products?sort=popularity"
+            />
         </section>
     );
 }

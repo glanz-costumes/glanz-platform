@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductInfo } from "@/components/product/product-info";
@@ -12,6 +14,8 @@ import { SellerInfo } from "@/components/product/seller-info";
 import { ReviewsSection } from "@/components/product/reviews-section";
 import { ProductCarousel } from "@/components/product/product-carousel";
 import { Product as ProductType } from "@/components/product-card";
+import { Clock } from "lucide-react";
+import { getEstimatedDeliveryDate } from "@/lib/utils";
 import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
@@ -311,6 +315,20 @@ export function ProductDetailsContent({
                             reviewCount={product.rating_count || 0}
                         />
 
+                        {!isOutOfStock && (
+                            <div className="flex flex-col gap-1 py-1">
+                                <p className="text-sm text-green-600 font-semibold flex items-center gap-2">
+                                    <Clock size={16} />
+                                    Get it by <span className="underline decoration-2 underline-offset-4">{getEstimatedDeliveryDate(4)}</span>
+                                </p>
+                                {selectedVariant && selectedVariant.stock > 0 && selectedVariant.stock <= 5 && (
+                                    <p className="text-xs font-bold text-orange-600 animate-pulse">
+                                        Only {selectedVariant.stock} left in stock - order soon!
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
                         {/* Variants Block */}
                         {uiVariants.length > 0 && (
                             <div className="border-y border-neutral-100 py-2 sm:py-3">
@@ -399,12 +417,75 @@ export function ProductDetailsContent({
                             </div>
                         )} */}
 
-                        {/* Product Description (Moved to sidebar) */}
+                        {/* Product Description */}
                         {product.description && (
                             <section className="bg-neutral-50/50 p-5 sm:p-6 rounded-3xl border border-neutral-100/50">
                                 <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-3">Product Details</h2>
                                 <div className="prose prose-neutral prose-sm max-w-none text-gray-600 leading-relaxed whitespace-pre-line font-medium">
                                     {product.description}
+                                </div>
+                            </section>
+                        )}
+
+                        {/* Frequently Bought Together (Mock) */}
+                        {!isOutOfStock && similarProducts.length > 0 && (
+                            <section className="bg-white p-5 sm:p-6 rounded-3xl border border-neutral-100 shadow-sm">
+                                <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-gray-400 mb-4">
+                                    Frequently Bought Together
+                                </h2>
+                                <div className="flex flex-col sm:flex-row items-center gap-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="relative w-20 h-24 rounded-xl overflow-hidden border border-neutral-100 shrink-0">
+                                            <Image
+                                                src={product.primary_image_url || product.image_urls?.[0] || ""}
+                                                alt={product.name}
+                                                fill
+                                                className="object-cover"
+                                            />
+                                        </div>
+                                        <span className="text-xl font-light text-neutral-300 group-hover:text-primary transition-colors">
+                                            +
+                                        </span>
+                                        <div className="relative w-24 h-24 group cursor-pointer shrink-0">
+                                            <div className="absolute inset-0 rounded-xl overflow-hidden border border-neutral-100">
+                                                <Image
+                                                    src={similarProducts[0].image}
+                                                    alt={similarProducts[0].name}
+                                                    fill
+                                                    className="object-cover group-hover:scale-110 transition-transform duration-500"
+                                                />
+                                            </div>
+                                            <div className="absolute -top-2 -right-2 bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg">
+                                                Best Match
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex-1 space-y-3">
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-bold text-gray-900 line-clamp-1">
+                                                {product.name} + {similarProducts[0].name}
+                                            </span>
+                                            <span className="text-xs text-gray-500">Combined special price</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div className="flex items-baseline gap-1.5">
+                                                <span className="text-lg font-black text-primary">
+                                                    ₹{Math.floor((selectedVariant?.price || product.base_price) + similarProducts[0].price * 0.9)}
+                                                </span>
+                                                <span className="text-xs text-neutral-400 line-through">
+                                                    ₹{Math.floor((selectedVariant?.price || product.base_price) + similarProducts[0].price)}
+                                                </span>
+                                            </div>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="rounded-xl border-primary text-primary hover:bg-primary/5 font-bold text-[11px] h-9"
+                                            >
+                                                Add Bundle
+                                            </Button>
+                                        </div>
+                                    </div>
                                 </div>
                             </section>
                         )}

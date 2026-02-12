@@ -66,18 +66,20 @@ export async function getBestSellers(supabase: ReturnType<typeof createServerCli
         .select(`
             products!inner(
                 *, categories(id, name, slug), 
-                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `)
         .eq("promotion_type", "best_seller")
         .eq("is_active", true)
         .eq("products.is_active", true)
         .eq("products.is_deleted", false)
-        .eq("products.product_variants.is_available", true)
-        .gt("products.product_variants.stock_quantity", 0)
         .order("position", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(limit);
+
+    if (curatedError) {
+        console.error("Error fetching curated best sellers:", curatedError);
+    }
 
     if (!curatedError && curatedData && curatedData.length > 0) {
         return curatedData.map(item => item.products) as any as ProductWithVariants[];
@@ -114,18 +116,16 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
             `
             id,
             products!inner(
-                id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
+                *,
                 categories(id, name, slug),
-                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `,
         )
-        .or("promotion_type.eq.special_deal,promotion_type.eq.deal_of_the_week")
+        .eq("promotion_type", "special_deal") // Admin manages "special_deal" strictly
         .eq("is_active", true)
         .eq("products.is_active", true)
         .eq("products.is_deleted", false)
-        .eq("products.product_variants.is_available", true)
-        .gt("products.product_variants.stock_quantity", 0)
         .order("position", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(limit);
@@ -176,18 +176,20 @@ export async function getTrendingProducts(supabase: ReturnType<typeof createServ
         .select(`
             products!inner(
                 *, categories(id, name, slug), 
-                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `)
         .eq("promotion_type", "trending_now")
         .eq("is_active", true)
         .eq("products.is_active", true)
         .eq("products.is_deleted", false)
-        .eq("products.product_variants.is_available", true)
-        .gt("products.product_variants.stock_quantity", 0)
         .order("position", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(limit);
+
+    if (curatedError) {
+        console.error("Error fetching curated trending products:", curatedError);
+    }
 
     if (!curatedError && curatedData && curatedData.length > 0) {
         return curatedData.map(item => item.products) as any as ProductWithVariants[];

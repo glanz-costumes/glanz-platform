@@ -14,14 +14,12 @@ export async function TrendingSection() {
 
     return (
         <section className="py-4 sm:py-6 bg-gradient-to-b from-gray-50/50 to-white">
-            <div className="container mx-auto px-4 sm:px-6">
-                <ProductGrid
-                    title="Trending Now"
-                    subtitle="Popular with customers"
-                    products={formattedProducts}
-                    viewAllHref="/products"
-                />
-            </div>
+            <ProductGrid
+                title="Trending Now"
+                subtitle="Popular with customers"
+                products={formattedProducts}
+                viewAllHref="/products"
+            />
         </section>
     );
 }

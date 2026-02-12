@@ -27,5 +27,5 @@ export interface BannerRow {
  */
 export interface PromotionRow {
     id: string;
-    products: ProductWithVariants[];
+    products: ProductWithVariants;
 }

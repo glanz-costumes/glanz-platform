@@ -11,21 +11,19 @@ export async function PromotionsSection() {
     const rawPromotions = await getPromotions(supabase, 8);
     
     const formattedProducts = rawPromotions
-        .flatMap((p: PromotionRow) => p.products)
-        .filter((p): p is ProductWithVariants => !!p)
+        .map((p: PromotionRow) => p.products)
+        .filter((p) => !!p)
         .map(formatProduct);
 
     return (
         <section className="py-4 sm:py-6 bg-gradient-to-b from-gray-50/50 to-white">
-            <div className="container mx-auto px-4 sm:px-6">
-                <ProductGrid
-                    title="Special Deals"
-                    subtitle="Amazing offers just for you"
-                    products={formattedProducts}
-                    viewAllHref="/products?deals=true"
-                    isPromotion={true}
-                />
-            </div>
+            <ProductGrid
+                title="Special Deals"
+                subtitle="Amazing offers just for you"
+                products={formattedProducts}
+                viewAllHref="/products?deals=true"
+                isPromotion={true}
+            />
         </section>
     );
 }

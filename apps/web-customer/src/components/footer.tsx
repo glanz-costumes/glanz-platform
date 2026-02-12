@@ -13,10 +13,10 @@ export function Footer() {
                         <Link href="/" className="flex items-center gap-2 group">
                             <div className="relative w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 shrink-0">
                                 <Image
-                                    src="/logo.svg"
+                                    src="/logo.png"
                                     alt="Logo"
                                     fill
-                                    className="bg-transparent object-contain"
+                                    className="object-contain"
                                     sizes="(max-width: 768px) 40px, 48px"
                                 />
                             </div>

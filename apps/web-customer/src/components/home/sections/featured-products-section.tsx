@@ -13,15 +13,13 @@ export async function FeaturedProductsSection() {
     if (formattedProducts.length === 0) return null;
 
     return (
-        <section className="py-4 sm:py-6">
-            <div className="container mx-auto px-4 sm:px-6">
-                <ProductGrid
-                    title="Featured Products"
-                    subtitle="Hand-picked just for you"
-                    products={formattedProducts}
-                    viewAllHref="/products?featured=true"
-                />
-            </div>
+        <section className="py-8 sm:py-12">
+            <ProductGrid
+                title="Featured Products"
+                subtitle="Hand-picked just for you"
+                products={formattedProducts}
+                viewAllHref="/products?featured=true"
+            />
         </section>
     );
 }

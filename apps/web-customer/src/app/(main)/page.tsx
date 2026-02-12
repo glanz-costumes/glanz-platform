@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { ArrowRight, MessageSquare, Phone, Shield, Truck, Zap } from "lucide-react";
 import { Suspense } from "react";
 import { TrustBadges } from "@/components/trust-badges";
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import Script from "next/script";
 
@@ -13,7 +15,10 @@ import { FeaturedProductsSection } from "@/components/home/sections/featured-pro
 import { TrendingSection } from "@/components/home/sections/trending-section";
 import { NewArrivalsSection, ProductGridSkeleton } from "@/components/home/sections/new-arrivals-section";
 import { BestSellersSection } from "@/components/home/sections/best-sellers-section";
+import { CuratedCollections } from "@/components/home/sections/curated-collections";
 import { ReviewsSection, ReviewsSkeleton } from "@/components/home/sections/reviews-section";
+import { RecentlyViewedCarousel } from "@/components/recently-viewed/RecentlyViewedCarousel";
+import { PersonalizedRecommendations } from "@/components/home/PersonalizedRecommendations";
 
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -84,7 +89,11 @@ export default async function Home() {
                 <NewArrivalsSection />
             </Suspense>
 
-            {/* 7) Customer Reviews (Streamed) */}
+            {/* 7) Recently Viewed & Personalized (Client Side) */}
+            <RecentlyViewedCarousel />
+            <PersonalizedRecommendations />
+
+            {/* 8) Customer Reviews (Streamed) */}
             <Suspense fallback={<ReviewsSkeleton />}>
                 <ReviewsSection />
             </Suspense>
@@ -94,34 +103,55 @@ export default async function Home() {
                 <BestSellersSection />
             </Suspense>
 
-            {/* 9) Bulk Order Content Section (Static) */}
-            <section className="py-16 sm:py-24 bg-white">
-                <div className="container mx-auto px-4 sm:px-6">
-                    <div className="bg-[#2e338e] rounded-[2rem] overflow-hidden relative shadow-2xl">
-                        <div className="absolute inset-0 bg-linear-to-r from-black/40 to-transparent z-10" />
-                        <div className="relative z-20 p-8 sm:p-12 md:p-16 flex flex-col md:flex-row items-center justify-between gap-10">
-                            <div className="max-w-xl text-white">
-                                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-playfair-custom mb-6 leading-tight">
-                                    Planning a Large Event? Get Bulk Rates!
-                                </h2>
-                                <p className="text-white/80 text-lg mb-8 leading-relaxed">
-                                    Whether it's for school events, corporate parties, or large ceremonies, we offer special rates for bulk orders.
-                                </p>
-                                <div className="flex flex-wrap gap-4">
-                                    <a 
-                                        href="https://wa.me/919605943208" 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                        className="bg-[#25D366] text-white px-8 py-4 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform shadow-lg"
-                                    >
-                                        WhatsApp Us
-                                    </a>
-                                    <a 
-                                        href="tel:+919605943208" 
-                                        className="bg-white text-[#2e338e] px-8 py-4 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform shadow-lg"
-                                    >
-                                        Call for Bulk
-                                    </a>
+            {/* 9) Bulk Order Content Section (Static) - Light & Glassy Redesign */}
+            <section className="py-12 sm:py-20 bg-white relative overflow-hidden">
+                {/* Subtle Background Decoration */}
+                <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                    <div className="absolute top-1/4 -left-20 w-80 h-80 bg-primary/5 rounded-full blur-[100px]" />
+                    <div className="absolute bottom-1/4 -right-20 w-80 h-80 bg-primary/10 rounded-full blur-[100px]" />
+                </div>
+
+                <div className="container mx-auto px-4 relative z-10">
+                    <div className="relative bg-white/60 backdrop-blur-xl rounded-[3rem] border border-white/40 overflow-hidden shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] flex flex-col lg:flex-row items-center">
+                        <div className="w-full lg:w-3/5 px-8 sm:px-16 py-12 lg:py-20 text-center lg:text-left">
+                            <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 backdrop-blur-md rounded-full mb-6 border border-primary/20">
+                                <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+                                <span className="text-primary text-[10px] font-black tracking-[0.2em] uppercase">Premium Concierge</span>
+                            </div>
+                            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-playfair-custom text-gray-900 mb-6 leading-tight tracking-tight">
+                                Planning a <span className="text-primary italic">Large Event?</span>
+                            </h2>
+                            <p className="text-gray-600 text-base sm:text-lg mb-10 leading-relaxed font-medium max-w-xl mx-auto lg:mx-0">
+                                From corporate galas to grand school productions, our dedicated bulk order team ensures your event is dressed to perfection with exclusive pricing and personalized styling.
+                            </p>
+                            <div className="flex flex-col sm:flex-row items-center gap-4 lg:gap-6">
+                                <a 
+                                    href="https://wa.me/919605943208"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#25D366] text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:scale-105 transition-all shadow-xl shadow-green-500/20"
+                                >
+                                    <MessageSquare size={16} />
+                                    WhatsApp Us
+                                </a>
+                                <a 
+                                    href="tel:+919605943208"
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-white/80 backdrop-blur-md text-gray-900 border border-gray-200 text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-white hover:scale-105 transition-all shadow-lg"
+                                >
+                                    <Phone size={16} />
+                                    Call for Quote
+                                </a>
+                            </div>
+                        </div>
+
+                        {/* Visual element for desktop */}
+                        <div className="hidden lg:flex w-2/5 pr-16 justify-end items-center">
+                            <div className="relative w-full max-w-[320px] aspect-square">
+                                <div className="absolute inset-0 bg-linear-to-br from-primary/20 to-transparent rounded-[2.5rem] transform rotate-3 shadow-sm border border-white/60" />
+                                <div className="absolute inset-0 bg-white/40 backdrop-blur-md rounded-[2.5rem] flex items-center justify-center border border-white shadow-xl">
+                                    <svg className="w-24 h-24 text-primary/30" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                                    </svg>
                                 </div>
                             </div>
                         </div>
@@ -130,33 +160,47 @@ export default async function Home() {
             </section>
 
             {/* 10) Trust Badges (Static) */}
-            <section className="py-4 sm:py-6">
-                <TrustBadges />
-            </section>
+            <TrustBadges />
 
-            {/* 11) Final CTA Section (Static) */}
-            <section className="py-16 sm:py-24 bg-white border-t border-gray-100">
-                <div className="container mx-auto px-4 sm:px-6 text-center">
-                    <div className="max-w-3xl mx-auto">
-                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-playfair-custom text-gray-900 mb-6 leading-tight">
-                            Find the Perfect Look for Your Next Big Event
+            {/* 11) Final CTA Section (Static) - Light & Glassy Redesign */}
+            <section className="py-20 sm:py-32 bg-gray-50/50 relative overflow-hidden">
+                <div className="container mx-auto px-4 text-center relative z-10">
+                    <div className="max-w-4xl mx-auto bg-white/40 backdrop-blur-lg rounded-[3rem] p-10 sm:p-20 border border-white shadow-[0_24px_48px_rgba(0,0,0,0.04)]">
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-playfair-custom text-gray-900 mb-8 leading-tight tracking-tight">
+                            Ready to make your <span className="text-primary italic">next event</span> unforgettable?
                         </h2>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
-                            <Link
+                        <p className="text-gray-500 text-lg sm:text-xl mb-12 max-w-2xl mx-auto leading-relaxed font-medium">
+                            Discover our curated collections and find the style that defines you. Join thousands of happy customers who trust Glanz for their special moments.
+                        </p>
+                        <div className="flex justify-center">
+                            <Link 
                                 href="/products"
-                                className="w-full sm:w-auto px-8 py-4 bg-primary text-white font-bold rounded-full shadow-lg hover:shadow-glow-primary hover:-translate-y-1 transition-all duration-300 tracking-wide uppercase text-sm"
+                                className="w-full sm:w-auto px-10 py-5 bg-gray-900 text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-black hover:scale-105 transition-all shadow-xl"
                             >
-                                Browse All Products
+                                Shop Collections
                             </Link>
-                            <Link
-                                href="/categories"
-                                className="w-full sm:w-auto px-8 py-4 bg-white text-gray-900 font-bold rounded-full border border-gray-200 hover:border-primary hover:text-primary transition-all duration-300 text-sm"
-                            >
-                                Shop By Category
-                            </Link>
+                        </div>
+
+                        {/* Restored Contact Info */}
+                        <div className="mt-12 pt-8 border-t border-gray-100 flex flex-col items-center gap-4">
+                            <p className="text-gray-400 text-xs font-black uppercase tracking-[0.2em]">Immediate Assistance</p>
+                            <div className="flex items-center gap-4 sm:gap-8">
+                                <a href="https://wa.me/919605943208" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-gray-600 hover:text-[#25D366] transition-colors text-sm font-bold whitespace-nowrap">
+                                    <MessageSquare size={18} className="text-[#25D366]" />
+                                    WhatsApp
+                                </a>
+                                <div className="w-px h-4 bg-gray-200" />
+                                <a href="tel:+919605943208" className="flex items-center gap-2 text-gray-600 hover:text-primary transition-colors text-sm font-bold whitespace-nowrap">
+                                    <Phone size={18} className="text-primary" />
+                                    +91 96059 43208
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
+                
+                {/* Background accents */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
             </section>
         </main>
     );

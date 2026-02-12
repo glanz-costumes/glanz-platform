@@ -61,22 +61,18 @@ export function TrustBadges() {
     ];
 
     return (
-        <section className="py-6 sm:py-8">
-            <div className="container mx-auto px-4 sm:px-6">
-                <div className="bg-gradient-to-br from-white to-gray-50/80 rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-sm">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-                        {badges.map((badge, index) => (
-                            <div key={index} className="flex items-center gap-3">
-                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                                    {badge.icon}
-                                </div>
-                                <div>
-                                    <h4 className="font-semibold text-xs sm:text-sm text-gray-900">{badge.title}</h4>
-                                    <p className="text-[10px] sm:text-xs text-gray-500">{badge.description}</p>
-                                </div>
+        <section className="py-12 bg-white">
+            <div className="container mx-auto px-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+                    {badges.map((badge, index) => (
+                        <div key={index} className="flex flex-col items-center text-center group">
+                            <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-900 mb-4 group-hover:bg-primary/5 group-hover:text-primary transition-all duration-300">
+                                {badge.icon}
                             </div>
-                        ))}
-                    </div>
+                            <h4 className="font-bold text-sm text-gray-900 mb-1 tracking-tight">{badge.title}</h4>
+                            <p className="text-[10px] sm:text-xs text-gray-500 font-medium uppercase tracking-wider">{badge.description}</p>
+                        </div>
+                    ))}
                 </div>
             </div>
         </section>
