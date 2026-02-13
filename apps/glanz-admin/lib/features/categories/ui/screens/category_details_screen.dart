@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../logic/category_provider.dart';
-import '../../logic/product_provider.dart';
+import '../../../products/logic/product_provider.dart';
 import '../../data/models/category_model.dart';
-import '../../data/models/product_model.dart';
+import '../../../products/data/models/product_model.dart';
 
 class CategoryDetailsScreen extends StatefulWidget {
   final String categoryId;
@@ -25,6 +26,11 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
 
   void _loadData() {
     context.read<ProductProvider>().setCategoryFilter(widget.categoryId);
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
   }
 
   @override
@@ -138,13 +144,7 @@ class _SubcategoryCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () {
-          // Navigate to details of this child
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => CategoryDetailsScreen(categoryId: category.id),
-            ),
-          );
+          context.push('/products/category/${category.id}');
         },
         borderRadius: BorderRadius.circular(12),
         child: Container(

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../features/vendors/data/models/vendor_model.dart';
 import '../../features/products/data/models/product_model.dart';
-import '../../features/products/data/models/category_model.dart';
+import '../../features/categories/data/models/category_model.dart';
 import '../../features/orders/data/models/order_model.dart';
 import '../../features/dashboard/data/models/dashboard_stats_model.dart';
 import '../../features/dashboard/data/models/order_summary_model.dart';

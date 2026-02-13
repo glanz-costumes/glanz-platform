@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../data/models/category_model.dart';
-import '../data/repositories/product_repository.dart';
+import '../../products/data/repositories/product_repository.dart';
 
 class CategoryProvider with ChangeNotifier {
   final ProductRepository _repository;

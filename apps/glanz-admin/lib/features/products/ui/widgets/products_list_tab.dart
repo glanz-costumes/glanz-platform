@@ -20,7 +20,8 @@ class _ProductsListTabState extends State<ProductsListTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProductProvider>().fetchProducts(refresh: true);
+      // Clear filters when entering the main products tab to ensure "intermittent" filters from categories don't persist
+      context.read<ProductProvider>().clearFilters();
     });
     _scrollController.addListener(_onScroll);
   }

@@ -1,5 +1,5 @@
 import 'package:hive/hive.dart';
-import 'category_model.dart';
+import '../../../categories/data/models/category_model.dart';
 
 part 'product_model.g.dart';
 
