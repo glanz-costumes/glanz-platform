@@ -111,10 +111,10 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
             gradient: banner.imageUrl == null
                 ? const LinearGradient(
                     colors: [Color(0xFF2E338E), Color(0xFF6C63FF)],
@@ -131,7 +131,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                   imageUrl: banner.imageUrl!,
                   fit: BoxFit.cover,
                   placeholder: (context, url) =>
-                      const ImageSkeleton(borderRadius: 24),
+                      const ImageSkeleton(borderRadius: 16),
                   errorWidget: (context, url, error) => Container(
                     color: const Color(0xFF2E338E),
                     child: const Center(

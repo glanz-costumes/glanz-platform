@@ -223,6 +223,10 @@ class PromotionProduct {
   final double basePrice;
   final double? compareAtPrice;
   final String? primaryImageUrl;
+  final CategorySummary? category;
+  final DateTime createdAt;
+  final double? ratingAverage;
+  final int? ratingCount;
   final List<ProductVariant> variants;
 
   const PromotionProduct({
@@ -232,6 +236,10 @@ class PromotionProduct {
     required this.basePrice,
     this.compareAtPrice,
     this.primaryImageUrl,
+    this.category,
+    required this.createdAt,
+    this.ratingAverage,
+    this.ratingCount,
     required this.variants,
   });
 
@@ -243,6 +251,14 @@ class PromotionProduct {
       basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       primaryImageUrl: json['primary_image_url'] as String?,
+      category: json['categories'] != null
+          ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
+          : null,
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      ratingAverage: (json['rating_average'] as num?)?.toDouble(),
+      ratingCount: (json['rating_count'] as num?)?.toInt(),
       variants: (json['product_variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
@@ -258,6 +274,10 @@ class PromotionProduct {
       'base_price': basePrice,
       'compare_at_price': compareAtPrice,
       'primary_image_url': primaryImageUrl,
+      'categories': category?.toJson(),
+      'created_at': createdAt.toIso8601String(),
+      'rating_average': ratingAverage,
+      'rating_count': ratingCount,
       'product_variants': variants.map((v) => v.toJson()).toList(),
     };
   }

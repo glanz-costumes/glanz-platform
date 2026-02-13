@@ -89,6 +89,8 @@ class HomeRepository {
             id,
             products!inner(
                 id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
+                rating_average, rating_count,
+                categories(id, name, slug),
                 product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
           ''')

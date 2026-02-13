@@ -185,7 +185,10 @@ class _HomeContent extends ConsumerWidget {
                         imageUrls: p.primaryImageUrl != null
                             ? [p.primaryImageUrl!]
                             : [],
-                        createdAt: DateTime.now(),
+                        createdAt: p.createdAt,
+                        category: p.category,
+                        ratingAverage: p.ratingAverage,
+                        ratingCount: p.ratingCount,
                         variants: p.variants,
                       ),
                     )
@@ -322,7 +325,7 @@ class _ProductCardState extends State<_ProductCard>
       width: 180,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -442,16 +445,15 @@ class _ProductCardState extends State<_ProductCard>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (product.category != null)
-                    Text(
-                      product.category!.name.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.1,
-                        color: Colors.grey.shade400,
-                      ),
+                  Text(
+                    (product.category?.name ?? 'New Arrival').toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.1,
+                      color: Colors.grey.shade400,
                     ),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     product.name,
