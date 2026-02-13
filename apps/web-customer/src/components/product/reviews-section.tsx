@@ -35,13 +35,13 @@ export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
     const displayedReviews = showAll ? reviews : reviews.slice(0, 3);
 
     return (
-        <div className="space-y-8 sm:space-y-12">
+        <div className="space-y-6 md:space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <h2 className="text-xl md:text-2xl font-bold text-gray-900">Ratings & Reviews</h2>
+                <h2 className="text-lg md:text-xl font-bold text-gray-900">Ratings & Reviews</h2>
                 {!showReviewForm && (
                     <button
                         onClick={() => setShowReviewForm(true)}
-                        className="inline-flex items-center justify-center px-6 py-2.5 bg-primary text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 text-sm"
+                        className="inline-flex items-center justify-center px-6 py-2.5 bg-primary text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all active:scale-95 text-sm"
                     >
                         Write a Review
                     </button>

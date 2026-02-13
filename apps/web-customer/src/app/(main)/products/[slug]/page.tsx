@@ -227,7 +227,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 cartVariantIds={cartVariantIds}
                 reviews={reviews}
             />
-            <div className="container mx-auto px-4 mt-12">
+            <div className="container mx-auto px-4 sm:px-6 max-w-7xl -mt-4 md:-mt-6">
                 <RecentlyViewedCarousel excludeSlug={slug} />
             </div>
         </>

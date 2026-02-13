@@ -81,8 +81,9 @@ interface OrderDetail extends Order {
             id: string;
             name: string;
             slug: string;
-            images: string[];
-            description: string;
+            image_urls?: string[];
+            primary_image_url?: string;
+            description?: string;
         };
     })[];
     shipping_address: {
@@ -113,6 +114,35 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     const searchParams = useSearchParams();
     const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+    const [timeLeft, setTimeLeft] = React.useState<string | null>(null);
+
+    // Countdown Timer for Pending Orders
+    React.useEffect(() => {
+        if (order.status !== "pending" || !order.created_at) return;
+
+        const calculateTimeLeft = () => {
+            const createdAt = new Date(order.created_at).getTime();
+            const now = new Date().getTime();
+            const thirtyMinutesInMillis = 30 * 60 * 1000;
+            const expirationTime = createdAt + thirtyMinutesInMillis;
+            const difference = expirationTime - now;
+
+            if (difference <= 0) {
+                setTimeLeft("Expired");
+                return;
+            }
+
+            const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+            setTimeLeft(`${minutes}:${seconds < 10 ? "0" : ""}${seconds}`);
+        };
+
+        const timer = setInterval(calculateTimeLeft, 1000);
+        calculateTimeLeft(); // Initial call
+
+        return () => clearInterval(timer);
+    }, [order.status, order.created_at]);
 
     // We use the initial reviews passed from the server
     const orderReviews = initialReviews;
@@ -407,7 +437,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     if (!mainItem) return null; // Should not happen given page checks
 
     return (
-        <div className="min-h-screen pb-8 sm:pb-12">
+        <div className="min-h-screen pb-8 sm:pb-12 relative bg-gray-50/30">
+            {/* Background Blur Overlay during Processing */}
+            {isProcessingPayment && (
+                <div className="fixed inset-0 z-[100] backdrop-blur-md bg-white/20 transition-all duration-500 animate-in fade-in" />
+            )}
             {/* Header */}
             <div className="shadow-sm sticky top-0 z-20 w-full mb-4 sm:mb-6">
                 <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center gap-3 sm:gap-4">
@@ -453,18 +487,18 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     {/* LEFT COLUMN (Span 2) */}
                     <div className="lg:col-span-2 space-y-4 sm:space-y-6">
                         {/* 1. Main Ordered Item */}
-                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="p-3 sm:p-4 border-b border-gray-100 flex justify-between items-center">
-                                <h2 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">Ordered Item</h2>
+                        <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50 flex justify-between items-center">
+                                <h2 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Ordered Item</h2>
                             </div>
                             <div className="p-4 sm:p-6">
                                 <Link href={`/products/${mainItem.product.slug}`} className="flex gap-4 sm:gap-6 group">
-                                    <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-md overflow-hidden border border-gray-100">
+                                    <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-[1.5rem] overflow-hidden border border-gray-100 bg-gray-50">
                                         <Image
-                                            src={mainItem.product_image_url || "/placeholder.png"}
+                                            src={mainItem.product_image_url || mainItem.product?.image_urls?.[0] || mainItem.product?.primary_image_url || "/placeholder.png"}
                                             alt={mainItem.product_name}
                                             fill
-                                            className="object-cover rounded-2xl"
+                                            className="object-cover transition-transform duration-500 group-hover:scale-110"
                                         />
                                     </div>
 
@@ -517,8 +551,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         </div>
 
                         {/* 2. Order Status (Below Main Item) */}
-                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6">
-                            <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b] mb-4 sm:mb-6">Order Status</h3>
+                        <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
+                            <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900 mb-6 sm:mb-8">Order Status</h3>
 
                             <div className="relative pl-2">
                                 {statusSteps.map((step, idx) => {
@@ -536,8 +570,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                     className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${
                                                         idx < currentStep
                                                             ? isCompleted && step.color
-                                                                ? "bg-red-200" // Special color for cancelled path if wanted, or keep primary
-                                                                : "bg-(--secondary)/70"
+                                                                ? "bg-red-200"
+                                                                : "bg-[#0424be]/30"
                                                             : "bg-gray-200"
                                                     }`}
                                                 />
@@ -582,17 +616,22 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             {/* Pay Now Button for Pending Orders */}
                             {order.status === "pending" && (
                                 <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100">
-                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                        <div>
-                                            <p className="text-sm font-medium text-orange-600">Payment Pending</p>
-                                            <p className="text-xs text-gray-500">
-                                                Complete your payment to confirm this order
-                                            </p>
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-orange-50/50 rounded-2xl border border-orange-100">
+                                        <div className="flex items-start gap-3">
+                                            <div className="mt-1 p-2 bg-orange-100 rounded-lg">
+                                                <Clock className="w-5 h-5 text-orange-600 animate-pulse" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-black text-orange-700 uppercase tracking-wider">Payment Pending</p>
+                                                <p className="text-xs text-orange-600/80 mt-0.5 font-medium">
+                                                    Complete your payment within <span className="font-black text-orange-700">{timeLeft || "30:00"}</span> to avoid order cancellation.
+                                                </p>
+                                            </div>
                                         </div>
                                         <button
                                             onClick={handlePayNow}
-                                            disabled={isProcessingPayment}
-                                            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-(--primary) hover:bg-(--primary)/90 text-white font-semibold rounded-lg transition-colors text-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                                            disabled={isProcessingPayment || timeLeft === "Expired"}
+                                            className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-[0.1em] text-[11px] rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                                         >
                                             {isProcessingPayment ? (
                                                 <>
@@ -616,9 +655,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 3. Other Items (Below Status) */}
                         {otherItems.length > 0 && (
-                            <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                                <div className="p-3 sm:p-4 border-b border-gray-100">
-                                    <h3 className="font-semibold text-gray-600 text-xs sm:text-sm capitalize tracking-wider">
+                            <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50">
+                                    <h3 className="font-black text-gray-900 text-xs sm:text-sm uppercase tracking-widest">
                                         Other Items In This Order
                                     </h3>
                                 </div>
@@ -633,12 +672,12 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                 }
                                                 className="p-3 sm:p-4 flex gap-3 sm:gap-4 group hover:bg-background/70 transition-colors"
                                             >
-                                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden border border-gray-200">
+                                                <div className="relative w-12 h-12 sm:w-20 sm:h-20 shrink-0 rounded-2xl overflow-hidden border border-gray-100 bg-gray-50">
                                                     <Image
-                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        src={item.product_image_url || item.product?.image_urls?.[0] || item.product?.primary_image_url || "/placeholder.png"}
                                                         alt={item.product_name}
                                                         fill
-                                                        className="object-cover rounded-md"
+                                                        className="object-cover transition-transform duration-500 group-hover:scale-110"
                                                     />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
@@ -672,9 +711,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 4. Rate your experience (Separate Section) */}
                         {order.status === "delivered" && (
-                            <div className="bg-background rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                                <div className="p-3 sm:p-4 border-b border-gray-100">
-                                    <h3 className="font-semibold text-sm sm:text-base text-[#1e1b4b]">
+                            <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50">
+                                    <h3 className="font-black text-gray-900 text-sm sm:text-base uppercase tracking-widest">
                                         Rate your experience
                                     </h3>
                                 </div>
@@ -712,12 +751,12 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     {/* RIGHT COLUMN (Span 1) */}
                     <div className="space-y-4 sm:space-y-6">
                         {/* 1. Shipping Address */}
-                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
-                            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                <div className="p-1.5 sm:p-2 bg-background rounded-full text-blue-600">
-                                    <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
+                            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                                <div className="p-2 sm:p-3 bg-blue-50 rounded-xl text-blue-600">
+                                    <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="font-bold text-sm sm:text-base text-gray-900">Shipping Address</h3>
+                                <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Shipping Address</h3>
                             </div>
                             <div className="pl-8 sm:pl-11">
                                 <p className="font-medium text-gray-900 text-xs sm:text-sm mb-1">{shippingName}</p>
@@ -743,12 +782,12 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         </div>
 
                         {/* 2. Payment Information */}
-                        <div className="bg-background rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5">
-                            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-                                <div className="p-1.5 sm:p-2 bg-background rounded-full text-purple-600">
-                                    <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
+                            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                                <div className="p-2 sm:p-3 bg-purple-50 rounded-xl text-purple-600">
+                                    <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="font-bold text-sm sm:text-base text-gray-900">Payment Information</h3>
+                                <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Payment Information</h3>
                             </div>
                             <div className="pl-8 sm:pl-11 space-y-2 sm:space-y-3">
                                 <div className="flex justify-between text-xs sm:text-sm">

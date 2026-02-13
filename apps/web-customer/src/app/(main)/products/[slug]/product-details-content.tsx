@@ -15,7 +15,7 @@ import { SellerInfo } from "@/components/product/seller-info";
 import { ReviewsSection } from "@/components/product/reviews-section";
 import { ProductCarousel } from "@/components/product/product-carousel";
 import { Product as ProductType } from "@/components/product-card";
-import { Clock, Heart } from "lucide-react";
+import { Clock, Heart, Share2 } from "lucide-react";
 import { getEstimatedDeliveryDate } from "@/lib/utils";
 import { getColorCode } from "@/lib/color-utils";
 import { Product, Vendor, ProductVariant } from "@glanz/supabase-client";
@@ -183,7 +183,7 @@ export function ProductDetailsContent({
             name: product.name,
             price: selectedVariant.price,
             originalPrice: selectedVariant.originalPrice,
-            image: product.primary_image_url || product.image_urls?.[0] || "",
+            image: selectedVariant.imageUrl || product.primary_image_url || product.image_urls?.[0] || "",
             variant: variantLabel,
             color: selectedVariant.color,
             size: selectedVariant.size,
@@ -237,7 +237,7 @@ export function ProductDetailsContent({
                 name: product.name,
                 price: selectedVariant.price,
                 originalPrice: selectedVariant.originalPrice,
-                image: product.primary_image_url || product.image_urls?.[0] || "",
+                image: selectedVariant.imageUrl || product.primary_image_url || product.image_urls?.[0] || "",
                 variant: variantLabel,
                 color: selectedVariant.color,
                 size: selectedVariant.size,
@@ -315,74 +315,125 @@ export function ProductDetailsContent({
                 </nav>
 
                 {/* Main Product Layout - Redesigned */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-start">
                     {/* Left: Gallery */}
                     <div className="lg:sticky lg:top-8 self-start">
                         <ProductGallery images={displayImages.length > 0 ? displayImages : (product.image_urls || [])} />
                     </div>
 
                     {/* Right: Info, Actions & Details */}
-                    <div className="space-y-6">
+                    <div className="space-y-4 md:space-y-6">
                         {/* Product Info Block */}
-                        <div className="space-y-4">
-                            <ProductInfo
-                                name={product.name}
-                                shortDescription={product.short_description}
-                                price={displayPrice}
-                                originalPrice={displayOriginalPrice}
-                                rating={product.rating_average || 0}
-                                reviewCount={product.rating_count || 0}
-                            />
-
-                            {/* Wishlist Button - Desktop */}
-                            <div className="hidden md:flex items-center gap-3 pt-2">
+                        <div className="space-y-2 md:space-y-3">
+                            {/* Product Name with Share Button - Mobile */}
+                            <div className="flex items-start justify-between gap-3 md:hidden">
+                                <h1 className="text-base font-bold text-gray-900 leading-tight flex-1">
+                                    {product.name}
+                                </h1>
                                 <button
-                                    onClick={() =>
-                                        toggleWishlist({
-                                            id: String(product.id),
-                                            productId: String(product.id),
-                                            name: product.name,
-                                            price: product.base_price,
-                                            originalPrice: product.compare_at_price || undefined,
-                                            image: product.primary_image_url || product.image_urls?.[0] || "",
-                                            slug: product.slug,
-                                            inStock: product.total_stock > 0,
-                                        })
-                                    }
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all ${
-                                        isInWishlist(String(product.id))
-                                            ? "border-primary bg-primary/10 text-primary"
-                                            : "border-gray-200 text-gray-600 hover:border-primary/50 hover:text-primary"
-                                    }`}
+                                    onClick={() => {
+                                        if (navigator.share) {
+                                            navigator.share({
+                                                title: product.name,
+                                                text: product.short_description || product.name,
+                                                url: window.location.href,
+                                            }).catch(() => {});
+                                        } else {
+                                            navigator.clipboard.writeText(window.location.href);
+                                            toast.success("Link copied to clipboard!");
+                                        }
+                                    }}
+                                    className="h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-colors shrink-0 rounded-lg hover:bg-gray-100"
+                                    aria-label="Share product"
                                 >
-                                    <Heart size={18} fill={isInWishlist(String(product.id)) ? "currentColor" : "none"} />
-                                    <span className="text-sm font-bold">
-                                        {isInWishlist(String(product.id)) ? "Saved" : "Save for later"}
-                                    </span>
+                                    <Share2 size={18} />
                                 </button>
                             </div>
 
-                            {/* Stock & Delivery Info */}
-                            {!isOutOfStock && (
-                                <div className="flex flex-col gap-2 py-2">
-                                    <p className="text-sm text-green-600 font-semibold flex items-center gap-2">
-                                        <Clock size={16} />
-                                        Get it by <span className="underline decoration-2 underline-offset-4">{getEstimatedDeliveryDate(4)}</span>
-                                    </p>
-                                    {selectedVariant && selectedVariant.stock > 0 && selectedVariant.stock <= 5 && (
-                                        <p className="text-xs font-bold text-orange-600 animate-pulse">
-                                            Only {selectedVariant.stock} left in stock - order soon!
-                                        </p>
+                            {/* Desktop Product Info */}
+                            <div className="hidden md:block">
+                                <div className="flex items-start justify-between gap-3 mb-2">
+                                    <ProductInfo
+                                        name={product.name}
+                                        shortDescription={product.short_description}
+                                        price={displayPrice}
+                                        originalPrice={displayOriginalPrice}
+                                        rating={product.rating_average || 0}
+                                        reviewCount={product.rating_count || 0}
+                                    />
+                                    <button
+                                        onClick={() => {
+                                            if (navigator.share) {
+                                                navigator.share({
+                                                    title: product.name,
+                                                    text: product.short_description || product.name,
+                                                    url: window.location.href,
+                                                }).catch(() => {});
+                                            } else {
+                                                navigator.clipboard.writeText(window.location.href);
+                                                toast.success("Link copied to clipboard!");
+                                            }
+                                        }}
+                                        className="h-10 w-10 flex items-center justify-center text-gray-500 hover:text-primary transition-colors shrink-0 mt-1 rounded-lg hover:bg-gray-100"
+                                        aria-label="Share product"
+                                    >
+                                        <Share2 size={20} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Mobile Product Info (without name) */}
+                            <div className="md:hidden space-y-2">
+                                <div className="flex items-center gap-1.5">
+                                    <div className="flex text-yellow-400">
+                                        {[...Array(5)].map((_, i) => (
+                                            <span key={i} className={`text-xs ${i < Math.floor(product.rating_average || 0) ? "text-yellow-400" : "text-gray-200"}`}>★</span>
+                                        ))}
+                                    </div>
+                                    {product.rating_count > 0 ? (
+                                        <span className="text-xs text-gray-600 font-semibold">
+                                            {product.rating_average?.toFixed(1) || "0"} • {product.rating_count} {product.rating_count === 1 ? "Rating" : "Ratings"}
+                                        </span>
+                                    ) : (
+                                        <span className="text-xs text-gray-400 font-medium">No ratings yet</span>
                                     )}
+                                </div>
+                                <div className="flex flex-wrap items-baseline gap-2">
+                                    <div className="flex items-baseline gap-0.5">
+                                        <span className="text-base font-semibold text-gray-700">₹</span>
+                                        <span className="text-2xl font-bold text-gray-900 tracking-tight">
+                                            {displayPrice.toLocaleString()}
+                                        </span>
+                                    </div>
+                                    {displayOriginalPrice && (
+                                        <div className="flex items-center gap-2 bg-green-50 px-2.5 py-1 rounded-lg border border-green-100">
+                                            <span className="text-xs text-gray-500 line-through">
+                                                ₹{displayOriginalPrice.toLocaleString()}
+                                            </span>
+                                            <span className="text-[10px] font-bold text-green-600 uppercase">
+                                                ({Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)}% OFF)
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+
+                            {/* Stock Info */}
+                            {!isOutOfStock && selectedVariant && selectedVariant.stock > 0 && selectedVariant.stock <= 5 && (
+                                <div className="py-1 md:py-2">
+                                    <p className="text-[10px] md:text-xs font-bold text-orange-600 animate-pulse">
+                                        Only {selectedVariant.stock} left in stock - order soon!
+                                    </p>
                                 </div>
                             )}
                         </div>
 
                         {/* Variants Block with Size Chart Button */}
                         {uiVariants.length > 0 && (
-                            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-5">
+                            <div className="bg-white rounded-lg border border-gray-200 p-4 md:p-6 shadow-sm space-y-4 md:space-y-5">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-base font-bold text-gray-900 uppercase tracking-wide">Select Options</h3>
+                                    <h3 className="text-sm md:text-base font-bold text-gray-900 uppercase tracking-wide">Select Options</h3>
                                     {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                                     <SizeChartDialog
                                         sizeChartUrl={(product as any).size_chart_url}
@@ -397,45 +448,71 @@ export function ProductDetailsContent({
                                     onVariantChange={handleVariantChange}
                                     productImage={product.primary_image_url || product.image_urls?.[0] || ""}
                                 />
+                                
+                                {/* Quantity Adjuster */}
+                                <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
+                                    <span className="text-xs md:text-sm font-bold text-gray-700">Quantity:</span>
+                                    <div className="flex items-center bg-gray-50 border border-gray-100 rounded-lg h-10 px-2 justify-between">
+                                        <button
+                                            onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                                            className="h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-all text-lg font-bold rounded-lg hover:bg-white hover:shadow-sm"
+                                        >
+                                            −
+                                        </button>
+                                        <div className="flex flex-col items-center min-w-[40px]">
+                                            <span className="font-extrabold text-gray-900 leading-none text-sm">{quantity}</span>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                if (selectedVariant) {
+                                                    if (quantity < selectedVariant.stock) {
+                                                        setQuantity(quantity + 1);
+                                                    } else {
+                                                        toast.error(`Only ${selectedVariant.stock} items available`);
+                                                    }
+                                                }
+                                            }}
+                                            className="h-8 w-8 flex items-center justify-center text-gray-500 hover:text-primary transition-all text-lg font-bold rounded-lg hover:bg-white hover:shadow-sm"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         )}
 
-                        {/* Quantity & Actions (Mobile & Desktop) */}
-                        <div className="flex flex-col gap-4 py-4 md:py-2">
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                                {/* Quantity */}
-                                <div className="flex items-center bg-gray-50 border border-gray-100 rounded-2xl h-14 px-2 shrink-0 w-full sm:w-40 justify-between">
-                                    <button
-                                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                        className="h-10 w-10 flex items-center justify-center text-gray-500 hover:text-primary transition-all text-xl font-bold rounded-xl hover:bg-white hover:shadow-sm"
-                                    >
-                                        −
-                                    </button>
-                                    <div className="flex flex-col items-center">
-                                        <span className="text-[10px] uppercase tracking-tighter text-gray-400 font-bold">Qty</span>
-                                        <span className="font-extrabold text-gray-900 leading-none">{quantity}</span>
-                                    </div>
-                                    <button
-                                        onClick={() => {
-                                            if (selectedVariant) {
-                                                if (quantity < selectedVariant.stock) {
-                                                    setQuantity(quantity + 1);
-                                                } else {
-                                                    toast.error(`Only ${selectedVariant.stock} items available`);
-                                                }
-                                            }
-                                        }}
-                                        className="h-10 w-10 flex items-center justify-center text-gray-500 hover:text-primary transition-all text-xl font-bold rounded-xl hover:bg-white hover:shadow-sm"
-                                    >
-                                        +
-                                    </button>
-                                </div>
+                        {/* Action Buttons (Desktop) */}
+                        <div className="hidden md:flex flex-col gap-3 py-2">
+                            <div className="flex items-center gap-3">
+                                {/* Wishlist Button */}
+                                <button
+                                    onClick={() =>
+                                        toggleWishlist({
+                                            id: String(product.id),
+                                            productId: String(product.id),
+                                            name: product.name,
+                                            price: product.base_price,
+                                            originalPrice: product.compare_at_price || undefined,
+                                            image: product.primary_image_url || product.image_urls?.[0] || "",
+                                            slug: product.slug,
+                                            inStock: product.total_stock > 0,
+                                        })
+                                    }
+                                    className={`h-12 px-4 rounded-lg border-2 transition-all flex items-center justify-center gap-2 ${
+                                        isInWishlist(String(product.id))
+                                            ? "border-primary bg-primary/10 text-primary"
+                                            : "border-gray-200 text-gray-600 hover:border-primary/50 hover:text-primary"
+                                    }`}
+                                >
+                                    <Heart size={18} fill={isInWishlist(String(product.id)) ? "currentColor" : "none"} />
+                                    <span className="text-sm font-bold">WISHLIST</span>
+                                </button>
 
                                 {/* Add to Cart / Go to Cart */}
                                 {isInCart ? (
                                     <button
                                         onClick={() => router.push("/cart")}
-                                        className="flex-1 h-14 rounded-2xl font-bold text-sm border-2 transition-all flex items-center justify-center gap-2 border-primary text-primary hover:bg-primary/5 active:scale-95"
+                                        className="flex-1 h-12 rounded-lg font-bold text-sm border-2 transition-all flex items-center justify-center gap-2 border-primary text-primary hover:bg-primary/5 active:scale-95"
                                     >
                                         Go to Cart
                                     </button>
@@ -443,26 +520,26 @@ export function ProductDetailsContent({
                                     <button
                                         onClick={handleAddToCart}
                                         disabled={!!isOutOfStock}
-                                        className={`flex-1 h-14 rounded-2xl font-bold text-sm border-2 transition-all flex items-center justify-center gap-2 ${
+                                        className={`flex-1 h-12 rounded-lg font-bold text-sm border-2 transition-all flex items-center justify-center gap-2 ${
                                             isOutOfStock
                                                 ? "bg-gray-50 border-transparent text-gray-300 cursor-not-allowed"
-                                                : "border-primary text-primary hover:bg-primary/5 active:scale-95"
+                                                : "bg-primary text-white hover:bg-primary/90 active:scale-95"
                                         }`}
                                     >
-                                        {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                                        {isOutOfStock ? "Out of Stock" : "ADD TO BAG"}
+                                    </button>
+                                )}
+
+                                {/* Buy Now */}
+                                {!isOutOfStock && (
+                                    <button
+                                        onClick={handleBuyNow}
+                                        className="flex-1 h-12 rounded-lg font-bold text-sm border-2 transition-all items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 active:scale-95"
+                                    >
+                                        Buy Now
                                     </button>
                                 )}
                             </div>
-
-                            {/* Buy Now */}
-                            {!isOutOfStock && (
-                                <button
-                                    onClick={handleBuyNow}
-                                    className="w-full h-14 rounded-2xl font-extrabold text-sm tracking-wider uppercase shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 bg-primary text-white hover:bg-secondary hover:shadow-2xl active:scale-[0.98]"
-                                >
-                                    Buy Now
-                                </button>
-                            )}
                         </div>
 
                         {/* Seller Info (Integrated into sidebar) - Commented out as requested */}
@@ -479,7 +556,7 @@ export function ProductDetailsContent({
 
                         {/* Product Description */}
                         {product.description && (
-                            <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                            <section className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
                                 <h2 className="text-xl font-black font-playfair-custom text-gray-900 mb-4">Product Details</h2>
                                 <div className="prose prose-neutral prose-sm max-w-none text-gray-700 leading-relaxed whitespace-pre-line">
                                     {product.description}
@@ -489,13 +566,13 @@ export function ProductDetailsContent({
 
                         {/* Frequently Bought Together */}
                         {!isOutOfStock && similarProducts.length > 0 && (
-                            <section className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                            <section className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
                                 <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-gray-500 mb-4">
                                     Frequently Bought Together
                                 </h2>
                                 <div className="flex flex-col sm:flex-row items-center gap-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="relative w-20 h-24 rounded-xl overflow-hidden border border-neutral-100 shrink-0">
+                                        <div className="relative w-20 h-24 rounded-lg overflow-hidden border border-neutral-100 shrink-0">
                                             <Image
                                                 src={product.primary_image_url || product.image_urls?.[0] || ""}
                                                 alt={product.name}
@@ -507,7 +584,7 @@ export function ProductDetailsContent({
                                             +
                                         </span>
                                         <div className="relative w-24 h-24 group cursor-pointer shrink-0">
-                                            <div className="absolute inset-0 rounded-xl overflow-hidden border border-neutral-100">
+                                            <div className="absolute inset-0 rounded-lg overflow-hidden border border-neutral-100">
                                                 <Image
                                                     src={similarProducts[0].image}
                                                     alt={similarProducts[0].name}
@@ -540,7 +617,7 @@ export function ProductDetailsContent({
                                             <Button
                                                 variant="outline"
                                                 size="sm"
-                                                className="rounded-xl border-primary text-primary hover:bg-primary/5 font-bold text-[11px] h-9"
+                                                className="rounded-lg border-primary text-primary hover:bg-primary/5 font-bold text-[11px] h-9"
                                             >
                                                 Add Bundle
                                             </Button>
@@ -553,14 +630,14 @@ export function ProductDetailsContent({
                 </div>
 
                 {/* Full Width Sections Below the Main Grid */}
-                <div className="mt-12 sm:mt-20 space-y-12 sm:space-y-20">
+                <div className="mt-6 md:mt-8 space-y-6 md:space-y-8">
                     {/* Reviews Section */}
                     <section id="reviews" className="scroll-mt-32 max-w-4xl mx-auto w-full">
                         <ReviewsSection reviews={reviews} productId={product.id} />
                     </section>
 
                     {/* Carousels */}
-                    <div className="space-y-12 sm:space-y-20">
+                    <div className="space-y-4 md:space-y-6">
                         {/* More from Seller */}
                         {vendorProducts.length > 0 && (
                             <ProductCarousel
@@ -591,8 +668,8 @@ export function ProductDetailsContent({
             </div>
 
             {/* Mobile Bottom Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 md:hidden z-50 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
-                <div className="flex gap-3">
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 md:hidden z-50 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] safe-area-bottom">
+                <div className="flex items-center gap-2.5">
                     <button
                         onClick={() =>
                             toggleWishlist({
@@ -606,19 +683,19 @@ export function ProductDetailsContent({
                                 inStock: product.total_stock > 0,
                             })
                         }
-                        className={`h-14 w-14 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all active:scale-90 ${
+                        className={`h-12 w-12 shrink-0 rounded-lg border-2 flex items-center justify-center transition-all active:scale-90 ${
                             isInWishlist(String(product.id))
                                 ? "border-primary bg-primary/10 text-primary"
                                 : "border-gray-200 text-gray-400 hover:border-primary/50"
                         }`}
                         aria-label={isInWishlist(String(product.id)) ? "Remove from Wishlist" : "Add to Wishlist"}
                     >
-                        <Heart size={20} fill={isInWishlist(String(product.id)) ? "currentColor" : "none"} />
+                        <Heart size={18} fill={isInWishlist(String(product.id)) ? "currentColor" : "none"} />
                     </button>
                     {isInCart ? (
                         <button
                             onClick={() => router.push("/cart")}
-                            className="flex-1 h-14 rounded-xl font-bold text-sm border-2 transition-all border-primary text-primary bg-white active:scale-95"
+                            className="flex-1 h-12 rounded-lg font-bold text-xs border-2 transition-all border-primary text-primary bg-white hover:bg-primary/5 active:scale-95 flex items-center justify-center"
                         >
                             Go to Cart
                         </button>
@@ -626,20 +703,19 @@ export function ProductDetailsContent({
                         <button
                             onClick={handleAddToCart}
                             disabled={!!isOutOfStock}
-                            className={`flex-1 h-14 rounded-xl font-bold text-sm border-2 transition-all ${
+                            className={`flex-1 h-12 rounded-lg font-bold text-xs border-2 transition-all flex items-center justify-center ${
                                 isOutOfStock
                                     ? "bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed"
-                                    : "border-primary text-primary bg-white hover:bg-primary/5 active:scale-95"
+                                    : "bg-primary text-white hover:bg-primary/90 active:scale-95"
                             }`}
                         >
-                            {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+                            {isOutOfStock ? "Out of Stock" : "Add to Bag"}
                         </button>
                     )}
-
                     {!isOutOfStock && (
                         <button
                             onClick={handleBuyNow}
-                            className="flex-[1.2] h-14 rounded-xl font-black text-sm shadow-lg shadow-primary/20 transition-all bg-primary text-white hover:bg-[#1f2560] active:scale-95 uppercase tracking-wide"
+                            className="flex-1 h-12 rounded-lg font-bold text-xs transition-all bg-primary text-white hover:bg-primary/90 active:scale-95 flex items-center justify-center"
                         >
                             Buy Now
                         </button>

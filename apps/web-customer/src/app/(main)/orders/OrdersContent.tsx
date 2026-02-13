@@ -10,6 +10,8 @@ export type UserOrderItem = OrderItem & {
     order: Pick<Order, "id" | "status" | "delivered_at"> | null;
     product?: {
         slug: string;
+        image_urls?: string[];
+        primary_image_url?: string;
     };
 };
 
@@ -149,19 +151,25 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
     }, [loadMore, hasMore, isLoadingMore]);
 
     return (
-        <div className="min-h-screen py-3 sm:py-4 lg:py-8">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-                <div className="flex gap-4 sm:gap-8">
+        <div className="min-h-screen py-6 sm:py-10 bg-gray-50/50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Header Section */}
+                <div className="mb-8 sm:mb-10">
+                    <h1 className="text-2xl sm:text-3xl font-black text-gray-900 uppercase tracking-tighter">My Orders</h1>
+                    <p className="text-xs sm:text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">Track and manage your purchases</p>
+                </div>
+
+                <div className="flex flex-col lg:flex-row gap-6 sm:gap-10">
                     {/* Left Sidebar - Filters */}
                     <div
                         className={`
-                        w-64 shrink-0 
+                        w-72 shrink-0 
                         ${showMobileFilters ? "fixed inset-0 z-50 bg-white w-full h-full overflow-y-auto p-4" : "hidden lg:block"}
                     `}
                     >
                         <div
                             className={`
-                            ${showMobileFilters ? "" : "rounded-lg border border-gray-200 shadow-sm sticky top-24 overflow-hidden"}
+                            ${showMobileFilters ? "" : "bg-white rounded-[2rem] border border-gray-100 shadow-sm sticky top-24 overflow-hidden p-8"}
                         `}
                         >
                             {/* Mobile Close Header */}
@@ -174,26 +182,26 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                 </div>
                             )}
 
-                            <div className={showMobileFilters ? "" : "p-5 border-b border-gray-200"}>
-                                <div className="flex items-center justify-between mb-4">
+                            <div className={showMobileFilters ? "" : ""}>
+                                <div className="flex items-center justify-between mb-8">
                                     <h2
-                                        className={`font-semibold text-lg text-gray-900 ${showMobileFilters ? "hidden" : ""}`}
+                                        className={`font-black text-xs uppercase tracking-widest text-gray-400 ${showMobileFilters ? "hidden" : ""}`}
                                     >
                                         Filters
                                     </h2>
                                     {selectedStatus.length > 0 && (
                                         <button
                                             onClick={clearFilters}
-                                            className="text-xs font-medium text-primary hover:text-primary/80"
+                                            className="text-[10px] font-black text-blue-600 hover:text-blue-700 uppercase tracking-widest"
                                         >
-                                            Clear All
+                                            Reset
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="space-y-4">
+                                <div className="space-y-6">
                                     <div>
-                                        <h3 className="text-sm font-medium text-gray-900 mb-3">Order Status</h3>
+                                        <h3 className="text-xs font-black text-gray-900 mb-5 uppercase tracking-widest">Order Status</h3>
                                         <div className="space-y-2">
                                             {[
                                                 { value: "placed", label: "Placed" },
@@ -210,12 +218,14 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                                     <div className="relative flex items-center">
                                                         <input
                                                             type="checkbox"
-                                                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary/20"
+                                                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/20 cursor-pointer"
                                                             checked={selectedStatus.includes(status.value)}
                                                             onChange={() => toggleStatus(status.value)}
                                                         />
                                                     </div>
-                                                    <span className="text-sm text-gray-600">{status.label}</span>
+                                                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wider group-hover:text-gray-900 transition-colors">
+                                                        {status.label}
+                                                    </span>
                                                 </label>
                                             ))}
                                         </div>
@@ -256,9 +266,9 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                 </div>
                                 <input
                                     type="text"
-                                    placeholder="Search your orders..."
-                                    className="block w-full pl-10 sm:pl-11 pr-3 sm:pr-4 py-2 sm:py-2.5 border border-gray-200 bg-background rounded-lg text-sm shadow-sm placeholder-gray-400
-                                             focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                                    placeholder="SEARCH YOUR ORDERS..."
+                                    className="block w-full pl-12 pr-6 py-4 border border-gray-100 bg-white rounded-2xl text-xs font-bold uppercase tracking-widest shadow-sm placeholder-gray-300
+                                             focus:outline-none focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 transition-all"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
@@ -275,10 +285,10 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                         </div>
 
                         {/* Orders List */}
-                        <div className="space-y-3 sm:space-y-4">
+                        <div className="space-y-6">
                             {items.length > 0 ? (
                                 <>
-                                    <div className="bg-background rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                                    <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden">
                                         <div className="divide-y divide-gray-100">
                                             {items.map((item, idx) => (
                                                 <OrderItemCard
@@ -291,6 +301,7 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                                         product_image_url: item.product_image_url || "",
                                                         variant_name: item.variant_name || undefined,
                                                         slug: item.product?.slug || "",
+                                                        product: item.product,
                                                     }}
                                                 />
                                             ))}
@@ -309,13 +320,13 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
                                     </div>
                                 </>
                             ) : (
-                                <div className="rounded-lg border border-gray-200 p-8 sm:p-12 text-center shadow-sm">
-                                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
-                                        <Search className="w-6 h-6 sm:w-8 sm:h-8 text-gray-300" />
+                                <div className="bg-white rounded-[2rem] border border-gray-100 p-16 sm:p-24 text-center shadow-sm">
+                                    <div className="w-20 h-20 bg-neutral-50 rounded-full flex items-center justify-center mx-auto mb-8">
+                                        <Search className="w-8 h-8 text-gray-200" />
                                     </div>
-                                    <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-1">No orders found</h3>
-                                    <p className="text-sm sm:text-base text-gray-500">
-                                        Try adjusting your search or filters
+                                    <h3 className="text-xl font-black text-gray-900 mb-2 uppercase tracking-tighter">No orders found</h3>
+                                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest max-w-xs mx-auto leading-relaxed">
+                                        WE COULDN'T FIND ANY ORDERS MATCHING YOUR CURRENT FILTERS. TRY ADJUSTING THEM.
                                     </p>
                                 </div>
                             )}
