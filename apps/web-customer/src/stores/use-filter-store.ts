@@ -15,6 +15,7 @@ interface FilterState {
     showDeals: boolean;
     sortOption: SortOption;
     searchQuery: string;
+    minRating: number | null;
     vendorId: string | null;
 
     // Actions
@@ -29,6 +30,7 @@ interface FilterState {
     setShowDeals: (show: boolean) => void;
     setSortOption: (option: SortOption) => void;
     setSearchQuery: (query: string) => void;
+    setMinRating: (rating: number | null) => void;
     setVendorId: (id: string | null) => void;
 
     resetFilters: () => void;
@@ -41,10 +43,11 @@ export const useFilterStore = create<FilterState>((set) => ({
     selectedGenders: [],
     selectedAgeGroups: [],
     priceRange: DEFAULT_PRICE_RANGE,
-    includeOutOfStock: false,
+    includeOutOfStock: true, // Default to showing out of stock products
     showDeals: false,
     sortOption: "newest",
     searchQuery: "",
+    minRating: null,
     vendorId: null,
 
     setCategories: (categories) => set({ selectedCategories: categories }),
@@ -93,6 +96,8 @@ export const useFilterStore = create<FilterState>((set) => ({
 
     setSearchQuery: (query) => set({ searchQuery: query }),
     
+    setMinRating: (rating) => set({ minRating: rating }),
+    
     setVendorId: (id) => set({ vendorId: id }),
 
     resetFilters: () =>
@@ -101,9 +106,10 @@ export const useFilterStore = create<FilterState>((set) => ({
             selectedGenders: [],
             selectedAgeGroups: [],
             priceRange: DEFAULT_PRICE_RANGE,
-            includeOutOfStock: false,
+            includeOutOfStock: true, // Default to showing out of stock products
             showDeals: false,
             searchQuery: "",
+            minRating: null,
             vendorId: null,
         }),
 }));

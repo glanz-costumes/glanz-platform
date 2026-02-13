@@ -18,28 +18,37 @@ import { cn } from "@/lib/utils";
 
 interface StockManagementModalProps {
     product: Product;
-    stockValue: string;
-    onStockValueChange: (value: string) => void;
     onClose: () => void;
-    onIncrement?: () => void;
-    onDecrement?: () => void;
-    onSave?: () => void;
+    onSave: (updates: { variantId?: string; stock: number }[]) => Promise<void>;
     updating?: boolean;
 }
 
 export function StockManagementModal({
     product,
-    stockValue,
-    onStockValueChange,
     onClose,
-    onIncrement,
-    onDecrement,
     onSave,
     updating,
 }: StockManagementModalProps) {
-    const currentStock = parseInt(stockValue) || 0;
-    const showLowStock = product.low_stock_threshold && currentStock > 0 && currentStock <= product.low_stock_threshold;
-    const isOutOfStock = currentStock === 0;
+    // Local state to track changes for all variants
+    const [stocks, setStocks] = React.useState<Record<string, number>>(
+        product.variants?.reduce((acc, v) => ({ ...acc, [v.id]: v.stock_quantity || 0 }), {}) || 
+        { ["base"]: product.total_stock || 0 }
+    );
+
+    const handleUpdateStock = (id: string, value: number) => {
+        setStocks(prev => ({
+            ...prev,
+            [id]: Math.max(0, value)
+        }));
+    };
+
+    const handleSave = async () => {
+        const updates = Object.entries(stocks).map(([id, stock]) => ({
+            variantId: id === "base" ? undefined : id,
+            stock
+        }));
+        await onSave(updates);
+    };
 
     // Handle inventory tracking disabled case
     if (!product.track_inventory) {
@@ -73,96 +82,121 @@ export function StockManagementModal({
         );
     }
 
+    const hasVariants = product.variants && product.variants.length > 0;
+
     return (
         <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-sm">
+            <DialogContent className={cn("sm:max-w-md", hasVariants && "max-h-[85vh] flex flex-col")}>
                 <DialogHeader>
                     <DialogTitle>Manage Stock</DialogTitle>
-                    <DialogDescription>{product.name}</DialogDescription>
+                    <DialogDescription className="truncate">{product.name}</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
-                    <div>
-                        <label className="text-sm font-medium mb-4 block">Stock Quantity</label>
-                        {/* Stock Input with +/- buttons */}
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={onDecrement}
-                                disabled={updating || currentStock <= 0}
-                                className="h-12 w-12"
-                                aria-label="Decrease stock"
-                            >
-                                <Minus className="w-5 h-5" />
-                            </Button>
+                <div className={cn("space-y-4 py-2", hasVariants && "overflow-y-auto pr-2")}>
+                    {hasVariants ? (
+                        <div className="space-y-3">
+                            {product.variants!.map((variant) => (
+                                <div key={variant.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-sm font-semibold truncate">
+                                            {variant.name || `Variant ${variant.sku || ""}`}
+                                        </div>
+                                        <div className="text-[10px] uppercase font-bold text-muted-foreground flex gap-2">
+                                            {variant.color && <span>{variant.color}</span>}
+                                            {variant.size && <span>{variant.size}</span>}
+                                            {variant.sku && <span>SKU: {variant.sku}</span>}
+                                        </div>
+                                    </div>
 
-                            <Input
-                                type="number"
-                                value={stockValue}
-                                onChange={(e) => onStockValueChange(e.target.value)}
-                                min="0"
-                                className={cn(
-                                    "flex-1 text-center text-xl font-bold h-12",
-                                    isOutOfStock && "border-destructive focus-visible:ring-destructive",
-                                    showLowStock && "border-yellow-500 focus-visible:ring-yellow-500"
-                                )}
-                                placeholder="0"
-                                disabled={updating}
-                            />
-
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={onIncrement}
-                                disabled={updating}
-                                className="h-12 w-12"
-                                aria-label="Increase stock"
-                            >
-                                <Plus className="w-5 h-5" />
-                            </Button>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-8 w-8"
+                                            onClick={() => handleUpdateStock(variant.id, (stocks[variant.id] || 0) - 1)}
+                                            disabled={updating || (stocks[variant.id] || 0) <= 0}
+                                        >
+                                            <Minus className="w-3 h-3" />
+                                        </Button>
+                                        <Input
+                                            type="number"
+                                            className="w-16 h-8 text-center text-sm font-bold p-1"
+                                            value={stocks[variant.id]}
+                                            onChange={(e) => handleUpdateStock(variant.id, parseInt(e.target.value) || 0)}
+                                            disabled={updating}
+                                        />
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-8 w-8"
+                                            onClick={() => handleUpdateStock(variant.id, (stocks[variant.id] || 0) + 1)}
+                                            disabled={updating}
+                                        >
+                                            <Plus className="w-3 h-3" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                    </div>
-
-                    {/* Status Indicator */}
-                    {product.low_stock_threshold && (
-                        <div>
-                            {isOutOfStock ? (
-                                <Alert variant="destructive">
-                                    <AlertTriangle className="w-4 h-4" />
-                                    <AlertDescription>Out of Stock</AlertDescription>
-                                </Alert>
-                            ) : showLowStock ? (
-                                <Alert className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
-                                    <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                                    <AlertDescription className="text-yellow-800 dark:text-yellow-200">
-                                        Low Stock Alert (Threshold: {product.low_stock_threshold})
-                                    </AlertDescription>
-                                </Alert>
-                            ) : (
-                                <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
-                                    <CheckCircle2 className="w-4 h-4 text-green-600" />
-                                    <AlertDescription className="text-green-800 dark:text-green-200">
-                                        In Stock
-                                    </AlertDescription>
-                                </Alert>
-                            )}
+                    ) : (
+                        <div className="space-y-4 py-4">
+                            <label className="text-sm font-medium block text-center">Base Stock Quantity</label>
+                            <div className="flex items-center justify-center gap-4">
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => handleUpdateStock("base", (stocks["base"] || 0) - 1)}
+                                    disabled={updating || (stocks["base"] || 0) <= 0}
+                                    className="h-12 w-12"
+                                >
+                                    <Minus className="w-5 h-5" />
+                                </Button>
+                                <Input
+                                    type="number"
+                                    value={stocks["base"]}
+                                    onChange={(e) => handleUpdateStock("base", parseInt(e.target.value) || 0)}
+                                    className="w-24 text-center text-2xl font-bold h-12"
+                                    disabled={updating}
+                                />
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => handleUpdateStock("base", (stocks["base"] || 0) + 1)}
+                                    disabled={updating}
+                                    className="h-12 w-12"
+                                >
+                                    <Plus className="w-5 h-5" />
+                                </Button>
+                            </div>
                         </div>
+                    )}
+
+                    {/* Low Stock Threshold Info */}
+                    {product.low_stock_threshold && !hasVariants && (
+                        <Alert className={cn(
+                            "py-2",
+                            (stocks["base"] || 0) <= product.low_stock_threshold ? "border-yellow-500 bg-yellow-50" : "bg-muted/30"
+                        )}>
+                            <AlertTriangle className="w-4 h-4" />
+                            <AlertDescription className="text-xs">
+                                Low stock threshold is set to {product.low_stock_threshold}
+                            </AlertDescription>
+                        </Alert>
                     )}
                 </div>
 
-                <DialogFooter>
+                <DialogFooter className="mt-4 gap-2 sm:gap-0">
                     <Button variant="outline" onClick={onClose} disabled={updating}>
                         Cancel
                     </Button>
-                    <Button onClick={onSave} disabled={updating}>
+                    <Button onClick={handleSave} disabled={updating} className="min-w-[100px]">
                         {updating ? (
                             <>
                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
                                 Saving...
                             </>
                         ) : (
-                            "Save"
+                            "Update Stock"
                         )}
                     </Button>
                 </DialogFooter>

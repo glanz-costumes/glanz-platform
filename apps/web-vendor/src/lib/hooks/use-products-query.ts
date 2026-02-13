@@ -6,6 +6,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
+import { toast } from "@/stores/use-toast-store";
 import { ProductsService } from "@/domain/products";
 import type { ProductFilters, CreateProductInput, Product, ProductVariant, CreateVariantInput } from "@/domain/products";
 
@@ -42,10 +43,9 @@ export function useProductsQuery(filters: ProductFilters = {}) {
             });
         },
         enabled: !!vendorId,
-        staleTime: 5 * 60 * 1000, // 5 minutes - use cached data longer
-        gcTime: 10 * 60 * 1000,
-        refetchOnWindowFocus: false, // Don't refetch when window regains focus
-        // Keep default refetchOnMount so stale queries refetch when coming back
+        staleTime: 0, // Fresh data on every mount/navigation
+        gcTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: true, // Refetch when coming back to the tab
         placeholderData: (previousData) => previousData,
     });
 }
@@ -92,10 +92,9 @@ export function useProductQuery(productId: string) {
             return await ProductsService.getProduct(productId);
         },
         enabled: !!vendorId && !!productId,
-        staleTime: 5 * 60 * 1000, // 5 minutes - use cached data longer
-        gcTime: 10 * 60 * 1000,
-        refetchOnWindowFocus: false, // Don't refetch on focus
-        // Use default refetchOnMount so stale data refetches when reopening edit page
+        staleTime: 0,
+        gcTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: true,
     });
 }
 
@@ -158,6 +157,9 @@ export function useCreateProductMutation() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: productKeys.lists() });
         },
+        onError: (error: any) => {
+            toast.error(error.message || "Failed to create product");
+        },
     });
 }
 
@@ -175,6 +177,9 @@ export function useUpdateProductMutation() {
             queryClient.invalidateQueries({ queryKey: productKeys.lists() });
             queryClient.setQueryData(productKeys.detail(variables.id), updatedProduct);
         },
+        onError: (error: any) => {
+            toast.error(error.message || "Failed to update product");
+        },
     });
 }
 
@@ -189,7 +194,30 @@ export function useDeleteProductMutation() {
             return await ProductsService.deleteProduct(id);
         },
         onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: productKeys.all });
+        },
+        onError: (error: any) => {
+            toast.error(error.message || "Failed to delete product");
+        },
+    });
+}
+
+/**
+ * Update variant mutation
+ */
+export function useUpdateVariantMutation() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ productId, variantId, updates }: { productId: string; variantId: string; updates: Partial<ProductVariant> }) => {
+            return await ProductsService.updateVariant(productId, variantId, updates);
+        },
+        onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: productKeys.detail(variables.productId) });
+        },
+        onError: (error: any) => {
+            toast.error(error.message || "Failed to update variant stock");
         },
     });
 }

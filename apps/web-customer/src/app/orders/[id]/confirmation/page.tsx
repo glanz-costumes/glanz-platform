@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { resolveOrderItemImage } from "@/utils/order-images";
 
 interface OrderItem {
     id: string;
@@ -13,6 +14,23 @@ interface OrderItem {
     unit_price: number;
     quantity: number;
     total_price: number;
+    product?: {
+        id?: string;
+        primary_image_url?: string | null;
+        image_urls?: string[] | null;
+        product_colors?: Array<{
+            color_name: string;
+            product_color_images: Array<{
+                image_url: string;
+                sort_order?: number;
+            }>;
+        }> | null;
+    } | null;
+    variant?: {
+        id?: string;
+        color?: string | null;
+        image_url?: string | null;
+    } | null;
 }
 
 interface Payment {
@@ -105,7 +123,7 @@ export default function OrderConfirmationPage() {
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <div className="text-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-(--primary) border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-gray-600">Loading order details...</p>
                 </div>
             </div>
@@ -132,7 +150,7 @@ export default function OrderConfirmationPage() {
                     </p>
                     <Link
                         href="/account"
-                        className="px-5 sm:px-6 py-2.5 sm:py-3 bg-(--primary) text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-(--primary)/90 transition-colors"
+                        className="px-5 sm:px-6 py-2.5 sm:py-3 bg-primary text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-primary/90 transition-colors"
                     >
                         Go to My Account
                     </Link>
@@ -150,7 +168,7 @@ export default function OrderConfirmationPage() {
             <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-3xl">
                 {/* Success Header */}
                 <div className="text-center mb-6 sm:mb-8">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 bg-(--primary) rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
                         <svg
                             className="w-6 h-6 sm:w-8 sm:h-8 text-white"
                             fill="none"
@@ -200,15 +218,22 @@ export default function OrderConfirmationPage() {
                         <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
                             {order.order_items.map((item) => (
                                 <div key={item.id} className="flex gap-3 sm:gap-4">
-                                    <div className="relative w-14 h-16 sm:w-20 sm:h-24 rounded-md overflow-hidden shrink-0 border border-gray-200">
-                                        {item.product_image_url ? (
-                                            <Image
-                                                src={item.product_image_url}
-                                                alt={item.product_name}
-                                                fill
-                                                className="object-cover"
-                                            />
-                                        ) : (
+                                    <div className="relative w-14 h-16 sm:w-20 sm:h-24 rounded-md overflow-hidden shrink-0 border border-gray-200 bg-neutral-100">
+                                        {(() => {
+                                            const imageUrl = resolveOrderItemImage({
+                                                product_image_url: item.product_image_url,
+                                                variant: item.variant,
+                                                product: item.product,
+                                            });
+                                            return imageUrl && imageUrl !== "/placeholder.png" ? (
+                                                <Image
+                                                    src={imageUrl}
+                                                    alt={item.product_name}
+                                                    fill
+                                                    sizes="80px"
+                                                    className="object-cover"
+                                                />
+                                            ) : (
                                             <div className="w-full h-full flex items-center justify-center text-gray-400">
                                                 <svg
                                                     className="w-6 h-6 sm:w-8 sm:h-8"
@@ -224,7 +249,8 @@ export default function OrderConfirmationPage() {
                                                     />
                                                 </svg>
                                             </div>
-                                        )}
+                                            );
+                                        })()}
                                     </div>
                                     <div className="flex-1 flex justify-between items-start">
                                         <div>

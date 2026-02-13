@@ -123,6 +123,8 @@ export interface OrderFilters {
     dateTo?: string;
     page?: number;
     limit?: number;
+    sortBy?: "created_at" | "total_amount" | "order_number";
+    sortOrder?: "asc" | "desc";
 }
 
 export interface OrderListResponse {

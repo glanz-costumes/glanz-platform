@@ -11,6 +11,7 @@ export interface WishlistItem {
     originalPrice?: number;
     image: string;
     slug: string;
+    colorId?: string;
     inStock: boolean;
     synced?: boolean; // True if item is confirmed to be in DB
 }
@@ -20,8 +21,8 @@ interface WishlistState {
 
     // Actions
     addItem: (item: WishlistItem) => Promise<void>;
-    removeItem: (productId: string) => Promise<void>;
-    isInWishlist: (productId: string) => boolean;
+    removeItem: (productId: string, colorId?: string) => Promise<void>;
+    isInWishlist: (productId: string, colorId?: string) => boolean;
     toggleWishlist: (item: WishlistItem) => Promise<void>;
     clearWishlist: () => Promise<void>;
     reset: () => void;
@@ -55,7 +56,7 @@ export const useWishlistStore = create<WishlistState>()(
                     return;
                 }
 
-                if (state.items.some((item) => item.productId === newItem.productId)) return;
+                if (state.items.some((item) => item.productId === newItem.productId && item.colorId === newItem.colorId)) return;
 
                 // Optimistic update
                 set({ items: [...state.items, { ...newItem, synced: true }] });
@@ -64,6 +65,7 @@ export const useWishlistStore = create<WishlistState>()(
                 const { error } = await supabase.from("wishlists").insert({
                     user_id: user.id,
                     product_id: newItem.productId,
+                    product_color_id: newItem.colorId,
                 });
 
                 if (error) {
@@ -76,7 +78,7 @@ export const useWishlistStore = create<WishlistState>()(
                 }
             },
 
-            removeItem: async (productId) => {
+            removeItem: async (productId: string, colorId?: string) => {
                 const supabase = createBrowserClient();
                 const {
                     data: { user },
@@ -92,15 +94,23 @@ export const useWishlistStore = create<WishlistState>()(
 
                 // Optimistic update
                 set((state) => ({
-                    items: state.items.filter((item) => item.productId !== productId),
+                    items: state.items.filter((item) => !(item.productId === productId && item.colorId === colorId)),
                 }));
                 toast.success("Removed from wishlist");
 
-                const { error } = await supabase
+                const deleteQuery = supabase
                     .from("wishlists")
                     .delete()
                     .eq("user_id", user.id)
                     .eq("product_id", productId);
+                
+                if (colorId) {
+                    deleteQuery.eq("product_color_id", colorId);
+                } else {
+                    deleteQuery.is("product_color_id", null);
+                }
+
+                const { error } = await deleteQuery;
 
                 if (error) {
                     console.error("Error removing from wishlist DB:", error);
@@ -110,14 +120,14 @@ export const useWishlistStore = create<WishlistState>()(
                 }
             },
 
-            isInWishlist: (productId) => {
-                return get().items.some((item) => item.productId === productId);
+            isInWishlist: (productId: string, colorId?: string) => {
+                return get().items.some((item) => item.productId === productId && item.colorId === colorId);
             },
 
             toggleWishlist: async (item) => {
                 const state = get();
-                if (state.isInWishlist(item.productId)) {
-                    await state.removeItem(item.productId);
+                if (state.isInWishlist(item.productId, item.colorId)) {
+                    await state.removeItem(item.productId, item.colorId);
                 } else {
                     await state.addItem(item);
                 }
@@ -144,24 +154,53 @@ export const useWishlistStore = create<WishlistState>()(
 
                 const { data: wishlistItems, error } = await supabase
                     .from("wishlists")
-                    .select("*, product:products(*)")
+                    .select(`
+                        *,
+                        product:products(
+                            *,
+                            product_colors(
+                                id,
+                                color_name,
+                                product_color_images(image_url, sort_order)
+                            )
+                        )
+                    `)
                     .eq("user_id", user.id);
 
                 if (error || !wishlistItems) return;
 
-                // Transform to local WishlistItem format
+                // Transform to local WishlistItem format with proper image resolution
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const items: WishlistItem[] = wishlistItems.map((dbItem: any) => ({
-                    id: dbItem.product_id,
-                    productId: dbItem.product_id,
-                    name: dbItem.product.name,
-                    price: dbItem.product.base_price,
-                    originalPrice: dbItem.product.compare_at_price,
-                    image: dbItem.product.primary_image_url || dbItem.product.image_urls?.[0],
-                    slug: dbItem.product.slug,
-                    inStock: dbItem.product.total_stock > 0,
-                    synced: true,
-                }));
+                const items: WishlistItem[] = wishlistItems.map((dbItem: any) => {
+                    const product = dbItem.product;
+                    const colorId = dbItem.product_color_id;
+                    
+                    // Resolve image: color-specific > primary > first image_url
+                    let resolvedImage = product.primary_image_url || product.image_urls?.[0];
+                    
+                    if (colorId && product.product_colors) {
+                        const colorData = product.product_colors.find(
+                            (c: any) => c.id === colorId
+                        );
+                        if (colorData?.product_color_images?.length > 0) {
+                            resolvedImage = colorData.product_color_images
+                                .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url;
+                        }
+                    }
+                    
+                    return {
+                        id: dbItem.product_id,
+                        productId: dbItem.product_id,
+                        name: product.name,
+                        price: product.base_price,
+                        originalPrice: product.compare_at_price,
+                        image: resolvedImage || "",
+                        slug: product.slug,
+                        colorId: colorId || undefined,
+                        inStock: product.total_stock > 0,
+                        synced: true,
+                    };
+                });
 
                 set({ items });
             },
@@ -179,14 +218,15 @@ export const useWishlistStore = create<WishlistState>()(
                 const { data: { user } } = await supabase.auth.getUser();
                 if (!user) return;
 
-                const currentRemoteIds = new Set(get().items.map(item => item.productId));
+                const currentRemoteIds = new Set(get().items.map(item => `${item.productId}-${item.colorId}`));
 
                 // Add unsynced local items to DB
                 for (const item of localItems) {
-                    if (!currentRemoteIds.has(item.productId)) {
+                    if (!currentRemoteIds.has(`${item.productId}-${item.colorId}`)) {
                         await supabase.from("wishlists").insert({
                             user_id: user.id,
                             product_id: item.productId,
+                            product_color_id: item.colorId,
                         });
                     }
                 }

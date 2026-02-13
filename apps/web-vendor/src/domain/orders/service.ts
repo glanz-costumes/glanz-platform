@@ -53,6 +53,8 @@ export class OrdersService {
         if (filters.search) params.set("search", filters.search);
         if (filters.dateFrom) params.set("date_from", filters.dateFrom);
         if (filters.dateTo) params.set("date_to", filters.dateTo);
+        if (filters.sortBy) params.set("sort_by", filters.sortBy);
+        if (filters.sortOrder) params.set("sort_order", filters.sortOrder);
 
         return apiRequest<OrderListResponse>(`${API_BASE}?${params.toString()}`);
     }
@@ -111,4 +113,5 @@ export interface OrderStats {
     totalRevenue: number;
     totalCommission: number;
     revenueAfterCommission: number;
+    availableStatuses: string[];
 }

@@ -200,7 +200,18 @@ export async function getProductBySlug(
     slug: string
 ): Promise<{ data: Product | null; error: unknown }> {
     try {
-        const { data, error } = await supabase.from("products").select("*").eq("slug", slug).eq("is_active", true).eq("is_deleted", false).single();
+        const { data, error } = await supabase
+            .from("products")
+            .select(`
+                *,
+                categories(id, name, slug),
+                product_colors(id, color_name, color_slug, is_active, product_color_images(id, image_url, sort_order)),
+                product_sizes(id, size_name, sort_order)
+            `)
+            .eq("slug", slug)
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .single();
 
         if (error) {
             return {
@@ -387,7 +398,11 @@ export async function getProductVariants(
     try {
         const { data, error } = await supabase
             .from("product_variants")
-            .select("*")
+            .select(`
+                *,
+                color_details:product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                size_details:product_sizes(id, size_name)
+            `)
             .eq("product_id", productId)
             .eq("is_available", true)
             .or("is_deleted.is.null,is_deleted.eq.false")

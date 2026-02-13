@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { ProductDetailsContent } from "./product-details-content";
 import { Product as ProductType } from "@/components/product-card";
 import { formatProductWithVariants } from "@/lib/formatters";
+import { getRelatedProducts } from "@/services/products";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { buildProductSchema } from "@/lib/seo/productSchema";
 import { ViewTracker } from "@/components/view-tracker";
+import { RecentlyViewedCarousel } from "@/components/recently-viewed/RecentlyViewedCarousel";
 
 // Import types from centralized types directory
 import type { ProductDetailProps } from "@/types";
@@ -105,17 +107,11 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
 
     const results = await Promise.all([
         getVendorById(supabase, product.vendor_id),
-        product.category_id
-            ? supabase
-                  .from("products")
-                  .select("*, categories(id, name, slug)")
-                  .eq("category_id", product.category_id)
-                  .eq("is_active", true)
-                  .eq("is_deleted", false)
-                  .gt("total_stock", 0)
-                  .neq("id", product.id)
-                  .limit(5)
-            : Promise.resolve({ data: [] }),
+        getRelatedProducts(supabase, {
+            id: product.id,
+            category_id: product.category_id || undefined,
+            gender: product.gender as string[] || [],
+        }, 10),
         supabase
             .from("products")
             .select("*, categories(id, name, slug)")
@@ -135,7 +131,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult, reviews] = results;
 
     const vendor = vendorResult.data;
-    const similarProductsRaw = similarProductsResult.data || [];
+    const similarProductsRaw = (similarProductsResult || []) as any[];
     const vendorProductsRaw = vendorProductsResult.data || [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const variants = (variantsResult.data || []) as any[];
@@ -183,14 +179,14 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
 
     // Filter out current product from similar lists
     const similarProducts: ProductType[] = similarProductsRaw
-        .filter((p) => p.id !== product.id)
+        .filter((p: any) => p.id !== product.id)
         .slice(0, 4)
-        .map((p) => formatProductWithVariants(p, "Similar Product"));
+        .map((p: any) => formatProductWithVariants(p, "Similar Product"));
 
     const vendorProducts: ProductType[] = vendorProductsRaw
-        .filter((p) => p.id !== product.id)
+        .filter((p: any) => p.id !== product.id)
         .slice(0, 4)
-        .map((p) => formatProductWithVariants(p, vendor?.store_name || "Vendor Product"));
+        .map((p: any) => formatProductWithVariants(p, vendor?.store_name || "Vendor Product"));
 
     // Build JSON-LD schema for rich Google results
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
@@ -204,7 +200,22 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
             />
-            <ViewTracker productSlug={slug} />
+            <ViewTracker
+                product={{
+                    id: productWithImages.id,
+                    name: productWithImages.name,
+                    price: productWithImages.base_price,
+                    originalPrice: productWithImages.compare_at_price || undefined,
+                    image: productWithImages.image_urls[0],
+                    category: categoryName || (productWithImages as any).categories?.name,
+                    slug: productWithImages.slug,
+                    inStock: productWithImages.total_stock > 0,
+                    isActive: productWithImages.is_active,
+                    ratingAverage: productWithImages.rating_average,
+                    ratingCount: productWithImages.rating_count,
+                    stockQuantity: productWithImages.total_stock,
+                }}
+            />
             <ProductDetailsContent
                 product={productWithImages}
                 vendor={vendor}
@@ -216,6 +227,9 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 cartVariantIds={cartVariantIds}
                 reviews={reviews}
             />
+            <div className="container mx-auto px-4 sm:px-6 max-w-7xl -mt-4 md:-mt-6">
+                <RecentlyViewedCarousel excludeSlug={slug} />
+            </div>
         </>
     );
 }

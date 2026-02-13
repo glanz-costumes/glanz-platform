@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getVendorBySlug, getProducts, getCategories } from "@/services";
 import { ProductListing } from "../../products/product-listing";
+import { formatProductsForListing } from "@/lib/product-utils";
 import Image from "next/image";
 import { Star, MapPin, Package, Award, Clock } from "lucide-react";
-import type { Product } from "@/components/product-card";
 
 interface VendorPageProps {
     params: Promise<{ slug: string }>;
@@ -23,30 +23,16 @@ export default async function VendorPage({ params }: VendorPageProps) {
         notFound();
     }
 
-    // Fetch initial products for this vendor
-    const { products: rawProducts, totalCount } = await getProducts(supabase, {
+    // Create promises for ProductListing component
+    const productsPromise = getProducts(supabase, {
         vendorId: vendor.id,
         limit: 16,
-    });
-
-    // Format products for ProductCard
-    const products: Product[] = rawProducts.map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        price: p.base_price,
-        originalPrice: p.compare_at_price || undefined,
-        image: p.primary_image_url || (p.image_urls && p.image_urls[0]) || "",
-        category: p.categories?.name || "Uncategorized",
-        slug: p.slug,
-        isNew: new Date(p.created_at) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-        inStock: p.product_variants?.some((v: any) => v.stock_quantity > 0 && v.is_available) ?? false,
-        ratingAverage: p.rating_average || undefined,
-        ratingCount: p.rating_count || undefined,
-        variantCount: p.product_variants?.length || 0,
+    }).then(res => ({
+        ...res,
+        products: formatProductsForListing(res.products)
     }));
-
-    // Fetch categories for filter sidebar
-    const { data: categories = [] } = await getCategories(supabase);
+    
+    const categoriesPromise = getCategories(supabase, undefined, undefined, 12, 0, "product_count");
 
     return (
         <main className="min-h-screen bg-background">
@@ -113,8 +99,14 @@ export default async function VendorPage({ params }: VendorPageProps) {
                                 )}
                                 <div className="flex items-center gap-1.5 grayscale opacity-80 text-primary font-bold">
                                     <Package size={16} />
-                                    <span>Premium Collections</span>
+                                    <span>{vendor.total_products || 0} Products</span>
                                 </div>
+                                {vendor.total_orders > 0 && (
+                                    <div className="flex items-center gap-1.5 text-slate-600 font-bold bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-100">
+                                        <Clock size={16} />
+                                        <span>{vendor.total_orders}+ Orders</span>
+                                    </div>
+                                )}
                                 <div className="flex items-center gap-1.5 text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded-lg">
                                     <Award size={16} />
                                     <span>Verified Store</span>
@@ -145,9 +137,10 @@ export default async function VendorPage({ params }: VendorPageProps) {
                 </div>
                 
                 <ProductListing 
-                    products={products} 
-                    totalCount={totalCount || products.length} 
-                    initialCategories={categories || []}
+                    productsPromise={productsPromise}
+                    categoriesPromise={categoriesPromise}
+                    title={`Explore Our Collection`}
+                    subtitle={`Browse all premium products from ${vendor.store_name}`}
                 />
             </div>
         </main>

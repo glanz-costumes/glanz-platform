@@ -39,7 +39,7 @@ export async function getNewArrivals(supabase: ReturnType<typeof createServerCli
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -57,13 +57,40 @@ export async function getNewArrivals(supabase: ReturnType<typeof createServerCli
 }
 
 /**
- * Fetch best sellers (products ordered by order_count)
+ * Fetch best sellers (manually curated from promotions, with automatic fallback)
  */
 export async function getBestSellers(supabase: ReturnType<typeof createServerClient>, limit = 8) {
+    // 1. Try to fetch manually curated best sellers
+    const { data: curatedData, error: curatedError } = await supabase
+        .from("promotions")
+        .select(`
+            products!inner(
+                *, categories(id, name, slug), 
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+        `)
+        .eq("promotion_type", "best_seller")
+        .eq("is_active", true)
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (curatedError) {
+        console.error("Error fetching curated best sellers:", curatedError);
+    }
+
+    if (!curatedError && curatedData && curatedData.length > 0) {
+        return curatedData.map(item => item.products) as any as ProductWithVariants[];
+    }
+
+    // 2. Fallback to automatic logic
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -81,7 +108,7 @@ export async function getBestSellers(supabase: ReturnType<typeof createServerCli
 }
 
 /**
- * Fetch active promotions (deals of the week)
+ * Fetch active promotions (Special Deals)
  */
 export async function getPromotions(supabase: ReturnType<typeof createServerClient>, limit = 8) {
     const { data, error } = await supabase
@@ -90,17 +117,18 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
             `
             id,
             products!inner(
-                id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
+                *,
                 categories(id, name, slug),
-                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `,
         )
+        .eq("promotion_type", "special_deal") // Admin manages "special_deal" strictly
         .eq("is_active", true)
         .eq("products.is_active", true)
         .eq("products.is_deleted", false)
-        .eq("products.product_variants.is_available", true)
-        .gt("products.product_variants.stock_quantity", 0)
+        .order("position", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(limit);
 
@@ -121,7 +149,7 @@ export async function getFeaturedProducts(supabase: ReturnType<typeof createServ
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -141,13 +169,40 @@ export async function getFeaturedProducts(supabase: ReturnType<typeof createServ
 }
 
 /**
- * Fetch trending products (products ordered by view_count - most viewed)
+ * Fetch trending products (manually curated, with view_count fallback)
  */
 export async function getTrendingProducts(supabase: ReturnType<typeof createServerClient>, limit = 10) {
+    // 1. Try manually curated trending products
+    const { data: curatedData, error: curatedError } = await supabase
+        .from("promotions")
+        .select(`
+            products!inner(
+                *, categories(id, name, slug), 
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+        `)
+        .eq("promotion_type", "trending_now")
+        .eq("is_active", true)
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+    if (curatedError) {
+        console.error("Error fetching curated trending products:", curatedError);
+    }
+
+    if (!curatedError && curatedData && curatedData.length > 0) {
+        return curatedData.map(item => item.products) as any as ProductWithVariants[];
+    }
+
+    // 2. Fallback to most viewed
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -253,4 +308,40 @@ export async function getFeaturedVendors(supabase: ReturnType<typeof createServe
     }
 
     return data || [];
+}
+
+/**
+ * Fetch products by slugs (for recently viewed)
+ */
+export async function getProductsBySlugs(supabase: ReturnType<typeof createServerClient>, slugs: string[]) {
+    if (!slugs || slugs.length === 0) {
+        return [];
+    }
+
+    // Extract base slugs (remove query params like ?color=...)
+    const baseSlugs = slugs.map(slug => slug.split('?')[0]);
+
+    const { data, error } = await supabase
+        .from("products")
+        .select(
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+        )
+        .in("slug", baseSlugs)
+        .eq("is_active", true)
+        .eq("is_deleted", false)
+        .eq("product_variants.is_available", true)
+        .gt("product_variants.stock_quantity", 0);
+
+    if (error) {
+        console.error("Error fetching products by slugs:", error);
+        return [];
+    }
+
+    // Maintain the order from slugs array
+    const productsMap = new Map((data || []).map((p: any) => [p.slug, p]));
+    const orderedProducts = baseSlugs
+        .map(slug => productsMap.get(slug))
+        .filter(Boolean) as ProductWithVariants[];
+
+    return orderedProducts;
 }

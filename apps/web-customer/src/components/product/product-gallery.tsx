@@ -21,8 +21,8 @@ export function ProductGallery({ images }: ProductGalleryProps) {
     const moreCount = images.length - 5;
 
     return (
-        <div className="flex flex-col-reverse md:flex-row gap-6">
-            {/* Thumbnails (Desktop) */}
+        <div className="flex flex-col md:flex-row gap-6">
+            {/* Thumbnails (Desktop - Left Side) */}
             <div className="hidden md:flex flex-col gap-3 w-24">
                 {displayImages.map((img, idx) => (
                     <div key={idx} className="relative group">
@@ -38,7 +38,7 @@ export function ProductGallery({ images }: ProductGalleryProps) {
                                 src={img}
                                 alt={`Product thumbnail ${idx + 1}`}
                                 fill
-                                className="object-contain p-1"
+                                className="object-cover"
                                 sizes="96px"
                             />
                         </button>
@@ -66,28 +66,73 @@ export function ProductGallery({ images }: ProductGalleryProps) {
             </div>
 
             {/* Main Display Area */}
-            <Dialog>
-                <DialogTrigger asChild>
-                    <div className="relative flex-1 aspect-[3/4] rounded-3xl overflow-hidden group bg-neutral-50 shadow-sm border border-neutral-100 cursor-zoom-in">
-                        <Image
-                            src={images[activeIndex]}
-                            alt="Product Main View"
-                            fill
-                            className="object-contain transition-transform duration-700 group-hover:scale-105"
-                            priority
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                        />
-                    </div>
-                </DialogTrigger>
-                <GalleryDialogContent 
-                    images={images} 
-                    activeIndex={activeIndex} 
-                    setActiveIndex={(i) => {
-                        setDialogActiveIndex(i);
-                        setActiveIndex(i);
-                    }} 
-                />
-            </Dialog>
+            <div className="flex-1 flex flex-col gap-4 md:gap-6">
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <div className="relative flex-1 aspect-[4/5] md:aspect-[3/4] rounded-2xl md:rounded-3xl overflow-hidden group bg-neutral-50 shadow-sm border border-neutral-100 cursor-zoom-in">
+                            <Image
+                                src={images[activeIndex]}
+                                alt="Product Main View"
+                                fill
+                                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                priority
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                            />
+                        </div>
+                    </DialogTrigger>
+                    <GalleryDialogContent 
+                        images={images} 
+                        activeIndex={activeIndex} 
+                        setActiveIndex={(i) => {
+                            setDialogActiveIndex(i);
+                            setActiveIndex(i);
+                        }} 
+                    />
+                </Dialog>
+
+                {/* Thumbnails (Mobile - Horizontal Scroll Below Main Image) */}
+                <div className="flex md:hidden gap-2.5 overflow-x-auto pb-1 scrollbar-hide px-1">
+                    {displayImages.map((img, idx) => (
+                        <div key={idx} className="relative group shrink-0">
+                            <button
+                                onClick={() => setActiveIndex(idx)}
+                                className={`relative w-16 aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all bg-neutral-50 ${
+                                    activeIndex === idx
+                                        ? "border-primary ring-2 ring-primary/20"
+                                        : "border-neutral-100 hover:border-neutral-300"
+                                }`}
+                            >
+                                <Image
+                                    src={img}
+                                    alt={`Product thumbnail ${idx + 1}`}
+                                    fill
+                                    className="object-cover"
+                                    sizes="64px"
+                                />
+                            </button>
+
+                            {/* More images overlay on the last thumbnail */}
+                            {idx === 4 && hasMore && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <button 
+                                            onClick={() => setDialogActiveIndex(4)}
+                                            className="absolute inset-0 z-10 bg-black/40 backdrop-blur-[2px] rounded-lg flex items-center justify-center cursor-pointer transition-all hover:bg-black/50"
+                                        >
+                                            <span className="text-white font-black text-sm">+{moreCount}</span>
+                                        </button>
+                                    </DialogTrigger>
+                                    <GalleryDialogContent 
+                                        images={images} 
+                                        activeIndex={dialogActiveIndex} 
+                                        setActiveIndex={setDialogActiveIndex} 
+                                    />
+                                </Dialog>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }

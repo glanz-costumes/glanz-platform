@@ -29,10 +29,15 @@ export function CategoryCard({ category, vendorId }: CategoryCardProps) {
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                 />
             )}
-            <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 md:p-6 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 backdrop-blur-[1px]">
-                <h3 className="font-bold text-sm md:text-lg leading-tight translate-y-0 md:translate-y-4 md:group-hover:translate-y-0 transition-transform duration-500">
-                    {category.name}
-                </h3>
+            {/* Text with blurry capsule background - Always visible on mobile, hover on desktop */}
+            <div className="absolute inset-x-0 bottom-0 flex flex-col justify-end p-3 md:p-4 md:opacity-0 md:group-hover:opacity-100 transition-all duration-500">
+                <div className="inline-flex items-center">
+                    <div className="px-3 py-1.5 bg-black/60 backdrop-blur-md rounded-full">
+                        <h3 className="font-black text-xs sm:text-sm md:text-base text-white leading-tight whitespace-nowrap">
+                            {category.name}
+                        </h3>
+                    </div>
+                </div>
             </div>
         </Link>
     );

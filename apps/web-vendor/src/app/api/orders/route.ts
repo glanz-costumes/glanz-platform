@@ -42,6 +42,8 @@ export async function GET(request: NextRequest) {
         const search = searchParams.get("search") || undefined;
         const dateFrom = searchParams.get("date_from") || undefined;
         const dateTo = searchParams.get("date_to") || undefined;
+        const sortBy = searchParams.get("sort_by") || "created_at";
+        const sortOrder = searchParams.get("sort_order") || "desc";
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
         
@@ -51,8 +53,10 @@ export async function GET(request: NextRequest) {
         const normalizedDateFrom = dateFrom && dateFrom !== "" ? dateFrom : undefined;
         const normalizedDateTo = dateTo && dateTo !== "" ? dateTo : undefined;
 
-        // Build query - optimized to fetch only essential fields
-        let query = supabase
+        const adminClient = createAdminClient();
+        
+        // Build base query
+        let query = adminClient
             .from("orders")
             .select(
                 `
@@ -119,76 +123,63 @@ export async function GET(request: NextRequest) {
             `,
                 { count: "exact" }
             )
-            .eq("vendor_id", vendorId)
-            .order("created_at", { ascending: false });
+            .eq("vendor_id", vendorId);
 
-        // Apply filters in correct order for optimal query performance
-        
-        // 1. Apply status filter first (most selective)
+        // Debug logging
+        console.log(`[Orders GET] Filters: status=${normalizedStatus}, search=${normalizedSearch}, from=${normalizedDateFrom}, to=${normalizedDateTo}`);
+
+        // 1. Apply status filter
         if (normalizedStatus && VALID_ORDER_STATUSES.includes(normalizedStatus)) {
             query = query.eq("status", normalizedStatus);
-            console.log("[Orders API] Status filter applied:", {
-                input: status,
-                normalized: normalizedStatus,
-                isValid: VALID_ORDER_STATUSES.includes(normalizedStatus)
-            });
-        } else if (status) {
-            console.log("[Orders API] Status filter skipped:", {
-                input: status,
-                normalized: normalizedStatus,
-                reason: !normalizedStatus ? "empty or 'all'" : "not in valid statuses"
-            });
+            console.log(`[Orders GET] Applied status filter: ${normalizedStatus}`);
         }
 
-        // 2. Apply date range filters (also selective)
+        // 2. Apply date range filters with Timezone fix
         if (normalizedDateFrom) {
-            // Parse date string (YYYY-MM-DD) - treat as UTC date to avoid timezone issues
-            // Database stores timestamps in UTC, so we compare UTC dates
-            const fromDate = new Date(normalizedDateFrom + "T00:00:00.000Z");
+            // Include start of the day in local time (mapped to UTC)
+            const fromDate = new Date(`${normalizedDateFrom}T00:00:00`);
             query = query.gte("created_at", fromDate.toISOString());
-            console.log("[Orders API] Date from filter:", {
-                input: normalizedDateFrom,
-                parsed: fromDate.toISOString()
-            });
         }
         if (normalizedDateTo) {
-            // Parse date string (YYYY-MM-DD) - treat as UTC date to avoid timezone issues
-            // Database stores timestamps in UTC, so we compare UTC dates
-            // Use end of day (23:59:59.999) to include the entire day
-            const endDate = new Date(normalizedDateTo + "T23:59:59.999Z");
+            // Include end of the day in local time (mapped to UTC)
+            const endDate = new Date(`${normalizedDateTo}T23:59:59.999`);
             query = query.lte("created_at", endDate.toISOString());
-            console.log("[Orders API] Date to filter:", {
-                input: normalizedDateTo,
-                parsed: endDate.toISOString()
-            });
         }
 
-        // 3. Apply search filter
-        const searchTerm = normalizedSearch;
-        
-        // Determine if search looks like an order number (contains digits or special chars)
-        // This helps optimize: order number searches can use DB-level filtering and pagination
-        const looksLikeOrderNumber = searchTerm ? /[0-9\-_]/.test(searchTerm) : false;
-        
-        if (searchTerm) {
-            if (looksLikeOrderNumber) {
-                // Order number search - filter at database level (efficient)
-                query = query.ilike("order_number", `%${searchTerm}%`);
+        // 3. Apply search filter (optimized for all fields)
+        if (normalizedSearch) {
+            const searchTerm = normalizedSearch.toLowerCase();
+            
+            // First, find customer IDs matching the search term (name or email)
+            const { data: matchingUsers, error: userError } = await adminClient
+                .from("users")
+                .select("id")
+                .or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`);
+            
+            if (userError) console.error("[Orders GET] User search error:", userError);
+            
+            const userIds = matchingUsers?.map(u => u.id) || [];
+            console.log(`[Orders GET] Search term: ${searchTerm}, matching users: ${userIds.length}`);
+            
+            // Build the OR filter for order_number OR customer_id
+            let orFilter = `order_number.ilike.%${searchTerm}%`;
+            if (userIds.length > 0) {
+                orFilter += `,customer_id.in.(${userIds.map(id => `"${id}"`).join(",")})`;
             }
-            // For customer searches, don't filter at DB level - we'll filter by customer fields after fetch
+            
+            query = query.or(orFilter);
         }
 
-        // 4. Apply pagination
-        // For order number searches, paginate at DB level (efficient)
-        // For customer searches, fetch more records to filter by customer fields
-        if (searchTerm && !looksLikeOrderNumber) {
-            // Customer search - fetch more records to filter by customer name/email/phone
-            query = query.limit(1000); // Fetch more for customer filtering
-        } else {
-            // Order number search or no search - paginate at database level
-            const from = (page - 1) * limit;
-            query = query.range(from, from + limit - 1);
-        }
+        // 4. Apply sorting
+        const validSortFields = ["created_at", "total_amount", "order_number"];
+        const field = validSortFields.includes(sortBy) ? sortBy : "created_at";
+        const order = sortOrder === "asc" ? { ascending: true } : { ascending: false };
+        query = query.order(field, order);
+
+        // 5. Apply pagination at database level
+        const from = (page - 1) * limit;
+        const to = from + limit - 1;
+        query = query.range(from, to);
 
         const { data: orders, count, error } = await query;
 
@@ -197,102 +188,29 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
         }
 
-        // Debug logging
-        console.log("[Orders API] Request filters:", { 
-            status: normalizedStatus, 
-            search: searchTerm, 
-            dateFrom: normalizedDateFrom, 
-            dateTo: normalizedDateTo, 
-            page, 
-            limit,
-            looksLikeOrderNumber 
-        });
-        console.log("[Orders API] Query results:", { 
-            ordersCount: orders?.length || 0, 
-            dbCount: count,
-            searchType: searchTerm ? (looksLikeOrderNumber ? "order_number" : "customer") : "none"
-        });
-
-        // Apply filters that require post-fetch processing (customer search)
-        let filteredOrders = orders || [];
-        
-        // Apply customer name/email/phone search filter for customer searches
-        if (searchTerm && !looksLikeOrderNumber) {
-            // Customer search - filter by customer fields (name, email, phone) and order number
-            const searchLower = searchTerm.toLowerCase();
-            filteredOrders = filteredOrders.filter((order: any) => {
-                // Check order number (in case user searches for order number that doesn't match pattern)
-                if (order.order_number?.toLowerCase().includes(searchLower)) {
-                    return true;
-                }
-                // Check customer fields (name, email, phone)
-                const customer = order.customer;
-                if (customer) {
-                    const matchesName = customer.full_name?.toLowerCase().includes(searchLower);
-                    const matchesEmail = customer.email?.toLowerCase().includes(searchLower);
-                    const matchesPhone = customer.phone?.toLowerCase().includes(searchLower);
-                    return matchesName || matchesEmail || matchesPhone;
-                }
-                return false;
-            });
-            
-            // Debug logging
-            if (process.env.NODE_ENV === "development") {
-                console.log("[Orders API] Customer search filter:", { 
-                    searchTerm, 
-                    beforeFilter: orders?.length || 0, 
-                    afterFilter: filteredOrders.length
-                });
-            }
-        }
-
-        // Calculate items count for each order
-        const ordersWithItemsCount = filteredOrders.map((order) => ({
+        // Calculate items count for each order (derived field for UI)
+        const ordersWithItemsCount = (orders || []).map((order) => ({
             ...order,
             items_count: order.order_items?.length || 0,
         }));
 
-        // Handle pagination and count
-        let paginatedOrders = ordersWithItemsCount;
-        let totalCount = count || 0;
-        
-        // If customer search, apply pagination to filtered results
-        if (searchTerm && !looksLikeOrderNumber) {
-            // Customer search - pagination must be applied to filtered results
-            totalCount = ordersWithItemsCount.length;
-            const from = (page - 1) * limit;
-            const to = from + limit;
-            paginatedOrders = ordersWithItemsCount.slice(from, to);
-        } else {
-            // For order number search or no search, use database count (already paginated)
-            totalCount = count || 0;
-        }
+        const totalCount = count || 0;
 
-        const response = {
-            orders: paginatedOrders || [],
+        return NextResponse.json({
+            orders: ordersWithItemsCount,
             pagination: {
                 page,
                 limit,
                 total: totalCount,
                 totalPages: Math.ceil(totalCount / limit),
             },
-        };
-
-        // Final debug log
-        console.log("[Orders API] Response:", {
-            ordersReturned: paginatedOrders.length,
-            totalCount,
-            totalPages: Math.ceil(totalCount / limit),
-            page,
-            limit
         });
-
-        return NextResponse.json(response);
     } catch (error) {
         console.error("Orders API error:", error);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 }
+
 
 /**
  * Create a new order

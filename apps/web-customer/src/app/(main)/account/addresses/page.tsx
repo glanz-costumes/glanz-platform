@@ -322,11 +322,11 @@ export default function AddressesPage() {
         <div className="space-y-4 sm:space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-900">My Addresses</h2>
+                <h2 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight">My Addresses</h2>
                 {!isEditing && addresses.length < 3 && (
                     <button
                         onClick={handleAddNew}
-                        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm text-white bg-(--primary) hover:bg-(--primary)/90 transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest text-white bg-primary hover:bg-primary/90 transition-all cursor-pointer shadow-lg shadow-primary/20"
                     >
                         <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -335,28 +335,28 @@ export default function AddressesPage() {
                     </button>
                 )}
                 {!isEditing && addresses.length >= 3 && (
-                    <span className="text-xs sm:text-sm text-gray-500">Maximum 3 addresses</span>
+                    <span className="text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest">Maximum 3 addresses</span>
                 )}
             </div>
 
             {/* Add/Edit Form */}
             {isEditing && (
-                <div className="rounded-xl sm:rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">
+                <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-4 sm:p-6 lg:p-8">
+                    <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-4 sm:mb-6 border-b border-gray-100 pb-4">
                         {editingAddress ? "Edit Address" : "Add New Address"}
                     </h3>
 
                     <form onSubmit={handleSave} className="space-y-3 sm:space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     Address Type
                                 </label>
                                 <select
                                     name="type"
                                     value={formData.type}
                                     onChange={handleInputChange}
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 >
                                     <option value="home">Home</option>
                                     <option value="work">Work</option>
@@ -364,7 +364,7 @@ export default function AddressesPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     Full Name *
                                 </label>
                                 <input
@@ -373,13 +373,13 @@ export default function AddressesPage() {
                                     value={formData.full_name}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                            <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                 Phone *
                             </label>
                             <input
@@ -388,13 +388,13 @@ export default function AddressesPage() {
                                 value={formData.phone}
                                 onChange={handleInputChange}
                                 required
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             />
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     Pincode *
                                 </label>
                                 <input
@@ -405,11 +405,11 @@ export default function AddressesPage() {
                                     required
                                     maxLength={6}
                                     placeholder="6-digit pincode"
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     Country
                                 </label>
                                 <input
@@ -418,13 +418,13 @@ export default function AddressesPage() {
                                     value={formData.country}
                                     onChange={handleInputChange}
                                     disabled
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl border border-gray-200 bg-background text-gray-500 text-sm sm:text-base"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl sm:rounded-2xl border border-gray-200 bg-gray-50 text-gray-500 text-sm sm:text-base font-medium cursor-not-allowed"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                            <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                 Address Line 1 *
                             </label>
                             <input
@@ -434,12 +434,12 @@ export default function AddressesPage() {
                                 onChange={handleInputChange}
                                 required
                                 placeholder="House/Flat No., Building, Street"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                            <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                 Address Line 2
                             </label>
                             <input
@@ -448,12 +448,12 @@ export default function AddressesPage() {
                                 value={formData.address_line2}
                                 onChange={handleInputChange}
                                 placeholder="Area, Locality (Optional)"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                            <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                 Landmark
                             </label>
                             <input
@@ -462,13 +462,13 @@ export default function AddressesPage() {
                                 value={formData.landmark}
                                 onChange={handleInputChange}
                                 placeholder="Near landmark (Optional)"
-                                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                             />
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     City *
                                 </label>
                                 <input
@@ -477,11 +477,11 @@ export default function AddressesPage() {
                                     value={formData.city}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-1.5">
+                                <label className="block text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5 sm:mb-2 leading-none">
                                     State *
                                 </label>
                                 <input
@@ -490,7 +490,7 @@ export default function AddressesPage() {
                                     value={formData.state}
                                     onChange={handleInputChange}
                                     required
-                                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-background rounded-lg sm:rounded-xl border border-gray-200 outline-none text-sm sm:text-base focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 sm:px-5 py-3 sm:py-4 bg-white rounded-xl sm:rounded-2xl border border-gray-200 outline-none text-sm sm:text-base font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary"
                                 />
                             </div>
                         </div>
@@ -501,23 +501,23 @@ export default function AddressesPage() {
                                 name="is_default"
                                 checked={formData.is_default}
                                 onChange={handleInputChange}
-                                className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-(--primary) focus:ring-(--primary)"
+                                className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
                             />
-                            <span className="text-xs sm:text-sm text-gray-700">Set as default address</span>
+                            <span className="text-xs sm:text-sm font-bold text-gray-700 uppercase tracking-wider">Set as default address</span>
                         </label>
 
                         <div className="flex gap-2 sm:gap-3 pt-2">
                             <button
                                 type="submit"
                                 disabled={isSaving}
-                                className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm text-white bg-(--primary) hover:bg-(--primary)/90 disabled:opacity-60 transition-all cursor-pointer"
+                                className="px-6 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest text-white bg-primary hover:bg-primary/90 disabled:opacity-60 transition-all cursor-pointer shadow-lg shadow-primary/20"
                             >
                                 {isSaving ? "Saving..." : editingAddress ? "Update Address" : "Save Address"}
                             </button>
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
+                                className="px-6 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
                             >
                                 Cancel
                             </button>
@@ -533,9 +533,9 @@ export default function AddressesPage() {
                     <div className="h-28 sm:h-32 bg-gray-200 rounded-lg sm:rounded-xl animate-pulse" />
                 </div>
             ) : addresses.length === 0 ? (
-                <div className="text-center py-8 sm:py-12 rounded-xl sm:rounded-2xl border border-gray-100">
+                <div className="text-center py-12 sm:py-20 bg-white rounded-[2rem] border border-gray-100 shadow-sm">
                     <svg
-                        className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-gray-300 mb-3 sm:mb-4"
+                        className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-gray-200 mb-4 sm:mb-6"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -553,11 +553,12 @@ export default function AddressesPage() {
                             d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                         />
                     </svg>
-                    <p className="text-sm sm:text-base text-gray-500 mb-3 sm:mb-4">No addresses saved yet</p>
+                    <h3 className="text-lg sm:text-xl font-black font-playfair-custom text-gray-900 mb-2">No addresses saved yet</h3>
+                    <p className="text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6">Add your first address to get started</p>
                     {!isEditing && (
                         <button
                             onClick={handleAddNew}
-                            className="text-sm sm:text-base text-(--primary) font-semibold hover:underline cursor-pointer"
+                            className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest text-white bg-primary hover:bg-primary/90 transition-all cursor-pointer shadow-lg shadow-primary/20"
                         >
                             Add your first address
                         </button>
@@ -569,54 +570,54 @@ export default function AddressesPage() {
                         <div
                             key={address.id}
                             className={`rounded-xl sm:rounded-2xl border p-4 sm:p-5 ${
-                                address.is_default ? "border-(--primary) ring-1 ring-(--primary)" : "border-gray-100"
+                                address.is_default ? "border-primary ring-1 ring-(--primary)" : "border-gray-100"
                             }`}
                         >
                             <div className="flex items-start justify-between">
                                 <div className="flex-1">
-                                    <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
-                                        <span className="px-1.5 sm:px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] sm:text-xs font-medium rounded">
+                                    <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+                                        <span className="px-2 sm:px-2.5 py-1 bg-gray-100 text-gray-600 text-[10px] sm:text-xs font-black uppercase tracking-widest rounded-lg">
                                             {getTypeLabel(address.type)}
                                         </span>
                                         {address.is_default && (
-                                            <span className="px-1.5 sm:px-2 py-0.5 bg-(--primary)/10 text-(--primary) text-[10px] sm:text-xs font-medium rounded">
+                                            <span className="px-2 sm:px-2.5 py-1 bg-primary/10 text-primary text-[10px] sm:text-xs font-black uppercase tracking-widest rounded-lg">
                                                 Default
                                             </span>
                                         )}
                                     </div>
-                                    <p className="font-semibold text-sm sm:text-base text-gray-900">{address.full_name}</p>
-                                    <p className="text-xs sm:text-sm text-gray-600 mt-0.5 sm:mt-1">
+                                    <p className="font-black text-sm sm:text-base lg:text-lg text-gray-900 mb-1">{address.full_name}</p>
+                                    <p className="text-xs sm:text-sm text-gray-600 mt-0.5 sm:mt-1 font-medium">
                                         {address.address_line1}
                                         {address.address_line2 && `, ${address.address_line2}`}
                                     </p>
                                     {address.landmark && (
-                                        <p className="text-xs sm:text-sm text-gray-500">Near: {address.landmark}</p>
+                                        <p className="text-xs sm:text-sm text-gray-500 font-medium">Near: {address.landmark}</p>
                                     )}
-                                    <p className="text-xs sm:text-sm text-gray-600">
+                                    <p className="text-xs sm:text-sm text-gray-600 font-medium">
                                         {address.city}, {address.state} - {address.pincode}
                                     </p>
-                                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1">{address.phone}</p>
+                                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1 font-medium">{address.phone}</p>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 sm:gap-4 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
+                            <div className="flex items-center gap-3 sm:gap-4 mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-100">
                                 <button
                                     onClick={() => handleEdit(address)}
-                                    className="text-xs sm:text-sm font-medium text-(--primary) hover:underline cursor-pointer"
+                                    className="text-xs sm:text-sm font-black uppercase tracking-widest text-primary hover:text-primary/80 cursor-pointer transition-colors"
                                 >
                                     Edit
                                 </button>
                                 {!address.is_default && (
                                     <button
                                         onClick={() => handleSetDefault(address.id)}
-                                        className="text-xs sm:text-sm font-medium text-gray-600 hover:underline cursor-pointer"
+                                        className="text-xs sm:text-sm font-black uppercase tracking-widest text-gray-600 hover:text-gray-900 cursor-pointer transition-colors"
                                     >
                                         Set as Default
                                     </button>
                                 )}
                                 <button
                                     onClick={() => handleDelete(address.id)}
-                                    className="text-xs sm:text-sm font-medium text-red-600 hover:underline cursor-pointer"
+                                    className="text-xs sm:text-sm font-black uppercase tracking-widest text-red-600 hover:text-red-700 cursor-pointer transition-colors"
                                 >
                                     Delete
                                 </button>

@@ -1,6 +1,6 @@
 import type { ProductWithVariants, FormattedProduct } from "@/types";
 
-export function formatProduct(p: ProductWithVariants): FormattedProduct {
+export function formatProduct(p: any): FormattedProduct {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
@@ -28,6 +28,7 @@ export function formatProduct(p: ProductWithVariants): FormattedProduct {
 
     return {
         id: p.id,
+        productId: p.id,
         name: p.name,
         price: Number(p.base_price),
         originalPrice: p.compare_at_price ? Number(p.compare_at_price) : undefined,
@@ -38,13 +39,56 @@ export function formatProduct(p: ProductWithVariants): FormattedProduct {
         category: p.categories?.name || "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
-        inStock: availableVariants.length > 0,
-        // Rating info from DB
+        inStock: variants.length === 0 || (p.total_stock > 0 && availableVariants.length > 0),
         ratingAverage: p.rating_average || undefined,
         ratingCount: p.rating_count || undefined,
-        // Stock for urgency badge
         stockQuantity: totalStock,
         variantCount: availableVariants.length,
         singleVariant: singleVariant as any,
     };
+}
+
+/**
+ * Formats a list of products, handling split_by_color mode
+ */
+export function formatProductsForListing(products: any[]): FormattedProduct[] {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    return products.flatMap((p) => {
+        const variants = p.product_variants || [];
+        
+        if (p.listing_mode === "split_by_color" && p.product_colors?.length > 0) {
+            // Split each color into a separate listing item
+            return p.product_colors.map((color: any) => {
+                const colorVariants = variants.filter((v: any) => 
+                    v.color?.toLowerCase() === color.color_name.toLowerCase()
+                );
+                const availableColorVariants = colorVariants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
+                const hasStock = availableColorVariants.length > 0;
+
+                const colorImage = color.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url;
+
+                return {
+                    id: `${p.id}-${color.id}`,
+                    productId: p.id,
+                    name: `${p.name} - ${color.color_name}`,
+                    price: Number(p.base_price),
+                    originalPrice: p.compare_at_price ? Number(p.compare_at_price) : undefined,
+                    image: colorImage || p.primary_image_url || p.image_urls?.[0] || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+                    category: p.categories?.name || undefined,
+                    slug: `${p.slug}?color=${color.color_slug}`,
+                    isNew: new Date(p.created_at) > thirtyDaysAgo,
+                    inStock: hasStock,
+                    ratingAverage: p.rating_average || undefined,
+                    ratingCount: p.rating_count || undefined,
+                    colorId: color.id,
+                    variantCount: colorVariants.length,
+                };
+            });
+        }
+
+        // Standard single listing mode
+        return [formatProduct(p)];
+    });
 }

@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
 import { Heart, ShoppingCart, Star } from "lucide-react";
+import { getEstimatedDeliveryDate } from "@/lib/utils";
 
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
@@ -22,6 +23,7 @@ export interface ProductVariantInfo {
 
 export interface Product {
     id: string | number;
+    productId?: string;
     name: string;
     price: number;
     originalPrice?: number;
@@ -39,15 +41,17 @@ export interface Product {
     // Variant info for smart add-to-cart
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
+    colorId?: string;
+    isFeatured?: boolean;
 }
 
 interface ProductCardProps {
     product: Product;
     hideActions?: boolean;
-    isPromotion?: boolean; // Show discount badge for Special Deals
+    showDiscount?: boolean; // Default to true
 }
 
-export function ProductCard({ product, hideActions = false, isPromotion = false }: ProductCardProps) {
+export function ProductCard({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
     const isOutOfStock = product.inStock === false;
@@ -61,7 +65,7 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
         setIsMounted(true);
     }, []);
 
-    const isWishlisted = isMounted && isInWishlist(String(product.id));
+    const isWishlisted = isMounted && isInWishlist(String(product.productId || product.id), product.colorId);
 
     // Smart Add to Cart handler
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -88,7 +92,7 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
 
         const success = await addItem({
             id: variant.id,
-            productId: String(product.id),
+            productId: String(product.productId || product.id),
             variantId: variant.id,
             name: product.name,
             price: variant.price,
@@ -112,103 +116,89 @@ export function ProductCard({ product, hideActions = false, isPromotion = false 
 
     return (
         <div
-            className="group relative rounded-2xl bg-white shadow-md overflow-hidden transition-all hover:shadow-lg"
+            className="group relative rounded-xl bg-white transition-all duration-300 hover:-translate-y-1"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-4/5 w-full overflow-hidden relative">
+            <div className="aspect-[3/4] w-full overflow-hidden relative rounded-xl bg-gray-50 border border-gray-100 shadow-sm">
                 <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
                     <Image
                         src={product.image}
                         alt={product.name}
                         fill
                         loading="lazy"
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
-                        className={`object-cover transition-transform duration-300 ${
+                        sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 20vw"
+                        className={`object-cover transition-transform duration-500 ${
                             isHovered ? "scale-105" : "scale-100"
-                        } ${isOutOfStock ? "opacity-60" : ""}`}
+                        }`}
                     />
                 </Link>
 
+                {/* Internal Rating Badge - Extremely Compact */}
+                {product.ratingAverage !== undefined && product.ratingAverage > 0 && (
+                    <div className="absolute bottom-2 left-2 z-20">
+                        <div className="flex items-center gap-0.5 bg-white/95 backdrop-blur-xs px-1.5 py-0.5 rounded shadow-sm border border-white/20">
+                            <span className="text-[9px] font-black text-gray-900">{product.ratingAverage.toFixed(1)}</span>
+                            <Star size={8} className="text-green-600 fill-green-600" />
+                        </div>
+                    </div>
+                )}
+
                 {/* Status Badges */}
-                {isOutOfStock && (
-                    <div className="absolute top-2 left-2 pointer-events-none">
-                        <span className="px-2 py-1 bg-gray-800/90 backdrop-blur-sm text-white text-[9px] font-bold uppercase tracking-wider rounded-md shadow-sm">
-                            Sold Out
+                <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
+                    {product.isNew && (
+                        <span className="px-1.5 py-0.5 bg-primary text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            New
                         </span>
-                    </div>
-                )}
-
-                {/* Discount Badge - Only for Special Deals (promotions) */}
-                {isPromotion && !isOutOfStock && product.originalPrice && product.originalPrice > product.price && (
-                    <div className="absolute top-2 left-2 pointer-events-none">
-                        <span className="px-2 py-1 bg-red-500 text-white text-[9px] font-bold uppercase tracking-wider rounded-md shadow-sm">
-                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+                    )}
+                    {isOutOfStock && (
+                        <span className="px-1.5 py-0.5 bg-gray-500 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Out of Stock
                         </span>
-                    </div>
-                )}
+                    )}
+                </div>
 
-                {/* Wishlist Button - Pink circle like rorcostumes */}
+                {/* Wishlist Button - Boxy Style */}
                 <button
                     suppressHydrationWarning
                     onClick={(e) => {
                         e.preventDefault();
                         toggleWishlist({
-                            id: String(product.id),
-                            productId: String(product.id),
+                            id: String(product.productId || product.id),
+                            productId: String(product.productId || product.id),
                             name: product.name,
                             price: product.price,
                             originalPrice: product.originalPrice,
                             image: product.image,
                             slug: product.slug,
+                            colorId: product.colorId,
                             inStock: product.inStock !== false,
                         });
                     }}
-                    className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full shadow-md transition-all z-20 ${
-                        isWishlisted ? "bg-primary text-white" : "bg-primary/70 text-white hover:bg-primary"
+                    className={`absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md shadow-lg transition-all z-20 ${
+                        isWishlisted ? "bg-primary text-white" : "bg-white/80 backdrop-blur-md text-gray-900 hover:bg-white"
                     }`}
                 >
-                    <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
+                    <Heart size={14} fill={isWishlisted ? "currentColor" : "none"} className={isWishlisted ? "" : "text-gray-400"} />
                 </button>
             </div>
 
-            {/* Product Info - rorcostumes style */}
-            <div className="p-3 flex flex-col gap-1 bg-white">
-                {product.category && (
-                    <span className="text-[10px] font-semibold text-slate-800 uppercase tracking-wider">
-                        {product.category}
-                    </span>
-                )}
-                <Link href={`/products/${product.slug}`} className="block hover:text-primary transition-colors">
-                    <h3 className="text-sm font-medium text-gray-900 line-clamp-1 leading-snug">
+            {/* Product Info - Sleek & Dense */}
+            <div className="p-2 sm:p-3 flex flex-col items-center text-center gap-0.5 sm:gap-1.5">
+                <Link href={`/products/${product.slug}`} className="block w-full group/title">
+                    <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight">
                         {product.name}
                     </h3>
                 </Link>
-                <div className="flex items-baseline gap-1.5 mt-1">
-                    <span className="text-base font-bold text-gray-900">₹{Math.floor(product.price)}</span>
+                
+                {/* Price Display */}
+                <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2">
+                    <span className="text-[13px] sm:text-lg font-black text-gray-900">
+                        ₹{product.price.toLocaleString()}
+                    </span>
                     {product.originalPrice && product.originalPrice > product.price && (
-                        <span className="text-xs text-gray-400 line-through">₹{Math.floor(product.originalPrice)}</span>
-                    )}
-                </div>
-                {/* Rating and Urgency Row */}
-                <div className="flex items-center justify-between mt-1">
-                    {/* Star Rating */}
-                    {product.ratingAverage && product.ratingAverage > 0 ? (
-                        <div className="flex items-center gap-1">
-                            <div className="flex bg-green-50 px-1.5 py-0.5 rounded text-[10px] font-bold text-green-700 items-center gap-0.5">
-                                {product.ratingAverage.toFixed(1)} <Star size={10} fill="currentColor" />
-                            </div>
-                            {product.ratingCount && product.ratingCount > 0 && (
-                                <span className="text-[9px] text-gray-400">({product.ratingCount})</span>
-                            )}
-                        </div>
-                    ) : (
-                        <div /> /* Empty div for flex spacing */
-                    )}
-                    {/* Urgency Badge - Only X left */}
-                    {product.stockQuantity && product.stockQuantity > 0 && product.stockQuantity <= 5 && !isOutOfStock && (
-                        <span className="text-[9px] font-semibold text-orange-600">
-                            Only {product.stockQuantity} left!
+                        <span className="text-[9px] sm:text-xs font-medium text-gray-400 line-through">
+                            ₹{product.originalPrice.toLocaleString()}
                         </span>
                     )}
                 </div>

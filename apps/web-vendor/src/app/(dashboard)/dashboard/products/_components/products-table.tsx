@@ -68,10 +68,9 @@ export const ProductsTable = React.memo(function ProductsTable({
                         />
                     </TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Listing</TableHead>
                     <TableHead>Inventory</TableHead>
                     <TableHead>Category</TableHead>
-                    <TableHead>Price</TableHead>
                     <TableHead>Updated</TableHead>
                     <TableHead className="w-12"></TableHead>
                 </TableRow>
@@ -104,22 +103,31 @@ export const ProductsTable = React.memo(function ProductsTable({
                                 {/* Product */}
                                 <TableCell>
                                     <div className="flex items-center gap-3 min-w-0">
-                                        {/* Thumbnail */}
-                                        <div className="relative w-12 h-16 rounded-md overflow-hidden flex-shrink-0 bg-muted">
-                                            {product.primary_image_url ? (
-                                                <Image
-                                                    src={product.primary_image_url}
-                                                    alt={product.name}
-                                                    fill
-                                                    className="object-contain"
-                                                    sizes="64px"
-                                                    unoptimized
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-xs font-medium text-muted-foreground">
-                                                    {product.name.charAt(0).toUpperCase()}
-                                                </div>
-                                            )}
+                                        {/* Thumbnail with fallback */}
+                                        <div className="relative w-12 h-16 rounded-md overflow-hidden flex-shrink-0 bg-muted border">
+                                            {(() => {
+                                                const thumb = product.primary_image_url || 
+                                                            product.colors?.[0]?.images?.[0]?.image_url || 
+                                                            product.image_urls?.[0];
+                                                
+                                                if (thumb) {
+                                                    return (
+                                                        <Image
+                                                            src={thumb}
+                                                            alt={product.name}
+                                                            fill
+                                                            className="object-contain"
+                                                            sizes="64px"
+                                                            unoptimized
+                                                        />
+                                                    );
+                                                }
+                                                return (
+                                                    <div className="w-full h-full flex items-center justify-center text-xs font-medium text-muted-foreground">
+                                                        {product.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                );
+                                            })()}
                                         </div>
 
                                         {/* Name and SKU */}
@@ -131,8 +139,12 @@ export const ProductsTable = React.memo(function ProductsTable({
                                             >
                                                 {product.name}
                                             </Link>
+                                            <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[10px] uppercase font-bold tracking-tight text-muted-foreground">
+                                                {product.material && <span>{product.material}</span>}
+                                                {product.style && <span>• {product.style}</span>}
+                                            </div>
                                             {product.variants && product.variants.length > 0 && (
-                                                <div className="text-xs mt-0.5 text-muted-foreground">
+                                                <div className="text-[10px] mt-0.5 text-muted-foreground">
                                                     {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
                                                 </div>
                                             )}
@@ -140,11 +152,16 @@ export const ProductsTable = React.memo(function ProductsTable({
                                     </div>
                                 </TableCell>
 
-                                {/* Status */}
+                                {/* Listing & Status */}
                                 <TableCell>
-                                    <Badge variant={product.is_active ? "default" : "secondary"}>
-                                        {product.is_active ? "Active" : "Draft"}
-                                    </Badge>
+                                    <div className="space-y-1">
+                                        <Badge variant={product.is_active ? "default" : "secondary"} className="h-5 text-[10px]">
+                                            {product.is_active ? "Active" : "Draft"}
+                                        </Badge>
+                                        <div className="text-[10px] font-medium text-muted-foreground capitalize">
+                                            {product.listing_mode === "split_by_color" ? "Split Mode" : "Single Mode"}
+                                        </div>
+                                    </div>
                                 </TableCell>
 
                                 {/* Inventory */}
@@ -168,16 +185,10 @@ export const ProductsTable = React.memo(function ProductsTable({
 
                                 {/* Category */}
                                 <TableCell>
-                                    <span className="text-sm">
-                                        {product.category?.name || "Uncategorized"}
-                                    </span>
-                                </TableCell>
-
-                                {/* Price */}
-                                <TableCell>
-                                    <span className="text-sm font-medium">
-                                        {formatCurrency(product.base_price)}
-                                    </span>
+                                    <div className="space-y-0.5">
+                                        <div className="text-sm font-medium">{product.category?.name || "Uncategorized"}</div>
+                                        <div className="text-xs font-medium">{formatCurrency(product.base_price)}</div>
+                                    </div>
                                 </TableCell>
 
                                 {/* Updated */}

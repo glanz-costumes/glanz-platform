@@ -5,20 +5,26 @@
 export interface ProductVariant {
     id: string;
     product_id: string;
+    color_id: string | null;
+    size_id: string | null;
     sku: string | null;
     name: string | null;
-    size: string | null;
-    color: string | null;
+    size: string | null; // @deprecated
+    color: string | null; // @deprecated
     style: string | null;
     material: string | null;
     price: number;
     compare_at_price: number | null;
+    price_override: number | null;
     stock_quantity: number;
+    low_stock_threshold: number | null;
     is_available: boolean;
     is_deleted: boolean;
-    image_url: string | null;
+    image_url: string | null; // @deprecated
     created_at: string;
     updated_at: string;
+    color_details?: ProductColor | null;
+    size_details?: ProductSize | null;
 }
 
 export interface Category {
@@ -34,10 +40,43 @@ export interface SizeChartColumn {
 
 export interface SizeChartRow {
     size?: string | null;
-    // Other dynamic keys per column (e.g. chest, waist, shoulder, length, etc.)
-    // Values are stored as string/number but typed loosely for flexibility.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     [key: string]: any;
+}
+
+export interface ProductColor {
+    id: string;
+    product_id: string;
+    color_name: string;
+    color_slug: string;
+    is_active: boolean;
+    images?: ProductColorImage[];
+}
+
+export interface ProductColorImage {
+    id: string;
+    color_id: string;
+    image_url: string;
+    sort_order: number;
+}
+
+export interface ProductSize {
+    id: string;
+    product_id: string;
+    size_name: string;
+    sort_order: number;
+}
+
+export type ListingMode = 'single' | 'split_by_color';
+
+export interface InventoryLog {
+    id: string;
+    variant_id: string;
+    action_type: 'create' | 'increase' | 'decrease' | 'manual_update' | 'order_deduction' | 'return_addition';
+    previous_stock: number;
+    new_stock: number;
+    changed_by?: string;
+    reference_id?: string;
+    created_at: string;
 }
 
 export interface Product {
@@ -52,6 +91,7 @@ export interface Product {
     compare_at_price: number | null;
     primary_image_url: string | null;
     image_urls: string[];
+    listing_mode: ListingMode;
     /** Optional: per-product size chart image (diagram) */
     size_chart_url?: string | null;
     /** Optional: structured size chart table data */
@@ -64,6 +104,8 @@ export interface Product {
     age_group: string[];
     theme: string[];
     tags: string[];
+    material?: string | null;
+    style?: string | null;
     track_inventory: boolean;
     total_stock: number;
     low_stock_threshold: number;
@@ -81,6 +123,8 @@ export interface Product {
     updated_at: string;
     category?: Category | null;
     variants?: ProductVariant[];
+    colors?: ProductColor[];
+    sizes?: ProductSize[];
 }
 
 export interface CreateVariantInput {
@@ -97,14 +141,27 @@ export interface CreateVariantInput {
     image_url?: string | null;
 }
 
-export interface CreateProductInput extends Omit<Partial<Product>, "variants"> {
+export interface CreateProductColorInput {
+    name: string;
+    images: string[];
+}
+
+export interface CreateProductSizeInput {
+    name: string;
+}
+
+export interface CreateProductInput extends Omit<Partial<Product>, "variants" | "colors" | "sizes"> {
     variants?: CreateVariantInput[];
+    colors?: CreateProductColorInput[];
+    sizes?: CreateProductSizeInput[];
 }
 
 export interface ProductFilters {
     search?: string;
     categoryId?: string;
     isActive?: boolean;
+    listingMode?: ListingMode;
+    sort?: string;
     page?: number;
     limit?: number;
 }

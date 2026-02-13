@@ -31,6 +31,8 @@ export class ProductsService {
         if (filters.search) params.set("search", filters.search);
         if (filters.categoryId) params.set("category_id", filters.categoryId);
         if (filters.isActive !== undefined) params.set("is_active", filters.isActive.toString());
+        if (filters.listingMode) params.set("listing_mode", filters.listingMode);
+        if (filters.sort) params.set("sort", filters.sort);
 
         const response = await apiRequest<ProductListResponse>(`${API_BASE}?${params.toString()}`);
         

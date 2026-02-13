@@ -67,6 +67,8 @@ export default function OrdersPage() {
     const [statusFilter, setStatusFilter] = React.useState<OrderStatus | undefined>(undefined);
     const [dateRange, setDateRange] = React.useState<{ from?: Date; to?: Date } | undefined>(undefined);
     const [page, setPage] = React.useState(1);
+    const [sortBy, setSortBy] = React.useState<"created_at" | "total_amount" | "order_number">("created_at");
+    const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc");
 
     const [debouncedSearch, setDebouncedSearch] = React.useState<string | undefined>(undefined);
     
@@ -106,6 +108,8 @@ export default function OrdersPage() {
                 dateTo: dateToString,
                 page,
                 limit: 20,
+                sortBy,
+                sortOrder,
             };
             // Debug logging
             if (process.env.NODE_ENV === "development") {
@@ -113,7 +117,7 @@ export default function OrdersPage() {
             }
             return filterObj;
         },
-        [statusFilter, debouncedSearch, dateFromString, dateToString, page]
+        [statusFilter, debouncedSearch, dateFromString, dateToString, page, sortBy, sortOrder]
     );
 
     const { data, isLoading, error, isPlaceholderData, refetch } = useOrdersQuery(filters);
@@ -156,8 +160,9 @@ export default function OrdersPage() {
             totalRevenue: orderStats.totalRevenue,
             totalCommission: orderStats.totalCommission,
             revenueAfterCommission: orderStats.revenueAfterCommission,
+            availableStatuses: orderStats.availableStatuses || [],
         }
-        : { total: 0, pending: 0, totalRevenue: 0, totalCommission: 0, revenueAfterCommission: 0 };
+        : { total: 0, pending: 0, totalRevenue: 0, totalCommission: 0, revenueAfterCommission: 0, availableStatuses: [] };
 
     // Check if invoice is ready (payment completed)
     const isInvoiceReady = (order: any) => {
@@ -225,6 +230,8 @@ export default function OrdersPage() {
         setStatusFilter(undefined);
         setDateRange(undefined);
         setPage(1);
+        setSortBy("created_at");
+        setSortOrder("desc");
     }, []);
 
     const hasActiveFilters = !!(statusFilter || searchInput || dateRange?.from || dateRange?.to);
@@ -343,7 +350,9 @@ export default function OrdersPage() {
                                 <SelectValue placeholder="All statuses" />
                             </SelectTrigger>
                             <SelectContent>
-                                {STATUS_OPTIONS.map((opt) => (
+                                {STATUS_OPTIONS.filter(opt => 
+                                    opt.value === "all" || stats.availableStatuses.includes(opt.value)
+                                ).map((opt) => (
                                     <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -417,11 +426,71 @@ export default function OrdersPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Order</TableHead>
+                                    <TableHead 
+                                        className="cursor-pointer hover:bg-muted/50 transition-colors"
+                                        onClick={() => {
+                                            if (sortBy === "order_number") {
+                                                setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                                            } else {
+                                                setSortBy("order_number");
+                                                setSortOrder("desc");
+                                            }
+                                            setPage(1);
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-1">
+                                            Order
+                                            {sortBy === "order_number" && (
+                                                <span className="text-[10px] opacity-70">
+                                                    {sortOrder === "asc" ? "↑" : "↓"}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </TableHead>
                                     <TableHead>Customer</TableHead>
-                                    <TableHead>Date</TableHead>
+                                    <TableHead 
+                                        className="cursor-pointer hover:bg-muted/50 transition-colors"
+                                        onClick={() => {
+                                            if (sortBy === "created_at") {
+                                                setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                                            } else {
+                                                setSortBy("created_at");
+                                                setSortOrder("desc");
+                                            }
+                                            setPage(1);
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-1">
+                                            Date
+                                            {sortBy === "created_at" && (
+                                                <span className="text-[10px] opacity-70">
+                                                    {sortOrder === "asc" ? "↑" : "↓"}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </TableHead>
                                     <TableHead>Items</TableHead>
-                                    <TableHead>Amount</TableHead>
+                                    <TableHead 
+                                        className="cursor-pointer hover:bg-muted/50 transition-colors"
+                                        onClick={() => {
+                                            if (sortBy === "total_amount") {
+                                                setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                                            } else {
+                                                setSortBy("total_amount");
+                                                setSortOrder("desc");
+                                            }
+                                            setPage(1);
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-1">
+                                            Amount
+                                            {sortBy === "total_amount" && (
+                                                <span className="text-[10px] opacity-70">
+                                                    {sortOrder === "asc" ? "↑" : "↓"}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Payment</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>

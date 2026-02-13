@@ -142,6 +142,9 @@ export interface Product extends BaseEntity {
     track_inventory: boolean;
     total_stock: number;
     low_stock_threshold: number;
+    listing_mode: "single" | "split_by_color";
+    material?: string | null;
+    style?: string | null;
 
     // Status
     is_active: boolean;
@@ -157,6 +160,11 @@ export interface Product extends BaseEntity {
     order_count: number;
     rating_average: number;
     rating_count: number;
+
+    // Joined data (optional)
+    product_colors?: ProductColor[];
+    product_sizes?: ProductSize[];
+    categories?: { name: string; slug: string };
 }
 
 /**
@@ -181,6 +189,61 @@ export interface ProductVariant extends BaseEntity {
 
     // Media
     image_url?: string | null;
+
+    // Foreign Keys to normalized tables
+    color_id?: string | null;
+    size_id?: string | null;
+
+    // Pricing overrides
+    price_override?: number | null;
+    low_stock_threshold?: number | null;
+
+    // Joined data (optional)
+    color_details?: { id: string; color_name: string; color_slug: string };
+    size_details?: { id: string; size_name: string };
+}
+
+/**
+ * Product color entity
+ */
+export interface ProductColor extends BaseEntity {
+    product_id: string;
+    color_name: string;
+    color_slug: string;
+    is_active: boolean;
+    images?: ProductColorImage[];
+}
+
+/**
+ * Product color image
+ */
+export interface ProductColorImage extends BaseEntity {
+    color_id: string;
+    image_url: string;
+    sort_order: number;
+}
+
+/**
+ * Product size entity
+ */
+export interface ProductSize extends BaseEntity {
+    product_id: string;
+    size_name: string;
+    sort_order: number;
+}
+
+/**
+ * Inventory log entry
+ */
+export interface InventoryLog extends BaseEntity {
+    vendor_id: string;
+    product_id: string;
+    variant_id: string;
+    change_amount: number;
+    new_quantity: number;
+    change_type: "initial" | "order" | "return" | "manual_adjustment" | "restock";
+    reason?: string | null;
+    reference_id?: string | null; // e.g., order_id
 }
 
 /**
@@ -347,6 +410,10 @@ export const DatabaseTables = {
     PAYMENTS: "payments",
     REVIEWS: "reviews",
     AUDIT_LOGS: "audit_logs",
+    PRODUCT_COLORS: "product_colors",
+    PRODUCT_COLOR_IMAGES: "product_color_images",
+    PRODUCT_SIZES: "product_sizes",
+    INVENTORY_LOGS: "inventory_logs",
 } as const;
 
 export type DatabaseTableName = (typeof DatabaseTables)[keyof typeof DatabaseTables];
