@@ -24,7 +24,7 @@ export function SizeChartDialog({
     sizeChartColumns,
     sizeChartGuidelines,
 }: SizeChartDialogProps) {
-    const hasSizeChart = sizeChartTable?.length > 0 || sizeChartUrl;
+    const hasSizeChart = (sizeChartTable && sizeChartTable.length > 0) || !!sizeChartUrl;
 
     if (!hasSizeChart) return null;
 
