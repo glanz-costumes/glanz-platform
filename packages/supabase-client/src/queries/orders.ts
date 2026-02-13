@@ -140,6 +140,11 @@ export async function getOrderItems(
                         color_name,
                         product_color_images(image_url, sort_order)
                     )
+                ),
+                variant:product_variants(
+                    id,
+                    color,
+                    image_url
                 )
             `)
             .eq("order_id", orderId)
@@ -364,6 +369,11 @@ export async function getUserOrderItems(
                         color_name,
                         product_color_images(image_url, sort_order)
                     )
+                ),
+                variant:product_variants (
+                    id,
+                    color,
+                    image_url
                 )
             `
             )

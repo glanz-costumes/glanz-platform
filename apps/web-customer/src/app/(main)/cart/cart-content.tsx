@@ -405,7 +405,10 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 </div>
 
                                 <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
-                                    {group.items.map((item) => (
+                                    {group.items.map((item, itemIndex) => {
+                                        const isFirstGroup = vendorGroups.indexOf(group) === 0;
+                                        const isAboveFold = isFirstGroup && itemIndex < 3;
+                                        return (
                                         <div
                                             key={item.id}
                                             className="bg-transparent rounded-lg border border-gray-100/50 flex gap-3 sm:gap-4 transition-all hover:bg-neutral-50/30 p-2 sm:p-3"
@@ -420,8 +423,10 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         src={item.image}
                                                         alt={item.name}
                                                         fill
-                                                        sizes="(max-width: 640px) 100px, (max-width: 768px) 120px, 140px"
+                                                        sizes="128px"
                                                         className="object-cover transition-transform duration-700 hover:scale-110"
+                                                        priority={isAboveFold}
+                                                        loading={isAboveFold ? "eager" : "lazy"}
                                                     />
                                                 ) : (
                                                     <div className="w-full h-full bg-neutral-100 flex items-center justify-center">
@@ -490,7 +495,8 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                 </div>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         ))}

@@ -17,8 +17,8 @@ import { NewArrivalsSection, ProductGridSkeleton } from "@/components/home/secti
 import { BestSellersSection } from "@/components/home/sections/best-sellers-section";
 import { CuratedCollections } from "@/components/home/sections/curated-collections";
 import { ReviewsSection, ReviewsSkeleton } from "@/components/home/sections/reviews-section";
-import { RecentlyViewedCarousel } from "@/components/recently-viewed/RecentlyViewedCarousel";
 import { PersonalizedRecommendations } from "@/components/home/PersonalizedRecommendations";
+import { RecentlyViewedSection } from "@/components/home/sections/recently-viewed-section";
 
 const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -74,6 +74,9 @@ export default async function Home() {
                 <PromotionsSection />
             </Suspense>
 
+            {/* 3.5) Recently Viewed Section (Client Side) */}
+            <RecentlyViewedSection />
+
             {/* 4) Featured Products (Streamed) */}
             <Suspense fallback={<ProductGridSkeleton />}>
                 <FeaturedProductsSection />
@@ -89,8 +92,7 @@ export default async function Home() {
                 <NewArrivalsSection />
             </Suspense>
 
-            {/* 7) Recently Viewed & Personalized (Client Side) */}
-            <RecentlyViewedCarousel />
+            {/* 7) Personalized Recommendations (Client Side) */}
             <PersonalizedRecommendations />
 
             {/* 8) Customer Reviews (Streamed) */}

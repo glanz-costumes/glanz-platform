@@ -23,7 +23,7 @@ export async function CategoriesSection() {
                 <CategoryRibbon categories={categories} />
 
                 {/* Section Header - Centered & Responsive */}
-                <div className="flex flex-col items-center text-center gap-2 mb-4">
+                <div className="flex flex-col items-center text-center gap-2 mb-4 relative">
                     <div className="flex flex-col gap-0.5 items-center">
                         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight font-playfair-custom leading-tight">
                             Shop by Category
@@ -32,6 +32,15 @@ export async function CategoriesSection() {
                             Curated Style Directions
                         </p>
                     </div>
+                    <Link
+                        href="/categories"
+                        className="hidden sm:flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-slate-400 via-gray-700 to-black text-white rounded-xl font-bold text-sm hover:from-slate-300 hover:via-gray-600 hover:to-gray-900 transition-all shadow-lg hover:shadow-xl whitespace-nowrap absolute right-0 top-0"
+                    >
+                        Explore
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                        </svg>
+                    </Link>
                 </div>
 
                 {/* Gender Highlights - Properly Designed Grid */}

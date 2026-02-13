@@ -309,3 +309,39 @@ export async function getFeaturedVendors(supabase: ReturnType<typeof createServe
 
     return data || [];
 }
+
+/**
+ * Fetch products by slugs (for recently viewed)
+ */
+export async function getProductsBySlugs(supabase: ReturnType<typeof createServerClient>, slugs: string[]) {
+    if (!slugs || slugs.length === 0) {
+        return [];
+    }
+
+    // Extract base slugs (remove query params like ?color=...)
+    const baseSlugs = slugs.map(slug => slug.split('?')[0]);
+
+    const { data, error } = await supabase
+        .from("products")
+        .select(
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+        )
+        .in("slug", baseSlugs)
+        .eq("is_active", true)
+        .eq("is_deleted", false)
+        .eq("product_variants.is_available", true)
+        .gt("product_variants.stock_quantity", 0);
+
+    if (error) {
+        console.error("Error fetching products by slugs:", error);
+        return [];
+    }
+
+    // Maintain the order from slugs array
+    const productsMap = new Map((data || []).map((p: any) => [p.slug, p]));
+    const orderedProducts = baseSlugs
+        .map(slug => productsMap.get(slug))
+        .filter(Boolean) as ProductWithVariants[];
+
+    return orderedProducts;
+}

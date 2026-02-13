@@ -22,10 +22,51 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor");
     const showDeals = searchParams.get("deals") === "true";
     const vendorId = searchParams.get("vendor_id");
+    const slugsParam = searchParams.get("slugs");
 
     // Create Supabase client
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
+
+    // Special handling for fetching by slugs (for recently viewed)
+    if (slugsParam) {
+        try {
+            const slugs = JSON.parse(slugsParam) as string[];
+            // Extract base slugs (remove query params like ?color=...)
+            const baseSlugs = slugs.map(slug => slug.split('?')[0]);
+
+            const { data, error } = await supabase
+                .from("products")
+                .select(
+                    "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+                )
+                .in("slug", baseSlugs)
+                .eq("is_active", true)
+                .eq("is_deleted", false)
+                .eq("product_variants.is_available", true)
+                .gt("product_variants.stock_quantity", 0);
+
+            if (error) {
+                console.error("Error fetching products by slugs:", error);
+                return NextResponse.json({ products: [], totalCount: 0, nextCursor: null });
+            }
+
+            // Maintain the order from slugs array
+            const productsMap = new Map((data || []).map((p: any) => [p.slug, p]));
+            const orderedProducts = baseSlugs
+                .map(slug => productsMap.get(slug))
+                .filter(Boolean);
+
+            return NextResponse.json({
+                products: orderedProducts,
+                totalCount: orderedProducts.length,
+                nextCursor: null,
+            });
+        } catch (error) {
+            console.error("Error parsing slugs parameter:", error);
+            return NextResponse.json({ products: [], totalCount: 0, nextCursor: null });
+        }
+    }
 
     // Resolve category slugs to IDs
     let categoryIds: string[] = [];

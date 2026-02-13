@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
+import { resolveOrderItemImage } from "@/utils/order-images";
 
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
@@ -77,6 +78,11 @@ interface PaymentDetail extends Payment {
 interface OrderDetail extends Order {
     items: (OrderItem & {
         original_price?: number;
+        variant?: {
+            id?: string;
+            color?: string | null;
+            image_url?: string | null;
+        } | null;
         product: {
             id: string;
             name: string;
@@ -84,6 +90,13 @@ interface OrderDetail extends Order {
             image_urls?: string[];
             primary_image_url?: string;
             description?: string;
+            product_colors?: Array<{
+                color_name: string;
+                product_color_images: Array<{
+                    image_url: string;
+                    sort_order?: number;
+                }>;
+            }> | null;
         };
     })[];
     shipping_address: {
@@ -449,8 +462,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         <ArrowLeft className="w-5 h-5" />
                     </Link>
                     <div>
-                        <h1 className="text-lg sm:text-xl font-bold text-[#1e1b4b]">Order Details</h1>
-                        <p className="text-[10px] sm:text-xs text-gray-500">
+                        <h1 className="text-[clamp(1.25rem,4vw,2.25rem)] font-black font-playfair-custom text-[#1e1b4b] tracking-tight leading-none">Order Details</h1>
+                        <p className="text-gray-500 text-[9px] sm:text-xs font-black uppercase tracking-[0.15em] opacity-60">
                             ID: {order.order_number || order.id?.substring(0, 8)}
                         </p>
                     </div>
@@ -489,13 +502,17 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         {/* 1. Main Ordered Item */}
                         <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
                             <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50 flex justify-between items-center">
-                                <h2 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Ordered Item</h2>
+                                <h2 className="font-black text-[10px] uppercase tracking-widest text-gray-900 leading-none">Ordered Item</h2>
                             </div>
                             <div className="p-4 sm:p-6">
                                 <Link href={`/products/${mainItem.product.slug}`} className="flex gap-4 sm:gap-6 group">
                                     <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-[1.5rem] overflow-hidden border border-gray-100 bg-gray-50">
                                         <Image
-                                            src={mainItem.product_image_url || mainItem.product?.image_urls?.[0] || mainItem.product?.primary_image_url || "/placeholder.png"}
+                                            src={resolveOrderItemImage({
+                                                product_image_url: mainItem.product_image_url,
+                                                variant: mainItem.variant,
+                                                product: mainItem.product,
+                                            })}
                                             alt={mainItem.product_name}
                                             fill
                                             className="object-cover transition-transform duration-500 group-hover:scale-110"
@@ -503,22 +520,21 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     </div>
 
                                     <div className="flex-1 min-w-0 py-0 sm:py-1">
-                                        <h3 className="font-medium text-sm sm:text-lg text-gray-900 hover:text-(--primary) transition-colors line-clamp-2 mb-1 sm:mb-2">
+                                        <h3 className="font-black font-playfair-custom text-gray-900 text-[clamp(0.75rem,3vw,1.125rem)] leading-tight line-clamp-2 mb-1 sm:mb-2 hover:text-primary transition-colors">
                                             {mainItem.product_name}
                                         </h3>
-                                        <p className="text-xs sm:text-sm text-gray-500 mb-2 sm:mb-4 inline-block px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
+                                        <p className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-0.5 rounded-md mb-2 sm:mb-4 inline-block">
                                             {mainItem.variant_name || "Standard Size"}
                                         </p>
                                         <div className="flex flex-col mt-1 sm:mt-2">
                                             <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                                                <span className="text-lg sm:text-2xl font-bold text-gray-900">
-                                                    ₹{" "}
-                                                    {Number(String(mainItem.total_price || 0).replace("₹", "")).toFixed(2)}
+                                                <span className="text-sm sm:text-base md:text-lg font-black text-gray-900 tracking-tight leading-none block">
+                                                    ₹{Number(String(mainItem.total_price || 0).replace("₹", "")).toFixed(2)}
                                                 </span>
                                                 {mainItem.original_price &&
                                                     mainItem.original_price * mainItem.quantity > mainItem.total_price && (
                                                         <>
-                                                            <span className="text-sm text-gray-400 line-through">
+                                                            <span className="text-[9px] sm:text-[10px] text-gray-400 line-through decoration-gray-300 mt-0.5 block">
                                                                 ₹
                                                                 {Number(
                                                                     String(
@@ -526,7 +542,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                                     ).replace("₹", ""),
                                                                 ).toFixed(2)}
                                                             </span>
-                                                            <span className="text-sm font-bold text-green-600">
+                                                            <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
                                                                 {Math.round(
                                                                     ((mainItem.original_price * mainItem.quantity -
                                                                         mainItem.total_price) /
@@ -539,7 +555,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                     )}
                                             </div>
                                             {mainItem.quantity > 1 && (
-                                                <p className="text-xs text-gray-500 mt-1">
+                                                <p className="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium">
                                                     {mainItem.quantity} items x ₹
                                                     {Number(String(mainItem.unit_price || 0).replace("₹", "")).toFixed(2)}
                                                 </p>
@@ -552,7 +568,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 2. Order Status (Below Main Item) */}
                         <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
-                            <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900 mb-6 sm:mb-8">Order Status</h3>
+                            <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Order Status</h3>
 
                             <div className="relative pl-2">
                                 {statusSteps.map((step, idx) => {
@@ -597,13 +613,13 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                                             <div>
                                                 <p
-                                                    className={`text-xs sm:text-sm font-semibold ${isCompleted ? "text-gray-900" : "text-gray-400"}`}
+                                                    className={`text-xs sm:text-sm md:text-base text-gray-500 font-medium ${isCompleted ? "font-bold text-gray-900" : ""}`}
                                                 >
                                                     {step.label}
                                                 </p>
                                                 {/* Show date for current and past steps if available */}
                                                 {(isCompleted || idx === currentStep) && step.date && (
-                                                    <p className="text-xs text-gray-500 mt-0.5">
+                                                    <p className="text-[9px] sm:text-[10px] text-gray-500 mt-0.5 font-medium">
                                                         {format(new Date(step.date), "dd MMM, yyyy")}
                                                     </p>
                                                 )}
@@ -622,8 +638,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                 <Clock className="w-5 h-5 text-orange-600 animate-pulse" />
                                             </div>
                                             <div>
-                                                <p className="text-sm font-black text-orange-700 uppercase tracking-wider">Payment Pending</p>
-                                                <p className="text-xs text-orange-600/80 mt-0.5 font-medium">
+                                                <p className="block font-black text-xs sm:text-sm text-gray-400 uppercase tracking-widest leading-none mb-1.5">Payment Pending</p>
+                                                <p className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
                                                     Complete your payment within <span className="font-black text-orange-700">{timeLeft || "30:00"}</span> to avoid order cancellation.
                                                 </p>
                                             </div>
@@ -631,7 +647,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         <button
                                             onClick={handlePayNow}
                                             disabled={isProcessingPayment || timeLeft === "Expired"}
-                                            className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-[0.1em] text-[11px] rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                            className="cursor-pointer w-full h-14 bg-primary text-white font-black text-[11px] uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-primary/20 hover:bg-primary/90 hover:shadow-2xl hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                                         >
                                             {isProcessingPayment ? (
                                                 <>
@@ -657,7 +673,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         {otherItems.length > 0 && (
                             <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
                                 <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50">
-                                    <h3 className="font-black text-gray-900 text-xs sm:text-sm uppercase tracking-widest">
+                                    <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight">
                                         Other Items In This Order
                                     </h3>
                                 </div>
@@ -674,7 +690,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             >
                                                 <div className="relative w-12 h-12 sm:w-20 sm:h-20 shrink-0 rounded-2xl overflow-hidden border border-gray-100 bg-gray-50">
                                                     <Image
-                                                        src={item.product_image_url || item.product?.image_urls?.[0] || item.product?.primary_image_url || "/placeholder.png"}
+                                                        src={resolveOrderItemImage({
+                                                            product_image_url: item.product_image_url,
+                                                            variant: item.variant,
+                                                            product: item.product,
+                                                        })}
                                                         alt={item.product_name}
                                                         fill
                                                         className="object-cover transition-transform duration-500 group-hover:scale-110"
@@ -683,16 +703,16 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex justify-between items-start">
                                                         <div>
-                                                            <h4 className="font-medium text-gray-900 text-sm group-hover:text-(--primary) transition-colors line-clamp-2 mb-1">
+                                                            <h4 className="font-black font-playfair-custom text-gray-900 text-[clamp(0.75rem,3vw,1.125rem)] leading-tight line-clamp-2 mb-1 group-hover:text-primary transition-colors">
                                                                 {item.product_name}
                                                             </h4>
-                                                            <p className="text-xs text-gray-500">
+                                                            <p className="text-[10px] sm:text-xs text-gray-500 font-medium">
                                                                 {item.variant_name && <span>{item.variant_name} • </span>}
                                                                 Qty: {item.quantity}
                                                             </p>
                                                         </div>
                                                         <div className="flex flex-col items-end gap-2">
-                                                            <p className="font-medium text-gray-900 text-sm">
+                                                            <p className="font-black text-xs sm:text-sm text-gray-900">
                                                                 ₹{" "}
                                                                 {Number(
                                                                     String(item.total_price || 0).replace("₹", ""),
@@ -713,7 +733,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         {order.status === "delivered" && (
                             <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
                                 <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50">
-                                    <h3 className="font-black text-gray-900 text-sm sm:text-base uppercase tracking-widest">
+                                    <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight">
                                         Rate your experience
                                     </h3>
                                 </div>
@@ -723,17 +743,21 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             {/* <div className="flex gap-4 mb-4">
                                                 <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-md overflow-hidden bg-gray-50 border border-gray-200">
                                                     <Image
-                                                        src={item.product_image_url || "/placeholder.png"}
+                                                        src={resolveOrderItemImage({
+                                                            product_image_url: item.product_image_url,
+                                                            variant: item.variant,
+                                                            product: item.product,
+                                                        })}
                                                         alt={item.product_name}
                                                         fill
                                                         className="object-cover"
                                                     />
                                                 </div>
                                                 <div>
-                                                    <h4 className="font-medium text-gray-900 text-sm line-clamp-1">
+                                                    <h4 className="font-black font-playfair-custom text-gray-900 text-[clamp(0.75rem,3vw,1.125rem)] leading-tight line-clamp-1">
                                                         {item.product_name}
                                                     </h4>
-                                                    <p className="text-xs text-gray-500 mt-0.5">{item.variant_name}</p>
+                                                    <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5 font-medium">{item.variant_name}</p>
                                                 </div>
                                             </div> */}
                                             <ReviewForm
@@ -756,11 +780,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <div className="p-2 sm:p-3 bg-blue-50 rounded-xl text-blue-600">
                                     <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Shipping Address</h3>
+                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Shipping Address</h3>
                             </div>
                             <div className="pl-8 sm:pl-11">
-                                <p className="font-medium text-gray-900 text-xs sm:text-sm mb-1">{shippingName}</p>
-                                <p className="text-xs sm:text-sm text-gray-500 leading-relaxed mb-2">
+                                <p className="font-black text-xs sm:text-sm text-gray-900 mb-1">{shippingName}</p>
+                                <p className="text-[10px] sm:text-xs text-gray-500 leading-relaxed mb-2 font-medium">
                                     {order.shipping_address?.address_line1}
                                     {order.shipping_address?.address_line2 && (
                                         <>
@@ -774,7 +798,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     <br />
                                     {order.shipping_address?.country}
                                 </p>
-                                <p className="text-xs sm:text-sm text-gray-600 font-medium">
+                                <p className="text-[10px] sm:text-xs text-gray-600 font-medium">
                                     Phone:{" "}
                                     <span className="text-gray-500 font-normal">{order.shipping_address?.phone}</span>
                                 </p>
@@ -787,7 +811,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <div className="p-2 sm:p-3 bg-purple-50 rounded-xl text-purple-600">
                                     <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="font-black text-xs sm:text-sm uppercase tracking-widest text-gray-900">Payment Information</h3>
+                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Payment Information</h3>
                             </div>
                             <div className="pl-8 sm:pl-11 space-y-2 sm:space-y-3">
                                 <div className="flex justify-between text-xs sm:text-sm">

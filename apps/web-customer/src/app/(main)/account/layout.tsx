@@ -101,22 +101,22 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     }
 
     return (
-        <div className="bg-background sm:min-h-screen min-h-[calc(50vh-5rem)] pb-6 sm:pb-8">
+        <div className="min-h-screen py-6 sm:py-10 bg-gray-50/50">
             {/* Header / Title Area */}
-            <div className="border-b border-gray-200">
-                <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-gray-900">My Account</h1>
-                    <p className="text-gray-600 text-xs sm:text-sm md:text-base mt-1">
-                        Welcome back, <span className="font-semibold text-gray-700">{user.fullName || user.email}</span>
+            <div className="border-b border-gray-100">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+                    <h1 className="text-[clamp(1.25rem,4vw,2.25rem)] font-black font-playfair-custom text-gray-900 tracking-tight leading-none">My Account</h1>
+                    <p className="text-gray-500 text-[9px] sm:text-xs font-black uppercase tracking-[0.15em] mt-1.5 sm:mt-2 opacity-60">
+                        Welcome back, <span className="normal-case font-bold text-gray-700">{user.fullName || user.email}</span>
                     </p>
                 </div>
             </div>
 
-            <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Desktop Sidebar */}
                     <aside className="hidden lg:block w-72 shrink-0">
-                        <div className="rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
+                        <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden sticky top-24">
                             <div className="p-3 space-y-1">
                                 {menuItems.map((item) => {
                                     const isActive = pathname === item.href;
@@ -125,15 +125,15 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                         <Link
                                             key={item.href}
                                             href={item.href}
-                                            className={`group flex items-center justify-between px-4 py-3.5 rounded-xl font-medium transition-all duration-200 ${
+                                            className={`group flex items-center justify-between px-4 py-3.5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-widest transition-all duration-200 ${
                                                 isActive
                                                     ? "bg-primary text-white shadow-lg shadow-primary/20"
-                                                    : "text-gray-600 hover:text-gray-900"
+                                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
                                                 <Icon
-                                                    className={`w-5 h-5 transition-colors ${
+                                                    className={`w-4 h-4 transition-colors ${
                                                         isActive ? "text-white" : "text-gray-400 group-hover:text-primary"
                                                     }`}
                                                 />
@@ -148,9 +148,9 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                             <div className="p-3 mt-2 border-t border-gray-100">
                                 <button
                                     onClick={() => setShowSignOutModal(true)}
-                                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium text-red-600 hover:bg-red-50 hover:text-red-700 transition-all cursor-pointer group"
+                                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-widest text-red-600 hover:bg-red-50 hover:text-red-700 transition-all cursor-pointer group"
                                 >
-                                    <LogOut className="w-5 h-5 text-red-400 group-hover:text-red-500 transition-colors" />
+                                    <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500 transition-colors" />
                                     Sign Out
                                 </button>
                             </div>
@@ -158,7 +158,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                     </aside>
 
                     {/* Mobile Navigation - Clean List */}
-                    <div className="lg:hidden rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+                    <div className="lg:hidden bg-white rounded-[2rem] border border-gray-100 overflow-hidden divide-y divide-gray-100 shadow-sm">
                         {menuItems.map((item) => {
                             const isActive = pathname === item.href;
                             const Icon = item.icon;
@@ -172,7 +172,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                                 >
                                     <div className="flex items-center gap-3">
                                         <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-gray-400"}`} />
-                                        <span className="text-sm font-medium">{item.title}</span>
+                                        <span className="text-xs sm:text-sm font-bold uppercase tracking-widest">{item.title}</span>
                                     </div>
                                     <ChevronRight className={`w-4 h-4 ${isActive ? "text-primary" : "text-gray-300"}`} />
                                 </Link>
@@ -185,7 +185,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
                         >
                             <div className="flex items-center gap-3">
                                 <LogOut className="w-5 h-5" />
-                                <span className="text-sm font-medium">
+                                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest">
                                     {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
                                 </span>
                             </div>

@@ -154,25 +154,53 @@ export const useWishlistStore = create<WishlistState>()(
 
                 const { data: wishlistItems, error } = await supabase
                     .from("wishlists")
-                    .select("*, product:products(*)")
+                    .select(`
+                        *,
+                        product:products(
+                            *,
+                            product_colors(
+                                id,
+                                color_name,
+                                product_color_images(image_url, sort_order)
+                            )
+                        )
+                    `)
                     .eq("user_id", user.id);
 
                 if (error || !wishlistItems) return;
 
-                // Transform to local WishlistItem format
+                // Transform to local WishlistItem format with proper image resolution
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const items: WishlistItem[] = wishlistItems.map((dbItem: any) => ({
-                    id: dbItem.product_id,
-                    productId: dbItem.product_id,
-                    name: dbItem.product.name,
-                    price: dbItem.product.base_price,
-                    originalPrice: dbItem.product.compare_at_price,
-                    image: dbItem.product.primary_image_url || dbItem.product.image_urls?.[0],
-                    slug: dbItem.product.slug,
-                    colorId: dbItem.product_color_id,
-                    inStock: dbItem.product.total_stock > 0,
-                    synced: true,
-                }));
+                const items: WishlistItem[] = wishlistItems.map((dbItem: any) => {
+                    const product = dbItem.product;
+                    const colorId = dbItem.product_color_id;
+                    
+                    // Resolve image: color-specific > primary > first image_url
+                    let resolvedImage = product.primary_image_url || product.image_urls?.[0];
+                    
+                    if (colorId && product.product_colors) {
+                        const colorData = product.product_colors.find(
+                            (c: any) => c.id === colorId
+                        );
+                        if (colorData?.product_color_images?.length > 0) {
+                            resolvedImage = colorData.product_color_images
+                                .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url;
+                        }
+                    }
+                    
+                    return {
+                        id: dbItem.product_id,
+                        productId: dbItem.product_id,
+                        name: product.name,
+                        price: product.base_price,
+                        originalPrice: product.compare_at_price,
+                        image: resolvedImage || "",
+                        slug: product.slug,
+                        colorId: colorId || undefined,
+                        inStock: product.total_stock > 0,
+                        synced: true,
+                    };
+                });
 
                 set({ items });
             },

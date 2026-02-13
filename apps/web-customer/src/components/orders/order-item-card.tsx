@@ -11,11 +11,17 @@ interface OrderItemCardProps {
         product_name: string;
         product_image_url: string;
         variant_name?: string;
+        variant_id?: string | null;
         quantity: number;
         unit_price: number;
         status: string;
         delivered_at?: string;
         slug: string;
+        variant?: {
+            id?: string;
+            color?: string | null;
+            image_url?: string | null;
+        } | null;
         product?: {
             slug: string;
             image_urls?: string[];
@@ -72,7 +78,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
     // Robust Image Logic matching Cart
     const imageUrl = resolveOrderItemImage({
         product_image_url: item.product_image_url,
-        color: item.color,
+        variant: item.variant,
         product: item.product
     });
 
@@ -102,38 +108,37 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                         <div className="flex items-start justify-between mb-3">
                             <Link
                                 href={`/products/${item.slug}`}
-                                className="text-base sm:text-lg font-black text-gray-900 hover:text-primary transition-colors line-clamp-2 relative z-20 uppercase tracking-tight"
+                                className="font-black font-playfair-custom text-gray-900 text-[clamp(0.75rem,3vw,1.125rem)] leading-tight line-clamp-2 relative z-20 hover:text-primary transition-colors"
                             >
                                 {item.product_name}
                             </Link>
                         </div>
                         
                         <div className="flex items-center gap-2 mb-4">
-                            <span className="px-2.5 py-1 bg-neutral-100 rounded-lg font-bold text-[10px] uppercase tracking-widest text-gray-600">
+                            <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-0.5 rounded-md">
                                 {item.variant_name || "Standard"}
                             </span>
                             <span className="w-1.5 h-1.5 rounded-full bg-gray-200" />
-                            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Qty: {item.quantity}</span>
+                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Qty: {item.quantity}</span>
                         </div>
 
                         <div className="flex items-baseline gap-1">
-                            <span className="text-xs font-black text-gray-400">₹</span>
-                            <span className="text-xl font-black text-gray-900 tracking-tighter">
-                                {(item.unit_price * item.quantity).toFixed(2)}
+                            <span className="text-sm sm:text-base md:text-lg font-black text-gray-900 tracking-tight leading-none block">
+                                ₹{(item.unit_price * item.quantity).toFixed(2)}
                             </span>
                         </div>
                     </div>
 
                     {/* Status & Actions */}
-                    <div className="w-72 border-l border-gray-100 pl-8 flex flex-col justify-center pointer-events-none">
-                        <div className="flex items-start gap-4">
+                    <div className="w-72 border-l border-gray-100 pl-6 sm:pl-8 flex flex-col justify-center pointer-events-none">
+                        <div className="flex items-start gap-3 sm:gap-4">
                             <div className="relative mt-1.5">
-                                <div className={`w-3 h-3 rounded-full ${statusColor} shadow-sm shadow-current/20`} />
+                                <div className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full ${statusColor} shadow-sm shadow-current/20`} />
                                 <div className={`absolute -inset-1 rounded-full ${statusColor} opacity-20 animate-ping`} />
                             </div>
                             <div>
-                                <p className="font-black text-xs uppercase tracking-widest text-gray-900 mb-1">{statusDetails.title}</p>
-                                <p className="text-[11px] font-medium text-gray-400 leading-relaxed uppercase tracking-wider">{statusDetails.description}</p>
+                                <p className="font-black text-[10px] sm:text-xs uppercase tracking-widest text-gray-900 mb-0.5 sm:mb-1 leading-none">{statusDetails.title}</p>
+                                <p className="text-[9px] sm:text-[10px] font-medium text-gray-400 leading-relaxed uppercase tracking-wider">{statusDetails.description}</p>
                             </div>
                         </div>
                     </div>
@@ -154,15 +159,15 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                     />
                 </div>
 
-                <div className="flex-1 min-w-0 flex flex-col gap-1.5 py-0.5">
-                    <p className={`text-[10px] font-black uppercase tracking-widest ${isCancelledOrFailed ? "text-red-500" : isDelivered ? "text-gray-900" : "text-blue-600"}`}>
+                <div className="flex-1 min-w-0 flex flex-col gap-1 sm:gap-1.5 py-0.5">
+                    <p className={`text-[10px] font-black uppercase tracking-widest leading-none ${isCancelledOrFailed ? "text-red-500" : isDelivered ? "text-gray-900" : "text-blue-600"}`}>
                         {statusDetails.title}
                     </p>
-                    <p className="text-sm font-bold text-gray-900 line-clamp-2 leading-tight uppercase tracking-tight">
+                    <p className="font-black font-playfair-custom text-gray-900 text-[clamp(0.75rem,3vw,1rem)] leading-tight line-clamp-2">
                         {item.product_name}
                     </p>
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                        ₹ {(item.unit_price * item.quantity).toFixed(2)}
+                    <p className="text-sm sm:text-base font-black text-gray-900 tracking-tight leading-none">
+                        ₹{(item.unit_price * item.quantity).toFixed(2)}
                     </p>
                 </div>
 

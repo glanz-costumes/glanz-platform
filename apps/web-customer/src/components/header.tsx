@@ -276,8 +276,8 @@ export function Header() {
                 {/* Mobile Header - Redesigned Row 1 & 2 */}
                 {!isSearchPage && (
                     <div className="lg:hidden">
-                        {/* Row 1: Logo, Search Icon, Cart */}
-                        <div className="flex items-center justify-between px-4 h-14 border-b border-gray-50">
+                        {/* Row 1: Logo, Search Field, Cart */}
+                        <div className="flex items-center justify-between gap-3 px-4 h-14 border-b border-gray-50">
                             <Link href="/" className="flex items-center gap-2 group shrink-0 flex-nowrap">
                                 <div className="relative w-7 h-7 shrink-0">
                                     <Image
@@ -294,17 +294,16 @@ export function Header() {
                                 </span>
                             </Link>
 
-                            <div className="flex items-center gap-3">
-                                <Link 
-                                    href="/search"
-                                    className="p-2 text-gray-600 hover:text-primary transition-colors"
-                                    aria-label="Search"
-                                >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                    </svg>
-                                </Link>
-                            </div>
+                            {/* Mobile Search Icon */}
+                            <Link 
+                                href="/search"
+                                className="p-2 text-gray-600 hover:text-primary transition-colors"
+                                aria-label="Search"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </Link>
                         </div>
 
                         {/* Row 2: Address Display (With scroll-to-hide logic) */}
@@ -380,7 +379,7 @@ export function Header() {
                                             setShowSuggestions(true)
                                         }
                                         placeholder="Search for costumes, accessories..."
-                                        className="w-full pl-12 pr-10 py-2.5 border border-gray-200 bg-gray-50/50 rounded-full text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all placeholder:text-gray-400"
+                                        className="w-full pl-12 pr-10 py-2.5 border border-gray-300 bg-white rounded-xl text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-gray-500 shadow-sm"
                                     />
                                     <svg
                                         className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -556,7 +555,7 @@ export function Header() {
                                 {/* Shops */}
                                 {/* <Link
                                     href="/vendors"
-                                    className="flex items-center gap-1.5 px-3 py-2 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200"
+                                    className="flex items-center gap-1.5 px-3 py-2 text-gray-600 hover:text-primary rounded-full transition-all duration-200"
                                     aria-label="Shops"
                                 >
                                     <svg
@@ -578,7 +577,7 @@ export function Header() {
                                 {/* Wishlist */}
                                 <Link
                                     href="/wishlist"
-                                    className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-primary rounded-full transition-all duration-200 relative group"
                                     aria-label="Wishlist"
                                 >
                                     <svg
@@ -604,7 +603,7 @@ export function Header() {
                                 {/* Cart */}
                                 <Link
                                     href="/cart"
-                                    className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 relative group"
+                                    className="p-2.5 text-gray-600 hover:text-primary rounded-full transition-all duration-200 relative group"
                                     aria-label="Shopping Cart"
                                 >
                                     <svg
@@ -637,7 +636,7 @@ export function Header() {
                                                 setShowAccountMenu(!showAccountMenu);
                                             }
                                         }}
-                                        className="p-2.5 text-gray-600 hover:text-(--primary) rounded-full transition-all duration-200 cursor-pointer"
+                                        className="p-2.5 text-gray-600 hover:text-primary rounded-full transition-all duration-200 cursor-pointer"
                                         aria-label="Account"
                                     >
                                         <svg
