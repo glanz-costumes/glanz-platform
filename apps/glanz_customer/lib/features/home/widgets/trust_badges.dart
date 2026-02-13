@@ -6,31 +6,51 @@ class TrustBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
-        children: [
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, Colors.grey.shade50.withValues(alpha: 0.8)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        mainAxisSpacing: 20,
+        crossAxisSpacing: 16,
+        childAspectRatio: 2.2,
+        children: const [
           _BadgeItem(
-            icon: Icons.high_quality_outlined,
+            icon: Icons.verified_user_outlined,
+            title: 'Secure Payment',
+            description: '100% Encrypted',
+          ),
+          _BadgeItem(
+            icon: Icons.diamond_outlined,
             title: 'Premium Quality',
-            subtitle: 'Curated collections only',
+            description: 'Curated collection',
           ),
-          const _Divider(),
           _BadgeItem(
-            icon: Icons.lock_outline,
-            title: 'Secure Payments',
-            subtitle: '100% protected checkout',
-          ),
-          const _Divider(),
-          _BadgeItem(
-            icon: Icons.local_shipping_outlined,
-            title: 'Fast Delivery',
-            subtitle: 'Nationwide shipping',
-          ),
-          const _Divider(),
-          _BadgeItem(
-            icon: Icons.replay_outlined,
+            icon: Icons.replay_rounded,
             title: 'Easy Returns',
-            subtitle: '7-day return policy',
+            description: '7 Days Policy',
+          ),
+          _BadgeItem(
+            icon: Icons.support_agent_rounded,
+            title: '24/7 Support',
+            description: 'Dedicated help',
           ),
         ],
       ),
@@ -41,60 +61,58 @@ class TrustBadges extends StatelessWidget {
 class _BadgeItem extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String description;
 
   const _BadgeItem({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    required this.description,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: Theme.of(context).primaryColor, size: 28),
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(width: 20),
-          Column(
+          child: Icon(icon, color: Theme.of(context).primaryColor, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 16,
+                  fontSize: 11,
+                  color: Colors.black87,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
-                subtitle,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.grey.shade500,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Divider extends StatelessWidget {
-  const _Divider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Divider(color: Colors.grey.shade100, height: 1),
+        ),
+      ],
     );
   }
 }
