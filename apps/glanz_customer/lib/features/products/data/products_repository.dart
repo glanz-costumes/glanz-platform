@@ -1,0 +1,115 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../home/models/home_models.dart';
+
+class ProductsRepository {
+  final SupabaseClient _client;
+
+  ProductsRepository(this._client);
+
+  Future<List<ProductWithVariants>> getProducts({
+    String? searchQuery,
+    String? categorySlug,
+    String? gender,
+    double? minPrice,
+    double? maxPrice,
+    String? sortOrder, // 'price_asc', 'price_desc', 'newest', 'best_selling'
+    int page = 0,
+    int limit = 20,
+  }) async {
+    try {
+      dynamic query = _client
+          .from('products')
+          .select(
+            '*, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+          );
+
+      // Base filters
+      query = query
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .eq('product_variants.is_available', true)
+          .gt('product_variants.stock_quantity', 0);
+
+      // Search
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        query = query.ilike('name', '%$searchQuery%');
+      }
+
+      // Category
+      if (categorySlug != null && categorySlug.isNotEmpty) {
+        query = query.eq('categories.slug', categorySlug);
+      }
+
+      // Gender
+      if (gender != null && gender.isNotEmpty) {
+        query = query.overlaps('gender', [gender]);
+      }
+
+      // Price Range (Approximate, as price is in variants)
+      // Note: Supabase complex filtering on joined tables can be tricky.
+      // For exact price filtering, we might need a dedicated RPC or denormalized price column.
+      // Here we filter on base_price as a proxy or if supported by schema.
+      // Assuming base_price is on product.
+      if (minPrice != null) {
+        query = query.gte('base_price', minPrice);
+      }
+      if (maxPrice != null) {
+        query = query.lte('base_price', maxPrice);
+      }
+
+      // Sorting
+      switch (sortOrder) {
+        case 'price_asc':
+          query = query.order('base_price', ascending: true);
+          break;
+        case 'price_desc':
+          query = query.order('base_price', ascending: false);
+          break;
+        case 'best_selling':
+          query = query.order(
+            'order_count',
+            ascending: false,
+          ); // Assuming order_count exists
+          break;
+        case 'newest':
+        default:
+          query = query.order('created_at', ascending: false);
+          break;
+      }
+
+      // Pagination
+      final from = page * limit;
+      final to = from + limit - 1;
+      query = query.range(from, to);
+
+      final response = await query;
+      final data = response as List<dynamic>? ?? [];
+
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(ProductWithVariants.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<ProductWithVariants?> getProductBySlug(String slug) async {
+    try {
+      final response = await _client
+          .from('products')
+          .select(
+            '*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+          )
+          .eq('slug', slug)
+          .maybeSingle();
+
+      if (response == null) return null;
+
+      return ProductWithVariants.fromJson(response);
+    } catch (_) {
+      return null;
+    }
+  }
+}

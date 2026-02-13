@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../cart/controllers/cart_controller.dart';
+import '../../cart/views/cart_screen.dart';
+import '../../products/views/product_detail_screen.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
+import '../widgets/bulk_order_section.dart';
+import '../widgets/category_icons_row.dart';
+import '../widgets/final_cta_section.dart';
+import '../widgets/hero_carousel.dart';
+import '../widgets/trust_badges.dart';
+import '../widgets/visual_category_card.dart';
 
 /// Home screen for the Glanz Customer Flutter app.
 ///
@@ -21,6 +31,26 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Glanz Costumes'),
         centerTitle: true,
+        actions: [
+          Consumer(
+            builder: (context, ref, child) {
+              final cartAsync = ref.watch(cartControllerProvider);
+              final count = cartAsync.asData?.value?.items.length ?? 0;
+
+              return IconButton(
+                icon: Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  child: const Icon(Icons.shopping_cart_outlined),
+                ),
+                onPressed: () {
+                  context.go(CartScreen.routeName);
+                },
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: homeAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -36,10 +66,7 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -52,31 +79,75 @@ class _ErrorView extends StatelessWidget {
         children: [
           Text(message),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
+          FilledButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerWidget {
   const _HomeContent({required this.data});
 
   final HomeData data;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return RefreshIndicator(
       onRefresh: () async {
-        // The actual refresh is triggered from the controller in HomeScreen.
+        await ref.read(homeControllerProvider.notifier).refreshHome();
       },
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: EdgeInsets.zero,
         children: [
-          _HeroSection(banners: data.banners),
+          const SizedBox(height: 16),
+          HeroCarousel(banners: data.banners),
+          const SizedBox(height: 24),
+          const CategoryIconsRow(),
+          const SizedBox(height: 24),
+          _SectionSpacing(
+            title: 'Shop by Collection',
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  VisualCategoryCard(
+                    title: 'Men',
+                    subtitle: 'CLASSIC',
+                    imageUrl:
+                        'https://images.unsplash.com/photo-1488161628813-04466f872be2',
+                    badge: data.genderMinPrices['male'] != null
+                        ? 'FROM ₹${data.genderMinPrices['male']!.toInt()}'
+                        : 'NEW',
+                    onTap: () => context.push('/products?gender=male'),
+                  ),
+                  const SizedBox(width: 16),
+                  VisualCategoryCard(
+                    title: 'Women',
+                    subtitle: 'ELEGANT',
+                    imageUrl:
+                        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f',
+                    badge: data.genderMinPrices['female'] != null
+                        ? 'FROM ₹${data.genderMinPrices['female']!.toInt()}'
+                        : 'NEW',
+                    onTap: () => context.push('/products?gender=female'),
+                  ),
+                  const SizedBox(width: 16),
+                  VisualCategoryCard(
+                    title: 'Kids',
+                    subtitle: 'PLAYFUL',
+                    imageUrl:
+                        'https://images.unsplash.com/photo-1519238263530-99bbe187c909',
+                    badge: data.genderMinPrices['child'] != null
+                        ? 'FROM ₹${data.genderMinPrices['child']!.toInt()}'
+                        : 'NEW',
+                    onTap: () => context.push('/products?gender=child'),
+                  ),
+                ],
+              ),
+            ),
+          ),
           _SectionSpacing(
             title: 'New Arrivals',
             child: _ProductHorizontalList(products: data.newArrivals),
@@ -85,6 +156,7 @@ class _HomeContent extends StatelessWidget {
             title: 'Best Sellers',
             child: _ProductHorizontalList(products: data.bestSellers),
           ),
+          const BulkOrderSection(),
           _SectionSpacing(
             title: 'Trending Now',
             child: _ProductHorizontalList(products: data.trendingProducts),
@@ -101,71 +173,15 @@ class _HomeContent extends StatelessWidget {
             title: 'Featured Vendors',
             child: _VendorsList(vendors: data.featuredVendors),
           ),
+          const TrustBadges(),
+          const FinalCTASection(),
         ],
       ),
     );
   }
 }
 
-class _HeroSection extends StatelessWidget {
-  const _HeroSection({required this.banners});
-
-  final List<BannerRow> banners;
-
-  @override
-  Widget build(BuildContext context) {
-    if (banners.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final banner = banners.first;
-
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2E338E), Color(0xFF6C63FF)],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            banner.title,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          if (banner.subtitle != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              banner.subtitle!,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.white70),
-            ),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              // TODO: navigate to linked category/products when routing is added
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF2E338E),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Shop Now'),
-          ),
-        ],
-      ),
-    );
-  }
-}
+// HeroSection was replaced by HeroCarousel
 
 class _ProductHorizontalList extends StatelessWidget {
   const _ProductHorizontalList({required this.products});
@@ -184,7 +200,7 @@ class _ProductHorizontalList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: products.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final product = products[index];
           final price = product.variants.isNotEmpty
@@ -197,7 +213,10 @@ class _ProductHorizontalList extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () {
-                  // TODO: navigate to product detail
+                  context.goNamed(
+                    ProductDetailScreen.routeName,
+                    extra: product,
+                  );
                 },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,8 +230,7 @@ class _ProductHorizontalList extends StatelessWidget {
                                 product.primaryImageUrl!,
                                 fit: BoxFit.cover,
                               )
-                            : const Icon(Icons.shopping_bag_outlined,
-                                size: 48),
+                            : const Icon(Icons.shopping_bag_outlined, size: 48),
                       ),
                     ),
                     Padding(
@@ -229,10 +247,8 @@ class _ProductHorizontalList extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             '₹${price.toStringAsFixed(0)}',
-                            style:
-                                Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -265,7 +281,7 @@ class _ReviewsList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: reviews.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final review = reviews[index];
           return SizedBox(
@@ -297,10 +313,9 @@ class _ReviewsList extends StatelessWidget {
                     const Spacer(),
                     Text(
                       review.userName ?? 'Customer',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -330,7 +345,7 @@ class _VendorsList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: vendors.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final vendor = vendors[index];
           return SizedBox(
@@ -345,10 +360,9 @@ class _VendorsList extends StatelessWidget {
                       vendor.storeName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     if (vendor.description != null)
@@ -362,8 +376,7 @@ class _VendorsList extends StatelessWidget {
                     if (vendor.ratingAverage != null)
                       Row(
                         children: [
-                          const Icon(Icons.star,
-                              size: 16, color: Colors.amber),
+                          const Icon(Icons.star, size: 16, color: Colors.amber),
                           const SizedBox(width: 4),
                           Text(
                             vendor.ratingAverage!.toStringAsFixed(1),
@@ -383,10 +396,7 @@ class _VendorsList extends StatelessWidget {
 }
 
 class _SectionSpacing extends StatelessWidget {
-  const _SectionSpacing({
-    required this.title,
-    required this.child,
-  });
+  const _SectionSpacing({required this.title, required this.child});
 
   final String title;
   final Widget child;
@@ -402,10 +412,9 @@ class _SectionSpacing extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(height: 8),
@@ -415,4 +424,3 @@ class _SectionSpacing extends StatelessWidget {
     );
   }
 }
-

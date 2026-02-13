@@ -43,11 +43,13 @@ class CategorySummary {
   final String id;
   final String name;
   final String slug;
+  final String? imageUrl;
 
   const CategorySummary({
     required this.id,
     required this.name,
     required this.slug,
+    this.imageUrl,
   });
 
   factory CategorySummary.fromJson(Map<String, dynamic> json) {
@@ -55,6 +57,7 @@ class CategorySummary {
       id: json['id'] as String,
       name: json['name'] as String,
       slug: json['slug'] as String,
+      imageUrl: json['image_url'] as String?,
     );
   }
 }
@@ -72,6 +75,7 @@ class ProductWithVariants {
   final double? ratingAverage;
   final int? ratingCount;
   final CategorySummary? category;
+  final String? description;
   final List<ProductVariant> variants;
 
   const ProductWithVariants({
@@ -86,6 +90,7 @@ class ProductWithVariants {
     this.ratingAverage,
     this.ratingCount,
     this.category,
+    this.description,
     required this.variants,
   });
 
@@ -97,18 +102,18 @@ class ProductWithVariants {
       basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       primaryImageUrl: json['primary_image_url'] as String?,
-      imageUrls: (json['image_urls'] as List?)
-              ?.whereType<String>()
-              .toList(growable: false) ??
+      imageUrls:
+          (json['image_urls'] as List?)?.whereType<String>().toList(
+            growable: false,
+          ) ??
           const [],
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       ratingAverage: (json['rating_average'] as num?)?.toDouble(),
       ratingCount: (json['rating_count'] as num?)?.toInt(),
       category: json['categories'] != null
-          ? CategorySummary.fromJson(
-              json['categories'] as Map<String, dynamic>,
-            )
+          ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
           : null,
       variants: (json['product_variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
@@ -124,16 +129,24 @@ class BannerRow {
   final String title;
   final String? subtitle;
   final String? imageUrl;
+  final String? mobileImageUrl;
+  final String? buttonText;
+  final String? linkType;
   final String? linkUrl;
   final String? categorySlug;
+  final String? productId;
 
   const BannerRow({
     required this.id,
     required this.title,
     this.subtitle,
     this.imageUrl,
+    this.mobileImageUrl,
+    this.buttonText,
+    this.linkType,
     this.linkUrl,
     this.categorySlug,
+    this.productId,
   });
 
   factory BannerRow.fromJson(Map<String, dynamic> json) {
@@ -142,9 +155,13 @@ class BannerRow {
       title: json['title'] as String? ?? '',
       subtitle: json['subtitle'] as String?,
       imageUrl: json['image_url'] as String?,
+      mobileImageUrl: json['mobile_image_url'] as String?,
+      buttonText: json['button_text'] as String?,
+      linkType: json['link_type'] as String?,
       linkUrl: json['link_url'] as String?,
-      categorySlug: (json['categories'] as Map<String, dynamic>?)?['slug']
-          as String?,
+      categorySlug:
+          (json['categories'] as Map<String, dynamic>?)?['slug'] as String?,
+      productId: json['product_id'] as String?,
     );
   }
 }
@@ -190,10 +207,7 @@ class PromotionRow {
   final String id;
   final List<PromotionProduct> products;
 
-  const PromotionRow({
-    required this.id,
-    required this.products,
-  });
+  const PromotionRow({required this.id, required this.products});
 
   factory PromotionRow.fromJson(Map<String, dynamic> json) {
     final rawProducts = json['products'] as List? ?? [];
@@ -236,7 +250,8 @@ class ReviewSummary {
       id: json['id'] as String,
       rating: (json['rating'] as num?)?.toInt() ?? 0,
       comment: json['comment'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       userName: user?['full_name'] as String?,
       userAvatarUrl: user?['avatar_url'] as String?,
@@ -305,15 +320,14 @@ class HomeData {
   });
 
   factory HomeData.empty() => const HomeData(
-        banners: [],
-        newArrivals: [],
-        bestSellers: [],
-        promotions: [],
-        featuredProducts: [],
-        trendingProducts: [],
-        genderMinPrices: {},
-        topReviews: [],
-        featuredVendors: [],
-      );
+    banners: [],
+    newArrivals: [],
+    bestSellers: [],
+    promotions: [],
+    featuredProducts: [],
+    trendingProducts: [],
+    genderMinPrices: {},
+    topReviews: [],
+    featuredVendors: [],
+  );
 }
-

@@ -2,14 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/app_config.dart';
-import 'features/home/views/home_screen.dart';
-import 'features/products/views/products_screen.dart';
-import 'features/cart/views/cart_screen.dart';
-import 'features/auth/views/sign_in_screen.dart';
-import 'features/auth/views/sign_up_screen.dart';
-import 'features/auth/views/forgot_password_screen.dart';
-import 'features/auth/views/reset_password_screen.dart';
-import 'features/auth/views/verify_email_screen.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
 
 /// Root widget for the Glanz Customer app.
 ///
@@ -19,26 +13,13 @@ class GlanzCustomerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp(
+    final goRouter = ref.watch(appRouterProvider);
+
+    return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      initialRoute: '/',
-      routes: {
-        '/': (_) => const HomeScreen(),
-        ProductsScreen.routeName: (_) => const ProductsScreen(),
-        CartScreen.routeName: (_) => const CartScreen(),
-        SignInScreen.routeName: (_) => const SignInScreen(),
-        SignUpScreen.routeName: (_) => const SignUpScreen(),
-        ForgotPasswordScreen.routeName: (_) => const ForgotPasswordScreen(),
-        ResetPasswordScreen.routeName: (_) => const ResetPasswordScreen(),
-        VerifyEmailScreen.routeName: (_) => const VerifyEmailScreen(),
-      },
+      theme: AppTheme.lightTheme,
+      routerConfig: goRouter,
     );
   }
 }
-
-

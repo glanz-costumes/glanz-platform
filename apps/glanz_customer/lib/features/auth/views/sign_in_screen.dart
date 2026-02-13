@@ -29,24 +29,31 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final auth = ref.read(authControllerProvider.notifier);
-    final success = await auth.signIn(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signIn(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
 
     if (!mounted) return;
 
-    final state = ref.read(authControllerProvider);
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login successful')),
-      );
-      Navigator.of(context).pop(); // or pushNamed to home/account
-    } else if (state.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage!)),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Login successful')));
+        // Navigation is handled by GoRouter redirect, but we can pop if it was a push
+        // Or if we need to manually navigate:
+        // context.go('/');
+      }
+    } else {
+      final state = ref.read(authControllerProvider);
+      if (state.hasError) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(state.error.toString())));
+      }
     }
   }
 
@@ -55,9 +62,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sign In'),
-      ),
+      appBar: AppBar(title: const Text('Sign In')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -67,9 +72,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             children: [
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -88,7 +91,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   labelText: 'Password',
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                      _obscurePassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
                     ),
                     onPressed: () {
                       setState(() {
@@ -126,4 +131,3 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 }
-

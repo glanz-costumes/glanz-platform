@@ -36,16 +36,17 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final auth = ref.read(authControllerProvider.notifier);
-    final error = await auth.signUp(
-      fullName: _fullNameController.text.trim(),
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signUp(
+          email: _emailController.text,
+          password: _passwordController.text,
+          data: {'full_name': _fullNameController.text.trim()},
+        );
 
     if (!mounted) return;
 
-    if (error == null) {
+    if (success) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -56,11 +57,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       );
       Navigator.of(context).pushReplacementNamed(
         VerifyEmailScreen.routeName,
+        arguments: _emailController.text,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      final state = ref.read(authControllerProvider);
+      if (state.hasError) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(state.error.toString())));
+      }
     }
   }
 
@@ -69,9 +74,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sign Up'),
-      ),
+      appBar: AppBar(title: const Text('Sign Up')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -81,9 +84,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             children: [
               TextFormField(
                 controller: _fullNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full name',
-                ),
+                decoration: const InputDecoration(labelText: 'Full name'),
                 validator: (value) {
                   if (value == null || value.trim().length < 2) {
                     return 'Full name must be at least 2 characters';
@@ -94,9 +95,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -195,4 +194,3 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     );
   }
 }
-

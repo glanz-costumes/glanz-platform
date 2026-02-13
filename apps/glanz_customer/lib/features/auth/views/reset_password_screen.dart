@@ -15,8 +15,7 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
       _ResetPasswordScreenState();
 }
 
-class _ResetPasswordScreenState
-    extends ConsumerState<ResetPasswordScreen> {
+class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -34,20 +33,24 @@ class _ResetPasswordScreenState
     if (!_formKey.currentState!.validate()) return;
 
     final auth = ref.read(authControllerProvider.notifier);
-    final error =
-        await auth.updatePassword(_newPasswordController.text.trim());
+    final success = await auth.updatePassword(
+      _newPasswordController.text.trim(),
+    );
 
     if (!mounted) return;
 
-    if (error == null) {
+    if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password reset successfully')),
       );
       Navigator.of(context).pop();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      final state = ref.read(authControllerProvider);
+      if (state.hasError) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(state.error.toString())));
+      }
     }
   }
 
@@ -56,9 +59,7 @@ class _ResetPasswordScreenState
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reset password'),
-      ),
+      appBar: AppBar(title: const Text('Reset password')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -72,9 +73,7 @@ class _ResetPasswordScreenState
                   labelText: 'New password',
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureNew
-                          ? Icons.visibility
-                          : Icons.visibility_off,
+                      _obscureNew ? Icons.visibility : Icons.visibility_off,
                     ),
                     onPressed: () {
                       setState(() {
@@ -110,9 +109,7 @@ class _ResetPasswordScreenState
                   labelText: 'Confirm password',
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureConfirm
-                          ? Icons.visibility
-                          : Icons.visibility_off,
+                      _obscureConfirm ? Icons.visibility : Icons.visibility_off,
                     ),
                     onPressed: () {
                       setState(() {
@@ -150,4 +147,3 @@ class _ResetPasswordScreenState
     );
   }
 }
-

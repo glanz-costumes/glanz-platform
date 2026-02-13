@@ -1,65 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Repository encapsulating all authentication calls to Supabase.
-///
-/// This mirrors the behavior of the web `use-auth` hooks and
-/// auth utilities, but in a Flutter-friendly, synchronous API.
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return AuthRepository(Supabase.instance.client.auth);
+});
+
 class AuthRepository {
-  AuthRepository(this._client);
+  final GoTrueClient _auth;
 
-  final SupabaseClient _client;
+  AuthRepository(this._auth);
 
-  SupabaseClient get client => _client;
+  Stream<AuthState> get authStateChanges => _auth.onAuthStateChange;
 
-  Future<AuthResponse> signInWithPassword({
-    required String email,
-    required String password,
-  }) {
-    return _client.auth.signInWithPassword(
-      email: email.trim().toLowerCase(),
-      password: password,
-    );
+  User? get currentUser => _auth.currentUser;
+
+  Future<void> signInWithPassword(String email, String password) async {
+    await _auth.signInWithPassword(email: email, password: password);
   }
 
-  Future<AuthResponse> signUpWithEmail({
-    required String email,
-    required String password,
-    required String fullName,
-  }) {
-    return _client.auth.signUp(
-      email: email.trim().toLowerCase(),
-      password: password,
-      data: {
-        'full_name': fullName,
-      },
-    );
-  }
-
-  Future<void> signOut() {
-    return _client.auth.signOut();
-  }
-
-  Future<void> sendResetPasswordEmail({
-    required String email,
-    required String redirectUrl,
+  Future<void> signUp(
+    String email,
+    String password, {
+    Map<String, dynamic>? data,
   }) async {
-    await _client.auth.resetPasswordForEmail(
-      email.trim().toLowerCase(),
-      redirectTo: redirectUrl,
-    );
+    await _auth.signUp(email: email, password: password, data: data);
   }
 
-  /// After the user comes back via the email link, Supabase SDK
-  /// carries the access token; we simply update the password.
-  Future<void> updatePassword(String newPassword) async {
-    await _client.auth.updateUser(
-      UserAttributes(password: newPassword),
-    );
+  Future<void> signOut() async {
+    await _auth.signOut();
   }
 
-  Future<User?> getCurrentUser() async {
-    final response = await _client.auth.getUser();
-    return response.user;
+  Future<void> resetPasswordForEmail(String email, {String? redirectTo}) async {
+    await _auth.resetPasswordForEmail(email, redirectTo: redirectTo);
+  }
+
+  Future<void> refreshSession() async {
+    await _auth.refreshSession();
+  }
+
+  Future<UserResponse> updateUser(UserAttributes attributes) async {
+    return await _auth.updateUser(attributes);
+  }
+
+  Future<void> verifyOtp({
+    required String token,
+    required OtpType type,
+    required String email,
+  }) async {
+    await _auth.verifyOTP(token: token, type: type, email: email);
   }
 }
-

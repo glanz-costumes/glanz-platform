@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../controllers/auth_controller.dart';
 import '../../../core/config/app_config.dart';
+import '../controllers/auth_controller.dart';
 
 /// Screen to send a password reset email (Supabase magic link).
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -15,8 +15,7 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
       _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState
-    extends ConsumerState<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
 
@@ -35,26 +34,27 @@ class _ForgotPasswordScreenState
     final redirectUrl =
         '${AppConfig.supabaseUrl}/auth/reset-password'; // adjust if you have a hosted reset flow
 
-    final error = await auth.sendResetPasswordEmail(
-      email: _emailController.text,
-      redirectUrl: redirectUrl,
+    final success = await auth.sendResetPasswordEmail(
+      _emailController.text,
+      redirectTo: redirectUrl,
     );
 
     if (!mounted) return;
 
-    if (error == null) {
+    if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Password reset link sent to ${_emailController.text}',
-          ),
+          content: Text('Password reset link sent to ${_emailController.text}'),
         ),
       );
       Navigator.of(context).pop();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      final state = ref.read(authControllerProvider);
+      if (state.hasError) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(state.error.toString())));
+      }
     }
   }
 
@@ -63,9 +63,7 @@ class _ForgotPasswordScreenState
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Forgot password'),
-      ),
+      appBar: AppBar(title: const Text('Forgot password')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -79,9 +77,7 @@ class _ForgotPasswordScreenState
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -111,4 +107,3 @@ class _ForgotPasswordScreenState
     );
   }
 }
-
