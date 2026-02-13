@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../home/models/home_models.dart';
 
 class CategoryRepository {
@@ -9,7 +10,7 @@ class CategoryRepository {
   Future<List<CategorySummary>> getCategories() async {
     final response = await _client
         .from('categories')
-        .select('id, name, slug')
+        .select('id, name, slug, image_url')
         .order('name');
 
     final data = List<Map<String, dynamic>>.from(response);

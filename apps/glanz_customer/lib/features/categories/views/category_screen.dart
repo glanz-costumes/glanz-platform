@@ -59,6 +59,14 @@ class CategoryScreen extends ConsumerWidget {
                               ? Image.network(
                                   category.imageUrl!,
                                   fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                        color: Colors.grey.shade200,
+                                        child: const Icon(
+                                          Icons.category,
+                                          size: 48,
+                                        ),
+                                      ),
                                 )
                               : Container(
                                   color: Colors.grey.shade200,

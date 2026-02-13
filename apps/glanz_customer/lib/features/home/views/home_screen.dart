@@ -138,7 +138,7 @@ class _HomeContent extends ConsumerWidget {
                     title: 'Kids',
                     subtitle: 'PLAYFUL',
                     imageUrl:
-                        'https://images.unsplash.com/photo-1519238263530-99bbe187c909',
+                        'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8',
                     badge: data.genderMinPrices['child'] != null
                         ? 'FROM ₹${data.genderMinPrices['child']!.toInt()}'
                         : 'NEW',
@@ -229,6 +229,11 @@ class _ProductHorizontalList extends StatelessWidget {
                             ? Image.network(
                                 product.primaryImageUrl!,
                                 fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.shopping_bag_outlined,
+                                      size: 48,
+                                    ),
                               )
                             : const Icon(Icons.shopping_bag_outlined, size: 48),
                       ),

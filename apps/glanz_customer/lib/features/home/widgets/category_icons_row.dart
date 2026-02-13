@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../categories/controllers/category_controller.dart';
 
 class CategoryIconsRow extends ConsumerWidget {
@@ -70,12 +71,29 @@ class CategoryIconsRow extends ConsumerWidget {
                             color: Colors.white,
                           ),
                           padding: const EdgeInsets.all(4),
-                          child: CircleAvatar(
-                            backgroundColor: Colors.transparent,
-                            backgroundImage: category.imageUrl != null
-                                ? NetworkImage(category.imageUrl!)
-                                : const NetworkImage(
-                                    'https://via.placeholder.com/80',
+                          child: ClipOval(
+                            child: category.imageUrl != null
+                                ? Image.network(
+                                    category.imageUrl!,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Center(
+                                              child: Icon(
+                                                Icons.category_outlined,
+                                                size: 28,
+                                                color: Colors.grey,
+                                              ),
+                                            ),
+                                  )
+                                : const Center(
+                                    child: Icon(
+                                      Icons.category_outlined,
+                                      size: 28,
+                                      color: Colors.grey,
+                                    ),
                                   ),
                           ),
                         ),
