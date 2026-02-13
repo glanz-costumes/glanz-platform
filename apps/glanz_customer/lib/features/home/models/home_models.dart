@@ -237,9 +237,9 @@ class PromotionProduct {
 
   factory PromotionProduct.fromJson(Map<String, dynamic> json) {
     return PromotionProduct(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      slug: json['slug'] as String,
+      id: json['id']?.toString() ?? '',
+      name: json['name'] as String? ?? 'Unnamed Product',
+      slug: json['slug'] as String? ?? '',
       basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       primaryImageUrl: json['primary_image_url'] as String?,
@@ -271,14 +271,19 @@ class PromotionRow {
   const PromotionRow({required this.id, required this.products});
 
   factory PromotionRow.fromJson(Map<String, dynamic> json) {
-    final rawProducts = json['products'] as List? ?? [];
-    return PromotionRow(
-      id: json['id'] as String,
-      products: rawProducts
+    final productsData = json['products'];
+    List<PromotionProduct> products = [];
+
+    if (productsData is List) {
+      products = productsData
           .whereType<Map<String, dynamic>>()
           .map(PromotionProduct.fromJson)
-          .toList(growable: false),
-    );
+          .toList(growable: false);
+    } else if (productsData is Map<String, dynamic>) {
+      products = [PromotionProduct.fromJson(productsData)];
+    }
+
+    return PromotionRow(id: json['id']?.toString() ?? '', products: products);
   }
 
   Map<String, dynamic> toJson() {

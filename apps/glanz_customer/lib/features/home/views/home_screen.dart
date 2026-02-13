@@ -106,9 +106,16 @@ class _HomeContent extends ConsumerWidget {
           HeroCarousel(banners: data.banners),
           const SizedBox(height: 24),
           const CategoryIconsRow(),
-          const SizedBox(height: 24),
           _SectionSpacing(
             title: 'Shop by Collection',
+            subtitle: 'Discover our curated premium collections',
+            onViewAll: () {
+              if (data.genderMinPrices.containsKey('male')) {
+                context.push('/products?gender=male');
+              } else {
+                context.push('/categories');
+              }
+            },
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -140,7 +147,7 @@ class _HomeContent extends ConsumerWidget {
                     title: 'Kids',
                     subtitle: 'PLAYFUL',
                     imageUrl:
-                        'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8',
+                        'https://images.unsplash.com/photo-1519238263530-99bbe187c909',
                     badge: data.genderMinPrices['child'] != null
                         ? 'FROM ₹${data.genderMinPrices['child']!.toInt()}'
                         : 'NEW',
@@ -150,32 +157,94 @@ class _HomeContent extends ConsumerWidget {
               ),
             ),
           ),
-          _SectionSpacing(
-            title: 'New Arrivals',
-            child: _ProductHorizontalList(products: data.newArrivals),
-          ),
-          _SectionSpacing(
-            title: 'Best Sellers',
-            child: _ProductHorizontalList(products: data.bestSellers),
-          ),
+          if (data.promotions.isNotEmpty)
+            _SectionSpacing(
+              title: 'Special Deals',
+              subtitle: 'Amazing offers just for you',
+              onViewAll: () => context.push('/products?deals=true'),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                  Colors.white,
+                ],
+              ),
+              child: _ProductHorizontalList(
+                isPromotion: true,
+                products: data.promotions
+                    .expand((p) => p.products)
+                    .map(
+                      (p) => ProductWithVariants(
+                        id: p.id,
+                        name: p.name,
+                        slug: p.slug,
+                        basePrice: p.basePrice,
+                        compareAtPrice: p.compareAtPrice,
+                        primaryImageUrl: p.primaryImageUrl,
+                        imageUrls: p.primaryImageUrl != null
+                            ? [p.primaryImageUrl!]
+                            : [],
+                        createdAt: DateTime.now(),
+                        variants: p.variants,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          if (data.featuredProducts.isNotEmpty)
+            _SectionSpacing(
+              title: 'Featured Products',
+              subtitle: 'Hand-picked just for you',
+              onViewAll: () => context.push('/products?featured=true'),
+              child: _ProductHorizontalList(products: data.featuredProducts),
+            ),
+          if (data.trendingProducts.isNotEmpty)
+            _SectionSpacing(
+              title: 'Trending Now',
+              subtitle: 'Popular with customers',
+              onViewAll: () => context.push('/products?trending=true'),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                  Colors.white,
+                ],
+              ),
+              child: _ProductHorizontalList(products: data.trendingProducts),
+            ),
+          if (data.newArrivals.isNotEmpty)
+            _SectionSpacing(
+              title: 'New Arrivals',
+              subtitle: 'Latest in our collection',
+              onViewAll: () => context.push('/products?sort=newest'),
+              child: _ProductHorizontalList(products: data.newArrivals),
+            ),
+          if (data.topReviews.isNotEmpty)
+            _SectionSpacing(
+              title: 'Top Reviews',
+              child: _ReviewsList(reviews: data.topReviews),
+            ),
+          if (data.bestSellers.isNotEmpty)
+            _SectionSpacing(
+              title: 'Best Sellers',
+              subtitle: 'Most loved costumes',
+              onViewAll: () => context.push('/products?sort=popularity'),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white,
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                ],
+              ),
+              child: _ProductHorizontalList(products: data.bestSellers),
+            ),
           const BulkOrderSection(),
-          _SectionSpacing(
-            title: 'Trending Now',
-            child: _ProductHorizontalList(products: data.trendingProducts),
-          ),
-          _SectionSpacing(
-            title: 'Featured Products',
-            child: _ProductHorizontalList(products: data.featuredProducts),
-          ),
-          _SectionSpacing(
-            title: 'Top Reviews',
-            child: _ReviewsList(reviews: data.topReviews),
-          ),
-          _SectionSpacing(
-            title: 'Featured Vendors',
-            child: _VendorsList(vendors: data.featuredVendors),
-          ),
           const TrustBadges(),
+          // Removed _SectionSpacing for Featured Vendors
+          const SizedBox(height: 32),
           const FinalCTASection(),
         ],
       ),
@@ -186,9 +255,13 @@ class _HomeContent extends ConsumerWidget {
 // HeroSection was replaced by HeroCarousel
 
 class _ProductHorizontalList extends StatelessWidget {
-  const _ProductHorizontalList({required this.products});
+  const _ProductHorizontalList({
+    required this.products,
+    this.isPromotion = false,
+  });
 
   final List<ProductWithVariants> products;
+  final bool isPromotion;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +270,7 @@ class _ProductHorizontalList extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 260,
+      height: 330, // Increased height to accommodate AspectRatio 4/5 + Details
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
@@ -206,7 +279,7 @@ class _ProductHorizontalList extends StatelessWidget {
         separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final product = products[index];
-          return _ProductCard(product: product);
+          return _ProductCard(product: product, isPromotion: isPromotion);
         },
       ),
     );
@@ -214,8 +287,9 @@ class _ProductHorizontalList extends StatelessWidget {
 }
 
 class _ProductCard extends StatefulWidget {
-  const _ProductCard({required this.product});
+  const _ProductCard({required this.product, this.isPromotion = false});
   final ProductWithVariants product;
+  final bool isPromotion;
 
   @override
   State<_ProductCard> createState() => _ProductCardState();
@@ -233,57 +307,276 @@ class _ProductCardState extends State<_ProductCard>
     final price = product.variants.isNotEmpty
         ? product.variants.first.price
         : product.basePrice;
+    final originalPrice = product.variants.isNotEmpty
+        ? product.variants.first.compareAtPrice ?? product.compareAtPrice
+        : product.compareAtPrice;
 
-    return SizedBox(
-      width: 160,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            context.goNamed(ProductDetailScreen.routeName, extra: product);
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  color: Colors.white,
-                  child: product.primaryImageUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: product.primaryImageUrl!,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) =>
-                              const ImageSkeleton(borderRadius: 12),
-                          errorWidget: (context, url, error) =>
-                              const Icon(Icons.shopping_bag_outlined, size: 48),
-                        )
-                      : const Icon(Icons.shopping_bag_outlined, size: 48),
+    final isNew = DateTime.now().difference(product.createdAt).inDays < 30;
+    final totalStock = product.variants.fold<int>(
+      0,
+      (sum, v) => sum + v.stockQuantity,
+    );
+    final isOutOfStock = totalStock == 0;
+
+    return Container(
+      width: 180,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(color: Colors.grey.shade50),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Image Container
+          AspectRatio(
+            aspectRatio: 4 / 5,
+            child: Stack(
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    context.goNamed(
+                      ProductDetailScreen.routeName,
+                      extra: product,
+                    );
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.white,
+                    child: product.primaryImageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: product.primaryImageUrl!,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) =>
+                                const ImageSkeleton(borderRadius: 0),
+                            errorWidget: (context, url, error) => const Icon(
+                              Icons.shopping_bag_outlined,
+                              size: 48,
+                            ),
+                          )
+                        : const Icon(Icons.shopping_bag_outlined, size: 48),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium,
+
+                // Status Badges
+                if (isOutOfStock)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: _buildBadge('SOLD OUT', Colors.black87),
+                  )
+                else if (widget.isPromotion &&
+                    originalPrice != null &&
+                    originalPrice > price)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: _buildBadge(
+                      '${((originalPrice - price) / originalPrice * 100).round()}% OFF',
+                      Colors.redAccent,
                     ),
-                    const SizedBox(height: 4),
+                  )
+                else if (isNew)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: _buildBadge('NEW', Theme.of(context).primaryColor),
+                  ),
+
+                // Wishlist Button
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColor,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(
+                            context,
+                          ).primaryColor.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.favorite_border,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        // TODO: Implement toggleWishlist
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Wishlist feature coming soon'),
+                            duration: Duration(seconds: 1),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Product Details
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (product.category != null)
                     Text(
-                      '₹${price.toStringAsFixed(0)}',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      product.category!.name.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
                         fontWeight: FontWeight.bold,
+                        letterSpacing: 1.1,
+                        color: Colors.grey.shade400,
                       ),
                     ),
-                  ],
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Text(
+                        '₹${price.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.black,
+                        ),
+                      ),
+                      if (originalPrice != null && originalPrice > price) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '₹${originalPrice.toStringAsFixed(0)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade400,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Rating & Urgency
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (product.ratingAverage != null &&
+                          product.ratingAverage! > 0)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    product.ratingAverage!.toStringAsFixed(1),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(
+                                    Icons.star,
+                                    size: 10,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (product.ratingCount != null &&
+                                product.ratingCount! > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Text(
+                                  '(${product.ratingCount})',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Colors.grey.shade400,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
+                      else
+                        const SizedBox.shrink(),
+                      if (!isOutOfStock && totalStock > 0 && totalStock <= 5)
+                        Text(
+                          'Only $totalStock left!',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orange,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
         ),
       ),
     );
@@ -354,96 +647,91 @@ class _ReviewsList extends StatelessWidget {
   }
 }
 
-class _VendorsList extends StatelessWidget {
-  const _VendorsList({required this.vendors});
-
-  final List<VendorSummary> vendors;
-
-  @override
-  Widget build(BuildContext context) {
-    if (vendors.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return SizedBox(
-      height: 140,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemCount: vendors.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final vendor = vendors[index];
-          return SizedBox(
-            width: 200,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      vendor.storeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (vendor.description != null)
-                      Text(
-                        vendor.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    const Spacer(),
-                    if (vendor.ratingAverage != null)
-                      Row(
-                        children: [
-                          const Icon(Icons.star, size: 16, color: Colors.amber),
-                          const SizedBox(width: 4),
-                          Text(
-                            vendor.ratingAverage!.toStringAsFixed(1),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+// Vendors list removed from homepage
 
 class _SectionSpacing extends StatelessWidget {
-  const _SectionSpacing({required this.title, required this.child});
+  const _SectionSpacing({
+    required this.title,
+    this.subtitle,
+    this.onViewAll,
+    this.gradient,
+    required this.child,
+  });
 
   final String title;
+  final String? subtitle;
+  final VoidCallback? onViewAll;
+  final Gradient? gradient;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+    return Container(
+      padding: const EdgeInsets.only(top: 24, bottom: 24),
+      decoration: BoxDecoration(gradient: gradient),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: Colors.grey.shade500),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (onViewAll != null)
+                  TextButton(
+                    onPressed: onViewAll,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'See All',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 14,
+                          color: Theme.of(context).primaryColor,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           child,
         ],
       ),

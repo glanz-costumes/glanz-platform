@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/home_models.dart';
@@ -84,35 +85,38 @@ class HomeRepository {
     try {
       final response = await _client
           .from('promotions')
-          .select(
-            '''
+          .select('''
             id,
             products!inner(
                 id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
-                categories(id, name, slug),
                 product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
-          ''',
-          )
+          ''')
           .eq('is_active', true)
           .eq('products.is_active', true)
-          .eq('products.is_deleted', false)
           .eq('products.product_variants.is_available', true)
           .gt('products.product_variants.stock_quantity', 0)
           .order('created_at', ascending: false)
           .limit(limit);
 
       final data = response as List<dynamic>? ?? [];
+      debugPrint(
+        'DEBUG: getPromotions returned ${data.length} rows (filtered)',
+      );
+
       return data
           .whereType<Map<String, dynamic>>()
           .map(PromotionRow.fromJson)
           .toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('DEBUG: Error in getPromotions: $e');
       return [];
     }
   }
 
-  Future<List<ProductWithVariants>> getFeaturedProducts({int limit = 10}) async {
+  Future<List<ProductWithVariants>> getFeaturedProducts({
+    int limit = 10,
+  }) async {
     try {
       final now = DateTime.now().toIso8601String();
       final response = await _client
@@ -139,7 +143,9 @@ class HomeRepository {
     }
   }
 
-  Future<List<ProductWithVariants>> getTrendingProducts({int limit = 10}) async {
+  Future<List<ProductWithVariants>> getTrendingProducts({
+    int limit = 10,
+  }) async {
     try {
       final response = await _client
           .from('products')
@@ -196,8 +202,7 @@ class HomeRepository {
     try {
       final response = await _client
           .from('reviews')
-          .select(
-            '''
+          .select('''
             id,
             rating,
             comment,
@@ -210,8 +215,7 @@ class HomeRepository {
                 name,
                 slug
             )
-          ''',
-          )
+          ''')
           .eq('is_approved', true)
           .gte('rating', 4)
           .order('created_at', ascending: false)
@@ -231,8 +235,7 @@ class HomeRepository {
     try {
       final response = await _client
           .from('vendors')
-          .select(
-            '''
+          .select('''
             id,
             store_name,
             slug:store_slug,
@@ -240,8 +243,7 @@ class HomeRepository {
             rating_average,
             rating_count,
             description
-          ''',
-          )
+          ''')
           .eq('status', 'active')
           .eq('is_featured', true)
           .limit(limit);
@@ -256,4 +258,3 @@ class HomeRepository {
     }
   }
 }
-
