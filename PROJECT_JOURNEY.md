@@ -62,7 +62,7 @@ glanz-platform/
 │   ├── web-vendor/          # Vendor dashboard
 │   ├── web-admin/           # Admin panel
 │   ├── mobile-customer/     # Customer Flutter mobile app
-│   └── mobile-vendor/       # Vendor Flutter mobile app
+│   └── glanz-admin/         # Admin Flutter mobile app
 ├── packages/                # Shared packages
 │   ├── contracts/          # TypeScript types
 │   └── tokens/             # Design tokens
@@ -133,9 +133,9 @@ Created Flutter mobile apps for both customers and vendors:
 - ✅ App configuration with Supabase setup
 - ✅ Android & iOS configurations updated
 
-**Mobile Vendor App** (`apps/mobile-vendor/`)
+**Glanz Admin App** (`apps/glanz-admin/`)
 - ✅ Flutter project initialized
-- ✅ Package name: `mobile_vendor` (Dart naming convention)
+- ✅ Package name: `glanz_admin` (Dart naming convention)
 - ✅ **iOS & Android only** (other platforms removed)
 - ✅ Supabase Flutter integration configured
 - ✅ Dependencies installed:

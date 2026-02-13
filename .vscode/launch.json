@@ -65,21 +65,21 @@
             "flutterMode": "release"
         },
         {
-            "name": "mobile-vendor",
-            "cwd": "apps\\mobile-vendor",
+            "name": "glanz-admin",
+            "cwd": "apps\\glanz-admin",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "mobile-vendor (profile mode)",
-            "cwd": "apps\\mobile-vendor",
+            "name": "glanz-admin (profile mode)",
+            "cwd": "apps\\glanz-admin",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "mobile-vendor (release mode)",
-            "cwd": "apps\\mobile-vendor",
+            "name": "glanz-admin (release mode)",
+            "cwd": "apps\\glanz-admin",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"
