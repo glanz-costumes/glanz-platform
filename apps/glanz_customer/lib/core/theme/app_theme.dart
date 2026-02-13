@@ -5,7 +5,7 @@ class AppTheme {
   // Brand Colors from web-customer globals.css
   static const primaryColor = Color(0xFF2E338E); // Vibrant Blue
   static const secondaryColor = Color(0xFFDA3D34);
-  static const backgroundColor = Color(0xFFEEF1FB);
+  static const backgroundColor = Colors.white;
   static const foregroundColor = Color(0xFF171717);
 
   static ThemeData get lightTheme {
@@ -15,7 +15,6 @@ class AppTheme {
         seedColor: primaryColor,
         primary: primaryColor,
         secondary: secondaryColor,
-        background: backgroundColor,
         surface: Colors.white,
         onSurface: foregroundColor,
       ),
@@ -54,6 +53,31 @@ class AppTheme {
           fontSize: 20,
           fontWeight: FontWeight.w600,
         ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        indicatorColor: primaryColor.withValues(alpha: 0.1),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: primaryColor,
+            );
+          }
+          return GoogleFonts.poppins(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: primaryColor);
+          }
+          return IconThemeData(color: Colors.grey.shade600);
+        }),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

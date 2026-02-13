@@ -4,8 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../products/views/products_screen.dart';
 import '../../../core/widgets/shimmer_loading.dart';
+import '../../products/views/products_screen.dart';
 import '../models/home_models.dart';
 
 class HeroCarousel extends StatefulWidget {
@@ -91,13 +91,23 @@ class _HeroCarouselState extends State<HeroCarousel> {
   }
 }
 
-class _HeroBannerItem extends StatelessWidget {
+class _HeroBannerItem extends StatefulWidget {
   final BannerRow banner;
-
   const _HeroBannerItem({required this.banner});
 
   @override
+  State<_HeroBannerItem> createState() => _HeroBannerItemState();
+}
+
+class _HeroBannerItemState extends State<_HeroBannerItem>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final banner = widget.banner;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
@@ -196,10 +206,12 @@ class _HeroBannerItem extends StatelessWidget {
   }
 
   void _handleNavigation(BuildContext context) {
-    if (banner.linkType == 'category' && banner.categorySlug != null) {
-      context.push('/category/${banner.categorySlug}');
-    } else if (banner.linkType == 'product' && banner.productId != null) {
-      context.push('/products?id=${banner.productId}');
+    if (widget.banner.linkType == 'category' &&
+        widget.banner.categorySlug != null) {
+      context.push('/category/${widget.banner.categorySlug}');
+    } else if (widget.banner.linkType == 'product' &&
+        widget.banner.productId != null) {
+      context.push('/products?id=${widget.banner.productId}');
     } else {
       context.go(ProductsScreen.routeName);
     }

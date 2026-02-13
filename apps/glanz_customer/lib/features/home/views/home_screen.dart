@@ -201,73 +201,90 @@ class _ProductHorizontalList extends StatelessWidget {
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
+        cacheExtent: 1000,
         itemCount: products.length,
         separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final product = products[index];
-          final price = product.variants.isNotEmpty
-              ? product.variants.first.price
-              : product.basePrice;
+          return _ProductCard(product: product);
+        },
+      ),
+    );
+  }
+}
 
-          return SizedBox(
-            width: 160,
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  context.goNamed(
-                    ProductDetailScreen.routeName,
-                    extra: product,
-                  );
-                },
+class _ProductCard extends StatefulWidget {
+  const _ProductCard({required this.product});
+  final ProductWithVariants product;
+
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final product = widget.product;
+    final price = product.variants.isNotEmpty
+        ? product.variants.first.price
+        : product.basePrice;
+
+    return SizedBox(
+      width: 160,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            context.goNamed(ProductDetailScreen.routeName, extra: product);
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  color: Colors.white,
+                  child: product.primaryImageUrl != null
+                      ? CachedNetworkImage(
+                          imageUrl: product.primaryImageUrl!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) =>
+                              const ImageSkeleton(borderRadius: 12),
+                          errorWidget: (context, url, error) =>
+                              const Icon(Icons.shopping_bag_outlined, size: 48),
+                        )
+                      : const Icon(Icons.shopping_bag_outlined, size: 48),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Container(
-                        width: double.infinity,
-                        color: Colors.grey.shade100,
-                        child: product.primaryImageUrl != null
-                            ? CachedNetworkImage(
-                                imageUrl: product.primaryImageUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) =>
-                                    const ImageSkeleton(borderRadius: 12),
-                                errorWidget: (context, url, error) =>
-                                    const Icon(
-                                      Icons.shopping_bag_outlined,
-                                      size: 48,
-                                    ),
-                              )
-                            : const Icon(Icons.shopping_bag_outlined, size: 48),
-                      ),
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '₹${price.toStringAsFixed(0)}',
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '₹${price.toStringAsFixed(0)}',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       ),
     );
   }

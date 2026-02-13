@@ -173,8 +173,9 @@ class _ProductCard extends StatelessWidget {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade100),
                   ),
                   width: double.infinity,
                   clipBehavior: Clip.antiAlias,

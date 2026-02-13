@@ -15,7 +15,7 @@ class CartScreen extends ConsumerWidget {
     final cartAsync = ref.watch(cartControllerProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
           'Shopping Cart',
@@ -36,15 +36,9 @@ class CartScreen extends ConsumerWidget {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(32),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 20,
-                        ),
-                      ],
                     ),
                     child: const Icon(
                       Icons.shopping_cart_outlined,
@@ -132,7 +126,7 @@ class _CartItemCard extends ConsumerWidget {
             child: Container(
               width: 90,
               height: 110,
-              color: Colors.grey.shade100,
+              color: Colors.white,
               child: imageUrl != null
                   ? Image.network(imageUrl, fit: BoxFit.cover)
                   : const Icon(Icons.shopping_bag_outlined, color: Colors.grey),
@@ -254,16 +248,9 @@ class _CartSummary extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            offset: const Offset(0, -4),
-            blurRadius: 20,
-          ),
-        ],
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: SafeArea(
         top: false,

@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../core/widgets/shimmer_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/shimmer_loading.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../home/models/home_models.dart';
 
@@ -57,19 +57,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       ? PageView.builder(
                           itemCount: allImages.length,
                           itemBuilder: (context, index) {
-                            return CachedNetworkImage(
+                            return _GalleryImageItem(
                               imageUrl: allImages[index],
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) =>
-                                  const ImageSkeleton(borderRadius: 0),
-                              errorWidget: (context, url, error) => Container(
-                                color: Colors.grey.shade100,
-                                child: const Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 48,
-                                  color: Colors.grey,
-                                ),
-                              ),
                             );
                           },
                         )
@@ -100,216 +89,197 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: Text(
-                              product.name,
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                height: 1.2,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  product.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                if (product.category != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    product.category!.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(color: Colors.grey),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '₹${price.toStringAsFixed(0)}',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w900,
+                          Text(
+                            '₹${price.toStringAsFixed(0)}',
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                   color: Theme.of(context).primaryColor,
                                 ),
-                              ),
-                              const Text(
-                                'PER DAY',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 32),
-
-                      // Variant Selectors
-                      if (product.variants.isNotEmpty) ...[
-                        const Text(
-                          'AVAILABLE VARIATIONS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.grey,
-                          ),
+                      const SizedBox(height: 24),
+                      if (product.description != null) ...[
+                        Text(
+                          'Description',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
+                        Text(
+                          product.description!,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: Colors.black87, height: 1.5),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      if (product.variants.isNotEmpty) ...[
+                        Text(
+                          'Select Variant',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 12),
                         Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: product.variants.map((variant) {
                             final isSelected =
-                                variant.id == _selectedVariant?.id;
-                            final label = [
-                              variant.size,
-                              variant.color,
-                            ].where((element) => element != null).join(' / ');
+                                _selectedVariant?.id == variant.id;
+                            final isOutOfStock =
+                                variant.stockQuantity <= 0 ||
+                                !variant.isAvailable;
 
-                            return InkWell(
-                              onTap: () =>
-                                  setState(() => _selectedVariant = variant),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? Theme.of(context).primaryColor
-                                        : Colors.grey.shade300,
-                                    width: isSelected ? 2 : 1,
-                                  ),
-                                  color: isSelected
-                                      ? Theme.of(
-                                          context,
-                                        ).primaryColor.withValues(alpha: 0.05)
-                                      : Colors.transparent,
-                                ),
-                                child: Text(
-                                  label.isEmpty ? 'Default' : label,
-                                  style: TextStyle(
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                                    color: isSelected
-                                        ? Theme.of(context).primaryColor
-                                        : Colors.black87,
-                                  ),
-                                ),
+                            return ChoiceChip(
+                              label: Text(
+                                '${variant.color ?? ""}${variant.color != null && variant.size != null ? " / " : ""}${variant.size ?? ""}',
+                              ),
+                              selected: isSelected,
+                              onSelected: isOutOfStock
+                                  ? null
+                                  : (selected) {
+                                      if (selected) {
+                                        setState(() {
+                                          _selectedVariant = variant;
+                                        });
+                                      }
+                                    },
+                              selectedColor: Theme.of(
+                                context,
+                              ).primaryColor.withValues(alpha: 0.1),
+                              labelStyle: TextStyle(
+                                color: isSelected
+                                    ? Theme.of(context).primaryColor
+                                    : (isOutOfStock
+                                          ? Colors.grey
+                                          : Colors.black87),
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
                               ),
                             );
                           }).toList(),
                         ),
                       ],
-
-                      const SizedBox(height: 40),
-
-                      // Description
-                      const Text(
-                        'PRODUCT DETAILS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        product.description ??
-                            'This premium costume is perfect for your special occasion. Crafted with high-quality materials to ensure comfort and style.',
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.6,
-                          color: Colors.black.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      const SizedBox(height: 120), // Spacing for bottom bar
+                      const SizedBox(height: 100), // Space for bottom button
                     ],
                   ),
                 ),
               ),
             ],
           ),
-
-          // Bottom Action Bar
           Positioned(
+            bottom: 0,
             left: 0,
             right: 0,
-            bottom: 0,
             child: Container(
-              padding: const EdgeInsets.all(
-                16,
-              ).copyWith(bottom: MediaQuery.of(context).padding.bottom + 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
-              ),
-              child: Consumer(
-                builder: (context, ref, child) {
-                  final cartState = ref.watch(cartControllerProvider);
-                  final isLoading = cartState.isLoading;
-
-                  return FilledButton(
-                    onPressed: isLoading
-                        ? null
-                        : () async {
-                            if (_selectedVariant == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please select a variant'),
-                                ),
-                              );
-                              return;
-                            }
-
-                            await ref
-                                .read(cartControllerProvider.notifier)
-                                .addItem(
-                                  variantId: _selectedVariant!.id,
-                                  quantity: 1,
-                                );
-
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Added to cart'),
-                                  duration: Duration(seconds: 1),
-                                ),
-                              );
-                            }
-                          },
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            'Add to Cart',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              decoration: const BoxDecoration(color: Colors.white),
+              child: ElevatedButton(
+                onPressed:
+                    (_selectedVariant != null &&
+                        _selectedVariant!.stockQuantity > 0 &&
+                        _selectedVariant!.isAvailable)
+                    ? () {
+                        ref
+                            .read(cartControllerProvider.notifier)
+                            .addItem(
+                              variantId: _selectedVariant!.id,
+                              quantity: 1,
+                            );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${product.name} added to cart'),
+                            action: SnackBarAction(
+                              label: 'VIEW CART',
+                              onPressed: () {
+                                // Navigate to cart
+                              },
                             ),
                           ),
-                  );
-                },
+                        );
+                      }
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).primaryColor,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  (_selectedVariant != null &&
+                          _selectedVariant!.stockQuantity > 0 &&
+                          _selectedVariant!.isAvailable)
+                      ? 'ADD TO CART'
+                      : 'OUT OF STOCK',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _GalleryImageItem extends StatefulWidget {
+  final String imageUrl;
+  const _GalleryImageItem({required this.imageUrl});
+
+  @override
+  State<_GalleryImageItem> createState() => _GalleryImageItemState();
+}
+
+class _GalleryImageItemState extends State<_GalleryImageItem>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return CachedNetworkImage(
+      imageUrl: widget.imageUrl,
+      fit: BoxFit.cover,
+      placeholder: (context, url) => const ImageSkeleton(borderRadius: 0),
+      errorWidget: (context, url, error) => Container(
+        color: Colors.grey.shade100,
+        child: const Icon(
+          Icons.broken_image_outlined,
+          size: 48,
+          color: Colors.grey,
+        ),
       ),
     );
   }
