@@ -71,5 +71,8 @@ export { getUserProfile, updateUserProfile, getUserAddresses, getUserAddressById
 // Error handling
 export { handleSupabaseError, formatSupabaseError, isSupabaseError, isAuthError, getErrorDetails } from "./errors";
 
+// Storage utilities
+export { deleteFileFromUrl, deleteFilesFromUrls } from "./storage";
+
 // Types
 export * from "./types";

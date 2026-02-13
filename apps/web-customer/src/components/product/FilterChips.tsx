@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useFilterStore, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 
 interface FilterChipsProps {
@@ -8,6 +9,7 @@ interface FilterChipsProps {
 }
 
 export function FilterChips({ categories }: FilterChipsProps) {
+    const queryClient = useQueryClient();
     const {
         selectedCategories,
         selectedGenders,
@@ -25,10 +27,17 @@ export function FilterChips({ categories }: FilterChipsProps) {
         setMinRating,
     } = useFilterStore();
 
+    // Helper function to refetch products when filters change
+    const refetchProducts = async () => {
+        await queryClient.invalidateQueries({ queryKey: ["products"] });
+        await queryClient.refetchQueries({ queryKey: ["products"] });
+    };
+
     const hasFilters =
         selectedCategories.length > 0 ||
         selectedGenders.length > 0 ||
         selectedAgeGroups.length > 0 ||
+        priceRange[0] > 0 ||
         priceRange[1] < 10000 ||
         includeOutOfStock ||
         searchQuery ||
@@ -47,7 +56,10 @@ export function FilterChips({ categories }: FilterChipsProps) {
             {searchQuery && (
                 <Chip
                     label={`Search: ${searchQuery}`}
-                    onRemove={() => setSearchQuery("")}
+                    onRemove={async () => {
+                        setSearchQuery("");
+                        await refetchProducts();
+                    }}
                 />
             )}
 
@@ -55,7 +67,10 @@ export function FilterChips({ categories }: FilterChipsProps) {
                 <Chip
                     key={slug}
                     label={getCategoryName(slug)}
-                    onRemove={() => toggleCategory(slug)}
+                    onRemove={async () => {
+                        toggleCategory(slug);
+                        await refetchProducts();
+                    }}
                 />
             ))}
 
@@ -63,7 +78,10 @@ export function FilterChips({ categories }: FilterChipsProps) {
                 <Chip
                     key={gender}
                     label={gender.charAt(0).toUpperCase() + gender.slice(1)}
-                    onRemove={() => toggleGender(gender as GenderOption)}
+                    onRemove={async () => {
+                        toggleGender(gender as GenderOption);
+                        await refetchProducts();
+                    }}
                 />
             ))}
 
@@ -71,28 +89,46 @@ export function FilterChips({ categories }: FilterChipsProps) {
                 <Chip
                     key={age}
                     label={age.charAt(0).toUpperCase() + age.slice(1)}
-                    onRemove={() => toggleAgeGroup(age as AgeGroupOption)}
+                    onRemove={async () => {
+                        toggleAgeGroup(age as AgeGroupOption);
+                        await refetchProducts();
+                    }}
                 />
             ))}
 
-            {priceRange[1] < 10000 && (
+            {(priceRange[0] > 0 || priceRange[1] < 10000) && (
                 <Chip
-                    label={`Under ₹${priceRange[1]}`}
-                    onRemove={() => setPriceRange([0, 10000])}
+                    label={
+                        priceRange[0] > 0 && priceRange[1] < 10000
+                            ? `₹${priceRange[0].toLocaleString()} to ₹${priceRange[1].toLocaleString()}`
+                            : priceRange[0] > 0
+                            ? `Above ₹${priceRange[0].toLocaleString()}`
+                            : `Under ₹${priceRange[1].toLocaleString()}`
+                    }
+                    onRemove={async () => {
+                        setPriceRange([0, 10000]);
+                        await refetchProducts();
+                    }}
                 />
             )}
 
             {minRating !== null && (
                 <Chip
                     label={`${minRating}★ & Above`}
-                    onRemove={() => setMinRating(null)}
+                    onRemove={async () => {
+                        setMinRating(null);
+                        await refetchProducts();
+                    }}
                 />
             )}
 
             {includeOutOfStock && (
                 <Chip
                     label="Incl. Out of Stock"
-                    onRemove={() => setIncludeOutOfStock(false)}
+                    onRemove={async () => {
+                        setIncludeOutOfStock(false);
+                        await refetchProducts();
+                    }}
                 />
             )}
         </div>

@@ -5,7 +5,7 @@
 "use client";
 
 import * as React from "react";
-import { createBrowserClient } from "@glanz/supabase-client";
+import { createBrowserClient, deleteFileFromUrl } from "@glanz/supabase-client";
 import { maybeCompress } from "@/lib/compress-image";
 
 interface SizeChartUploadProps {
@@ -100,9 +100,17 @@ export function SizeChartUpload({
     }
   };
 
-  const handleRemove = () => {
+  const handleRemove = async () => {
+    const urlToRemove = imageUrl;
     onChange("");
     setError(null);
+    
+    try {
+      const supabase = createBrowserClient();
+      await deleteFileFromUrl(supabase, urlToRemove);
+    } catch (err) {
+      console.error("Failed to delete image from storage:", err);
+    }
   };
 
   return (

@@ -39,7 +39,7 @@ export async function getNewArrivals(supabase: ReturnType<typeof createServerCli
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -66,6 +66,7 @@ export async function getBestSellers(supabase: ReturnType<typeof createServerCli
         .select(`
             products!inner(
                 *, categories(id, name, slug), 
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `)
@@ -89,7 +90,7 @@ export async function getBestSellers(supabase: ReturnType<typeof createServerCli
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -118,6 +119,7 @@ export async function getPromotions(supabase: ReturnType<typeof createServerClie
             products!inner(
                 *,
                 categories(id, name, slug),
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `,
@@ -147,7 +149,7 @@ export async function getFeaturedProducts(supabase: ReturnType<typeof createServ
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -176,6 +178,7 @@ export async function getTrendingProducts(supabase: ReturnType<typeof createServ
         .select(`
             products!inner(
                 *, categories(id, name, slug), 
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
         `)
@@ -199,7 +202,7 @@ export async function getTrendingProducts(supabase: ReturnType<typeof createServ
     const { data, error } = await supabase
         .from("products")
         .select(
-            "*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+            "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
         )
         .eq("is_active", true)
         .eq("is_deleted", false)

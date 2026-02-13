@@ -2,7 +2,7 @@ import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { getPromotions } from "@/services/home";
 import { ProductGrid } from "@/components/product-grid";
-import { formatProduct } from "@/lib/product-utils";
+import { formatProduct, formatProductsForListing } from "@/lib/product-utils";
 import type { PromotionRow, ProductWithVariants } from "@/types";
 
 export async function PromotionsSection() {
@@ -10,10 +10,11 @@ export async function PromotionsSection() {
     const supabase = createServerClient(cookieStore);
     const rawPromotions = await getPromotions(supabase, 8);
     
-    const formattedProducts = rawPromotions
+    const products = rawPromotions
         .map((p: PromotionRow) => p.products)
-        .filter((p) => !!p)
-        .map(formatProduct);
+        .filter((p) => !!p);
+        
+    const formattedProducts = formatProductsForListing(products);
 
     return (
         <section className="py-4 sm:py-6 bg-gradient-to-b from-gray-50/50 to-white">

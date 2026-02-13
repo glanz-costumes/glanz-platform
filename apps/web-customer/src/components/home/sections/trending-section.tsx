@@ -2,13 +2,13 @@ import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { getTrendingProducts } from "@/services/home";
 import { ProductGrid } from "@/components/product-grid";
-import { formatProduct } from "@/lib/product-utils";
+import { formatProduct, formatProductsForListing } from "@/lib/product-utils";
 
 export async function TrendingSection() {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
     const products = await getTrendingProducts(supabase, 10);
-    const formattedProducts = products.map(formatProduct);
+    const formattedProducts = formatProductsForListing(products);
 
     if (formattedProducts.length === 0) return null;
 

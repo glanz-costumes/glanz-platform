@@ -6,7 +6,7 @@
 "use client";
 
 import * as React from "react";
-import { createBrowserClient } from "@glanz/supabase-client";
+import { createBrowserClient, deleteFileFromUrl } from "@glanz/supabase-client";
 import { maybeCompress } from "@/lib/compress-image";
 
 interface ProductImageUploadProps {
@@ -118,8 +118,16 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
         }
     };
 
-    const handleRemove = (index: number) => {
+    const handleRemove = async (index: number) => {
+        const urlToRemove = images[index];
         onChange(images.filter((_, i) => i !== index));
+        
+        try {
+            const supabase = createBrowserClient();
+            await deleteFileFromUrl(supabase, urlToRemove);
+        } catch (err) {
+            console.error("Failed to delete image from storage:", err);
+        }
     };
 
     const handleSetPrimary = (index: number) => {

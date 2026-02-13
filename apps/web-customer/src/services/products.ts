@@ -86,8 +86,9 @@ export async function getProducts(
     // Build products query with all filters applied
     // Optimization: Select only required fields for the product card to reduce payload size
     const productFields = `
-        id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, 
+        id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, listing_mode, total_stock,
         categories(id, name, slug), 
+        product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
         product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)
     `.replace(/\s+/g, ' ').trim();
     
@@ -99,7 +100,7 @@ export async function getProducts(
 
     let productsQuery = supabase
         .from("products")
-        .select(selectQuery, { count: "exact" })
+        .select(selectQuery)
         .eq("is_active", true)
         .eq("is_deleted", false);
 
@@ -193,14 +194,58 @@ export async function getProducts(
 
     productsQuery = productsQuery.limit(limit);
 
-    const { data, count, error } = await productsQuery;
+    const { data, error } = await productsQuery;
+    if (error) throw error;
 
     const products = (data || []) as unknown as ProductWithRelations[];
     const nextCursor = products.length > 0 ? products[products.length - 1].created_at : null;
 
+    // Accurate count calculation
+    const applyFilters = (q: any) => {
+        let filtered = q.eq("is_active", true).eq("is_deleted", false);
+        if (categoryIds.length === 1) filtered = filtered.eq("category_id", categoryIds[0]);
+        else if (categoryIds.length > 1) filtered = filtered.in("category_id", categoryIds);
+        if (genders.length > 0) filtered = filtered.overlaps("gender", genders);
+        if (ageGroups.length > 0) filtered = filtered.overlaps("age_group", ageGroups);
+        if (minPrice !== undefined) filtered = filtered.gte("base_price", minPrice);
+        if (maxPrice !== undefined) filtered = filtered.lte("base_price", maxPrice);
+        if (vendorId) filtered = filtered.eq("vendor_id", vendorId);
+        if (searchQuery && searchQuery.trim()) {
+            filtered = filtered.or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,short_description.ilike.%${searchQuery}%`);
+        }
+        return filtered;
+    };
+
+    // 1. Single mode products
+    const singleQuery = applyFilters(supabase.from("products").select("id", { count: "exact", head: true }).neq("listing_mode", "split_by_color"));
+    const { count: singleCount } = await (includeOutOfStock ? singleQuery : singleQuery.gt("total_stock", 0));
+
+    // 2. Color splits
+    let splitQuery = supabase
+        .from("product_colors")
+        .select("id, products!inner(id)", { count: "exact", head: true })
+        .eq("products.listing_mode", "split_by_color")
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false);
+
+    if (categoryIds.length === 1) splitQuery = splitQuery.eq("products.category_id", categoryIds[0]);
+    else if (categoryIds.length > 1) splitQuery = splitQuery.in("products.category_id", categoryIds);
+    if (genders.length > 0) splitQuery = splitQuery.overlaps("products.gender", genders);
+    if (ageGroups.length > 0) splitQuery = splitQuery.overlaps("products.age_group", ageGroups);
+    if (minPrice !== undefined) splitQuery = splitQuery.gte("products.base_price", minPrice);
+    if (maxPrice !== undefined) splitQuery = splitQuery.lte("products.base_price", maxPrice);
+    if (vendorId) splitQuery = splitQuery.eq("products.vendor_id", vendorId);
+
+    if (!includeOutOfStock) {
+        splitQuery = splitQuery.gt("products.total_stock", 0);
+    }
+
+    const { count: splitCount } = await splitQuery;
+    const totalCount = (singleCount || 0) + (splitCount || 0);
+
     return {
         products,
-        totalCount: count,
+        totalCount,
         nextCursor,
     };
 }
@@ -217,8 +262,9 @@ export async function getRelatedProducts(
     let query = supabase
         .from("products")
         .select(`
-            id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, 
+            id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, listing_mode, total_stock,
             categories(id, name, slug), 
+            product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
             product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
         `)
         .eq("is_active", true)

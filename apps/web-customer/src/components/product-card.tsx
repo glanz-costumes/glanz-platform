@@ -23,6 +23,7 @@ export interface ProductVariantInfo {
 
 export interface Product {
     id: string | number;
+    productId?: string;
     name: string;
     price: number;
     originalPrice?: number;
@@ -40,6 +41,7 @@ export interface Product {
     // Variant info for smart add-to-cart
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
+    colorId?: string;
     isFeatured?: boolean;
 }
 
@@ -63,7 +65,7 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
         setIsMounted(true);
     }, []);
 
-    const isWishlisted = isMounted && isInWishlist(String(product.id));
+    const isWishlisted = isMounted && isInWishlist(String(product.productId || product.id), product.colorId);
 
     // Smart Add to Cart handler
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -90,7 +92,7 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
 
         const success = await addItem({
             id: variant.id,
-            productId: String(product.id),
+            productId: String(product.productId || product.id),
             variantId: variant.id,
             name: product.name,
             price: variant.price,
@@ -144,9 +146,14 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
 
                 {/* Status Badges */}
                 <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
-                    {product.isNew && !isOutOfStock && (
+                    {product.isNew && (
                         <span className="px-1.5 py-0.5 bg-primary text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
                             New
+                        </span>
+                    )}
+                    {isOutOfStock && (
+                        <span className="px-1.5 py-0.5 bg-gray-500 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Out of Stock
                         </span>
                     )}
                 </div>
@@ -157,13 +164,14 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
                     onClick={(e) => {
                         e.preventDefault();
                         toggleWishlist({
-                            id: String(product.id),
-                            productId: String(product.id),
+                            id: String(product.productId || product.id),
+                            productId: String(product.productId || product.id),
                             name: product.name,
                             price: product.price,
                             originalPrice: product.originalPrice,
                             image: product.image,
                             slug: product.slug,
+                            colorId: product.colorId,
                             inStock: product.inStock !== false,
                         });
                     }}

@@ -43,7 +43,7 @@ export const useFilterStore = create<FilterState>((set) => ({
     selectedGenders: [],
     selectedAgeGroups: [],
     priceRange: DEFAULT_PRICE_RANGE,
-    includeOutOfStock: false,
+    includeOutOfStock: true, // Default to showing out of stock products
     showDeals: false,
     sortOption: "newest",
     searchQuery: "",
@@ -106,7 +106,7 @@ export const useFilterStore = create<FilterState>((set) => ({
             selectedGenders: [],
             selectedAgeGroups: [],
             priceRange: DEFAULT_PRICE_RANGE,
-            includeOutOfStock: false,
+            includeOutOfStock: true, // Default to showing out of stock products
             showDeals: false,
             searchQuery: "",
             minRating: null,

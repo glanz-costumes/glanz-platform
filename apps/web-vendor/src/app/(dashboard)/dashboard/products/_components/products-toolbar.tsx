@@ -15,6 +15,10 @@ interface ProductsToolbarProps {
     onStatusFilterChange: (value: string) => void;
     categoryFilter: string;
     onCategoryFilterChange: (value: string) => void;
+    listingModeFilter: string;
+    onListingModeFilterChange: (value: string) => void;
+    sortOrder: string;
+    onSortOrderChange: (value: string) => void;
     categories: Array<{ id: string; name: string }>;
     viewMode: "table" | "grid";
     onViewModeChange: (mode: "table" | "grid") => void;
@@ -31,6 +35,10 @@ export function ProductsToolbar({
     onStatusFilterChange,
     categoryFilter,
     onCategoryFilterChange,
+    listingModeFilter,
+    onListingModeFilterChange,
+    sortOrder,
+    onSortOrderChange,
     categories,
     viewMode,
     onViewModeChange,
@@ -81,15 +89,48 @@ export function ProductsToolbar({
                             </SelectContent>
                         </Select>
 
-                        {/* Category Filter - same searchable behaviour as create form */}
-                        <div className="min-w-[200px]">
+                        {/* Category Filter */}
+                        <div className="min-w-[180px]">
                             <SearchableCategorySelect
                                 categories={categories}
                                 value={categoryFilter}
                                 onChange={onCategoryFilterChange}
-                                placeholder="Search categories..."
+                                placeholder="All categories"
                             />
                         </div>
+
+                        {/* Listing Mode Filter */}
+                        <Select
+                            value={listingModeFilter === "" ? "all" : listingModeFilter}
+                            onValueChange={(value) =>
+                                onListingModeFilterChange(value === "all" ? "" : value)
+                            }
+                        >
+                            <SelectTrigger className="min-w-[150px]">
+                                <SelectValue placeholder="Listing Mode" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">Every mode</SelectItem>
+                                <SelectItem value="single">Single Layout</SelectItem>
+                                <SelectItem value="split_by_color">Split by Color</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        {/* Sort Order */}
+                        <Select
+                            value={sortOrder}
+                            onValueChange={onSortOrderChange}
+                        >
+                            <SelectTrigger className="min-w-[150px]">
+                                <SelectValue placeholder="Sort by" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="newest">Newest First</SelectItem>
+                                <SelectItem value="price_asc">Price: Low to High</SelectItem>
+                                <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                                <SelectItem value="name_asc">Name: A-Z</SelectItem>
+                            </SelectContent>
+                        </Select>
 
                         {/* Clear Filters */}
                         {hasActiveFilters && (
