@@ -36,6 +36,18 @@ class ProductVariant {
       size: json['size'] as String?,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'stock_quantity': stockQuantity,
+      'is_available': isAvailable,
+      'price': price,
+      'compare_at_price': compareAtPrice,
+      'color': color,
+      'size': size,
+    };
+  }
 }
 
 @immutable
@@ -59,6 +71,10 @@ class CategorySummary {
       slug: json['slug'] as String,
       imageUrl: json['image_url'] as String?,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'id': id, 'name': name, 'slug': slug, 'image_url': imageUrl};
   }
 }
 
@@ -121,6 +137,24 @@ class ProductWithVariants {
           .toList(growable: false),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'slug': slug,
+      'base_price': basePrice,
+      'compare_at_price': compareAtPrice,
+      'primary_image_url': primaryImageUrl,
+      'image_urls': imageUrls,
+      'created_at': createdAt.toIso8601String(),
+      'rating_average': ratingAverage,
+      'rating_count': ratingCount,
+      'categories': category?.toJson(),
+      'description': description,
+      'product_variants': variants.map((v) => v.toJson()).toList(),
+    };
+  }
 }
 
 @immutable
@@ -164,6 +198,21 @@ class BannerRow {
       productId: json['product_id'] as String?,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'subtitle': subtitle,
+      'image_url': imageUrl,
+      'mobile_image_url': mobileImageUrl,
+      'button_text': buttonText,
+      'link_type': linkType,
+      'link_url': linkUrl,
+      'categories': categorySlug != null ? {'slug': categorySlug} : null,
+      'product_id': productId,
+    };
+  }
 }
 
 @immutable
@@ -200,6 +249,18 @@ class PromotionProduct {
           .toList(growable: false),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'slug': slug,
+      'base_price': basePrice,
+      'compare_at_price': compareAtPrice,
+      'primary_image_url': primaryImageUrl,
+      'product_variants': variants.map((v) => v.toJson()).toList(),
+    };
+  }
 }
 
 @immutable
@@ -218,6 +279,10 @@ class PromotionRow {
           .map(PromotionProduct.fromJson)
           .toList(growable: false),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'id': id, 'products': products.map((p) => p.toJson()).toList()};
   }
 }
 
@@ -259,6 +324,17 @@ class ReviewSummary {
       productSlug: product?['slug'] as String?,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'rating': rating,
+      'comment': comment,
+      'created_at': createdAt.toIso8601String(),
+      'users': {'full_name': userName, 'avatar_url': userAvatarUrl},
+      'products': {'name': productName, 'slug': productSlug},
+    };
+  }
 }
 
 @immutable
@@ -291,6 +367,18 @@ class VendorSummary {
       ratingCount: (json['rating_count'] as num?)?.toInt(),
       description: json['description'] as String?,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'store_name': storeName,
+      'store_slug': slug,
+      'logo_url': logoUrl,
+      'rating_average': ratingAverage,
+      'rating_count': ratingCount,
+      'description': description,
+    };
   }
 }
 
@@ -330,4 +418,50 @@ class HomeData {
     topReviews: [],
     featuredVendors: [],
   );
+
+  Map<String, dynamic> toJson() {
+    return {
+      'banners': banners.map((e) => e.toJson()).toList(),
+      'newArrivals': newArrivals.map((e) => e.toJson()).toList(),
+      'bestSellers': bestSellers.map((e) => e.toJson()).toList(),
+      'promotions': promotions.map((e) => e.toJson()).toList(),
+      'featuredProducts': featuredProducts.map((e) => e.toJson()).toList(),
+      'trendingProducts': trendingProducts.map((e) => e.toJson()).toList(),
+      'genderMinPrices': genderMinPrices,
+      'topReviews': topReviews.map((e) => e.toJson()).toList(),
+      'featuredVendors': featuredVendors.map((e) => e.toJson()).toList(),
+    };
+  }
+
+  factory HomeData.fromJson(Map<String, dynamic> json) {
+    return HomeData(
+      banners: (json['banners'] as List? ?? [])
+          .map((e) => BannerRow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      newArrivals: (json['newArrivals'] as List? ?? [])
+          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      bestSellers: (json['bestSellers'] as List? ?? [])
+          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      promotions: (json['promotions'] as List? ?? [])
+          .map((e) => PromotionRow.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      featuredProducts: (json['featuredProducts'] as List? ?? [])
+          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      trendingProducts: (json['trendingProducts'] as List? ?? [])
+          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      genderMinPrices: (json['genderMinPrices'] as Map? ?? {}).map(
+        (k, v) => MapEntry(k.toString(), (v as num).toDouble()),
+      ),
+      topReviews: (json['topReviews'] as List? ?? [])
+          .map((e) => ReviewSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      featuredVendors: (json['featuredVendors'] as List? ?? [])
+          .map((e) => VendorSummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
 }

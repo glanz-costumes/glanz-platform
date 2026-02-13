@@ -24,6 +24,9 @@ Future<void> main() async {
 
   // Initialize Hive for a "good local db" experience as requested
   await Hive.initFlutter();
+  await Hive.openBox('home_cache');
+  await Hive.openBox('category_cache');
+  await Hive.openBox('cart_cache'); // Proactive for cart too
 
   // Initialize Supabase (shared backend with web-customer)
   await Supabase.initialize(
