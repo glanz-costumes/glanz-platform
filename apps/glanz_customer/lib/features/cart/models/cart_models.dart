@@ -4,59 +4,28 @@ import '../../home/models/home_models.dart';
 
 @immutable
 class Cart {
-  final String id;
   final String userId;
   final List<CartItem> items;
-  final double? total; // Optional, might be calculated on client or server
+  final double? total;
 
-  const Cart({
-    required this.id,
-    required this.userId,
-    required this.items,
-    this.total,
-  });
+  const Cart({required this.userId, required this.items, this.total});
 
-  factory Cart.fromJson(Map<String, dynamic> json) {
-    return Cart(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      items:
-          (json['cart_items'] as List<dynamic>?)
-              ?.map((e) => CartItem.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
-      total: _calculateTotal(json['cart_items']),
-    );
+  factory Cart.fromJson(String userId, List<dynamic> itemsJson) {
+    final items = itemsJson
+        .map((e) => CartItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    return Cart(userId: userId, items: items, total: _calculateTotal(items));
   }
 
-  // Helper to calc total if not provided by DB view
-  static double _calculateTotal(List<dynamic>? items) {
-    if (items == null) return 0.0;
-    double sum = 0;
-    for (final item in items) {
-      // Assuming item has variant data populated
-      final quantity = item['quantity'] as int;
-      final variant = item['product_variants'];
-      if (variant != null) {
-        final price = (variant['price'] as num).toDouble();
-        sum += price * quantity;
-      }
-    }
-    return sum;
-  }
-
-  double get calculatedTotal {
+  static double _calculateTotal(List<CartItem> items) {
     return items.fold(0, (sum, item) => sum + (item.price * item.quantity));
   }
 
-  Cart copyWith({
-    String? id,
-    String? userId,
-    List<CartItem>? items,
-    double? total,
-  }) {
+  double get calculatedTotal => _calculateTotal(items);
+
+  Cart copyWith({String? userId, List<CartItem>? items, double? total}) {
     return Cart(
-      id: id ?? this.id,
       userId: userId ?? this.userId,
       items: items ?? this.items,
       total: total ?? this.total,

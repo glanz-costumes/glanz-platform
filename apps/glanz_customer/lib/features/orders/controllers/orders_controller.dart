@@ -12,11 +12,11 @@ final ordersControllerProvider =
     AsyncNotifierProvider<OrdersController, List<Order>>(OrdersController.new);
 
 class OrdersController extends AsyncNotifier<List<Order>> {
-  late final OrderRepository _repository;
+  late OrderRepository _repository;
 
   @override
   Future<List<Order>> build() async {
-    _repository = ref.read(orderRepositoryProvider);
+    _repository = ref.watch(orderRepositoryProvider);
     return _fetchOrders();
   }
 

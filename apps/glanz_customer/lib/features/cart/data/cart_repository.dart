@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/cart_models.dart';
 
 class CartRepository {
@@ -6,56 +7,35 @@ class CartRepository {
 
   CartRepository(this._client);
 
-  // Fetch the active cart for the user
+  // Fetch the items for the user's cart
   Future<Cart?> getCart() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return null;
 
     try {
-      // 1. Get or create cart
-      // We assume a 'carts' table exists.
-      // If not exists, we might need to create one.
-      // This query tries to find an open cart.
-      final cartResponse = await _client
-          .from('carts')
-          .select('*, cart_items(*, product_variants(*, products(*)))')
-          .eq('user_id', userId)
-          .maybeSingle(); // fetch single cart
+      final cartItems = await _client
+          .from('cart_items')
+          .select('*, product_variants(*, products(*))')
+          .eq('user_id', userId);
 
-      if (cartResponse == null) {
-        // Create a new cart if none exists
-        final newCart = await _client
-            .from('carts')
-            .insert({'user_id': userId})
-            .select()
-            .single();
-
-        // Return empty cart object
-        return Cart(id: newCart['id'], userId: userId, items: []);
-      }
-
-      return Cart.fromJson(cartResponse);
+      return Cart.fromJson(userId, cartItems);
     } catch (e) {
-      // If error (e.g. table doesn't exist or network), rethrow or return null
-      // For now we assume standard setup
       rethrow;
     }
   }
 
   // Add item to cart
   Future<void> addToCart({
-    required String cartId,
+    required String userId,
+    required String productId,
     required String variantId,
     required int quantity,
   }) async {
-    // Check if item already exists in cart, if so update quantity
-    // Or we can use upsert if we have a constraint on (cart_id, variant_id)
-
     // First, check for existing item
     final existingItem = await _client
         .from('cart_items')
         .select()
-        .eq('cart_id', cartId)
+        .eq('user_id', userId)
         .eq('variant_id', variantId)
         .maybeSingle();
 
@@ -67,7 +47,8 @@ class CartRepository {
           .eq('id', existingItem['id']);
     } else {
       await _client.from('cart_items').insert({
-        'cart_id': cartId,
+        'user_id': userId,
+        'product_id': productId,
         'variant_id': variantId,
         'quantity': quantity,
       });
@@ -92,7 +73,7 @@ class CartRepository {
     await _client.from('cart_items').delete().eq('id', itemId);
   }
 
-  Future<void> clearCart(String cartId) async {
-    await _client.from('cart_items').delete().eq('cart_id', cartId);
+  Future<void> clearCart(String userId) async {
+    await _client.from('cart_items').delete().eq('user_id', userId);
   }
 }

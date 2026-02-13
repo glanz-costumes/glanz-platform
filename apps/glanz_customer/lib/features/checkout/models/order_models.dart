@@ -35,12 +35,12 @@ class OrderAddress {
 
 @immutable
 class OrderInput {
-  final String cartId;
+  final String userId;
   final OrderAddress address;
   final String paymentMethod; // e.g. 'cod'
 
   const OrderInput({
-    required this.cartId,
+    required this.userId,
     required this.address,
     required this.paymentMethod,
   });

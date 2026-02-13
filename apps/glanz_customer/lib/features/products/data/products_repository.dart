@@ -225,4 +225,45 @@ class ProductsRepository {
       return [];
     }
   }
+
+  Future<bool> submitReview({
+    required String productId,
+    required int rating,
+    required String title,
+    required String comment,
+    String? orderId,
+  }) async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return false;
+
+      final reviewData = {
+        'product_id': productId,
+        'customer_id': user.id,
+        'rating': rating,
+        'title': title,
+        'comment': comment,
+        'is_approved': true, // Auto-approve for now like web code snippet
+        'is_verified_purchase': orderId != null,
+      };
+
+      if (orderId != null) {
+        reviewData['order_id'] = orderId;
+      }
+
+      await _client
+          .from('reviews')
+          .upsert(
+            reviewData,
+            onConflict: orderId != null
+                ? 'order_id, product_id, customer_id'
+                : 'product_id, customer_id',
+          );
+
+      return true;
+    } catch (e) {
+      debugPrint('Error submitReview: $e');
+      return false;
+    }
+  }
 }

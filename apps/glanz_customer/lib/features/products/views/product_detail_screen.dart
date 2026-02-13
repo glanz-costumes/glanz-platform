@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
@@ -12,6 +13,7 @@ import '../widgets/product_gallery.dart';
 import '../widgets/product_horizontal_list.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/size_chart_sheet.dart';
+import '../widgets/write_review_sheet.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({super.key, required this.product});
@@ -108,8 +110,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           }
         });
       }
-    } catch (e) {
-      debugPrint('Error fetching full product details: $e');
+    } catch (e, stack) {
+      debugPrint('Error in _fetchFullDetails: $e');
+      debugPrint(stack.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -119,12 +122,30 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     }
   }
 
+  Future<void> _fetchReviews() async {
+    try {
+      final repo = ref.read(productsRepositoryProvider);
+      final results = await repo.getProductReviews(_product.id);
+      if (mounted) {
+        setState(() {
+          _reviews = results;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching reviews: $e');
+    }
+  }
+
   void _addToCart() {
     if (_selectedVariant == null) return;
 
     ref
         .read(cartControllerProvider.notifier)
-        .addItem(variantId: _selectedVariant!.id, quantity: 1);
+        .addItem(
+          productId: _product.id,
+          variantId: _selectedVariant!.id,
+          quantity: 1,
+        );
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -220,6 +241,43 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       ),
                     ),
                   const SizedBox(height: 8),
+                  // Rating Row (Always visible like Web)
+                  Row(
+                    children: [
+                      Row(
+                        children: List.generate(
+                          5,
+                          (i) => Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: i < (product.ratingAverage ?? 0).floor()
+                                ? Colors.amber
+                                : Colors.grey.shade200,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if ((product.ratingCount ?? 0) > 0)
+                        Text(
+                          '${product.ratingAverage!.toStringAsFixed(1)} • ${product.ratingCount} Reviews',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade600,
+                          ),
+                        )
+                      else
+                        Text(
+                          'No reviews yet',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
                   // Title
                   Text(
@@ -274,42 +332,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ),
                       ],
                       const Spacer(),
-                      if (product.ratingAverage != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                product.ratingAverage!.toStringAsFixed(1),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green.shade700,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                Icons.star,
-                                size: 16,
-                                color: Colors.green.shade700,
-                              ),
-                              if (product.ratingCount != null)
-                                Text(
-                                  ' (${product.ratingCount})',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.green.shade700,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -425,12 +447,35 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   // Reviews
                   ReviewsSection(
                     reviews: _reviews,
+                    productId: product.id,
                     productName: product.name,
                     onViewAll: () {
-                      // Navigate to full reviews page
+                      // Navigate to full reviews page - could be a future feature
                     },
                     onWriteReview: () {
-                      // Navigate to write review
+                      final user = ref
+                          .read(authControllerProvider)
+                          .asData
+                          ?.value;
+                      if (user == null) {
+                        context.push('/auth/sign-in');
+                        return;
+                      }
+
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => WriteReviewSheet(
+                          productId: product.id,
+                          productName: product.name,
+                        ),
+                      ).then((success) {
+                        if (success == true) {
+                          // Refresh reviews
+                          _fetchReviews();
+                        }
+                      });
                     },
                   ),
 

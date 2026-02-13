@@ -49,4 +49,12 @@ class AuthRepository {
   }) async {
     await _auth.verifyOTP(token: token, type: type, email: email);
   }
+
+  Future<void> signInWithGoogle() async {
+    // Placeholder for Google Sign In
+    // Implementation would involve:
+    // 1. Using google_sign_in package to get idToken
+    // 2. Calling _auth.signInWithIdToken(provider: OAuthProvider.google, idToken: idToken)
+    throw UnimplementedError('Google Sign In is not yet implemented');
+  }
 }

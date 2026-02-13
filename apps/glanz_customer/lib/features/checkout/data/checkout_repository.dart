@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/order_models.dart';
 
 class CheckoutRepository {
@@ -18,7 +19,7 @@ class CheckoutRepository {
     final cartItemsResponse = await _client
         .from('cart_items')
         .select('*, product_variants(*)')
-        .eq('cart_id', input.cartId);
+        .eq('user_id', userId);
 
     final cartItems = List<Map<String, dynamic>>.from(cartItemsResponse);
     if (cartItems.isEmpty) throw Exception('Cart is empty');
@@ -60,7 +61,7 @@ class CheckoutRepository {
     await _client.from('order_items').insert(orderItemsData);
 
     // 5. Clear Cart Items
-    await _client.from('cart_items').delete().eq('cart_id', input.cartId);
+    await _client.from('cart_items').delete().eq('user_id', input.userId);
 
     return Order.fromJson(orderResponse);
   }

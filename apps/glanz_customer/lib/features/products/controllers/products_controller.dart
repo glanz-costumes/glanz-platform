@@ -109,7 +109,7 @@ final productsControllerProvider =
     );
 
 class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
-  late final ProductsRepository _repository;
+  late ProductsRepository _repository;
 
   // We store the filter used for current fetch to support loadMore correctly
   // (though loadMore should use the LATEST filter if we want consistency,

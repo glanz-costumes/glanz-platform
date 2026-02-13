@@ -37,14 +37,36 @@ final _shellNavigatorAccountKey = GlobalKey<NavigatorState>(
   debugLabel: 'shellAccount',
 );
 
+/// A [Listenable] that notifies [GoRouter] when the [authControllerProvider] changes.
+/// This prevents [GoRouter] from being recreated by Riverpod while still triggering redirects.
+class RouterListenable extends ChangeNotifier {
+  RouterListenable(Ref ref) {
+    _subscription = ref.listen(authControllerProvider, (previous, next) {
+      if (previous?.asData?.value != next.asData?.value) {
+        notifyListeners();
+      }
+    });
+  }
+
+  late final ProviderSubscription _subscription;
+
+  @override
+  void dispose() {
+    _subscription.close();
+    super.dispose();
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authControllerProvider);
+  final listenable = RouterListenable(ref);
+  ref.onDispose(() => listenable.dispose());
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/',
-    refreshListenable: null,
+    refreshListenable: listenable,
     redirect: (context, state) {
+      final authState = ref.read(authControllerProvider);
       final isLoggedIn = authState.asData?.value != null;
       final isAuthRoute = state.uri.path.startsWith('/auth');
 
@@ -54,9 +76,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state.uri.path.startsWith('/orders') ||
           (state.uri.path.startsWith('/wishlist') &&
               state.uri.path != '/wishlist');
-      // Wishlist view might be protected if fetching specific user data,
-      // but let's assume valid to show empty/login prompt if not logged in?
-      // For consistency with other features, let's protect wishlist fully if it's user-specific.
 
       if (isProtectedRoute && !isLoggedIn) {
         return '/auth/sign-in';
@@ -166,10 +185,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Auth Routes
       GoRoute(
         path: '/auth',
-        redirect: (context, state) => '/auth/sign-in',
+        redirect: (context, state) {
+          if (state.uri.path == '/auth') return '/auth/sign-in';
+          return null;
+        },
         routes: [
           GoRoute(
             path: 'sign-in',

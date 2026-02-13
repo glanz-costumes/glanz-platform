@@ -10,7 +10,7 @@ final authControllerProvider = AsyncNotifierProvider<AuthController, User?>(
 );
 
 class AuthController extends AsyncNotifier<User?> {
-  late final AuthRepository _authRepository;
+  late AuthRepository _authRepository;
 
   @override
   FutureOr<User?> build() {
@@ -26,14 +26,43 @@ class AuthController extends AsyncNotifier<User?> {
     return _authRepository.currentUser;
   }
 
+  Future<void> signOut() async {
+    await _authRepository.signOut();
+  }
+
+  String _mapAuthError(Object error) {
+    final message = error.toString().toLowerCase();
+
+    if (message.contains('invalid login credentials') ||
+        message.contains('invalid email or password')) {
+      return "Invalid email or password. Please check your credentials. If you don't have an account, please sign up first.";
+    } else if (message.contains('email not confirmed') ||
+        message.contains('email_not_confirmed')) {
+      return "Please verify your email address before signing in. Check your inbox for the verification email.";
+    } else if (message.contains('too many requests') ||
+        message.contains('rate_limit')) {
+      return "Too many login attempts. Please wait a few minutes and try again.";
+    } else if (message.contains('network') ||
+        message.contains('socketexception')) {
+      return "Network error. Please check your internet connection and try again.";
+    }
+
+    // Default Supabase error message if available
+    if (error is AuthException) {
+      return error.message;
+    }
+
+    return "An unexpected error occurred. Please try again.";
+  }
+
   Future<bool> signIn({required String email, required String password}) async {
     state = const AsyncValue.loading();
     try {
       await _authRepository.signInWithPassword(email, password);
-      // State sync is handled by the listener in build()
       return true;
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      final mappedError = _mapAuthError(e);
+      state = AsyncValue.error(mappedError, st);
       return false;
     }
   }
@@ -48,13 +77,10 @@ class AuthController extends AsyncNotifier<User?> {
       await _authRepository.signUp(email, password, data: data);
       return true;
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      final mappedError = _mapAuthError(e);
+      state = AsyncValue.error(mappedError, st);
       return false;
     }
-  }
-
-  Future<void> signOut() async {
-    await _authRepository.signOut();
   }
 
   Future<bool> sendResetPasswordEmail(
@@ -67,11 +93,11 @@ class AuthController extends AsyncNotifier<User?> {
         email,
         redirectTo: redirectTo,
       );
-      // We don't necessarily update state here as user might not be logged in
       state = AsyncValue.data(_authRepository.currentUser);
       return true;
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      final mappedError = _mapAuthError(e);
+      state = AsyncValue.error(mappedError, st);
       return false;
     }
   }
@@ -82,7 +108,8 @@ class AuthController extends AsyncNotifier<User?> {
       await _authRepository.updateUser(UserAttributes(password: newPassword));
       return true;
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      final mappedError = _mapAuthError(e);
+      state = AsyncValue.error(mappedError, st);
       return false;
     }
   }
@@ -90,9 +117,20 @@ class AuthController extends AsyncNotifier<User?> {
   Future<void> refreshUser() async {
     try {
       await _authRepository.refreshSession();
-      // State listener will handle the update
     } catch (e) {
-      // Handle refresh error silently or update state if critical
+      // Silent
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    state = const AsyncValue.loading();
+    try {
+      await _authRepository.signInWithGoogle();
+      return true;
+    } catch (e, st) {
+      final mappedError = _mapAuthError(e);
+      state = AsyncValue.error(mappedError, st);
+      return false;
     }
   }
 }

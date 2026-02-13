@@ -13,11 +13,11 @@ final checkoutControllerProvider =
     AsyncNotifierProvider<CheckoutController, void>(CheckoutController.new);
 
 class CheckoutController extends AsyncNotifier<void> {
-  late final CheckoutRepository _repository;
+  late CheckoutRepository _repository;
 
   @override
   Future<void> build() async {
-    _repository = ref.read(checkoutRepositoryProvider);
+    _repository = ref.watch(checkoutRepositoryProvider);
   }
 
   Future<void> placeOrder({
@@ -32,7 +32,7 @@ class CheckoutController extends AsyncNotifier<void> {
       }
 
       final input = OrderInput(
-        cartId: cartState.id,
+        userId: cartState.userId,
         address: address,
         paymentMethod: paymentMethod,
       );
