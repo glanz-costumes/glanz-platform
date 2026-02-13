@@ -107,33 +107,94 @@ class SizeChartSheet extends StatelessWidget {
   }
 
   Widget _buildTable(BuildContext context) {
-    // Assuming the first row contains headers or keys
-    if (product.sizeChartTable!.isEmpty) return const SizedBox.shrink();
+    if (product.sizeChartTable == null || product.sizeChartTable!.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-    final headers = product.sizeChartTable!.first.keys.toList();
+    final columns = product.sizeChartColumns ?? [];
+    final List<String> headerLabels;
+    final List<String> headerKeys;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        border: TableBorder.all(color: Colors.grey.shade200),
-        headingRowColor: MaterialStateProperty.all(Colors.grey.shade50),
-        columns: headers
-            .map(
-              (h) => DataColumn(
-                label: Text(
-                  h.toUpperCase(),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            )
-            .toList(),
-        rows: product.sizeChartTable!.map((row) {
-          return DataRow(
-            cells: headers
-                .map((h) => DataCell(Text(row[h]?.toString() ?? '-')))
-                .toList(),
-          );
-        }).toList(),
+    if (columns.isNotEmpty) {
+      headerLabels = columns.map((c) => (c['label'] as String?) ?? '').toList();
+      headerKeys = columns.map((c) => (c['key'] as String?) ?? '').toList();
+    } else {
+      headerKeys = product.sizeChartTable!.first.keys.toList();
+      headerLabels = headerKeys.map((k) => k.toUpperCase()).toList();
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Table(
+          border: TableBorder(
+            horizontalInside: BorderSide(color: Colors.grey.shade100),
+            verticalInside: BorderSide(color: Colors.grey.shade100),
+          ),
+          columnWidths: {
+            0: const IntrinsicColumnWidth(), // SIZE column
+            for (int i = 0; i < headerKeys.length; i++)
+              i + 1: const FlexColumnWidth(),
+          },
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
+            // Header Row
+            TableRow(
+              decoration: BoxDecoration(color: Colors.grey.shade50),
+              children: [
+                _buildHeaderCell('SIZE'),
+                ...headerLabels.map((l) => _buildHeaderCell(l)),
+              ],
+            ),
+            // Data Rows
+            ...product.sizeChartTable!.map((row) {
+              return TableRow(
+                children: [
+                  _buildDataCell(row['size']?.toString() ?? '-', isBold: true),
+                  ...headerKeys.map(
+                    (k) => _buildDataCell(row[k]?.toString() ?? '-'),
+                  ),
+                ],
+              );
+            }).toList(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderCell(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      child: Text(
+        text.toUpperCase(),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 10,
+          letterSpacing: 1.1,
+          color: Colors.black87,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataCell(String text, {bool isBold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+          fontSize: 12,
+          color: Colors.black,
+        ),
       ),
     );
   }

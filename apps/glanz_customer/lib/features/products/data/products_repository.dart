@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../home/models/home_models.dart';
@@ -108,7 +109,9 @@ class ProductsRepository {
       if (response == null) return null;
 
       return ProductWithVariants.fromJson(response);
-    } catch (_) {
+    } catch (e, stack) {
+      debugPrint('Error in getProductBySlug: $e');
+      debugPrint(stack.toString());
       return null;
     }
   }

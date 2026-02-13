@@ -112,6 +112,7 @@ class ProductWithVariants {
   final String? vendorId;
   final String? sizeChartUrl;
   final List<Map<String, dynamic>>? sizeChartTable;
+  final List<Map<String, dynamic>>? sizeChartColumns;
   final String? sizeChartGuidelines;
   final String? metaTitle;
   final String? metaDescription;
@@ -134,6 +135,7 @@ class ProductWithVariants {
     this.sizeChartUrl,
     this.sizeChartTable,
     this.sizeChartGuidelines,
+    this.sizeChartColumns,
     this.metaTitle,
     this.metaDescription,
   });
@@ -167,9 +169,12 @@ class ProductWithVariants {
       vendorId: json['vendor_id'] as String?,
       sizeChartUrl: json['size_chart_url'] as String?,
       sizeChartTable: (json['size_chart_table'] as List?)
-          ?.cast<Map<String, dynamic>>()
+          ?.map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
       sizeChartGuidelines: json['size_chart_guidelines'] as String?,
+      sizeChartColumns: (json['size_chart_columns'] as List?)
+          ?.map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
       metaTitle: json['meta_title'] as String?,
       metaDescription: json['meta_description'] as String?,
     );
