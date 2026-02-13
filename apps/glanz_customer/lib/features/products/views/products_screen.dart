@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,90 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
 import '../controllers/products_controller.dart';
+import 'category_shimmer.dart';
 import 'product_detail_screen.dart';
+
+// Combined data class for parallel fetching
+class CategoryPageData {
+  final CategorySummary? category;
+  final List<CategorySummary> subcategories;
+  final List<ProductWithVariants> products;
+  final bool isFallback; // Added to indicate if products are recommendations
+
+  CategoryPageData({
+    this.category,
+    this.subcategories = const [],
+    this.products = const [],
+    this.isFallback = false,
+  });
+}
+
+// Provider to fetch all category page data in parallel
+final categoryPageDataProvider = FutureProvider.autoDispose
+    .family<CategoryPageData, ProductFilter>((ref, filter) async {
+      // Keep the provider alive for 5 minutes to allow instant back navigation
+      // and reduce redundant fetches when switching between tabs
+      ref.keepAlive();
+
+      final repository = ref.watch(productsRepositoryProvider);
+      final categorySlug = filter.categorySlug;
+
+      if (categorySlug == null) {
+        // Default products view logic (no category context)
+        final products = await repository.getProducts(
+          searchQuery: filter.searchQuery,
+          categorySlug: null,
+          gender: filter.gender,
+          minPrice: filter.minPrice,
+          maxPrice: filter.maxPrice,
+          sortOrder: filter.sortOrder,
+        );
+        return CategoryPageData(products: products);
+      }
+
+      // Parallel fetching for category view
+      final results = await Future.wait([
+        repository.getCategoryBySlug(categorySlug),
+        repository.getProducts(
+          searchQuery: filter.searchQuery,
+          categorySlug: categorySlug,
+          gender: filter.gender,
+          minPrice: filter.minPrice,
+          maxPrice: filter.maxPrice,
+          sortOrder: filter.sortOrder,
+        ),
+      ]);
+
+      final category = results[0] as CategorySummary?;
+      List<CategorySummary> subcategories = [];
+      List<ProductWithVariants> products =
+          results[1] as List<ProductWithVariants>;
+      bool isFallback = false;
+
+      if (category != null) {
+        // Fetch subcategories only if category exists
+        subcategories = await repository.getSubcategories(category.id);
+      }
+
+      // Fallback Logic: If category is empty, fetch recommendations
+      // Only apply fallback if we are in category view and no other filters are active
+      // (to avoid confusing users who might be filtering for a specific price/gender)
+      if (products.isEmpty &&
+          filter.searchQuery == null &&
+          filter.gender == null &&
+          filter.minPrice == null &&
+          filter.maxPrice == null) {
+        products = await repository.getFeaturedProducts();
+        isFallback = true;
+      }
+
+      return CategoryPageData(
+        category: category,
+        subcategories: subcategories,
+        products: products,
+        isFallback: isFallback,
+      );
+    });
 
 class ProductsScreen extends ConsumerWidget {
   const ProductsScreen({super.key});
@@ -20,7 +104,7 @@ class ProductsScreen extends ConsumerWidget {
     final categorySlug = state.uri.queryParameters['category'];
     final gender = state.uri.queryParameters['gender'];
 
-    // Use a post-frame callback to update the filter to avoid build-time state changes
+    // Post-frame callback to sync provider state with URL params
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final currentFilter = ref.read(productFilterProvider);
       bool changed = false;
@@ -41,97 +125,306 @@ class ProductsScreen extends ConsumerWidget {
     });
 
     final filter = ref.watch(productFilterProvider);
-    final productsAsync = ref.watch(productsControllerProvider);
+    final pageDataAsync = ref.watch(categoryPageDataProvider(filter));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Products'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () {
-              // TODO: Show filter sheet
-              _showFilterSheet(context, ref, filter);
-            },
-          ),
-          Consumer(
-            builder: (context, ref, child) {
-              final cartAsync = ref.watch(cartControllerProvider);
-              final count = cartAsync.asData?.value?.items.length ?? 0;
-
-              return IconButton(
-                icon: Badge(
-                  isLabelVisible: count > 0,
-                  label: Text('$count'),
-                  child: const Icon(Icons.shopping_cart_outlined),
+      appBar: filter.categorySlug == null
+          ? AppBar(
+              title: const Text('Products'),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.filter_list),
+                  onPressed: () => _showFilterSheet(context, ref, filter),
                 ),
-                onPressed: () {
-                  context.go(CartScreen.routeName);
-                },
-              );
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
+                _buildCartButton(ref),
+                const SizedBox(width: 8),
+              ],
+            )
+          : null,
+      body: pageDataAsync.when(
+        loading: () => const CategoryShimmer(),
+        error: (err, st) => Center(child: Text('Error: $err')),
+        data: (data) {
+          if (filter.categorySlug != null) {
+            return _buildCategoryBody(context, ref, data, filter);
+          } else {
+            return _buildDefaultBody(data.products, ref);
+          }
+        },
       ),
-      body: Column(
-        children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search products...',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+    );
+  }
+
+  Widget _buildCartButton(WidgetRef ref) {
+    return Consumer(
+      builder: (context, ref, child) {
+        final cartAsync = ref.watch(cartControllerProvider);
+        final count = cartAsync.asData?.value?.items.length ?? 0;
+
+        return IconButton(
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            child: const Icon(Icons.shopping_cart_outlined),
+          ),
+          onPressed: () => context.go(CartScreen.routeName),
+        );
+      },
+    );
+  }
+
+  Widget _buildDefaultBody(List<ProductWithVariants> products, WidgetRef ref) {
+    return Column(
+      children: [
+        _buildSearchBar(ref),
+        Expanded(
+          child: products.isEmpty
+              ? const Center(child: Text('No products found'))
+              : _buildProductGrid(products, ref),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryBody(
+    BuildContext context,
+    WidgetRef ref,
+    CategoryPageData data,
+    ProductFilter filter,
+  ) {
+    if (data.category == null) {
+      return const Center(child: Text('Category not found'));
+    }
+
+    return NestedScrollView(
+      headerSliverBuilder: (context, innerBoxIsScrolled) {
+        return [
+          SliverAppBar(
+            expandedHeight: 200,
+            floating: false,
+            pinned: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.filter_list, color: Colors.white),
+                onPressed: () => _showFilterSheet(context, ref, filter),
+              ),
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(iconTheme: const IconThemeData(color: Colors.white)),
+                child: _buildCartButton(ref),
+              ),
+              const SizedBox(width: 8),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(
+                data.category!.name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                  shadows: [
+                    Shadow(
+                      offset: Offset(0, 1),
+                      blurRadius: 3.0,
+                      color: Colors.black,
+                    ),
+                  ],
                 ),
               ),
-              onSubmitted: (value) {
-                ref
-                    .read(productFilterProvider.notifier)
-                    .updateSearchQuery(value);
-              },
+              background: _buildBannerBackground(context, data.category!),
             ),
           ),
-
-          // Product List
-          Expanded(
-            child: productsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, st) => Center(child: Text('Error: $err')),
-              data: (products) {
-                if (products.isEmpty) {
-                  return const Center(child: Text('No products found'));
-                }
-
-                return NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    if (notification is ScrollEndNotification &&
-                        notification.metrics.extentAfter == 0) {
-                      // Load more
-                      ref.read(productsControllerProvider.notifier).loadMore();
-                    }
-                    return false;
-                  },
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 0.7,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                        ),
-                    itemCount: products.length,
-                    itemBuilder: (context, index) {
-                      final product = products[index];
-                      return _ProductCard(product: product);
-                    },
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SubcategoryChips(
+                  subcategories: data.subcategories,
+                  currentSlug: filter.categorySlug,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                );
-              },
+                  child: Row(
+                    children: [
+                      // Show "Recommended for you" if fallback, otherwise product count
+                      if (data.isFallback)
+                        Text(
+                          'Recommended for you',
+                          style: TextStyle(
+                            fontSize: 16, // Larger font for section header
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        )
+                      else
+                        Text(
+                          '${data.products.length} Products',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade600,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      if (!data.isFallback && filter.sortOrder != 'newest') ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            _getSortLabel(filter.sortOrder),
+                            style: const TextStyle(fontSize: 10),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (data.isFallback)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      'No products found in this category yet.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
+        ];
+      },
+      body: data.products.isEmpty
+          ? _buildEmptyState(context, ref)
+          : _buildProductGrid(data.products, ref),
+    );
+  }
+
+  Widget _buildBannerBackground(
+    BuildContext context,
+    CategorySummary category,
+  ) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (category.bannerUrl != null || category.imageUrl != null)
+          CachedNetworkImage(
+            imageUrl: category.bannerUrl ?? category.imageUrl!,
+            fit: BoxFit.cover,
+          )
+        else
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Theme.of(context).primaryColor,
+                  Theme.of(context).primaryColor.withValues(alpha: 0.7),
+                ],
+              ),
+            ),
+          ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.black54],
+            ),
+          ),
+        ),
+        if (category.description != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Text(
+              category.description!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSearchBar(WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: TextField(
+        decoration: InputDecoration(
+          hintText: 'Search products...',
+          prefixIcon: const Icon(Icons.search),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        onSubmitted: (value) {
+          ref.read(productFilterProvider.notifier).updateSearchQuery(value);
+        },
+      ),
+    );
+  }
+
+  Widget _buildProductGrid(List<ProductWithVariants> products, WidgetRef ref) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification is ScrollEndNotification &&
+            notification.metrics.extentAfter == 0) {
+          ref.read(productsControllerProvider.notifier).loadMore();
+        }
+        return false;
+      },
+      child: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 0.7,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+        ),
+        itemCount: products.length,
+        itemBuilder: (context, index) {
+          return _ProductCard(product: products[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, WidgetRef ref) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off, size: 64, color: Colors.grey.shade300),
+          const SizedBox(height: 16),
+          Text(
+            'No products here yet',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Try checking back later!',
+            style: TextStyle(color: Colors.grey),
           ),
         ],
       ),
@@ -146,6 +439,59 @@ class ProductsScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       builder: (_) => _FilterSheet(currentFilter: currentFilter),
+    );
+  }
+
+  String _getSortLabel(String sortOrder) {
+    switch (sortOrder) {
+      case 'price_asc':
+        return 'Price: Low to High';
+      case 'price_desc':
+        return 'Price: High to Low';
+      case 'newest':
+      default:
+        return 'Newest';
+    }
+  }
+}
+
+class _SubcategoryChips extends StatelessWidget {
+  const _SubcategoryChips({
+    required this.subcategories,
+    required this.currentSlug,
+  });
+
+  final List<CategorySummary> subcategories;
+  final String? currentSlug;
+
+  @override
+  Widget build(BuildContext context) {
+    if (subcategories.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      height: 60,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        scrollDirection: Axis.horizontal,
+        itemCount: subcategories.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final sub = subcategories[index];
+          final isSelected = currentSlug == sub.slug;
+          return ChoiceChip(
+            label: Text(sub.name),
+            selected: isSelected,
+            onSelected: (selected) {
+              if (selected) {
+                context.pushNamed(
+                  ProductsScreen.routeName,
+                  queryParameters: {'category': sub.slug},
+                );
+              }
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -180,8 +526,8 @@ class _ProductCard extends StatelessWidget {
                   width: double.infinity,
                   clipBehavior: Clip.antiAlias,
                   child: product.primaryImageUrl != null
-                      ? Image.network(
-                          product.primaryImageUrl!,
+                      ? CachedNetworkImage(
+                          imageUrl: product.primaryImageUrl!,
                           fit: BoxFit.cover,
                         )
                       : const Center(

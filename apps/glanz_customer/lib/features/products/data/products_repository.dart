@@ -21,7 +21,7 @@ class ProductsRepository {
       dynamic query = _client
           .from('products')
           .select(
-            '*, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           );
 
       // Base filters
@@ -110,6 +110,116 @@ class ProductsRepository {
       return ProductWithVariants.fromJson(response);
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<CategorySummary?> getCategoryBySlug(String slug) async {
+    try {
+      final response = await _client
+          .from('categories')
+          .select('id, name, slug, image_url, banner_url, description')
+          .eq('slug', slug)
+          .maybeSingle();
+
+      if (response == null) return null;
+
+      return CategorySummary.fromJson(response);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<CategorySummary>> getSubcategories(String parentId) async {
+    try {
+      final response = await _client
+          .from('categories')
+          .select('id, name, slug, image_url')
+          .eq('parent_id', parentId)
+          .order('name');
+
+      return (response as List)
+          .map((e) => CategorySummary.fromJson(e))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<ProductWithVariants>> getFeaturedProducts({int limit = 8}) async {
+    try {
+      // Logic mirrors web: if no 'featured' products found, fallback to 'newest'
+      // Since we don't have 'is_featured' filter in getProducts yet, we use 'newest'
+      // as the default "featured" strategy for now.
+      return getProducts(sortOrder: 'newest', limit: limit);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<ProductWithVariants>> getRelatedProducts({
+    required String categoryId,
+    required String excludeId,
+    int limit = 4,
+  }) async {
+    try {
+      final response = await _client
+          .from('products')
+          .select(
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+          )
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .eq('category_id', categoryId)
+          .neq('id', excludeId)
+          .gt('product_variants.stock_quantity', 0)
+          .limit(limit);
+
+      return (response as List)
+          .map((e) => ProductWithVariants.fromJson(e))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<ProductWithVariants>> getVendorProducts({
+    required String vendorId,
+    required String excludeId,
+    int limit = 4,
+  }) async {
+    try {
+      final response = await _client
+          .from('products')
+          .select(
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+          )
+          .eq('is_active', true)
+          .eq('is_deleted', false)
+          .eq('vendor_id', vendorId)
+          .neq('id', excludeId)
+          .gt('product_variants.stock_quantity', 0)
+          .limit(limit);
+
+      return (response as List)
+          .map((e) => ProductWithVariants.fromJson(e))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<ProductReview>> getProductReviews(String productId) async {
+    try {
+      // Assuming 'reviews' table exists based on web analysis
+      final response = await _client
+          .from('reviews')
+          .select('*, users(full_name, avatar_url)')
+          .eq('product_id', productId)
+          .order('created_at', ascending: false);
+
+      return (response as List).map((e) => ProductReview.fromJson(e)).toList();
+    } catch (_) {
+      return [];
     }
   }
 }

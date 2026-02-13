@@ -62,7 +62,12 @@ class CategorySummary {
     required this.name,
     required this.slug,
     this.imageUrl,
+    this.bannerUrl,
+    this.description,
   });
+
+  final String? bannerUrl;
+  final String? description;
 
   factory CategorySummary.fromJson(Map<String, dynamic> json) {
     return CategorySummary(
@@ -70,11 +75,20 @@ class CategorySummary {
       name: json['name'] as String,
       slug: json['slug'] as String,
       imageUrl: json['image_url'] as String?,
+      bannerUrl: json['banner_url'] as String?,
+      description: json['description'] as String?,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'id': id, 'name': name, 'slug': slug, 'image_url': imageUrl};
+    return {
+      'id': id,
+      'name': name,
+      'slug': slug,
+      'image_url': imageUrl,
+      'banner_url': bannerUrl,
+      'description': description,
+    };
   }
 }
 
@@ -94,6 +108,14 @@ class ProductWithVariants {
   final String? description;
   final List<ProductVariant> variants;
 
+  // New fields for product details
+  final String? vendorId;
+  final String? sizeChartUrl;
+  final List<Map<String, dynamic>>? sizeChartTable;
+  final String? sizeChartGuidelines;
+  final String? metaTitle;
+  final String? metaDescription;
+
   const ProductWithVariants({
     required this.id,
     required this.name,
@@ -108,6 +130,12 @@ class ProductWithVariants {
     this.category,
     this.description,
     required this.variants,
+    this.vendorId,
+    this.sizeChartUrl,
+    this.sizeChartTable,
+    this.sizeChartGuidelines,
+    this.metaTitle,
+    this.metaDescription,
   });
 
   factory ProductWithVariants.fromJson(Map<String, dynamic> json) {
@@ -131,10 +159,19 @@ class ProductWithVariants {
       category: json['categories'] != null
           ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
           : null,
+      description: json['description'] as String?,
       variants: (json['product_variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
           .toList(growable: false),
+      vendorId: json['vendor_id'] as String?,
+      sizeChartUrl: json['size_chart_url'] as String?,
+      sizeChartTable: (json['size_chart_table'] as List?)
+          ?.cast<Map<String, dynamic>>()
+          .toList(),
+      sizeChartGuidelines: json['size_chart_guidelines'] as String?,
+      metaTitle: json['meta_title'] as String?,
+      metaDescription: json['meta_description'] as String?,
     );
   }
 
@@ -153,6 +190,12 @@ class ProductWithVariants {
       'categories': category?.toJson(),
       'description': description,
       'product_variants': variants.map((v) => v.toJson()).toList(),
+      'vendor_id': vendorId,
+      'size_chart_url': sizeChartUrl,
+      'size_chart_table': sizeChartTable,
+      'size_chart_guidelines': sizeChartGuidelines,
+      'meta_title': metaTitle,
+      'meta_description': metaDescription,
     };
   }
 }
@@ -487,6 +530,49 @@ class HomeData {
       featuredVendors: (json['featuredVendors'] as List? ?? [])
           .map((e) => VendorSummary.fromJson(e as Map<String, dynamic>))
           .toList(),
+    );
+  }
+}
+
+@immutable
+class ProductReview {
+  final String id;
+  final int rating;
+  final String? title;
+  final String? content;
+  final DateTime createdAt;
+  final String userId;
+  final String? userName;
+  final String? userAvatarUrl;
+  final List<String>? images;
+
+  const ProductReview({
+    required this.id,
+    required this.rating,
+    this.title,
+    this.content,
+    required this.createdAt,
+    required this.userId,
+    this.userName,
+    this.userAvatarUrl,
+    this.images,
+  });
+
+  factory ProductReview.fromJson(Map<String, dynamic> json) {
+    final user = json['users'] as Map<String, dynamic>?;
+    return ProductReview(
+      id: json['id'] as String,
+      rating: (json['rating'] as num?)?.toInt() ?? 0,
+      title: json['title'] as String?,
+      content:
+          json['comment'] as String?, // Web uses 'comment' in ReviewSummary
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      userId: json['user_id'] as String? ?? '',
+      userName: user?['full_name'] as String?,
+      userAvatarUrl: user?['avatar_url'] as String?,
+      images: (json['images'] as List?)?.whereType<String>().toList(),
     );
   }
 }
