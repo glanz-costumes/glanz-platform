@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/widgets/shimmer_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +19,18 @@ class CategoryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Categories')),
       body: categoriesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 0.8,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+          ),
+          itemCount: 6,
+          itemBuilder: (context, index) =>
+              const ImageSkeleton(borderRadius: 16),
+        ),
         error: (err, st) => Center(child: Text('Error: $err')),
         data: (categories) {
           if (categories.isEmpty) {
@@ -56,10 +69,12 @@ class CategoryScreen extends ConsumerWidget {
                             top: Radius.circular(16),
                           ),
                           child: category.imageUrl != null
-                              ? Image.network(
-                                  category.imageUrl!,
+                              ? CachedNetworkImage(
+                                  imageUrl: category.imageUrl!,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
+                                  placeholder: (context, url) =>
+                                      const ImageSkeleton(borderRadius: 16),
+                                  errorWidget: (context, url, error) =>
                                       Container(
                                         color: Colors.grey.shade200,
                                         child: const Icon(

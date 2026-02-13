@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/shimmer_loading.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../products/views/product_detail_screen.dart';
@@ -53,7 +55,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: homeAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _HomeLoadingSkeleton(),
         error: (err, _) => _ErrorView(
           message: 'Failed to load home data',
           onRetry: () =>
@@ -226,10 +228,12 @@ class _ProductHorizontalList extends StatelessWidget {
                         width: double.infinity,
                         color: Colors.grey.shade100,
                         child: product.primaryImageUrl != null
-                            ? Image.network(
-                                product.primaryImageUrl!,
+                            ? CachedNetworkImage(
+                                imageUrl: product.primaryImageUrl!,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
+                                placeholder: (context, url) =>
+                                    const ImageSkeleton(borderRadius: 12),
+                                errorWidget: (context, url, error) =>
                                     const Icon(
                                       Icons.shopping_bag_outlined,
                                       size: 48,
@@ -424,6 +428,114 @@ class _SectionSpacing extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           child,
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeLoadingSkeleton extends StatelessWidget {
+  const _HomeLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Banner Skeleton
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: ImageSkeleton(height: 180, borderRadius: 24),
+          ),
+
+          // Category Icons Skeleton
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: SizedBox(
+              height: 100,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: 5,
+                itemBuilder: (context, index) => const Padding(
+                  padding: EdgeInsets.only(right: 20),
+                  child: Column(
+                    children: [
+                      CircleSkeleton(size: 56),
+                      SizedBox(height: 8),
+                      TextSkeleton(width: 40, height: 12),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Category Cards Skeleton
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.8,
+              ),
+              itemCount: 2,
+              itemBuilder: (context, index) =>
+                  const ImageSkeleton(borderRadius: 16),
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // Product Row Skeleton
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextSkeleton(width: 150, height: 20),
+                TextSkeleton(width: 60, height: 14),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 280,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: 3,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: SizedBox(
+                  width: 180,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(child: ImageSkeleton(borderRadius: 12)),
+                      const SizedBox(height: 12),
+                      const TextSkeleton(width: 140, height: 16),
+                      const SizedBox(height: 8),
+                      const TextSkeleton(width: 80, height: 14),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const TextSkeleton(width: 60, height: 18),
+                          CircleSkeleton(size: 32),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

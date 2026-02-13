@@ -1,4 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../../core/widgets/shimmer_loading.dart';
 
 class VisualCategoryCard extends StatelessWidget {
   final String title;
@@ -30,10 +33,12 @@ class VisualCategoryCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.network(
-                imageUrl,
+              CachedNetworkImage(
+                imageUrl: imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
+                placeholder: (context, url) =>
+                    const ImageSkeleton(borderRadius: 16),
+                errorWidget: (context, url, error) => Container(
                   color: Colors.grey.shade200,
                   child: const Icon(
                     Icons.broken_image_outlined,

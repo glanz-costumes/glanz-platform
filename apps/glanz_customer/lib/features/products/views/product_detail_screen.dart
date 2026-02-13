@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/widgets/shimmer_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,9 +57,19 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       ? PageView.builder(
                           itemCount: allImages.length,
                           itemBuilder: (context, index) {
-                            return Image.network(
-                              allImages[index],
+                            return CachedNetworkImage(
+                              imageUrl: allImages[index],
                               fit: BoxFit.cover,
+                              placeholder: (context, url) =>
+                                  const ImageSkeleton(borderRadius: 0),
+                              errorWidget: (context, url, error) => Container(
+                                color: Colors.grey.shade100,
+                                child: const Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 48,
+                                  color: Colors.grey,
+                                ),
+                              ),
                             );
                           },
                         )

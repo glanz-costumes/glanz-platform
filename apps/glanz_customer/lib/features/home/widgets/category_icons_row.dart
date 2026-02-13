@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/widgets/shimmer_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,20 +75,21 @@ class CategoryIconsRow extends ConsumerWidget {
                           padding: const EdgeInsets.all(4),
                           child: ClipOval(
                             child: category.imageUrl != null
-                                ? Image.network(
-                                    category.imageUrl!,
+                                ? CachedNetworkImage(
+                                    imageUrl: category.imageUrl!,
                                     width: double.infinity,
                                     height: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder:
-                                        (context, error, stackTrace) =>
-                                            const Center(
-                                              child: Icon(
-                                                Icons.category_outlined,
-                                                size: 28,
-                                                color: Colors.grey,
-                                              ),
-                                            ),
+                                    placeholder: (context, url) =>
+                                        const CircleSkeleton(size: 56),
+                                    errorWidget: (context, url, error) =>
+                                        const Center(
+                                          child: Icon(
+                                            Icons.category_outlined,
+                                            size: 28,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
                                   )
                                 : const Center(
                                     child: Icon(
