@@ -4,30 +4,19 @@ import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 
 export async function submitReview(formData: FormData) {
-    const orderId = formData.get("orderId") as string | null;
+    const orderId = formData.get("orderId") as string;
     const productId = formData.get("productId") as string;
-    const rating = parseInt(formData.get("rating") as string);
-    const title = formData.get("title") as string;
-    const comment = formData.get("comment") as string;
+    const rating = formData.get("rating") ? parseInt(formData.get("rating") as string) : undefined;
+    const title = formData.get("title") as string | null;
+    const comment = formData.get("comment") as string | null;
+    const images = formData.get("images") ? JSON.parse(formData.get("images") as string) : [];
 
-    if (!productId || !rating) {
-        return { error: "Missing required fields" };
+    // Validation
+    if (!orderId) {
+        return { error: "Review must be linked to a verified purchase (Order ID missing)." };
     }
-
-    if (!title || title.trim().length === 0) {
-        return { error: "Please provide a title for your review" };
-    }
-
-    if (rating < 1 || rating > 5) {
-        return { error: "Rating must be between 1 and 5" };
-    }
-
-    if (title.length > 50) {
-        return { error: "Title must be 50 characters or less" };
-    }
-
-    if (comment && comment.length > 1000) {
-        return { error: "Comment must be 1000 characters or less" };
+    if (!productId) {
+        return { error: "Missing product information." };
     }
 
     const cookieStore = await cookies();
@@ -42,35 +31,52 @@ export async function submitReview(formData: FormData) {
             return { error: "Unauthorized. Please login to post a review." };
         }
 
-        // Prepare review data
-        const reviewData: any = {
-            product_id: productId,
-            customer_id: user.id,
-            rating,
-            title,
-            comment,
-            is_approved: true, // Auto-approve for now or keep moderation? The previous was false. I'll keep it false for moderation.
-            is_verified_purchase: !!orderId,
-        };
+        // Check if the order belongs to the user and is delivered
+        const { data: order, error: orderError } = await supabase
+            .from("orders")
+            .select("status, customer_id")
+            .eq("id", orderId)
+            .single();
 
-        if (orderId) {
-            reviewData.order_id = orderId;
+        if (orderError || !order) {
+            return { error: "Order not found." };
         }
 
-        // Use upsert - if orderId is null, we use (product_id, customer_id) as the key if we had a constraint.
-        // But the constraint is (order_id, product_id, customer_id).
-        // For "open" reviews, we might want to prevent duplicate reviews from same user.
-        
+        if (order.customer_id !== user.id) {
+            return { error: "You can only review products from your own orders." };
+        }
+
+        if (order.status !== "delivered") {
+            return { error: "You can only review products from delivered orders." };
+        }
+
+        // Prepare review data (only include fields that are provided for partial updates)
+        const reviewData: any = {
+            product_id: productId,
+            order_id: orderId,
+            customer_id: user.id,
+            is_verified_purchase: true,
+            is_approved: true, // Auto-approve for verified purchasers
+        };
+
+        if (rating !== undefined) reviewData.rating = rating;
+        if (title !== null) reviewData.title = title;
+        if (comment !== null) reviewData.comment = comment;
+        if (images.length > 0) reviewData.images = images;
+
+        console.log("DEBUG: Review submission payload:", JSON.stringify(reviewData, null, 2));
+
         const { error } = await supabase.from("reviews").upsert(
             reviewData,
-            {
-                onConflict: orderId ? "order_id, product_id, customer_id" : "product_id, customer_id",
-            }
+            { onConflict: "order_id, product_id, customer_id" }
         );
 
         if (error) {
             console.error("Review submission error:", error);
-            return { error: "Failed to submit review. Please try again." };
+            if (error.code === '42501') {
+                return { error: "Security violation. You might not have permission to review this or it was already reviewed." };
+            }
+            return { error: "Failed to submit review. " + error.message };
         }
 
         return { success: true };
@@ -93,7 +99,7 @@ export async function getReviewsForOrder(orderId: string) {
 
     const { data, error } = await supabase
         .from("reviews")
-        .select("product_id, rating, title, comment, is_approved")
+        .select("product_id, rating, title, comment, is_approved, images")
         .eq("order_id", orderId)
         .eq("customer_id", user.id);
 
@@ -113,8 +119,15 @@ export async function getProductReviews(productId: string) {
         .from("reviews")
         .select(
             `
-            *,
-            user:customer_id (
+            id,
+            rating,
+            title,
+            comment,
+            created_at,
+            is_approved,
+            customer_id,
+            images,
+            user:users!reviews_customer_id_fkey (
                 full_name
             )
         `
@@ -128,5 +141,7 @@ export async function getProductReviews(productId: string) {
         return [];
     }
 
-    return reviews;
+    // Map the nested user data to match the UI expectations if needed
+    // The UI expects review.user.full_name
+    return reviews || [];
 }

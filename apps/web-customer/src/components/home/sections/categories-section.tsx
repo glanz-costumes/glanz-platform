@@ -74,9 +74,9 @@ export function CategoriesSkeleton() {
         <div className="w-full">
             <div className="bg-white py-4 sm:py-5 border-b border-gray-100 overflow-hidden">
                 <div className="container mx-auto px-4">
-                    <div className="flex gap-4 sm:gap-6">
+                    <div className="flex gap-4 sm:gap-6 sm:justify-center">
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                            <div key={i} className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-100 animate-pulse shrink-0" />
+                            <div key={i} className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gray-100 animate-pulse shrink-0" />
                         ))}
                     </div>
                 </div>
