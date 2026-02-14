@@ -25,9 +25,9 @@ export function CategoryRibbon({ categories }: CategoryRibbonProps) {
     }));
 
     return (
-        <div className="w-full bg-white py-4 sm:py-6 overflow-hidden">
-            <div className="container mx-auto px-4">
-                <div className="flex justify-center items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar pb-4 snap-x">
+        <div className="w-full bg-white py-4 sm:py-6 overflow-x-hidden">
+            <div className="w-full">
+                <div className="flex sm:justify-center items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar pb-4 snap-x pl-4 sm:pl-6 pr-4 sm:pr-6">
                     {allCategories.map((cat, i) => (
                         <Link 
                             key={i} 
