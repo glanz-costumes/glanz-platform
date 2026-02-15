@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
-import '../../products/widgets/product_horizontal_list.dart';
+import '../../products/widgets/product_grid_section.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
 import '../widgets/bulk_order_section.dart';
@@ -102,10 +102,10 @@ class _HomeContent extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          const SizedBox(height: 16),
           HeroCarousel(banners: data.banners),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           const CategoryIconsRow(),
+          const SizedBox(height: 8),
           _SectionSpacing(
             title: 'Shop by Collection',
             subtitle: 'Discover our curated premium collections',
@@ -170,7 +170,7 @@ class _HomeContent extends ConsumerWidget {
                   Colors.white,
                 ],
               ),
-              child: ProductHorizontalList(
+              child: ProductGridSection(
                 isPromotion: true,
                 products: data.promotions
                     .expand((p) => p.products)
@@ -200,7 +200,7 @@ class _HomeContent extends ConsumerWidget {
               title: 'Featured Products',
               subtitle: 'Hand-picked just for you',
               onViewAll: () => context.push('/products?featured=true'),
-              child: ProductHorizontalList(products: data.featuredProducts),
+              child: ProductGridSection(products: data.featuredProducts),
             ),
           if (data.trendingProducts.isNotEmpty)
             _SectionSpacing(
@@ -215,18 +215,20 @@ class _HomeContent extends ConsumerWidget {
                   Colors.white,
                 ],
               ),
-              child: ProductHorizontalList(products: data.trendingProducts),
+              child: ProductGridSection(products: data.trendingProducts),
             ),
           if (data.newArrivals.isNotEmpty)
             _SectionSpacing(
               title: 'New Arrivals',
               subtitle: 'Latest in our collection',
               onViewAll: () => context.push('/products?sort=newest'),
-              child: ProductHorizontalList(products: data.newArrivals),
+              child: ProductGridSection(products: data.newArrivals),
             ),
           if (data.topReviews.isNotEmpty)
             _SectionSpacing(
-              title: 'Top Reviews',
+              title: 'What Our Customers Say',
+              subtitle:
+                  'Real feedback from people who love our premium costumes',
               child: _ReviewsList(reviews: data.topReviews),
             ),
           if (data.bestSellers.isNotEmpty)
@@ -242,12 +244,11 @@ class _HomeContent extends ConsumerWidget {
                   Colors.grey.shade50.withValues(alpha: 0.5),
                 ],
               ),
-              child: ProductHorizontalList(products: data.bestSellers),
+              child: ProductGridSection(products: data.bestSellers),
             ),
           const BulkOrderSection(),
           const TrustBadges(),
-          // Removed _SectionSpacing for Featured Vendors
-          const SizedBox(height: 32),
+          const SizedBox(height: 8),
           const FinalCTASection(),
         ],
       ),
@@ -468,18 +469,20 @@ class _SectionSpacing extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
                       if (subtitle != null) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
                           subtitle!,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: Colors.grey.shade500),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade500,
+                          ),
                         ),
                       ],
                     ],
@@ -504,10 +507,10 @@ class _SectionSpacing extends StatelessWidget {
                             color: Theme.of(context).primaryColor,
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 2),
                         Icon(
-                          Icons.arrow_forward,
-                          size: 14,
+                          Icons.chevron_right,
+                          size: 18,
                           color: Theme.of(context).primaryColor,
                         ),
                       ],

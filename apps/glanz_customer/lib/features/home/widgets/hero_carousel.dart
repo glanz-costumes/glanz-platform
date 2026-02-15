@@ -108,6 +108,8 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
   Widget build(BuildContext context) {
     super.build(context);
     final banner = widget.banner;
+    // Prefer mobile image, fall back to main image (matches web logic)
+    final displayImageUrl = banner.mobileImageUrl ?? banner.imageUrl;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
@@ -115,7 +117,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: banner.imageUrl == null
+            gradient: displayImageUrl == null
                 ? const LinearGradient(
                     colors: [Color(0xFF2E338E), Color(0xFF6C63FF)],
                     begin: Alignment.topLeft,
@@ -126,10 +128,11 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (banner.imageUrl != null)
+              if (displayImageUrl != null)
                 CachedNetworkImage(
-                  imageUrl: banner.imageUrl!,
-                  fit: BoxFit.cover,
+                  imageUrl: displayImageUrl,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
                   placeholder: (context, url) =>
                       const ImageSkeleton(borderRadius: 16),
                   errorWidget: (context, url, error) => Container(
@@ -143,11 +146,28 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(24),
+              // Gradient overlay for text readability (matches web)
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Color(0xB3000000), // black/70
+                      Color(0x66000000), // black/40
+                      Color(0x1A000000), // black/10
+                    ],
+                  ),
+                ),
+              ),
+              // Content positioned at bottom-left (matches web mobile layout)
+              Positioned(
+                bottom: 16,
+                left: 16,
+                right: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       banner.title,
@@ -156,19 +176,34 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             height: 1.2,
+                            shadows: const [
+                              Shadow(
+                                offset: Offset(0, 2),
+                                blurRadius: 8,
+                                color: Color(0x80000000),
+                              ),
+                            ],
                           ),
                     ),
                     if (banner.subtitle != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         banner.subtitle!,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.9),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.95),
+                          fontWeight: FontWeight.w500,
+                          shadows: const [
+                            Shadow(
+                              offset: Offset(0, 2),
+                              blurRadius: 4,
+                              color: Color(0x80000000),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
-                    if (banner.buttonText != null)
+                    if (banner.buttonText != null) ...[
+                      const SizedBox(height: 12),
                       ElevatedButton(
                         onPressed: () => _handleNavigation(context),
                         style: ElevatedButton.styleFrom(
@@ -176,10 +211,11 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                           foregroundColor: const Color(0xFF2E338E),
                           shape: const StadiumBorder(),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
+                            horizontal: 20,
+                            vertical: 10,
                           ),
-                          elevation: 0,
+                          elevation: 4,
+                          shadowColor: Colors.black26,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -188,13 +224,15 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                               banner.buttonText!,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
+                                fontSize: 13,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             const Icon(Icons.arrow_forward, size: 16),
                           ],
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -208,10 +246,16 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
   void _handleNavigation(BuildContext context) {
     if (widget.banner.linkType == 'category' &&
         widget.banner.categorySlug != null) {
-      context.push('/category/${widget.banner.categorySlug}');
+      context.push(
+        '/categories/products?category=${widget.banner.categorySlug}',
+      );
     } else if (widget.banner.linkType == 'product' &&
         widget.banner.productId != null) {
       context.push('/products?id=${widget.banner.productId}');
+    } else if (widget.banner.linkType == 'external' &&
+        widget.banner.linkUrl != null) {
+      // External links handled via url_launcher if needed
+      context.go(ProductsScreen.routeName);
     } else {
       context.go(ProductsScreen.routeName);
     }

@@ -19,6 +19,7 @@ class HomeRepository {
           .from('banners')
           .select('*, categories(slug)')
           .eq('is_active', true)
+          .isFilter('vendor_id', null)
           .or('starts_at.is.null,starts_at.lte.$now')
           .or('ends_at.is.null,ends_at.gt.$now')
           .order('position', ascending: true);
@@ -96,6 +97,7 @@ class HomeRepository {
           ''')
           .eq('is_active', true)
           .eq('products.is_active', true)
+          .eq('products.is_deleted', false)
           .eq('products.product_variants.is_available', true)
           .gt('products.product_variants.stock_quantity', 0)
           .order('created_at', ascending: false)

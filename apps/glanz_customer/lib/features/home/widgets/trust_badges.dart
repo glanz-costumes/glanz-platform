@@ -45,12 +45,12 @@ class TrustBadges extends StatelessWidget {
           _BadgeItem(
             icon: Icons.replay_rounded,
             title: 'Easy Returns',
-            description: '7 Days Policy',
+            description: '7 Days Return Policy',
           ),
           _BadgeItem(
             icon: Icons.support_agent_rounded,
             title: '24/7 Support',
-            description: 'Dedicated help',
+            description: 'Dedicated assistance',
           ),
         ],
       ),

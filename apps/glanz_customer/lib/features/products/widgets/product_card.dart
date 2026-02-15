@@ -54,12 +54,12 @@ class _ProductCardState extends State<ProductCard>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: Colors.grey.shade50),
+        border: Border.all(color: Colors.grey.shade100),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -165,125 +165,124 @@ class _ProductCardState extends State<ProductCard>
           ),
 
           // Product Details
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    (product.category?.name ?? 'New Arrival').toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
-                      color: Colors.grey.shade400,
-                    ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  (product.category?.name ?? 'New Arrival').toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                    color: Colors.grey.shade800,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  product.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: Colors.black87,
                   ),
-                  const Spacer(),
-                  Row(
-                    children: [
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Text(
+                      '₹${price.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.black,
+                      ),
+                    ),
+                    if (originalPrice != null && originalPrice > price) ...[
+                      const SizedBox(width: 6),
                       Text(
-                        '₹${price.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: Colors.black,
+                        '₹${originalPrice.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade400,
+                          decoration: TextDecoration.lineThrough,
                         ),
                       ),
-                      if (originalPrice != null && originalPrice > price) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '₹${originalPrice.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade400,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
-                  const SizedBox(height: 8),
+                  ],
+                ),
+                const SizedBox(height: 4),
 
-                  // Rating & Urgency
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (product.ratingAverage != null &&
-                          product.ratingAverage! > 0)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    product.ratingAverage!.toStringAsFixed(1),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green.shade700,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.star,
-                                    size: 10,
+                // Rating & Urgency
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (product.ratingAverage != null &&
+                        product.ratingAverage! > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  product.ratingAverage!.toStringAsFixed(1),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
                                     color: Colors.green.shade700,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.star,
+                                  size: 10,
+                                  color: Colors.green.shade700,
+                                ),
+                              ],
                             ),
-                            if (product.ratingCount != null &&
-                                product.ratingCount! > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: Text(
-                                  '(${product.ratingCount})',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: Colors.grey.shade400,
-                                  ),
+                          ),
+                          if (product.ratingCount != null &&
+                              product.ratingCount! > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Text(
+                                '(${product.ratingCount})',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Colors.grey.shade400,
                                 ),
                               ),
-                          ],
-                        )
-                      else
-                        const SizedBox.shrink(),
-                      if (!isOutOfStock && totalStock > 0 && totalStock <= 5)
-                        Text(
-                          'Only $totalStock left!',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.orange,
-                          ),
+                            ),
+                        ],
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    if (!isOutOfStock && totalStock > 0 && totalStock <= 5)
+                      Text(
+                        'Only $totalStock left!',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange,
                         ),
-                    ],
-                  ),
-                ],
-              ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
