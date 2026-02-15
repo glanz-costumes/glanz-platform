@@ -28,7 +28,8 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
       _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
+    with SingleTickerProviderStateMixin {
   late ProductWithVariants _product;
   ProductVariant? _selectedVariant;
   bool _isLoadingFullDetails = false;
@@ -39,12 +40,30 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   List<ProductWithVariants> _relatedProducts = [];
   List<ProductWithVariants> _vendorProducts = [];
 
+  // Pulse animation for stock warning
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnimation;
+
   @override
   void initState() {
     super.initState();
     _product = widget.product;
     _initSelectedVariant();
     _fetchFullDetails();
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 0.4).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
   }
 
   void _initSelectedVariant() {
@@ -269,12 +288,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         // -- STOCK URGENCY --
                         if (showStockWarning) ...[
                           const SizedBox(height: 6),
-                          Text(
-                            'Only $selectedStock left in stock - order soon!',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.orange.shade600,
+                          FadeTransition(
+                            opacity: _pulseAnimation,
+                            child: Text(
+                              'Only $selectedStock left in stock - order soon!',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.orange.shade600,
+                              ),
                             ),
                           ),
                         ],
