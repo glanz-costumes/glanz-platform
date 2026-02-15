@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +8,7 @@ import '../../auth/controllers/auth_controller.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
+import '../../wishlist/controllers/wishlist_controller.dart';
 import '../controllers/products_controller.dart';
 import '../data/recently_viewed_service.dart';
 import '../widgets/product_bottom_bar.dart';
@@ -185,6 +187,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     context.push(CartScreen.routeName);
   }
 
+  void _shareProduct(String text) async {
+    // Use Clipboard + SnackBar as simple share mechanism
+    // (share_plus requires platform-specific setup)
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Product link copied to clipboard!'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final product = _product;
@@ -206,16 +222,21 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: ProductBottomBar(
-        isOutOfStock: isOutOfStock,
-        isInCart: isInCart,
-        onAddToCart: _addToCart,
-        onBuyNow: _buyNow,
-        onGoToCart: () => context.push(CartScreen.routeName),
-        onToggleWishlist: () {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Wishlist coming soon')));
+      bottomNavigationBar: Consumer(
+        builder: (context, ref, _) {
+          final wishlistIds = ref.watch(wishlistIdsProvider);
+          final isWishlisted = wishlistIds.contains(product.id);
+          return ProductBottomBar(
+            isOutOfStock: isOutOfStock,
+            isInCart: isInCart,
+            isWishlisted: isWishlisted,
+            onAddToCart: _addToCart,
+            onBuyNow: _buyNow,
+            onGoToCart: () => context.push(CartScreen.routeName),
+            onToggleWishlist: () {
+              ref.read(wishlistIdsProvider.notifier).toggleWishlist(product.id);
+            },
+          );
         },
       ),
       body: SafeArea(
@@ -246,7 +267,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                         color: Colors.black87,
                         size: 20,
                       ),
-                      onPressed: () {},
+                      onPressed: () {
+                        final url =
+                            'https://glanzcostumes.com/products/${product.slug}';
+                        final text =
+                            'Check out ${product.name} on Glanz Costumes!\n$url';
+                        // Use platform channel / url_launcher as fallback
+                        _shareProduct(text);
+                      },
                     ),
                   ),
                 ),

@@ -1,13 +1,24 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class WishlistScreen extends StatelessWidget {
+import '../../home/models/home_models.dart';
+import '../../products/views/product_detail_screen.dart';
+import '../controllers/wishlist_controller.dart';
+
+const _primary = Color(0xFF2E338E);
+
+class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});
 
   static const routeName = 'wishlist';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wishlistAsync = ref.watch(wishlistItemsProvider);
+    final wishlistIds = ref.watch(wishlistIdsProvider);
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -20,51 +31,284 @@ class WishlistScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(32),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+      body: wishlistAsync.when(
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: _primary)),
+        error: (err, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text(
+                'Something went wrong',
+                style: TextStyle(color: Colors.grey.shade600),
               ),
-              child: const Icon(
-                Icons.favorite_outline,
-                size: 64,
-                color: Colors.grey,
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () => ref.invalidate(wishlistItemsProvider),
+                child: const Text('Retry', style: TextStyle(color: _primary)),
               ),
+            ],
+          ),
+        ),
+        data: (items) {
+          final filtered = items
+              .where((p) => wishlistIds.contains(p.id))
+              .toList();
+
+          if (filtered.isEmpty) return _buildEmptyState(context);
+
+          return GridView.builder(
+            padding: const EdgeInsets.all(12),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.52,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'Your wishlist is empty',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54,
-              ),
+            itemCount: filtered.length,
+            itemBuilder: (context, index) {
+              return _WishlistCard(product: filtered[index]);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Save items you love to find them later',
-              style: TextStyle(color: Colors.grey),
+            child: const Icon(
+              Icons.favorite_border,
+              size: 48,
+              color: Colors.grey,
             ),
-            const SizedBox(height: 32),
-            FilledButton(
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Your wishlist is empty',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Save items you love to your wishlist',
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: 200,
+            child: ElevatedButton(
               onPressed: () => context.go('/'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               child: const Text(
-                'Explore Products',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                'Start Shopping',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WishlistCard extends ConsumerWidget {
+  const _WishlistCard({required this.product});
+
+  final ProductWithVariants product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final price = product.variants.isNotEmpty
+        ? product.variants.first.price
+        : product.basePrice;
+    final originalPrice = product.variants.isNotEmpty
+        ? product.variants.first.compareAtPrice ?? product.compareAtPrice
+        : product.compareAtPrice;
+    final hasDiscount = originalPrice != null && originalPrice > price;
+
+    return GestureDetector(
+      onTap: () {
+        context.pushNamed(ProductDetailScreen.routeName, extra: product);
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            AspectRatio(
+              aspectRatio: 3 / 4,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade100),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    product.displayImageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: product.displayImageUrl!,
+                            fit: BoxFit.cover,
+                          )
+                        : const Center(
+                            child: Icon(
+                              Icons.shopping_bag_outlined,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                          ),
+                    if (product.ratingAverage != null &&
+                        product.ratingAverage! > 0)
+                      Positioned(
+                        bottom: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.95),
+                            borderRadius: BorderRadius.circular(4),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                product.ratingAverage!.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF111827),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.star,
+                                size: 8,
+                                color: Colors.green.shade600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: GestureDetector(
+                        onTap: () {
+                          ref
+                              .read(wishlistIdsProvider.notifier)
+                              .toggleWishlist(product.id);
+                        },
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: _primary,
+                            borderRadius: BorderRadius.circular(6),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.favorite,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      product.name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF111827),
+                        letterSpacing: -0.3,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '₹${price.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                    if (hasDiscount) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        '₹${originalPrice.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade400,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ],

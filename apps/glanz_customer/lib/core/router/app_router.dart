@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/account/views/account_screen.dart';
+import '../../features/account/views/profile_screen.dart';
+import '../../features/address/views/addresses_screen.dart';
 import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/auth/views/forgot_password_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
@@ -14,6 +16,7 @@ import '../../features/categories/views/category_screen.dart';
 import '../../features/checkout/views/checkout_screen.dart';
 import '../../features/home/models/home_models.dart';
 import '../../features/home/views/home_screen.dart';
+import '../../features/orders/views/order_detail_screen.dart';
 import '../../features/orders/views/orders_screen.dart';
 import '../../features/products/views/product_detail_screen.dart';
 import '../../features/products/views/products_screen.dart';
@@ -178,6 +181,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     name: OrdersScreen.routeName,
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => const OrdersScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':orderId',
+                        name: OrderDetailScreen.routeName,
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) {
+                          final orderId = state.pathParameters['orderId']!;
+                          return OrderDetailScreen(orderId: orderId);
+                        },
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'addresses',
+                    name: AddressesScreen.routeName,
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const AddressesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'profile',
+                    name: ProfileScreen.routeName,
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const ProfileScreen(),
                   ),
                 ],
               ),

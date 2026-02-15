@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../address/views/addresses_screen.dart';
 import '../../orders/views/orders_screen.dart';
 import '../../wishlist/views/wishlist_screen.dart';
+import 'profile_screen.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -53,18 +56,12 @@ class AccountScreen extends ConsumerWidget {
               _AccountTile(
                 icon: Icons.location_on_outlined,
                 title: 'Shipping Addresses',
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Address management coming soon'),
-                    ),
-                  );
-                },
+                onTap: () => context.pushNamed(AddressesScreen.routeName),
               ),
               _AccountTile(
                 icon: Icons.person_outline,
                 title: 'Personal Details',
-                onTap: () {},
+                onTap: () => context.pushNamed(ProfileScreen.routeName),
               ),
             ]),
 
@@ -73,12 +70,22 @@ class AccountScreen extends ConsumerWidget {
               _AccountTile(
                 icon: Icons.help_outline,
                 title: 'Help Center',
-                onTap: () {},
+                onTap: () {
+                  launchUrl(
+                    Uri.parse('https://glanzcostumes.com/help'),
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
               ),
               _AccountTile(
                 icon: Icons.policy_outlined,
                 title: 'Privacy Policy',
-                onTap: () {},
+                onTap: () {
+                  launchUrl(
+                    Uri.parse('https://glanzcostumes.com/privacy'),
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
               ),
             ]),
 

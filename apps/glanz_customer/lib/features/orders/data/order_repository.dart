@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../checkout/models/order_models.dart';
+import '../models/order_detail_models.dart';
 
 class OrderRepository {
   final SupabaseClient _client;
@@ -21,18 +22,13 @@ class OrderRepository {
     return data.map((json) => Order.fromJson(json)).toList();
   }
 
-  Future<Order> getOrderDetails(String orderId) async {
+  Future<OrderDetail> getOrderDetails(String orderId) async {
     final response = await _client
         .from('orders')
-        .select('*, order_items(*, product_variants(*, products(*)))')
+        .select('*, order_items(*), payments(*)')
         .eq('id', orderId)
         .single();
 
-    // Note: Our Order model is simple for now.
-    // We might need to extend it to include items for the details view,
-    // or just return the raw data/a detailed model.
-    // For this MVP, we return the base Order,
-    // but in a real app we'd parse the nested items.
-    return Order.fromJson(response);
+    return OrderDetail.fromJson(response);
   }
 }

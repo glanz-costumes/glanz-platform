@@ -1,12 +1,14 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../home/models/home_models.dart';
+import '../../wishlist/controllers/wishlist_controller.dart';
 import '../views/product_detail_screen.dart';
 
-class ProductCard extends StatefulWidget {
+class ProductCard extends ConsumerStatefulWidget {
   const ProductCard({
     super.key,
     required this.product,
@@ -21,10 +23,10 @@ class ProductCard extends StatefulWidget {
   final double aspectRatio;
 
   @override
-  State<ProductCard> createState() => _ProductCardState();
+  ConsumerState<ProductCard> createState() => _ProductCardState();
 }
 
-class _ProductCardState extends State<ProductCard>
+class _ProductCardState extends ConsumerState<ProductCard>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
@@ -170,35 +172,43 @@ class _ProductCardState extends State<ProductCard>
                   Positioned(
                     top: 6,
                     right: 6,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: Icon(
-                          Icons.favorite_border,
-                          size: 14,
-                          color: Colors.grey.shade400,
-                        ),
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Wishlist feature coming soon'),
-                              duration: Duration(seconds: 1),
+                    child: Consumer(
+                      builder: (context, ref, _) {
+                        final wishlistIds = ref.watch(wishlistIdsProvider);
+                        final isWishlisted = wishlistIds.contains(product.id);
+                        return GestureDetector(
+                          onTap: () {
+                            ref
+                                .read(wishlistIdsProvider.notifier)
+                                .toggleWishlist(product.id);
+                          },
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: isWishlisted
+                                  ? const Color(0xFF2E338E)
+                                  : Colors.white.withValues(alpha: 0.8),
+                              borderRadius: BorderRadius.circular(6),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  blurRadius: 6,
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
+                            child: Icon(
+                              isWishlisted
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 14,
+                              color: isWishlisted
+                                  ? Colors.white
+                                  : Colors.grey.shade400,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../checkout/models/order_models.dart';
@@ -97,8 +98,9 @@ class _OrderCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Order details coming soon')),
+            context.pushNamed(
+              'order-detail',
+              pathParameters: {'orderId': order.id},
             );
           },
           borderRadius: BorderRadius.circular(20),
