@@ -126,7 +126,27 @@ export async function getOrderItems(
     try {
         const { data, error } = await supabase
             .from("order_items")
-            .select("*, original_price, product:products(id, name, slug, images, description)")
+            .select(`
+                *, 
+                original_price, 
+                product:products(
+                    id, 
+                    name, 
+                    slug, 
+                    image_urls, 
+                    primary_image_url, 
+                    description,
+                    product_colors(
+                        color_name,
+                        product_color_images(image_url, sort_order)
+                    )
+                ),
+                variant:product_variants(
+                    id,
+                    color,
+                    image_url
+                )
+            `)
             .eq("order_id", orderId)
             .order("created_at", { ascending: true });
 
@@ -343,7 +363,17 @@ export async function getUserOrderItems(
                     name,
                     slug,
                     image_urls,
-                    description
+                    primary_image_url,
+                    description,
+                    product_colors(
+                        color_name,
+                        product_color_images(image_url, sort_order)
+                    )
+                ),
+                variant:product_variants (
+                    id,
+                    color,
+                    image_url
                 )
             `
             )

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getProducts } from "@/services";
 import { getFeaturedProducts } from "@/services/home";
 import { ProductListing } from "../../products/product-listing";
-import { formatProduct } from "@/lib/product-utils";
+import { formatProduct, formatProductsForListing } from "@/lib/product-utils";
 import type { PageProps, FormattedProduct } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
@@ -48,32 +48,39 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
         categorySlugs = [slug, ...subcategories.map((s: any) => s.slug)];
     }
 
-    // 5. Fetch products
-    const productsResult = await getProducts(supabase, {
+    // 5. Fetch products (Parallelized with categories fetch if possible, but here we need category data first)
+    const productsPromise = getProducts(supabase, {
         categorySlugs,
         limit: 20,
         sort: (resolvedSearchParams?.sort as any) || "newest",
+    }).then(async (res) => {
+        let products = res.products;
+        let totalCount = res.totalCount;
+        let nextCursor = res.nextCursor;
+        let isFallback = false;
+
+        // 6. Fallback Logic: If category is empty, fetch recommendations
+        if (products.length === 0) {
+            let recommended = await getFeaturedProducts(supabase, 8);
+            if (recommended.length === 0) {
+                const newest = await getProducts(supabase, { limit: 8 });
+                recommended = newest.products as any;
+            }
+            products = recommended as any;
+            totalCount = recommended.length;
+            nextCursor = null;
+            isFallback = true;
+        }
+
+        return {
+            products: formatProductsForListing(products),
+            totalCount,
+            nextCursor,
+            isFallback
+        };
     });
 
-    let products = productsResult.products;
-    let totalCount = productsResult.totalCount;
-    let nextCursor = productsResult.nextCursor;
-    let isFallback = false;
-
-    // 6. Fallback Logic: If category is empty, fetch recommendations
-    if (products.length === 0) {
-        let recommended = await getFeaturedProducts(supabase, 8);
-        if (recommended.length === 0) {
-            const newest = await getProducts(supabase, { limit: 8 });
-            recommended = newest.products as any;
-        }
-        products = recommended as any;
-        totalCount = recommended.length;
-        nextCursor = null;
-        isFallback = true;
-    }
-
-    const formattedProducts: FormattedProduct[] = products.map(formatProduct as any);
+    const categoriesPromise = Promise.resolve({ data: subcategories || [] });
 
     // Banner: use banner_url, fall back to image_url
     const bannerUrl = (category as any).banner_url || (category as any).image_url;
@@ -163,30 +170,12 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
                 </div>
             )}
 
-            {/* Product Count + Active Filter Info */}
-            <div className="container mx-auto px-4 sm:px-6 mt-4">
-                <div className="flex items-center gap-2 mb-2">
-                    <span className="px-3 py-1 bg-gray-100 rounded-full text-[10px] font-bold text-gray-600 uppercase">
-                        {totalCount} Products
-                    </span>
-                    {activeSubcategory && subcategories && (
-                        <span className="text-sm text-gray-500">
-                            in{" "}
-                            <span className="font-medium text-gray-700">
-                                {subcategories.find((s: any) => s.slug === activeSubcategory)?.name || activeSubcategory}
-                            </span>
-                        </span>
-                    )}
-                </div>
-            </div>
-
             <div className="mt-2">
                 <ProductListing
-                    products={formattedProducts}
-                    totalCount={totalCount ?? undefined}
-                    nextCursor={nextCursor ?? undefined}
-                    initialCategories={[category as any]}
-                    isFallback={isFallback}
+                    productsPromise={productsPromise}
+                    categoriesPromise={categoriesPromise}
+                    title={(category as any).name}
+                    subtitle={(category as any).description || `Discover our ${category.name} collection`}
                 />
             </div>
         </div>

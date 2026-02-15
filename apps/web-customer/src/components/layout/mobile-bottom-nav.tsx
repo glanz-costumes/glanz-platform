@@ -43,8 +43,8 @@ export function MobileBottomNav() {
         },
     ];
 
-    // Don't show on certain pages (checkout, auth, etc.)
-    const hideOnPages = ["/checkout", "/payment", "/auth/", "/login", "/signup"];
+    // Don't show on certain pages (checkout, auth, product details, etc.)
+    const hideOnPages = ["/checkout", "/payment", "/auth/", "/login", "/signup", "/products/"];
     if (hideOnPages.some((page) => pathname?.startsWith(page))) {
         return null;
     }

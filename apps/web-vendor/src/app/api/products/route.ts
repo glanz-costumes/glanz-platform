@@ -29,24 +29,38 @@ export async function GET(request: NextRequest) {
         const search = searchParams.get("search");
         const categoryId = searchParams.get("category_id");
         const isActive = searchParams.get("is_active");
+        const listingMode = searchParams.get("listing_mode");
+        const sortBy = searchParams.get("sort") || "newest";
         const page = parseInt(searchParams.get("page") || "1");
         const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
 
         // Slim select for list: include size chart and variant details for order creation
+        // Also include colors and color images for thumbnail fallback
         const listSelect = `
             id, name, slug, primary_image_url, base_price, compare_at_price, is_active,
             total_stock, track_inventory, low_stock_threshold, created_at, updated_at, category_id,
-            short_description, description,
+            short_description, description, listing_mode, material, style,
             size_chart_url, size_chart_table, size_chart_columns, size_chart_guidelines,
             category:categories(id, name, slug),
-            variants:product_variants(id, name, size, color, material, style, sku, image_url, price, stock_quantity, is_available, is_deleted)
+            variants:product_variants(id, name, size, color, material, style, sku, image_url, price, stock_quantity, is_available, is_deleted),
+            colors:product_colors(id, color_name, images:product_color_images(id, image_url, sort_order))
         `;
         let query = supabase
             .from("products")
             .select(listSelect, { count: "exact" })
             .eq("vendor_id", vendorId)
-            .eq("is_deleted", false)
-            .order("created_at", { ascending: false });
+            .eq("is_deleted", false);
+
+        // Sorting logic
+        if (sortBy === "price_asc") {
+            query = query.order("base_price", { ascending: true });
+        } else if (sortBy === "price_desc") {
+            query = query.order("base_price", { ascending: false });
+        } else if (sortBy === "name_asc") {
+            query = query.order("name", { ascending: true });
+        } else {
+            query = query.order("created_at", { ascending: false });
+        }
 
         if (search) {
             query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
@@ -58,6 +72,10 @@ export async function GET(request: NextRequest) {
 
         if (isActive !== null && isActive !== "") {
             query = query.eq("is_active", isActive === "true");
+        }
+
+        if (listingMode) {
+            query = query.eq("listing_mode", listingMode);
         }
 
         // Pagination
@@ -87,9 +105,6 @@ export async function GET(request: NextRequest) {
             limit,
             totalPages: Math.ceil((count || 0) / limit),
         });
-
-        // Add caching headers for better performance
-        response.headers.set("Cache-Control", "private, max-age=60, stale-while-revalidate=120");
         
         return response;
     } catch (error) {
@@ -133,6 +148,9 @@ export async function POST(request: NextRequest) {
             compare_at_price,
             primary_image_url,
             image_urls,
+            listing_mode,
+            material,
+            style,
             size_chart_url,
             size_chart_table,
             size_chart_columns,
@@ -146,6 +164,8 @@ export async function POST(request: NextRequest) {
             is_active,
             meta_title,
             meta_description,
+            colors: inputColors, // Array of {name, images}
+            sizes: inputSizes,   // Array of {name}
             variants, // Array of variant objects
         } = body;
 
@@ -187,9 +207,12 @@ export async function POST(request: NextRequest) {
                 compare_at_price: compare_at_price ? parseFloat(compare_at_price) : null,
                 primary_image_url: primary_image_url || null,
                 image_urls: image_urls || [],
-                size_chart_url: size_chart_url || null,
-                size_chart_table: size_chart_table || null,
-                size_chart_columns: size_chart_columns || null,
+                listing_mode: listing_mode || "single",
+                material,
+                style,
+                size_chart_url,
+                size_chart_table,
+                size_chart_columns,
                 size_chart_guidelines: size_chart_guidelines?.trim() || null,
                 gender: gender || [],
                 age_group: age_group || [],
@@ -214,16 +237,55 @@ export async function POST(request: NextRequest) {
             }, { status: 500 });
         }
 
-        // Create variants if provided
+        // Create colors and sizes first to get IDs
+        const colorMap = new Map<string, string>();
+        const sizeMap = new Map<string, string>();
+
+        if (inputColors && Array.isArray(inputColors)) {
+            for (const c of inputColors) {
+                const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                const { data: colorRow } = await supabase
+                    .from("product_colors")
+                    .insert({ product_id: product.id, color_name: c.name, color_slug: slug })
+                    .select()
+                    .single();
+                
+                if (colorRow) {
+                    colorMap.set(c.name.toLowerCase(), colorRow.id);
+                    if (c.images && Array.isArray(c.images)) {
+                        const imgRecords = c.images.slice(0, 5).map((url: string, i: number) => ({
+                            color_id: colorRow.id,
+                            image_url: url,
+                            sort_order: i
+                        }));
+                        await supabase.from("product_color_images").insert(imgRecords);
+                    }
+                }
+            }
+        }
+
+        if (inputSizes && Array.isArray(inputSizes)) {
+            const sizeRecords = inputSizes.map((s, i) => ({
+                product_id: product.id,
+                size_name: s.name,
+                sort_order: i
+            }));
+            const { data: sizeRows } = await supabase.from("product_sizes").insert(sizeRecords).select();
+            sizeRows?.forEach(row => sizeMap.set(row.size_name.toLowerCase(), row.id));
+        }
+
+        // Create variants with mapped IDs
         if (variants && Array.isArray(variants) && variants.length > 0) {
             const variantRecords = variants.map((v, index) => ({
                 product_id: product.id,
+                color_id: v.color ? colorMap.get(v.color.toLowerCase()) : null,
+                size_id: v.size ? sizeMap.get(v.size.toLowerCase()) : null,
+                color: v.color || null,
+                size: v.size || null,
+                material: v.material || null,
+                style: v.style || null,
                 sku: v.sku || null,
                 name: v.name || `Variant ${index + 1}`,
-                size: v.size || null,
-                color: v.color || null,
-                style: v.style || null,
-                material: v.material || null,
                 price: parseFloat(v.price || base_price),
                 compare_at_price: v.compare_at_price ? parseFloat(v.compare_at_price) : null,
                 stock_quantity: v.stock_quantity || 0,
@@ -231,12 +293,30 @@ export async function POST(request: NextRequest) {
                 image_url: v.image_url || null,
             }));
 
-            const { error: variantsError } = await supabase.from("product_variants").insert(variantRecords);
+            const { data: createdVariants, error: variantsError } = await supabase
+                .from("product_variants")
+                .insert(variantRecords)
+                .select();
 
             if (variantsError) {
                 console.error("Variants creation error:", variantsError);
-                // Product was created, but variants failed - log and continue
-                // We'll return the product without variants, user can add them later
+            } else if (createdVariants && createdVariants.length > 0 && (track_inventory ?? true)) {
+                // Record initial stock in inventory_logs
+                const logRecords = createdVariants
+                    .filter(v => v.stock_quantity > 0)
+                    .map(v => ({
+                        vendor_id: vendorId,
+                        product_id: product.id,
+                        variant_id: v.id,
+                        change_amount: v.stock_quantity,
+                        new_quantity: v.stock_quantity,
+                        change_type: "initial",
+                        reason: "Initial product creation"
+                    }));
+                
+                if (logRecords.length > 0) {
+                    await supabase.from("inventory_logs").insert(logRecords);
+                }
             }
         }
 

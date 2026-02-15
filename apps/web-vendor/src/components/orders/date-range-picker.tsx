@@ -29,16 +29,34 @@ export function DateRangePicker({
     className,
 }: DateRangePickerProps) {
     const [isOpen, setIsOpen] = React.useState(false);
+    const [internalRange, setInternalRange] = React.useState<{ from?: Date; to?: Date } | undefined>(dateRange);
+
+    // Sync internal range with prop when popover opens
+    React.useEffect(() => {
+        if (isOpen) {
+            setInternalRange(dateRange);
+        }
+    }, [isOpen, dateRange]);
 
     const handleSelect = (range: DateRange | undefined) => {
+        setInternalRange(range ? { from: range.from, to: range.to } : undefined);
+        
         if (range) {
-            onDateRangeChange?.({
-                from: range.from,
-                to: range.to,
-            });
-            // Close popover when both dates are selected
+            // Only propagate to parent if both are selected or it's a new selection
             if (range.from && range.to) {
+                onDateRangeChange?.({
+                    from: range.from,
+                    to: range.to,
+                });
+                // Close popover when both dates are selected
                 setIsOpen(false);
+            } else if (range.from && !range.to) {
+                // If only 'from' is picked, we still propagate it so search updates
+                // BUT we don't close the popover
+                onDateRangeChange?.({
+                    from: range.from,
+                    to: undefined,
+                });
             }
         } else {
             onDateRangeChange?.(undefined);
@@ -83,8 +101,8 @@ export function DateRangePicker({
                 <Calendar
                     mode="range"
                     selected={{
-                        from: dateRange?.from,
-                        to: dateRange?.to,
+                        from: internalRange?.from,
+                        to: internalRange?.to,
                     }}
                     onSelect={handleSelect}
                     disabled={disabled}

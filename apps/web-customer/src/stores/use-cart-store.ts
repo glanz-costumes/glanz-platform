@@ -199,7 +199,18 @@ export const useCartStore = create<CartState>()(
 
                 const { data: cartItems, error } = await supabase
                     .from("cart_items")
-                    .select("*, product:products(*), variant:product_variants(*)")
+                    .select(`
+                        *, 
+                        product:products(
+                            *,
+                            vendor:vendors(id, store_name, store_slug),
+                            product_colors(
+                                color_name,
+                                product_color_images(image_url, sort_order)
+                            )
+                        ), 
+                        variant:product_variants(*)
+                    `)
                     .eq("user_id", user.id);
 
                 if (error || !cartItems) {
@@ -209,28 +220,56 @@ export const useCartStore = create<CartState>()(
 
                 // Transform to local CartItem format
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const items: CartItem[] = cartItems.map((dbItem: any) => ({
-                    id: dbItem.variant_id,
-                    productId: dbItem.product_id,
-                    variantId: dbItem.variant_id,
-                    name: dbItem.product.name,
-                    price: dbItem.variant ? dbItem.variant.price : dbItem.product.base_price,
-                    originalPrice: dbItem.variant?.compare_at_price,
-                    image: dbItem.variant?.image_url || dbItem.product.primary_image_url || dbItem.product.image_urls?.[0],
-                    variant: dbItem.variant?.name,
-                    color: dbItem.variant?.color,
-                    size: dbItem.variant?.size,
-                    material: dbItem.variant?.material,
-                    style: dbItem.variant?.style,
-                    quantity: dbItem.quantity,
-                    slug: dbItem.product.slug,
-                    synced: true,
-                    stock: dbItem.variant
-                        ? (dbItem.variant.stock_quantity ?? dbItem.variant.inventory_quantity)
-                        : dbItem.product.total_stock,
-                    // Product must be active. If variant exists, it must be available.
-                    isAvailable: dbItem.product.is_active && (!dbItem.variant || dbItem.variant.is_available),
-                }));
+                const items: CartItem[] = cartItems.map((dbItem: any) => {
+                    const product = dbItem.product;
+                    const variant = dbItem.variant;
+
+                    // Resolve image: 
+                    // 1. Variant image_url
+                    // 2. Color-specific gallery image
+                    // 3. Product primary image
+                    // 4. Product first image from URLs
+                    let resolvedImage = variant?.image_url;
+
+                    if (!resolvedImage && variant?.color && product.product_colors) {
+                        const colorData = product.product_colors.find(
+                            (c: any) => c.color_name.toLowerCase() === variant.color.toLowerCase()
+                        );
+                        if (colorData?.product_color_images?.length > 0) {
+                            resolvedImage = colorData.product_color_images
+                                .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url;
+                        }
+                    }
+
+                    if (!resolvedImage) {
+                        resolvedImage = product.primary_image_url || product.image_urls?.[0];
+                    }
+
+                    return {
+                        id: dbItem.variant_id,
+                        productId: dbItem.product_id,
+                        variantId: dbItem.variant_id,
+                        vendorId: product.vendor_id,
+                        vendorName: product.vendor?.store_name || dbItem.vendor_name,
+                        name: product.name,
+                        price: variant ? variant.price : product.base_price,
+                        originalPrice: variant?.compare_at_price,
+                        image: resolvedImage || "",
+                        variant: variant?.name,
+                        color: variant?.color,
+                        size: variant?.size,
+                        material: variant?.material,
+                        style: variant?.style,
+                        quantity: dbItem.quantity,
+                        slug: product.slug,
+                        synced: true,
+                        stock: variant
+                            ? (variant.stock_quantity ?? variant.inventory_quantity)
+                            : product.total_stock,
+                        // Product must be active. If variant exists, it must be available.
+                        isAvailable: product.is_active && (!variant || variant.is_available),
+                    };
+                });
 
                 set({ items, isLoading: false });
             },

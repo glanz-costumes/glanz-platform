@@ -48,10 +48,28 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }
 
-        // Get order items
+        // Get order items with product and variant data for proper image resolution
         const { data: orderItems } = await supabase
             .from("order_items")
-            .select("*")
+            .select(`
+                *,
+                product:products(
+                    id,
+                    name,
+                    slug,
+                    image_urls,
+                    primary_image_url,
+                    product_colors(
+                        color_name,
+                        product_color_images(image_url, sort_order)
+                    )
+                ),
+                variant:product_variants(
+                    id,
+                    color,
+                    image_url
+                )
+            `)
             .eq("order_id", orderId);
 
         // Get payments

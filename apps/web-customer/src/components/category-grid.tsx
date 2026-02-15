@@ -18,40 +18,27 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
 
     if (variant === "icons") {
         return (
-            <div className="py-6 px-4 sm:px-6">
-                <div className="relative flex items-center justify-center mb-6">
-                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 text-center">
-                        Shop by Category
-                    </h2>
-                    <Link
-                        href="/categories"
-                        className="absolute right-0 group flex items-center gap-1.5 font-bold text-xs sm:text-sm text-(--primary) whitespace-nowrap hover:text-(--primary)/80 transition-colors"
-                    >
-                        See All
-                        <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                </div>
-                
+            <div className="py-2">
                 <div className="relative">
                     <div 
-                        className="grid grid-rows-2 grid-flow-col gap-x-6 gap-y-4 overflow-x-auto pb-4 hide-scrollbar snap-x snap-mandatory"
+                        className="flex gap-4 sm:gap-6 overflow-x-auto pb-6 no-scrollbar snap-x"
                     >
                         {categories.map((category) => (
                             <Link
                                 key={category.id}
                                 href={`/category/${category.slug}`}
-                                className="flex flex-col items-center gap-2.5 min-w-[80px] group snap-start"
+                                className="flex flex-col items-center gap-2 min-w-[65px] sm:min-w-[90px] group snap-start"
                             >
-                                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-gray-200 group-hover:border-primary transition-all bg-white shadow-sm">
+                                <div className="relative w-12 h-12 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-gray-100 group-hover:border-primary transition-all duration-500 bg-gray-50 shadow-sm">
                                     <Image
                                         src={category.image_url || "/placeholder-category.png"}
                                         alt={category.name}
                                         fill
-                                        sizes="80px"
-                                        className="object-cover transition-transform group-hover:scale-110"
+                                        sizes="96px"
+                                        className="object-cover transition-transform duration-700 group-hover:scale-110"
                                     />
                                 </div>
-                                <span className="text-xs sm:text-sm font-medium text-gray-700 text-center line-clamp-1 group-hover:text-primary transition-colors">
+                                <span className="text-[10px] sm:text-xs font-black text-gray-900 text-center uppercase tracking-widest leading-tight group-hover:text-primary transition-colors">
                                     {category.name}
                                 </span>
                             </Link>
@@ -68,7 +55,7 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
 
     return (
         <section className="py-8 sm:py-12">
-            <div className="container mx-auto">
+            <div className="container mx-auto px-4 sm:px-6">
                 <div className="flex flex-row justify-between items-center gap-2 mb-6">
                     <div>
                         <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
@@ -77,9 +64,9 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
                     </div>
                     <Link
                         href="/categories"
-                        className="group flex items-center gap-1.5 font-bold text-xs sm:text-sm text-(--primary) whitespace-nowrap"
+                        className="hidden sm:flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl whitespace-nowrap"
                     >
-                        See All
+                        Explore All
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                         </svg>

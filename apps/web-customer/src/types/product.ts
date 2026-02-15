@@ -50,6 +50,7 @@ export type ProductWithRelations = Product & {
  */
 export interface FormattedProduct {
     id: string;
+    productId?: string;
     name: string;
     slug: string;
     price: number;

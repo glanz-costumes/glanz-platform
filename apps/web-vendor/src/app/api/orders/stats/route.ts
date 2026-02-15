@@ -13,6 +13,7 @@ export interface OrderStats {
     totalRevenue: number;
     totalCommission: number;
     revenueAfterCommission: number;
+    availableStatuses: string[];
 }
 
 export async function GET(request: NextRequest) {
@@ -55,6 +56,9 @@ export async function GET(request: NextRequest) {
         const totalRevenue = rows.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
         const totalCommission = rows.reduce((sum, o) => sum + (Number(o.commission_amount) || 0), 0);
         const revenueAfterCommission = rows.reduce((sum, o) => sum + (Number(o.vendor_payable) || 0), 0);
+        
+        // Get unique statuses that have at least one order
+        const availableStatuses = Array.from(new Set(rows.map(o => o.status)));
 
         const stats: OrderStats = {
             totalOrders,
@@ -62,6 +66,7 @@ export async function GET(request: NextRequest) {
             totalRevenue,
             totalCommission,
             revenueAfterCommission,
+            availableStatuses,
         };
 
         return NextResponse.json(stats);

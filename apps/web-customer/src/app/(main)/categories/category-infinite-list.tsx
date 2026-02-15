@@ -34,10 +34,10 @@ export function CategoryInfiniteList({ initialCategories }: CategoryInfiniteList
             {/* Header / Title Area */}
             <div className="border-b border-gray-200">
                 <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold mb-1 sm:mb-2 text-gray-900">
+                    <h1 className="text-[clamp(1.25rem,4vw,2.25rem)] font-black font-playfair-custom text-gray-900 tracking-tight leading-none mb-1 sm:mb-2">
                         Shop by Category
                     </h1>
-                    <p className="text-gray-600 text-xs sm:text-sm md:text-base">
+                    <p className="text-gray-500 text-[9px] sm:text-xs font-black uppercase tracking-[0.15em] mt-1.5 sm:mt-2">
                         Explore our curated collections for every occasion.
                     </p>
                 </div>

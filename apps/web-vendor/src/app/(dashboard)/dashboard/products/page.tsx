@@ -10,7 +10,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
+import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useUpdateVariantMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { toast } from "@/stores/use-toast-store";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -55,6 +55,8 @@ export default function ProductsPage() {
     const [debouncedSearch, setDebouncedSearch] = React.useState("");
     const [categoryFilter, setCategoryFilter] = React.useState("");
     const [statusFilter, setStatusFilter] = React.useState("");
+    const [listingModeFilter, setListingModeFilter] = React.useState("");
+    const [sortOrder, setSortOrder] = React.useState("newest");
     const [currentPage, setCurrentPage] = React.useState(1);
     
     // TanStack Query hooks
@@ -64,6 +66,7 @@ export default function ProductsPage() {
     
     // Mutations
     const updateProductMutation = useUpdateProductMutation();
+    const updateVariantMutation = useUpdateVariantMutation();
     const deleteProductMutation = useDeleteProductMutation();
 
     const filters = React.useMemo(
@@ -71,10 +74,12 @@ export default function ProductsPage() {
             search: debouncedSearch.trim() || undefined,
             categoryId: categoryFilter || undefined,
             isActive: statusFilter === "" ? undefined : statusFilter === "true",
+            listingMode: (listingModeFilter as any) || undefined,
+            sort: sortOrder,
             page: currentPage,
             limit: ITEMS_PER_PAGE,
         }),
-        [debouncedSearch, categoryFilter, statusFilter, currentPage]
+        [debouncedSearch, categoryFilter, statusFilter, listingModeFilter, sortOrder, currentPage]
     );
 
     const { data, isLoading, isPlaceholderData } = useProductsQuery(filters);
@@ -94,7 +99,6 @@ export default function ProductsPage() {
     const [selectedProducts, setSelectedProducts] = React.useState<Set<string>>(new Set());
     const [deleteConfirmId, setDeleteConfirmId] = React.useState<string | null>(null);
     const [stockManageProduct, setStockManageProduct] = React.useState<Product | null>(null);
-    const [stockInputValue, setStockInputValue] = React.useState<string>("");
     const [updatingStock, setUpdatingStock] = React.useState<string | null>(null);
     const [updatingStatus, setUpdatingStatus] = React.useState<string | null>(null);
     const [deletingProduct, setDeletingProduct] = React.useState<string | null>(null);
@@ -108,7 +112,7 @@ export default function ProductsPage() {
     // Clear selection when filters change
     React.useEffect(() => {
         setSelectedProducts(new Set());
-    }, [search, categoryFilter, statusFilter, currentPage]);
+    }, [search, categoryFilter, statusFilter, listingModeFilter, sortOrder, currentPage]);
 
     const handleDelete = async (id: string) => {
         if (deletingProduct) return;
@@ -121,6 +125,7 @@ export default function ProductsPage() {
                 return next;
             });
             await deleteProductMutation.mutateAsync(id);
+            toast.success("Product deleted successfully");
         } catch {
             // Error handled by mutation
         } finally {
@@ -178,49 +183,40 @@ export default function ProductsPage() {
     };
 
     const handleOpenStockModal = (product: Product) => {
-        if (product.track_inventory !== true) {
-            toast.warning("Inventory tracking is disabled for this product. It will always be available for purchase.");
-            return;
-        }
         setStockManageProduct(product);
-        setStockInputValue(product.total_stock?.toString() || "0");
     };
 
     const handleCloseStockModal = () => {
         setStockManageProduct(null);
-        setStockInputValue("0");
     };
 
-    const handleStockIncrement = () => {
-        const currentValue = parseInt(stockInputValue) || 0;
-        setStockInputValue((currentValue + 1).toString());
-    };
-
-    const handleStockDecrement = () => {
-        const currentValue = parseInt(stockInputValue) || 0;
-        setStockInputValue(Math.max(0, currentValue - 1).toString());
-    };
-
-    const handleStockInputChange = (value: string) => {
-        setStockInputValue(value);
-    };
-
-    const handleStockSave = async () => {
+    const handleStockSave = async (updates: { variantId?: string; stock: number }[]) => {
         if (!stockManageProduct) return;
-        const parsedValue = parseInt(stockInputValue);
-        if (isNaN(parsedValue) || parsedValue < 0) {
-            toast.error("Please enter a valid stock quantity");
-            return;
-        }
+        
         setUpdatingStock(stockManageProduct.id);
         try {
-            await updateProductMutation.mutateAsync({
-                id: stockManageProduct.id,
-                updates: { total_stock: parsedValue },
+            // Process each update
+            const updatePromises = updates.map(update => {
+                if (update.variantId) {
+                    return updateVariantMutation.mutateAsync({
+                        productId: stockManageProduct.id,
+                        variantId: update.variantId,
+                        updates: { stock_quantity: update.stock }
+                    });
+                } else {
+                    return updateProductMutation.mutateAsync({
+                        id: stockManageProduct.id,
+                        updates: { total_stock: update.stock }
+                    });
+                }
             });
+
+            await Promise.all(updatePromises);
+            
             handleCloseStockModal();
             toast.success("Stock updated successfully");
-        } catch {
+        } catch (error) {
+            console.error("Stock update error:", error);
             toast.error("Failed to update stock");
         } finally {
             setUpdatingStock(null);
@@ -251,6 +247,8 @@ export default function ProductsPage() {
         setSearch("");
         setCategoryFilter("");
         setStatusFilter("");
+        setListingModeFilter("");
+        setSortOrder("newest");
     };
 
     const formatCurrency = React.useCallback((n: number) => {
@@ -302,6 +300,10 @@ export default function ProductsPage() {
                     onStatusFilterChange={setStatusFilter}
                     categoryFilter={categoryFilter}
                     onCategoryFilterChange={setCategoryFilter}
+                    listingModeFilter={listingModeFilter}
+                    onListingModeFilterChange={setListingModeFilter}
+                    sortOrder={sortOrder}
+                    onSortOrderChange={setSortOrder}
                     categories={categories}
                     viewMode={viewMode}
                     onViewModeChange={setViewMode}
@@ -401,7 +403,7 @@ export default function ProductsPage() {
             <ConfirmDialog
                 open={!!deleteConfirmId}
                 title="Delete Product?"
-                message="This product will be deactivated and hidden from your store. This action can be undone."
+                message="This product and all its variants will be removed from your active list. You can restore them later if needed."
                 confirmText={deletingProduct === deleteConfirmId ? "Deleting..." : "Delete"}
                 cancelText="Cancel"
                 variant="danger"
@@ -414,11 +416,7 @@ export default function ProductsPage() {
                 <React.Suspense fallback={null}>
                     <StockManagementModalLazy
                         product={stockManageProduct}
-                        stockValue={stockInputValue}
-                        onStockValueChange={handleStockInputChange}
                         onClose={handleCloseStockModal}
-                        onIncrement={handleStockIncrement}
-                        onDecrement={handleStockDecrement}
                         onSave={handleStockSave}
                         updating={updatingStock === stockManageProduct.id}
                     />
@@ -454,23 +452,32 @@ const ProductGridCard = React.memo(function ProductGridCard({
             }}
         >
             <div className="relative aspect-[3/4] w-full" style={{ background: "var(--admin-bg)" }}>
-                {product.primary_image_url ? (
-                    <Image
-                        src={product.primary_image_url}
-                        alt={product.name}
-                        fill
-                        className="object-contain"
-                        loading="lazy"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        unoptimized
-                    />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
-                        <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                    </div>
-                )}
+                {(() => {
+                    const thumb = product.primary_image_url || 
+                                product.colors?.[0]?.images?.[0]?.image_url || 
+                                product.image_urls?.[0];
+                    
+                    if (thumb) {
+                        return (
+                            <Image
+                                src={thumb}
+                                alt={product.name}
+                                fill
+                                className="object-contain"
+                                loading="lazy"
+                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                unoptimized
+                            />
+                        );
+                    }
+                    return (
+                        <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
+                            <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                    );
+                })()}
                 <span
                     className="absolute top-2 right-2 px-2 py-0.5 rounded text-xs font-medium"
                     style={{

@@ -20,7 +20,9 @@ export async function getVendorBySlug(supabase: ReturnType<typeof createServerCl
             rating_average,
             rating_count,
             city,
-            state
+            state,
+            total_products,
+            total_orders
         `)
         .eq("store_slug", slug)
         .eq("status", "active")
