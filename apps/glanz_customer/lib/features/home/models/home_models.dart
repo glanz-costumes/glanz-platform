@@ -5,6 +5,59 @@ import 'package:flutter/foundation.dart';
 /// These are Dart counterparts to the TypeScript interfaces used in
 /// `apps/web-customer/src/types/home.ts` and `product.ts`.
 
+/// A single image associated with a product color.
+@immutable
+class ProductColorImage {
+  final String imageUrl;
+  final int sortOrder;
+
+  const ProductColorImage({required this.imageUrl, required this.sortOrder});
+
+  factory ProductColorImage.fromJson(Map<String, dynamic> json) {
+    return ProductColorImage(
+      imageUrl: json['image_url'] as String? ?? '',
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// A color option for a product with its associated images.
+@immutable
+class ProductColor {
+  final String id;
+  final String colorName;
+  final String colorSlug;
+  final List<ProductColorImage> images;
+
+  const ProductColor({
+    required this.id,
+    required this.colorName,
+    required this.colorSlug,
+    required this.images,
+  });
+
+  /// Returns the first (lowest sort_order) image URL, or null.
+  String? get primaryImageUrl =>
+      images.isNotEmpty ? images.first.imageUrl : null;
+
+  factory ProductColor.fromJson(Map<String, dynamic> json) {
+    final rawImages = json['product_color_images'] as List? ?? [];
+    final images =
+        rawImages
+            .whereType<Map<String, dynamic>>()
+            .map(ProductColorImage.fromJson)
+            .toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+    return ProductColor(
+      id: json['id'] as String? ?? '',
+      colorName: json['color_name'] as String? ?? '',
+      colorSlug: json['color_slug'] as String? ?? '',
+      images: images,
+    );
+  }
+}
+
 @immutable
 class ProductVariant {
   final String id;
@@ -14,6 +67,9 @@ class ProductVariant {
   final double? compareAtPrice;
   final String? color;
   final String? size;
+  final String? style;
+  final String? material;
+  final String? imageUrl;
 
   const ProductVariant({
     required this.id,
@@ -23,6 +79,9 @@ class ProductVariant {
     this.compareAtPrice,
     this.color,
     this.size,
+    this.style,
+    this.material,
+    this.imageUrl,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) {
@@ -34,6 +93,9 @@ class ProductVariant {
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       color: json['color'] as String?,
       size: json['size'] as String?,
+      style: json['style'] as String?,
+      material: json['material'] as String?,
+      imageUrl: json['image_url'] as String?,
     );
   }
 
@@ -46,6 +108,9 @@ class ProductVariant {
       'compare_at_price': compareAtPrice,
       'color': color,
       'size': size,
+      'style': style,
+      'material': material,
+      'image_url': imageUrl,
     };
   }
 }
@@ -106,7 +171,9 @@ class ProductWithVariants {
   final int? ratingCount;
   final CategorySummary? category;
   final String? description;
+  final String? shortDescription;
   final List<ProductVariant> variants;
+  final List<ProductColor> productColors;
 
   // Color image from product_colors → product_color_images
   final String? _firstColorImageUrl;
@@ -133,7 +200,9 @@ class ProductWithVariants {
     this.ratingCount,
     this.category,
     this.description,
+    this.shortDescription,
     required this.variants,
+    this.productColors = const [],
     String? firstColorImageUrl,
     this.vendorId,
     this.sizeChartUrl,
@@ -200,9 +269,14 @@ class ProductWithVariants {
           ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
           : null,
       description: json['description'] as String?,
+      shortDescription: json['short_description'] as String?,
       variants: (json['product_variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
+          .toList(growable: false),
+      productColors: (json['product_colors'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(ProductColor.fromJson)
           .toList(growable: false),
       firstColorImageUrl: _extractFirstColorImage(json),
       vendorId: json['vendor_id'] as String?,

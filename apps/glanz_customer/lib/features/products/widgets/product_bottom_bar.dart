@@ -1,124 +1,149 @@
 import 'package:flutter/material.dart';
 
+/// Mobile bottom bar matching web layout:
+/// [Wishlist] [Add to Bag / Go to Cart] [Buy Now]
 class ProductBottomBar extends StatelessWidget {
   const ProductBottomBar({
     super.key,
-    required this.price,
     required this.onAddToCart,
     required this.onBuyNow,
+    this.onGoToCart,
     this.onToggleWishlist,
     this.isWishlisted = false,
     this.isOutOfStock = false,
+    this.isInCart = false,
     this.isLoading = false,
   });
 
-  final double price;
   final VoidCallback? onAddToCart;
   final VoidCallback? onBuyNow;
+  final VoidCallback? onGoToCart;
   final VoidCallback? onToggleWishlist;
   final bool isWishlisted;
   final bool isOutOfStock;
+  final bool isInCart;
   final bool isLoading;
+
+  static const _primary = Color(0xFF2E338E);
 
   @override
   Widget build(BuildContext context) {
-    // Add safe area padding for bottom
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomPadding),
+      padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomPadding),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: const Border(
+          top: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 30,
+            offset: const Offset(0, -8),
           ),
         ],
       ),
       child: Row(
         children: [
-          // Wishlist Button
+          // Wishlist
           Container(
+            height: 48,
+            width: 48,
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isWishlisted ? _primary : Colors.grey.shade200,
+                width: 2,
+              ),
+              color: isWishlisted
+                  ? _primary.withValues(alpha: 0.1)
+                  : Colors.white,
             ),
             child: IconButton(
               onPressed: onToggleWishlist,
+              padding: EdgeInsets.zero,
               icon: Icon(
                 isWishlisted ? Icons.favorite : Icons.favorite_border,
-                color: isWishlisted ? Colors.red : Colors.black,
+                size: 20,
+                color: isWishlisted ? _primary : Colors.grey.shade400,
               ),
-              tooltip: 'Add to Wishlist',
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
 
-          // Action Buttons
-          Expanded(
-            child: isOutOfStock
-                ? FilledButton(
-                    onPressed: null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.grey.shade300,
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text(
-                      'OUT OF STOCK',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  )
-                : Row(
-                    children: [
-                      // Add to Cart
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: isLoading ? null : onAddToCart,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            side: BorderSide(
-                              color: Theme.of(context).primaryColor,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            'ADD TO CART',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).primaryColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      // Buy Now
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: isLoading ? null : onBuyNow,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            backgroundColor: Theme.of(context).primaryColor,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text(
-                            'BUY NOW',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                    ],
+          // Main action buttons
+          if (isOutOfStock)
+            Expanded(
+              child: Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'OUT OF STOCK',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.grey.shade500,
                   ),
-          ),
+                ),
+              ),
+            )
+          else ...[
+            // Add to Bag / Go to Cart
+            Expanded(
+              child: GestureDetector(
+                onTap: isLoading ? null : (isInCart ? onGoToCart : onAddToCart),
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isInCart ? Colors.white : _primary,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _primary,
+                      width: isInCart ? 2 : 0,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    isInCart ? 'Go to Cart' : 'Add to Bag',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isInCart ? _primary : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Buy Now
+            Expanded(
+              child: GestureDetector(
+                onTap: isLoading ? null : onBuyNow,
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: _primary,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Buy Now',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

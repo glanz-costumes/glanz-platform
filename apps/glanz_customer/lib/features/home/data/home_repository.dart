@@ -39,7 +39,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -67,7 +67,7 @@ class HomeRepository {
             products!inner(
                 *, categories(id, name, slug),
                 product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)
             )
           ''')
           .eq('promotion_type', 'best_seller')
@@ -95,7 +95,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -125,7 +125,7 @@ class HomeRepository {
                 rating_average, rating_count,
                 categories(id, name, slug),
                 product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)
             )
           ''')
           .eq('promotion_type', 'special_deal')
@@ -159,7 +159,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -191,7 +191,7 @@ class HomeRepository {
             products!inner(
                 *, categories(id, name, slug),
                 product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)
             )
           ''')
           .eq('promotion_type', 'trending_now')
@@ -219,7 +219,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
