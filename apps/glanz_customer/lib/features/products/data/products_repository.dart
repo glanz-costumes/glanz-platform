@@ -97,7 +97,7 @@ class ProductsRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
+            '*, categories(id, name, slug), vendors(store_name), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('slug', slug)
           .maybeSingle();

@@ -8,6 +8,7 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
 import '../controllers/products_controller.dart';
+import '../data/recently_viewed_service.dart';
 import '../widgets/product_bottom_bar.dart';
 import '../widgets/product_gallery.dart';
 import '../widgets/product_horizontal_list.dart';
@@ -37,8 +38,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
 
   // Additional Data
   List<ProductReview> _reviews = [];
-  List<ProductWithVariants> _relatedProducts = [];
   List<ProductWithVariants> _vendorProducts = [];
+  List<ProductWithVariants> _recentlyViewed = [];
 
   // Pulse animation for stock warning
   late final AnimationController _pulseController;
@@ -50,6 +51,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     _product = widget.product;
     _initSelectedVariant();
     _fetchFullDetails();
+    _trackAndLoadRecentlyViewed();
 
     _pulseController = AnimationController(
       vsync: this,
@@ -102,13 +104,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       }
 
       final productId = _product.id;
-      final categoryId = _product.category?.id;
       final vendorId = _product.vendorId;
 
       final results = await Future.wait([
         repo.getProductReviews(productId),
-        if (categoryId != null)
-          repo.getRelatedProducts(categoryId: categoryId, excludeId: productId),
         if (vendorId != null)
           repo.getVendorProducts(vendorId: vendorId, excludeId: productId),
       ]);
@@ -116,11 +115,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       if (mounted) {
         setState(() {
           _reviews = results[0] as List<ProductReview>;
-          if (categoryId != null && results.length > 1) {
-            _relatedProducts = results[1] as List<ProductWithVariants>;
-          }
-          if (vendorId != null) {
-            _vendorProducts = results.last as List<ProductWithVariants>;
+          if (vendorId != null && results.length > 1) {
+            _vendorProducts = results[1] as List<ProductWithVariants>;
           }
         });
       }
@@ -129,6 +125,19 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       debugPrint(stack.toString());
     } finally {
       if (mounted) setState(() => _isLoadingFullDetails = false);
+    }
+  }
+
+  Future<void> _trackAndLoadRecentlyViewed() async {
+    // Track the current product view
+    await RecentlyViewedService.trackView(_product);
+
+    // Load recently viewed products (excluding current)
+    final recent = await RecentlyViewedService.getRecentlyViewed(
+      excludeSlug: _product.slug,
+    );
+    if (mounted) {
+      setState(() => _recentlyViewed = recent);
     }
   }
 
@@ -350,23 +359,46 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
 
                         // -- VENDOR PRODUCTS --
                         if (_vendorProducts.isNotEmpty) ...[
-                          const Text(
-                            'More From This Seller',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF111827),
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'More from ${product.vendorName ?? "Seller"}',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF111827),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  // TODO: Navigate to vendor store page
+                                },
+                                child: const Text(
+                                  'View All',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2E338E),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 14),
-                          ProductHorizontalList(products: _vendorProducts),
+                          ProductHorizontalList(
+                            products: _vendorProducts.take(3).toList(),
+                          ),
                           const SizedBox(height: 28),
                         ],
 
-                        // -- RELATED PRODUCTS --
-                        if (_relatedProducts.isNotEmpty) ...[
+                        // -- RECENTLY VIEWED --
+                        if (_recentlyViewed.isNotEmpty) ...[
                           const Text(
-                            'You May Also Like',
+                            'Recently Viewed',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -374,7 +406,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                             ),
                           ),
                           const SizedBox(height: 14),
-                          ProductHorizontalList(products: _relatedProducts),
+                          ProductHorizontalList(products: _recentlyViewed),
                           const SizedBox(height: 28),
                         ],
 

@@ -180,6 +180,7 @@ class ProductWithVariants {
 
   // New fields for product details
   final String? vendorId;
+  final String? vendorName;
   final String? sizeChartUrl;
   final List<Map<String, dynamic>>? sizeChartTable;
   final List<Map<String, dynamic>>? sizeChartColumns;
@@ -205,6 +206,7 @@ class ProductWithVariants {
     this.productColors = const [],
     String? firstColorImageUrl,
     this.vendorId,
+    this.vendorName,
     this.sizeChartUrl,
     this.sizeChartTable,
     this.sizeChartGuidelines,
@@ -280,6 +282,8 @@ class ProductWithVariants {
           .toList(growable: false),
       firstColorImageUrl: _extractFirstColorImage(json),
       vendorId: json['vendor_id'] as String?,
+      vendorName:
+          (json['vendors'] as Map<String, dynamic>?)?['store_name'] as String?,
       sizeChartUrl: json['size_chart_url'] as String?,
       sizeChartTable: (json['size_chart_table'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))
@@ -309,6 +313,7 @@ class ProductWithVariants {
       'description': description,
       'product_variants': variants.map((v) => v.toJson()).toList(),
       'vendor_id': vendorId,
+      'vendors': vendorName != null ? {'store_name': vendorName} : null,
       'size_chart_url': sizeChartUrl,
       'size_chart_table': sizeChartTable,
       'size_chart_guidelines': sizeChartGuidelines,
