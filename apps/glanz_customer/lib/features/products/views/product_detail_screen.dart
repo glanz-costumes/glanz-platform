@@ -16,6 +16,7 @@ import '../widgets/reviews_section.dart';
 import '../widgets/size_chart_sheet.dart';
 import '../widgets/variant_selector.dart';
 import '../widgets/write_review_sheet.dart';
+import 'vendor_store_screen.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({super.key, required this.product});
@@ -375,7 +376,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                               ),
                               GestureDetector(
                                 onTap: () {
-                                  // TODO: Navigate to vendor store page
+                                  context.pushNamed(
+                                    VendorStoreScreen.routeName,
+                                    extra: {
+                                      'vendorId': product.vendorId,
+                                      'vendorName':
+                                          product.vendorName ?? 'Store',
+                                    },
+                                  );
                                 },
                                 child: const Text(
                                   'View All',

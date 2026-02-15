@@ -17,6 +17,7 @@ import '../../features/home/views/home_screen.dart';
 import '../../features/orders/views/orders_screen.dart';
 import '../../features/products/views/product_detail_screen.dart';
 import '../../features/products/views/products_screen.dart';
+import '../../features/products/views/vendor_store_screen.dart';
 import '../../features/wishlist/views/wishlist_screen.dart';
 import '../widgets/scaffold_with_navbar.dart';
 
@@ -183,6 +184,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+
+      // Vendor Store (full-screen, no bottom nav)
+      GoRoute(
+        path: '/vendor-store',
+        name: VendorStoreScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return VendorStoreScreen(
+            vendorId: extra['vendorId'] as String,
+            vendorName: (extra['vendorName'] as String?) ?? 'Store',
+          );
+        },
       ),
 
       GoRoute(
