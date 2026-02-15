@@ -108,6 +108,9 @@ class ProductWithVariants {
   final String? description;
   final List<ProductVariant> variants;
 
+  // Color image from product_colors → product_color_images
+  final String? _firstColorImageUrl;
+
   // New fields for product details
   final String? vendorId;
   final String? sizeChartUrl;
@@ -131,6 +134,7 @@ class ProductWithVariants {
     this.category,
     this.description,
     required this.variants,
+    String? firstColorImageUrl,
     this.vendorId,
     this.sizeChartUrl,
     this.sizeChartTable,
@@ -138,7 +142,41 @@ class ProductWithVariants {
     this.sizeChartColumns,
     this.metaTitle,
     this.metaDescription,
-  });
+  }) : _firstColorImageUrl = firstColorImageUrl;
+
+  /// The best available image URL, matching the web's fallback chain:
+  /// colorImage → primary_image_url → image_urls[0] → null
+  String? get displayImageUrl =>
+      _firstColorImageUrl ??
+      primaryImageUrl ??
+      (imageUrls.isNotEmpty ? imageUrls.first : null);
+
+  /// Extract the first color image URL from product_colors JSON data.
+  static String? _extractFirstColorImage(Map<String, dynamic> json) {
+    final colors = json['product_colors'] as List?;
+    if (colors == null || colors.isEmpty) return null;
+    for (final color in colors) {
+      if (color is Map<String, dynamic>) {
+        final images = color['product_color_images'] as List?;
+        if (images != null && images.isNotEmpty) {
+          // Sort by sort_order and take first
+          final sorted =
+              List<Map<String, dynamic>>.from(
+                images.whereType<Map<String, dynamic>>(),
+              )..sort(
+                (a, b) => ((a['sort_order'] as num?)?.toInt() ?? 0).compareTo(
+                  (b['sort_order'] as num?)?.toInt() ?? 0,
+                ),
+              );
+          if (sorted.isNotEmpty) {
+            final url = sorted.first['image_url'] as String?;
+            if (url != null && url.isNotEmpty) return url;
+          }
+        }
+      }
+    }
+    return null;
+  }
 
   factory ProductWithVariants.fromJson(Map<String, dynamic> json) {
     return ProductWithVariants(
@@ -166,6 +204,7 @@ class ProductWithVariants {
           .whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
           .toList(growable: false),
+      firstColorImageUrl: _extractFirstColorImage(json),
       vendorId: json['vendor_id'] as String?,
       sizeChartUrl: json['size_chart_url'] as String?,
       sizeChartTable: (json['size_chart_table'] as List?)
@@ -271,6 +310,8 @@ class PromotionProduct {
   final double basePrice;
   final double? compareAtPrice;
   final String? primaryImageUrl;
+  final List<String> imageUrls;
+  final String? firstColorImageUrl;
   final CategorySummary? category;
   final DateTime createdAt;
   final double? ratingAverage;
@@ -284,12 +325,21 @@ class PromotionProduct {
     required this.basePrice,
     this.compareAtPrice,
     this.primaryImageUrl,
+    this.imageUrls = const [],
+    this.firstColorImageUrl,
     this.category,
     required this.createdAt,
     this.ratingAverage,
     this.ratingCount,
     required this.variants,
   });
+
+  /// Best available image URL using the same chain as web:
+  /// colorImage → primary_image_url → image_urls[0] → null
+  String? get displayImageUrl =>
+      firstColorImageUrl ??
+      primaryImageUrl ??
+      (imageUrls.isNotEmpty ? imageUrls.first : null);
 
   factory PromotionProduct.fromJson(Map<String, dynamic> json) {
     return PromotionProduct(
@@ -299,6 +349,12 @@ class PromotionProduct {
       basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
       primaryImageUrl: json['primary_image_url'] as String?,
+      imageUrls:
+          (json['image_urls'] as List?)?.whereType<String>().toList(
+            growable: false,
+          ) ??
+          const [],
+      firstColorImageUrl: ProductWithVariants._extractFirstColorImage(json),
       category: json['categories'] != null
           ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
           : null,
@@ -322,6 +378,7 @@ class PromotionProduct {
       'base_price': basePrice,
       'compare_at_price': compareAtPrice,
       'primary_image_url': primaryImageUrl,
+      'image_urls': imageUrls,
       'categories': category?.toJson(),
       'created_at': createdAt.toIso8601String(),
       'rating_average': ratingAverage,

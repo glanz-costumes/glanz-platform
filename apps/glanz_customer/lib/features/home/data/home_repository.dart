@@ -39,7 +39,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -66,6 +66,7 @@ class HomeRepository {
           .select('''
             products!inner(
                 *, categories(id, name, slug),
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
           ''')
@@ -94,7 +95,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -123,6 +124,7 @@ class HomeRepository {
                 id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
                 rating_average, rating_count,
                 categories(id, name, slug),
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
           ''')
@@ -157,7 +159,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -188,6 +190,7 @@ class HomeRepository {
           .select('''
             products!inner(
                 *, categories(id, name, slug),
+                product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
                 product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
           ''')
@@ -216,7 +219,7 @@ class HomeRepository {
       final response = await _client
           .from('products')
           .select(
-            '*, categories(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)

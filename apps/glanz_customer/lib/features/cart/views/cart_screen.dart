@@ -101,7 +101,7 @@ class _CartItemCard extends ConsumerWidget {
 
     final price = item.price;
     final quantity = item.quantity;
-    final imageUrl = item.product?.primaryImageUrl;
+    final imageUrl = item.product?.displayImageUrl;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),

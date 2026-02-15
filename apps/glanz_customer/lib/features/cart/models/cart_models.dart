@@ -77,7 +77,7 @@ class CartItem {
 
   double get price => variant?.price ?? 0.0;
   String get name => product?.name ?? 'Unknown Product';
-  String? get imageUrl => product?.primaryImageUrl;
+  String? get imageUrl => product?.displayImageUrl;
 
   CartItem copyWith({
     String? id,

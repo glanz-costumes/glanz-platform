@@ -88,9 +88,9 @@ class _ProductCardState extends State<ProductCard>
                       width: double.infinity,
                       height: double.infinity,
                       color: Colors.grey.shade50,
-                      child: product.primaryImageUrl != null
+                      child: product.displayImageUrl != null
                           ? CachedNetworkImage(
-                              imageUrl: product.primaryImageUrl!,
+                              imageUrl: product.displayImageUrl!,
                               fit: BoxFit.cover,
                               placeholder: (context, url) =>
                                   const ImageSkeleton(borderRadius: 0),

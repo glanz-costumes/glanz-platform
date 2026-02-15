@@ -201,10 +201,8 @@ class _HomeContent extends ConsumerWidget {
                         slug: p.slug,
                         basePrice: p.basePrice,
                         compareAtPrice: p.compareAtPrice,
-                        primaryImageUrl: p.primaryImageUrl,
-                        imageUrls: p.primaryImageUrl != null
-                            ? [p.primaryImageUrl!]
-                            : [],
+                        primaryImageUrl: p.displayImageUrl,
+                        imageUrls: p.imageUrls,
                         createdAt: p.createdAt,
                         category: p.category,
                         ratingAverage: p.ratingAverage,

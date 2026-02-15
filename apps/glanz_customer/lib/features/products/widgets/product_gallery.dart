@@ -31,8 +31,10 @@ class _ProductGalleryState extends State<ProductGallery> {
 
   List<String> get _images {
     final images = <String>[];
-    if (widget.product.primaryImageUrl != null) {
-      images.add(widget.product.primaryImageUrl!);
+    // Use displayImageUrl which has the proper fallback chain
+    final displayUrl = widget.product.displayImageUrl;
+    if (displayUrl != null) {
+      images.add(displayUrl);
     }
     // Add other images, avoiding duplicates
     for (final img in widget.product.imageUrls) {
