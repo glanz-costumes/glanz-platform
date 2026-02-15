@@ -103,32 +103,46 @@ class _ProductGalleryState extends State<ProductGallery> {
     return Column(
       children: [
         // Main Image
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: GestureDetector(
-            onTap: () => _openFullscreenGallery(images, _currentIndex),
-            child: PageView.builder(
-              controller: _pageController,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-              },
-              itemCount: images.length,
-              itemBuilder: (context, index) {
-                return Container(
-                  color: Colors.grey.shade50,
-                  child: CachedNetworkImage(
-                    imageUrl: images[index],
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) =>
-                        const ImageSkeleton(borderRadius: 0),
-                    errorWidget: (context, url, error) => const Center(
-                      child: Icon(Icons.error_outline, size: 48),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.grey.shade200, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: AspectRatio(
+            aspectRatio: 3 / 4,
+            child: GestureDetector(
+              onTap: () => _openFullscreenGallery(images, _currentIndex),
+              child: PageView.builder(
+                controller: _pageController,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                },
+                itemCount: images.length,
+                itemBuilder: (context, index) {
+                  return Container(
+                    color: Colors.grey.shade50,
+                    child: CachedNetworkImage(
+                      imageUrl: images[index],
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) =>
+                          const ImageSkeleton(borderRadius: 0),
+                      errorWidget: (context, url, error) => const Center(
+                        child: Icon(Icons.error_outline, size: 48),
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),

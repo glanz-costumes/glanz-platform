@@ -229,9 +229,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // -- GALLERY --
-                  ProductGallery(
-                    product: product,
-                    selectedColor: _selectedVariant?.color,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: ProductGallery(
+                      product: product,
+                      selectedColor: _selectedVariant?.color,
+                    ),
                   ),
 
                   Padding(
