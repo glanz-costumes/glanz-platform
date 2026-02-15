@@ -158,7 +158,7 @@ class _ProductCardState extends State<ProductCard>
                             'NEW',
                             const Color(0xFF2E338E), // primary
                           ),
-                        if (isOutOfStock) ...[  
+                        if (isOutOfStock) ...[
                           if (isNew) const SizedBox(height: 4),
                           _buildBadge('OUT OF STOCK', Colors.grey.shade600),
                         ],

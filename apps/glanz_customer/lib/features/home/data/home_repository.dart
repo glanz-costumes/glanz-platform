@@ -82,9 +82,11 @@ class HomeRepository {
         return curatedData
             .whereType<Map<String, dynamic>>()
             .where((item) => item['products'] != null)
-            .map((item) => ProductWithVariants.fromJson(
-                  item['products'] as Map<String, dynamic>,
-                ))
+            .map(
+              (item) => ProductWithVariants.fromJson(
+                item['products'] as Map<String, dynamic>,
+              ),
+            )
             .toList();
       }
 
@@ -202,9 +204,11 @@ class HomeRepository {
         return curatedData
             .whereType<Map<String, dynamic>>()
             .where((item) => item['products'] != null)
-            .map((item) => ProductWithVariants.fromJson(
-                  item['products'] as Map<String, dynamic>,
-                ))
+            .map(
+              (item) => ProductWithVariants.fromJson(
+                item['products'] as Map<String, dynamic>,
+              ),
+            )
             .toList();
       }
 

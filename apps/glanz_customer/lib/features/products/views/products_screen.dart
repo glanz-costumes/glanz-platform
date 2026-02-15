@@ -396,7 +396,8 @@ class ProductsScreen extends ConsumerWidget {
           const crossAxisCount = 2;
           const spacing = 12.0;
           const padding = 16.0;
-          final cardWidth = (constraints.maxWidth - padding * 2 - spacing) / crossAxisCount;
+          final cardWidth =
+              (constraints.maxWidth - padding * 2 - spacing) / crossAxisCount;
           // 3/4 aspect image + info section
           final cardHeight = cardWidth * 1.85;
 
@@ -410,10 +411,7 @@ class ProductsScreen extends ConsumerWidget {
             ),
             itemCount: products.length,
             itemBuilder: (context, index) {
-              return ProductCard(
-                product: products[index],
-                width: cardWidth,
-              );
+              return ProductCard(product: products[index], width: cardWidth);
             },
           );
         },

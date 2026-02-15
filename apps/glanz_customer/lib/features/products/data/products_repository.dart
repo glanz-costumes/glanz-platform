@@ -26,9 +26,7 @@ class ProductsRepository {
           );
 
       // Base filters
-      query = query
-          .eq('is_active', true)
-          .eq('is_deleted', false);
+      query = query.eq('is_active', true).eq('is_deleted', false);
 
       // Search
       if (searchQuery != null && searchQuery.isNotEmpty) {

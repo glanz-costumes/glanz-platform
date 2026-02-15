@@ -82,9 +82,7 @@ class _BadgeItem extends StatelessWidget {
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Center(
-            child: _SvgStrokeIcon(paths: svgPaths, size: 22),
-          ),
+          child: Center(child: _SvgStrokeIcon(paths: svgPaths, size: 22)),
         ),
         const SizedBox(height: 16),
         // font-bold text-sm tracking-tight
