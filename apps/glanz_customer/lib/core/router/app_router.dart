@@ -78,6 +78,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state.uri.path.startsWith('/checkout') ||
           state.uri.path.startsWith('/account') ||
           state.uri.path.startsWith('/orders') ||
+          state.uri.path.startsWith('/order-detail') ||
+          state.uri.path.startsWith('/addresses') ||
+          state.uri.path.startsWith('/profile') ||
           (state.uri.path.startsWith('/wishlist') &&
               state.uri.path != '/wishlist');
 
@@ -175,37 +178,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: '/account',
                 name: AccountScreen.routeName,
                 builder: (context, state) => const AccountScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'orders',
-                    name: OrdersScreen.routeName,
-                    parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const OrdersScreen(),
-                    routes: [
-                      GoRoute(
-                        path: ':orderId',
-                        name: OrderDetailScreen.routeName,
-                        parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) {
-                          final orderId = state.pathParameters['orderId']!;
-                          return OrderDetailScreen(orderId: orderId);
-                        },
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    path: 'addresses',
-                    name: AddressesScreen.routeName,
-                    parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const AddressesScreen(),
-                  ),
-                  GoRoute(
-                    path: 'profile',
-                    name: ProfileScreen.routeName,
-                    parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const ProfileScreen(),
-                  ),
-                ],
               ),
             ],
           ),
@@ -224,6 +196,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             vendorName: (extra['vendorName'] as String?) ?? 'Store',
           );
         },
+      ),
+
+      // Orders (full-screen, no bottom nav)
+      GoRoute(
+        path: '/orders',
+        name: OrdersScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const OrdersScreen(),
+      ),
+
+      // Order Detail (full-screen, no bottom nav)
+      GoRoute(
+        path: '/order-detail/:orderId',
+        name: OrderDetailScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final orderId = state.pathParameters['orderId']!;
+          return OrderDetailScreen(orderId: orderId);
+        },
+      ),
+
+      // Addresses (full-screen, no bottom nav)
+      GoRoute(
+        path: '/addresses',
+        name: AddressesScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AddressesScreen(),
+      ),
+
+      // Profile (full-screen, no bottom nav)
+      GoRoute(
+        path: '/profile',
+        name: ProfileScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ProfileScreen(),
       ),
 
       GoRoute(

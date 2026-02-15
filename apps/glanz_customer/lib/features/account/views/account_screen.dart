@@ -5,10 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/data/auth_repository.dart';
-import '../../address/views/addresses_screen.dart';
-import '../../orders/views/orders_screen.dart';
-import '../../wishlist/views/wishlist_screen.dart';
-import 'profile_screen.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -42,12 +38,12 @@ class AccountScreen extends ConsumerWidget {
               _AccountTile(
                 icon: Icons.shopping_bag_outlined,
                 title: 'My Orders',
-                onTap: () => context.push(OrdersScreen.routeName),
+                onTap: () => context.push('/orders'),
               ),
               _AccountTile(
                 icon: Icons.favorite_border,
                 title: 'Wishlist',
-                onTap: () => context.push(WishlistScreen.routeName),
+                onTap: () => context.go('/wishlist'),
               ),
             ]),
 
@@ -56,12 +52,12 @@ class AccountScreen extends ConsumerWidget {
               _AccountTile(
                 icon: Icons.location_on_outlined,
                 title: 'Shipping Addresses',
-                onTap: () => context.pushNamed(AddressesScreen.routeName),
+                onTap: () => context.push('/addresses'),
               ),
               _AccountTile(
                 icon: Icons.person_outline,
                 title: 'Personal Details',
-                onTap: () => context.pushNamed(ProfileScreen.routeName),
+                onTap: () => context.push('/profile'),
               ),
             ]),
 

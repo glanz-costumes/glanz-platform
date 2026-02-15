@@ -176,7 +176,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
         content: Text('${_product.name} added to cart'),
         action: SnackBarAction(
           label: 'VIEW CART',
-          onPressed: () => context.push(CartScreen.routeName),
+          onPressed: () => context.go(CartScreen.routeName),
         ),
       ),
     );
@@ -184,7 +184,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
 
   void _buyNow() {
     _addToCart();
-    context.push(CartScreen.routeName);
+    context.go(CartScreen.routeName);
   }
 
   void _shareProduct(String text) async {
@@ -232,7 +232,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             isWishlisted: isWishlisted,
             onAddToCart: _addToCart,
             onBuyNow: _buyNow,
-            onGoToCart: () => context.push(CartScreen.routeName),
+            onGoToCart: () => context.go(CartScreen.routeName),
             onToggleWishlist: () {
               ref.read(wishlistIdsProvider.notifier).toggleWishlist(product.id);
             },
