@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../../home/models/home_models.dart';
 import 'product_card.dart';
 
-/// Displays products in a 2-column grid layout, matching the web-customer
-/// `ProductGrid` component. Shows first [maxItems] products with padding.
+/// Displays products in a horizontal scroll layout, matching the web-customer
+/// `ProductGrid` component using `flex overflow-x-auto` with min-w-[42%].
 class ProductGridSection extends StatelessWidget {
   const ProductGridSection({
     super.key,
     required this.products,
     this.isPromotion = false,
-    this.maxItems = 6,
+    this.maxItems = 10,
   });
 
   final List<ProductWithVariants> products;
@@ -22,24 +22,23 @@ class ProductGridSection extends StatelessWidget {
     if (products.isEmpty) return const SizedBox.shrink();
 
     final displayProducts = products.take(maxItems).toList();
+    final screenWidth = MediaQuery.of(context).size.width;
+    // 42% of screen width matching web's min-w-[42%]
+    final cardWidth = screenWidth * 0.42;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.52, // Aspect 4/5 image + details below
-        ),
+    return SizedBox(
+      height: cardWidth * 1.7, // 3/4 aspect ratio image + product info
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        clipBehavior: Clip.none,
         itemCount: displayProducts.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           return ProductCard(
             product: displayProducts[index],
             isPromotion: isPromotion,
-            width: double.infinity, // Fill grid cell
+            width: cardWidth,
           );
         },
       ),

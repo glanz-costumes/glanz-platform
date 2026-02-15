@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 
+/// Visual category card matching the web-customer's redesigned
+/// GenderHighlightCard: centered bottom title with font-black,
+/// mobile arrow indicator top-right, badge bg-black/50 top-left.
 class VisualCategoryCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -26,9 +29,8 @@ class VisualCategoryCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: SizedBox(
-          width: 260,
-          height: 325, // 260 * 5/4 = 325 (aspect ratio 4:5)
+        child: AspectRatio(
+          aspectRatio: 3 / 4,
           child: Container(
             color: Colors.grey.shade100,
             child: Stack(
@@ -48,7 +50,7 @@ class VisualCategoryCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Overlay matching web: from-black/60 via-black/20 to-transparent
+                // Gradient overlay: from-black/80 via-black/20 to-transparent
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -56,86 +58,76 @@ class VisualCategoryCard extends StatelessWidget {
                       end: Alignment.topCenter,
                       stops: const [0.0, 0.4, 1.0],
                       colors: [
-                        Colors.black.withValues(alpha: 0.6),
-                        Colors.black.withValues(alpha: 0.2),
+                        Colors.black.withValues(alpha: 0.72),
+                        Colors.black.withValues(alpha: 0.18),
                         Colors.transparent,
                       ],
                     ),
                   ),
                 ),
-                // Badge
+                // Additional subtle overlay bg-black/10
+                Container(color: Colors.black.withValues(alpha: 0.1)),
+
+                // Badge top-left: bg-black/50 backdrop-blur
                 if (badge != null)
                   Positioned(
-                    top: 16,
-                    left: 16,
+                    top: 8,
+                    left: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                        horizontal: 8,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
+                        color: Colors.black.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(100),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.3),
-                        ),
                       ),
                       child: Text(
                         badge!,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
+                          fontSize: 7,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
                         ),
                       ),
                     ),
                   ),
-                // Content
+
+                // Mobile arrow indicator top-right (sm:hidden in web)
                 Positioned(
-                  bottom: 24,
-                  left: 24,
-                  right: 24,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            subtitle.toUpperCase(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF2E338E),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                    ],
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_forward,
+                      color: Colors.white,
+                      size: 12,
+                    ),
+                  ),
+                ),
+
+                // Title centered at bottom matching web
+                Positioned(
+                  bottom: 12,
+                  left: 0,
+                  right: 0,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.3,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ],

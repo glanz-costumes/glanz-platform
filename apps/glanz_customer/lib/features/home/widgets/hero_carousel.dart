@@ -171,26 +171,28 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                   children: [
                     Text(
                       banner.title,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                            shadows: const [
-                              Shadow(
-                                offset: Offset(0, 2),
-                                blurRadius: 8,
-                                color: Color(0x80000000),
-                              ),
-                            ],
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                        letterSpacing: -0.5,
+                        shadows: [
+                          Shadow(
+                            offset: Offset(0, 2),
+                            blurRadius: 8,
+                            color: Color(0x80000000),
                           ),
+                        ],
+                      ),
                     ),
                     if (banner.subtitle != null) ...[
                       const SizedBox(height: 6),
                       Text(
                         banner.subtitle!,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.95),
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                           shadows: const [
                             Shadow(
@@ -208,7 +210,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                         onPressed: () => _handleNavigation(context),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF2E338E),
+                          foregroundColor: Colors.black,
                           shape: const StadiumBorder(),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 20,
@@ -217,19 +219,13 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                           elevation: 4,
                           shadowColor: Colors.black26,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              banner.buttonText!,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.arrow_forward, size: 16),
-                          ],
+                        child: Text(
+                          banner.buttonText!.toUpperCase(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10,
+                            letterSpacing: 2.0,
+                          ),
                         ),
                       ),
                     ],

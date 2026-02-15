@@ -1,15 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// Bulk order section matching web's "Light & Glassy" Premium Concierge design:
+/// bg-white/60 backdrop-blur-xl rounded-[3rem] border-white/40 shadow-xl
 class BulkOrderSection extends StatelessWidget {
   const BulkOrderSection({super.key});
-
-  Future<void> _launchWhatsApp() async {
-    const url = 'https://wa.me/919605943208';
-    if (!await launchUrl(Uri.parse(url))) {
-      throw Exception('Could not launch $url');
-    }
-  }
 
   Future<void> _launchCall() async {
     const url = 'tel:+919605943208';
@@ -21,102 +18,118 @@ class BulkOrderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2E338E),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: ClipRRect(
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2E338E).withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -50,
-            top: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Planning a Large Event? Get Bulk Rates!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
+                // "Premium Concierge" badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF111827),
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: const Text(
+                    'PREMIUM CONCIERGE',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 3.0,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'Whether it\'s for school events, corporate parties, or large ceremonies, we offer special rates for bulk orders.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 16,
+
+                // Title with italic gray part
+                RichText(
+                  text: const TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Planning a Large Event? ',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF111827),
+                          letterSpacing: -0.5,
+                          height: 1.2,
+                        ),
+                      ),
+                      TextSpan(
+                        text: 'Get Bulk Rates!',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                          color: Color(0xFF9CA3AF), // gray-400
+                          letterSpacing: -0.5,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 32),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: _launchWhatsApp,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                      label: const Text(
-                        'WhatsApp Us',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                const SizedBox(height: 12),
+
+                // Description
+                Text(
+                  'Schools, corporates, events — special rates for bulk orders.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade500,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // "Call for Quote" button (black bg, pill shape)
+                ElevatedButton.icon(
+                  onPressed: _launchCall,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF111827),
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 14,
                     ),
-                    ElevatedButton.icon(
-                      onPressed: _launchCall,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF2E338E),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.phone_outlined, size: 20),
-                      label: const Text(
-                        'Call for Bulk',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.phone, size: 16),
+                  label: const Text(
+                    'CALL FOR QUOTE',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      letterSpacing: 2.0,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

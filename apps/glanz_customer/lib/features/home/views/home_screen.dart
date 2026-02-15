@@ -12,9 +12,9 @@ import '../models/home_models.dart';
 import '../widgets/bulk_order_section.dart';
 import '../widgets/category_icons_row.dart';
 import '../widgets/final_cta_section.dart';
+import '../widgets/gender_highlight_card.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/trust_badges.dart';
-import '../widgets/visual_category_card.dart';
 
 /// Home screen for the Glanz Customer Flutter app.
 ///
@@ -105,63 +105,83 @@ class _HomeContent extends ConsumerWidget {
           HeroCarousel(banners: data.banners),
           const SizedBox(height: 16),
           const CategoryIconsRow(),
-          const SizedBox(height: 8),
-          _SectionSpacing(
-            title: 'Shop by Collection',
-            subtitle: 'Discover our curated premium collections',
-            onViewAll: () {
-              if (data.genderMinPrices.containsKey('male')) {
-                context.push('/products?gender=male');
-              } else {
-                context.push('/categories');
-              }
-            },
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  VisualCategoryCard(
-                    title: 'Men',
-                    subtitle: 'CLASSIC',
-                    imageUrl:
-                        'https://images.unsplash.com/photo-1488161628813-04466f872be2',
-                    badge: data.genderMinPrices['male'] != null
-                        ? 'FROM ₹${data.genderMinPrices['male']!.toInt()}'
-                        : 'NEW',
-                    onTap: () => context.push('/products?gender=male'),
+
+          // "Shop by Category" centered header matching web
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              children: [
+                const Text(
+                  'Shop by Category',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF111827),
+                    letterSpacing: -0.5,
+                    height: 1.2,
                   ),
-                  const SizedBox(width: 16),
-                  VisualCategoryCard(
-                    title: 'Women',
-                    subtitle: 'ELEGANT',
-                    imageUrl:
-                        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f',
-                    badge: data.genderMinPrices['female'] != null
-                        ? 'FROM ₹${data.genderMinPrices['female']!.toInt()}'
-                        : 'NEW',
-                    onTap: () => context.push('/products?gender=female'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'CURATED STYLE DIRECTIONS',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.grey.shade500,
+                    letterSpacing: 3.0,
                   ),
-                  const SizedBox(width: 16),
-                  VisualCategoryCard(
-                    title: 'Kids',
-                    subtitle: 'PLAYFUL',
-                    imageUrl:
-                        'https://images.unsplash.com/photo-1519238263530-99bbe187c909',
-                    badge: data.genderMinPrices['child'] != null
-                        ? 'FROM ₹${data.genderMinPrices['child']!.toInt()}'
-                        : 'NEW',
-                    onTap: () => context.push('/products?gender=child'),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
+
+          // Divider + Gender Highlight Cards (3-col grid)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+            child: Column(
+              children: [
+                Divider(color: Colors.grey.shade50, height: 1),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GenderHighlightCard(
+                        title: 'Men',
+                        type: 'male',
+                        label: 'TRENDING',
+                        onTap: () => context.push('/products?gender=male'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GenderHighlightCard(
+                        title: 'Women',
+                        type: 'female',
+                        label: 'PREMIUM',
+                        onTap: () => context.push('/products?gender=female'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GenderHighlightCard(
+                        title: 'Kids',
+                        type: 'child',
+                        label: 'PLAYFUL',
+                        onTap: () => context.push('/products?gender=child'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           if (data.promotions.isNotEmpty)
             _SectionSpacing(
               title: 'Special Deals',
               subtitle: 'Amazing offers just for you',
-              onViewAll: () => context.push('/products?deals=true'),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -199,14 +219,12 @@ class _HomeContent extends ConsumerWidget {
             _SectionSpacing(
               title: 'Featured Products',
               subtitle: 'Hand-picked just for you',
-              onViewAll: () => context.push('/products?featured=true'),
               child: ProductGridSection(products: data.featuredProducts),
             ),
           if (data.trendingProducts.isNotEmpty)
             _SectionSpacing(
               title: 'Trending Now',
               subtitle: 'Popular with customers',
-              onViewAll: () => context.push('/products?trending=true'),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -221,21 +239,18 @@ class _HomeContent extends ConsumerWidget {
             _SectionSpacing(
               title: 'New Arrivals',
               subtitle: 'Latest in our collection',
-              onViewAll: () => context.push('/products?sort=newest'),
               child: ProductGridSection(products: data.newArrivals),
             ),
           if (data.topReviews.isNotEmpty)
             _SectionSpacing(
               title: 'What Our Customers Say',
-              subtitle:
-                  'Real feedback from people who love our premium costumes',
+              subtitle: 'Real experiences from our community',
               child: _ReviewsList(reviews: data.topReviews),
             ),
           if (data.bestSellers.isNotEmpty)
             _SectionSpacing(
               title: 'Best Sellers',
               subtitle: 'Most loved costumes',
-              onViewAll: () => context.push('/products?sort=popularity'),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -439,83 +454,53 @@ class _SectionSpacing extends StatelessWidget {
   const _SectionSpacing({
     required this.title,
     this.subtitle,
-    this.onViewAll,
     this.gradient,
     required this.child,
   });
 
   final String title;
   final String? subtitle;
-  final VoidCallback? onViewAll;
   final Gradient? gradient;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    // Web: All section headers are now centered with font-black + tracking-tight
+    // Subtitles: text-[10px] font-black uppercase tracking-[0.2em]
     return Container(
-      padding: const EdgeInsets.only(top: 24, bottom: 24),
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
       decoration: BoxDecoration(gradient: gradient),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade500,
-                          ),
-                        ),
-                      ],
-                    ],
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF111827), // gray-900
+                    letterSpacing: -0.5,
+                    height: 1.2,
                   ),
                 ),
-                if (onViewAll != null)
-                  TextButton(
-                    onPressed: onViewAll,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'See All',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).primaryColor,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 18,
-                          color: Theme.of(context).primaryColor,
-                        ),
-                      ],
+                if (subtitle != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    subtitle!.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade500,
+                      letterSpacing: 3.0,
                     ),
                   ),
+                ],
               ],
             ),
           ),
