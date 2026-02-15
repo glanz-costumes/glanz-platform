@@ -35,13 +35,13 @@ class FinalCTASection extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    // Title with italic gray part
+                    // Title with italic primary accent
                     RichText(
                       textAlign: TextAlign.center,
                       text: const TextSpan(
                         children: [
                           TextSpan(
-                            text: 'Ready to make your next event ',
+                            text: 'Ready to make your ',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
@@ -51,12 +51,22 @@ class FinalCTASection extends StatelessWidget {
                             ),
                           ),
                           TextSpan(
-                            text: 'unforgettable?',
+                            text: 'next event',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
                               fontStyle: FontStyle.italic,
-                              color: Color(0xFF9CA3AF), // gray-400
+                              color: Color(0xFF2E338E), // primary
+                              letterSpacing: -0.5,
+                              height: 1.2,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' unforgettable?',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF111827),
                               letterSpacing: -0.5,
                               height: 1.2,
                             ),

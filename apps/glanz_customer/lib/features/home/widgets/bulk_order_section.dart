@@ -62,12 +62,12 @@ class BulkOrderSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Title with italic gray part
+                // Title with italic primary accent
                 RichText(
                   text: const TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Planning a Large Event? ',
+                        text: 'Planning a ',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
@@ -77,12 +77,12 @@ class BulkOrderSection extends StatelessWidget {
                         ),
                       ),
                       TextSpan(
-                        text: 'Get Bulk Rates!',
+                        text: 'Large Event?',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
                           fontStyle: FontStyle.italic,
-                          color: Color(0xFF9CA3AF), // gray-400
+                          color: Color(0xFF2E338E), // primary
                           letterSpacing: -0.5,
                           height: 1.2,
                         ),
