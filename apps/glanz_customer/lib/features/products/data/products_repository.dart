@@ -22,15 +22,13 @@ class ProductsRepository {
       dynamic query = _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           );
 
       // Base filters
       query = query
           .eq('is_active', true)
-          .eq('is_deleted', false)
-          .eq('product_variants.is_available', true)
-          .gt('product_variants.stock_quantity', 0);
+          .eq('is_deleted', false);
 
       // Search
       if (searchQuery != null && searchQuery.isNotEmpty) {
@@ -168,13 +166,12 @@ class ProductsRepository {
       final response = await _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
           .eq('category_id', categoryId)
           .neq('id', excludeId)
-          .gt('product_variants.stock_quantity', 0)
           .limit(limit);
 
       return (response as List)
@@ -194,13 +191,12 @@ class ProductsRepository {
       final response = await _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
           .eq('vendor_id', vendorId)
           .neq('id', excludeId)
-          .gt('product_variants.stock_quantity', 0)
           .limit(limit);
 
       return (response as List)

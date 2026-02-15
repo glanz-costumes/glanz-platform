@@ -27,7 +27,7 @@ class ProductGridSection extends StatelessWidget {
     final cardWidth = screenWidth * 0.42;
 
     return SizedBox(
-      height: cardWidth * 1.7, // 3/4 aspect ratio image + product info
+      height: cardWidth * 1.85, // 3/4 aspect ratio image + vertical price info
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -60,6 +60,35 @@ class HomeRepository {
 
   Future<List<ProductWithVariants>> getBestSellers({int limit = 8}) async {
     try {
+      // 1. Try manually curated best sellers from promotions
+      final curatedResponse = await _client
+          .from('promotions')
+          .select('''
+            products!inner(
+                *, categories(id, name, slug),
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+          ''')
+          .eq('promotion_type', 'best_seller')
+          .eq('is_active', true)
+          .eq('products.is_active', true)
+          .eq('products.is_deleted', false)
+          .order('position', ascending: true)
+          .order('created_at', ascending: false)
+          .limit(limit);
+
+      final curatedData = curatedResponse as List<dynamic>? ?? [];
+      if (curatedData.isNotEmpty) {
+        return curatedData
+            .whereType<Map<String, dynamic>>()
+            .where((item) => item['products'] != null)
+            .map((item) => ProductWithVariants.fromJson(
+                  item['products'] as Map<String, dynamic>,
+                ))
+            .toList();
+      }
+
+      // 2. Fallback to automatic logic (order_count)
       final response = await _client
           .from('products')
           .select(
@@ -92,14 +121,14 @@ class HomeRepository {
                 id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at,
                 rating_average, rating_count,
                 categories(id, name, slug),
-                product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
             )
           ''')
+          .eq('promotion_type', 'special_deal')
           .eq('is_active', true)
           .eq('products.is_active', true)
           .eq('products.is_deleted', false)
-          .eq('products.product_variants.is_available', true)
-          .gt('products.product_variants.stock_quantity', 0)
+          .order('position', ascending: true)
           .order('created_at', ascending: false)
           .limit(limit);
 
@@ -151,6 +180,35 @@ class HomeRepository {
     int limit = 10,
   }) async {
     try {
+      // 1. Try manually curated trending products from promotions
+      final curatedResponse = await _client
+          .from('promotions')
+          .select('''
+            products!inner(
+                *, categories(id, name, slug),
+                product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            )
+          ''')
+          .eq('promotion_type', 'trending_now')
+          .eq('is_active', true)
+          .eq('products.is_active', true)
+          .eq('products.is_deleted', false)
+          .order('position', ascending: true)
+          .order('created_at', ascending: false)
+          .limit(limit);
+
+      final curatedData = curatedResponse as List<dynamic>? ?? [];
+      if (curatedData.isNotEmpty) {
+        return curatedData
+            .whereType<Map<String, dynamic>>()
+            .where((item) => item['products'] != null)
+            .map((item) => ProductWithVariants.fromJson(
+                  item['products'] as Map<String, dynamic>,
+                ))
+            .toList();
+      }
+
+      // 2. Fallback to most viewed
       final response = await _client
           .from('products')
           .select(

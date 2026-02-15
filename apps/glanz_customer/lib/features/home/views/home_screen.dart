@@ -241,12 +241,6 @@ class _HomeContent extends ConsumerWidget {
               subtitle: 'Latest in our collection',
               child: ProductGridSection(products: data.newArrivals),
             ),
-          if (data.topReviews.isNotEmpty)
-            _SectionSpacing(
-              title: 'What Our Customers Say',
-              subtitle: 'Real experiences from our community',
-              child: _ReviewsList(reviews: data.topReviews),
-            ),
           if (data.bestSellers.isNotEmpty)
             _SectionSpacing(
               title: 'Best Sellers',
@@ -260,6 +254,12 @@ class _HomeContent extends ConsumerWidget {
                 ],
               ),
               child: ProductGridSection(products: data.bestSellers),
+            ),
+          if (data.topReviews.isNotEmpty)
+            _SectionSpacing(
+              title: 'What Our Customers Say',
+              subtitle: 'Real experiences from our community',
+              child: _ReviewsList(reviews: data.topReviews),
             ),
           const BulkOrderSection(),
           const TrustBadges(),

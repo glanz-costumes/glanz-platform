@@ -7,8 +7,8 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
 import '../controllers/products_controller.dart';
+import '../widgets/product_card.dart';
 import 'category_shimmer.dart';
-import 'product_detail_screen.dart';
 
 // Combined data class for parallel fetching
 class CategoryPageData {
@@ -390,17 +390,32 @@ class ProductsScreen extends ConsumerWidget {
         }
         return false;
       },
-      child: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.7,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-        ),
-        itemCount: products.length,
-        itemBuilder: (context, index) {
-          return _ProductCard(product: products[index]);
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Match web: grid-cols-2 gap-3 (12px)
+          const crossAxisCount = 2;
+          const spacing = 12.0;
+          const padding = 16.0;
+          final cardWidth = (constraints.maxWidth - padding * 2 - spacing) / crossAxisCount;
+          // 3/4 aspect image + info section
+          final cardHeight = cardWidth * 1.85;
+
+          return GridView.builder(
+            padding: const EdgeInsets.all(padding),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              childAspectRatio: cardWidth / cardHeight,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
+            ),
+            itemCount: products.length,
+            itemBuilder: (context, index) {
+              return ProductCard(
+                product: products[index],
+                width: cardWidth,
+              );
+            },
+          );
         },
       ),
     );
@@ -491,120 +506,6 @@ class _SubcategoryChips extends StatelessWidget {
             },
           );
         },
-      ),
-    );
-  }
-}
-
-class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product});
-
-  final ProductWithVariants product;
-
-  @override
-  Widget build(BuildContext context) {
-    final price = product.basePrice;
-    final isNew = DateTime.now().difference(product.createdAt).inDays < 30;
-
-    return InkWell(
-      onTap: () {
-        context.goNamed(ProductDetailScreen.routeName, extra: product);
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.grey.shade100),
-                  ),
-                  width: double.infinity,
-                  clipBehavior: Clip.antiAlias,
-                  child: product.primaryImageUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: product.primaryImageUrl!,
-                          fit: BoxFit.cover,
-                        )
-                      : const Center(
-                          child: Icon(
-                            Icons.shopping_bag_outlined,
-                            size: 40,
-                            color: Colors.grey,
-                          ),
-                        ),
-                ),
-                if (isNew)
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'NEW',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Text(
-                      'FROM ',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      '₹${price.toStringAsFixed(0)}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -45,6 +45,7 @@ class _ProductCardState extends State<ProductCard>
       (sum, v) => sum + v.stockQuantity,
     );
     final isOutOfStock = totalStock == 0;
+    final isNew = DateTime.now().difference(product.createdAt).inDays <= 30;
 
     return Container(
       width: widget.width,
@@ -55,6 +56,7 @@ class _ProductCardState extends State<ProductCard>
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           // Image Container - aspect-[3/4] rounded-xl bg-gray-50 border shadow-sm
           AspectRatio(
@@ -144,24 +146,25 @@ class _ProductCardState extends State<ProductCard>
                       ),
                     ),
 
-                  // Status Badges - top-left
-                  if (isOutOfStock)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: _buildBadge('OUT OF STOCK', Colors.grey.shade600),
-                    )
-                  else if (widget.isPromotion &&
-                      originalPrice != null &&
-                      originalPrice > price)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: _buildBadge(
-                        '${((originalPrice - price) / originalPrice * 100).round()}% OFF',
-                        Colors.redAccent,
-                      ),
+                  // Status Badges - top-left (matching web: New + Out of Stock)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isNew && !isOutOfStock)
+                          _buildBadge(
+                            'NEW',
+                            const Color(0xFF2E338E), // primary
+                          ),
+                        if (isOutOfStock) ...[  
+                          if (isNew) const SizedBox(height: 4),
+                          _buildBadge('OUT OF STOCK', Colors.grey.shade600),
+                        ],
+                      ],
                     ),
+                  ),
 
                   // Wishlist Button - top-right, rounded-md (not circle)
                   Positioned(
@@ -203,9 +206,9 @@ class _ProductCardState extends State<ProductCard>
             ),
           ),
 
-          // Product Info - centered text matching web
+          // Product Info — p-2 flex-col items-center text-center gap-0.5
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+            padding: const EdgeInsets.all(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
@@ -223,33 +226,29 @@ class _ProductCardState extends State<ProductCard>
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 4),
-                // Price display - centered
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '₹${price.toStringAsFixed(0)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                        color: Color(0xFF111827),
-                      ),
-                    ),
-                    if (originalPrice != null && originalPrice > price) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        '₹${originalPrice.toStringAsFixed(0)}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey.shade400,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
-                  ],
+                const SizedBox(height: 2), // gap-0.5
+                // Price display — flex-col on mobile, centered
+                Text(
+                  '₹${price.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    color: Color(0xFF111827),
+                  ),
                 ),
+                if (originalPrice != null && originalPrice > price) ...[
+                  const SizedBox(height: 2), // gap-0.5
+                  Text(
+                    '₹${originalPrice.toStringAsFixed(0)}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey.shade400,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
