@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/data/auth_repository.dart';
 
@@ -16,6 +15,7 @@ class AccountScreen extends ConsumerWidget {
     final user = Supabase.instance.client.auth.currentUser;
     final email = user?.email ?? 'Guest';
     final name = user?.userMetadata?['full_name'] as String? ?? 'User';
+    final avatarUrl = user?.userMetadata?['avatar_url'] as String?;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -31,7 +31,7 @@ class AccountScreen extends ConsumerWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _ProfileHeader(name: name, email: email),
+            _ProfileHeader(name: name, email: email, avatarUrl: avatarUrl),
             const SizedBox(height: 24),
 
             _buildSection(context, 'Shopping', [
@@ -59,29 +59,49 @@ class AccountScreen extends ConsumerWidget {
                 title: 'Personal Details',
                 onTap: () => context.push('/profile'),
               ),
+              _AccountTile(
+                icon: Icons.settings_outlined,
+                title: 'Settings',
+                onTap: () => context.push('/settings'),
+              ),
             ]),
 
             const SizedBox(height: 24),
             _buildSection(context, 'Support', [
               _AccountTile(
                 icon: Icons.help_outline,
-                title: 'Help Center',
-                onTap: () {
-                  launchUrl(
-                    Uri.parse('https://glanzcostumes.com/help'),
-                    mode: LaunchMode.externalApplication,
-                  );
-                },
+                title: 'FAQs',
+                onTap: () => context.push('/faq'),
               ),
               _AccountTile(
-                icon: Icons.policy_outlined,
+                icon: Icons.phone_outlined,
+                title: 'Contact Us',
+                onTap: () => context.push('/contact'),
+              ),
+              _AccountTile(
+                icon: Icons.info_outline,
+                title: 'About Us',
+                onTap: () => context.push('/about'),
+              ),
+              _AccountTile(
+                icon: Icons.gavel_outlined,
+                title: 'Terms & Conditions',
+                onTap: () => context.push('/terms'),
+              ),
+              _AccountTile(
+                icon: Icons.local_shipping_outlined,
+                title: 'Shipping Policy',
+                onTap: () => context.push('/shipping-policy'),
+              ),
+              _AccountTile(
+                icon: Icons.replay_outlined,
+                title: 'Cancellation & Refund',
+                onTap: () => context.push('/cancellation-refund'),
+              ),
+              _AccountTile(
+                icon: Icons.shield_outlined,
                 title: 'Privacy Policy',
-                onTap: () {
-                  launchUrl(
-                    Uri.parse('https://glanzcostumes.com/privacy'),
-                    mode: LaunchMode.externalApplication,
-                  );
-                },
+                onTap: () => context.push('/privacy-policy'),
               ),
             ]),
 
@@ -179,10 +199,15 @@ class AccountScreen extends ConsumerWidget {
 }
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.name, required this.email});
+  const _ProfileHeader({
+    required this.name,
+    required this.email,
+    this.avatarUrl,
+  });
 
   final String name;
   final String email;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -209,14 +234,19 @@ class _ProfileHeader extends StatelessWidget {
               backgroundColor: Theme.of(
                 context,
               ).primaryColor.withValues(alpha: 0.1),
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                style: TextStyle(
-                  fontSize: 32,
-                  color: Theme.of(context).primaryColor,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+              backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
+                  ? NetworkImage(avatarUrl!)
+                  : null,
+              child: (avatarUrl == null || avatarUrl!.isEmpty)
+                  ? Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                      style: TextStyle(
+                        fontSize: 32,
+                        color: Theme.of(context).primaryColor,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    )
+                  : null,
             ),
           ),
           const SizedBox(height: 16),

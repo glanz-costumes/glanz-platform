@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -50,11 +52,81 @@ class AuthRepository {
     await _auth.verifyOTP(token: token, type: type, email: email);
   }
 
+  /// Google Sign-In using native google_sign_in package + Supabase signInWithIdToken.
   Future<void> signInWithGoogle() async {
-    // Placeholder for Google Sign In
-    // Implementation would involve:
-    // 1. Using google_sign_in package to get idToken
-    // 2. Calling _auth.signInWithIdToken(provider: OAuthProvider.google, idToken: idToken)
-    throw UnimplementedError('Google Sign In is not yet implemented');
+    // Web client ID from Google Cloud Console (same one configured in Supabase
+    // Auth → Providers → Google). Also used as `serverClientId` on Android.
+    const webClientId =
+        '972987498039-5gcl2s4loj19flpgbknmqig4a1trcmbm.apps.googleusercontent.com';
+
+    // Initialize the singleton (safe to call multiple times in practice,
+    // but the first call is the one that matters).
+    final googleSignIn = GoogleSignIn.instance;
+    await googleSignIn.initialize(serverClientId: webClientId);
+
+    // Trigger interactive sign-in flow
+    final GoogleSignInAccount account;
+    try {
+      account = await googleSignIn.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw Exception('Google sign-in was cancelled');
+      }
+      rethrow;
+    }
+
+    final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      throw Exception('Failed to obtain Google ID token');
+    }
+
+    await _auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+    );
+
+    // Ensure user record exists in DB (fallback for DB trigger race)
+    await _ensureUserRecord();
+  }
+
+  /// Polls/creates a user record in the `users` table if the DB trigger hasn't fired yet.
+  Future<void> _ensureUserRecord() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    final client = Supabase.instance.client;
+
+    // Poll up to 5 times with exponential backoff
+    for (int attempt = 0; attempt < 5; attempt++) {
+      try {
+        final existing = await client
+            .from('users')
+            .select('id')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (existing != null) return; // Record exists
+      } catch (_) {
+        // Table query failed, continue polling
+      }
+
+      if (attempt < 4) {
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+
+    // If still no record, create one manually
+    try {
+      await client.from('users').upsert({
+        'id': user.id,
+        'email': user.email,
+        'full_name':
+            user.userMetadata?['full_name'] ?? user.userMetadata?['name'] ?? '',
+        'role': 'customer',
+        'is_email_verified': true,
+      });
+    } catch (e) {
+      debugPrint('Failed to create user record: $e');
+    }
   }
 }

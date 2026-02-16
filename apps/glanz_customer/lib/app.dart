@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
 import 'core/router/app_router.dart';
+import 'core/services/deep_link_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/wishlist/controllers/wishlist_controller.dart';
 
@@ -18,6 +19,8 @@ class GlanzCustomerApp extends ConsumerStatefulWidget {
 }
 
 class _GlanzCustomerAppState extends ConsumerState<GlanzCustomerApp> {
+  DeepLinkService? _deepLinkService;
+
   @override
   void initState() {
     super.initState();
@@ -37,8 +40,20 @@ class _GlanzCustomerAppState extends ConsumerState<GlanzCustomerApp> {
   }
 
   @override
+  void dispose() {
+    _deepLinkService?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final goRouter = ref.watch(appRouterProvider);
+
+    // Initialize deep link handling once
+    if (_deepLinkService == null) {
+      _deepLinkService = DeepLinkService(router: goRouter);
+      _deepLinkService!.init();
+    }
 
     return MaterialApp.router(
       title: AppConfig.appName,

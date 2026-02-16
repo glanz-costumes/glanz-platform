@@ -244,7 +244,12 @@ class _CartSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = cart.calculatedTotal;
+    final subtotal = cart.calculatedTotal;
+    const double freeShippingThreshold = 1999;
+    const double shippingCharge = 99;
+    final bool freeShipping = subtotal >= freeShippingThreshold;
+    final double shipping = freeShipping ? 0 : shippingCharge;
+    final double total = subtotal + shipping;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -257,6 +262,87 @@ class _CartSummary extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Shipping info banner
+            if (!freeShipping)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.local_shipping_outlined,
+                        size: 16, color: Colors.amber.shade700),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Add ₹${(freeShippingThreshold - subtotal).toStringAsFixed(0)} more for free shipping',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.amber.shade700,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_outline,
+                        size: 16, color: Colors.green.shade600),
+                    const SizedBox(width: 6),
+                    Text(
+                      'You qualify for free shipping!',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.green.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Subtotal
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Subtotal',
+                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+                Text(
+                  '₹${subtotal.toStringAsFixed(0)}',
+                  style: const TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            // Shipping
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Shipping',
+                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+                freeShipping
+                    ? const Text(
+                        'FREE',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    : Text(
+                        '₹${shipping.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                            fontSize: 14, color: Colors.black54),
+                      ),
+              ],
+            ),
+            const Divider(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

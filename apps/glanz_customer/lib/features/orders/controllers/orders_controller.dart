@@ -28,4 +28,10 @@ class OrdersController extends AsyncNotifier<List<Order>> {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() => _fetchOrders());
   }
+
+  Future<void> cancelOrder(String orderId) async {
+    await _repository.cancelOrder(orderId);
+    // Refresh orders list
+    state = await AsyncValue.guard(() => _fetchOrders());
+  }
 }

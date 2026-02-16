@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/address_repository.dart';
+import '../data/pincode_service.dart';
 import '../models/address_model.dart';
 
 const _primary = Color(0xFF2E338E);
@@ -355,6 +356,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
   String _type = 'home';
   bool _isDefault = false;
   bool _isSaving = false;
+  bool _isLookingUpPincode = false;
 
   bool get isEditing => widget.address != null;
 
@@ -370,6 +372,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     _cityCtrl = TextEditingController(text: a?.city ?? '');
     _stateCtrl = TextEditingController(text: a?.state ?? '');
     _pincodeCtrl = TextEditingController(text: a?.pincode ?? '');
+    _pincodeCtrl.addListener(_onPincodeChanged);
     _type = a?.type ?? 'home';
     _isDefault = a?.isDefault ?? false;
   }
@@ -383,8 +386,31 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     _landmarkCtrl.dispose();
     _cityCtrl.dispose();
     _stateCtrl.dispose();
+    _pincodeCtrl.removeListener(_onPincodeChanged);
     _pincodeCtrl.dispose();
     super.dispose();
+  }
+
+  void _onPincodeChanged() {
+    final pincode = _pincodeCtrl.text.trim();
+    if (pincode.length == 6) {
+      _lookupPincode(pincode);
+    }
+  }
+
+  Future<void> _lookupPincode(String pincode) async {
+    setState(() => _isLookingUpPincode = true);
+    try {
+      final result = await PincodeService().lookup(pincode);
+      if (result != null && mounted) {
+        _cityCtrl.text = result.city;
+        _stateCtrl.text = result.state;
+      }
+    } catch (_) {
+      // Silently fail — user can still fill manually
+    } finally {
+      if (mounted) setState(() => _isLookingUpPincode = false);
+    }
   }
 
   Future<void> _save() async {
@@ -573,6 +599,22 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                         if (v.length != 6) return 'Enter 6-digit pincode';
                         return null;
                       },
+                      suffixIcon: _isLookingUpPincode
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _primary,
+                                ),
+                              ),
+                            )
+                          : null,
+                      helperText: _isLookingUpPincode
+                          ? 'Looking up city & state...'
+                          : null,
                     ),
                     _buildTextField(
                       _line1Ctrl,
@@ -667,6 +709,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     TextInputType? keyboardType,
     List<TextInputFormatter>? formatters,
     String? Function(String?)? validator,
+    Widget? suffixIcon,
+    String? helperText,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -677,6 +721,9 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+          helperText: helperText,
+          helperStyle: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+          suffixIcon: suffixIcon,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide(color: Colors.grey.shade200),

@@ -188,6 +188,11 @@ class ProductWithVariants {
   final String? metaTitle;
   final String? metaDescription;
 
+  // Social proof fields
+  final int? viewCount;
+  final int? orderCount;
+  final List<String> tags;
+
   const ProductWithVariants({
     required this.id,
     required this.name,
@@ -213,6 +218,9 @@ class ProductWithVariants {
     this.sizeChartColumns,
     this.metaTitle,
     this.metaDescription,
+    this.viewCount,
+    this.orderCount,
+    this.tags = const [],
   }) : _firstColorImageUrl = firstColorImageUrl;
 
   /// The best available image URL, matching the web's fallback chain:
@@ -294,6 +302,9 @@ class ProductWithVariants {
           .toList(),
       metaTitle: json['meta_title'] as String?,
       metaDescription: json['meta_description'] as String?,
+      viewCount: (json['view_count'] as num?)?.toInt(),
+      orderCount: (json['order_count'] as num?)?.toInt(),
+      tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
     );
   }
 
@@ -319,6 +330,9 @@ class ProductWithVariants {
       'size_chart_guidelines': sizeChartGuidelines,
       'meta_title': metaTitle,
       'meta_description': metaDescription,
+      'view_count': viewCount,
+      'order_count': orderCount,
+      'tags': tags,
     };
   }
 }

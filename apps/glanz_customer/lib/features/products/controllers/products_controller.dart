@@ -11,36 +11,77 @@ class ProductFilter {
   final String? searchQuery;
   final String? categorySlug;
   final String? gender;
+  final String? ageGroup;
   final double? minPrice;
   final double? maxPrice;
+  final double? minRating;
   final String sortOrder;
+  final bool includeOutOfStock;
 
   const ProductFilter({
     this.searchQuery,
     this.categorySlug,
     this.gender,
+    this.ageGroup,
     this.minPrice,
     this.maxPrice,
+    this.minRating,
     this.sortOrder = 'newest',
+    this.includeOutOfStock = true,
   });
 
   ProductFilter copyWith({
     String? searchQuery,
     String? categorySlug,
     String? gender,
+    String? ageGroup,
     double? minPrice,
     double? maxPrice,
+    double? minRating,
     String? sortOrder,
+    bool? includeOutOfStock,
   }) {
     return ProductFilter(
       searchQuery: searchQuery ?? this.searchQuery,
       categorySlug: categorySlug ?? this.categorySlug,
       gender: gender ?? this.gender,
+      ageGroup: ageGroup ?? this.ageGroup,
       minPrice: minPrice ?? this.minPrice,
       maxPrice: maxPrice ?? this.maxPrice,
+      minRating: minRating ?? this.minRating,
       sortOrder: sortOrder ?? this.sortOrder,
+      includeOutOfStock: includeOutOfStock ?? this.includeOutOfStock,
     );
   }
+
+  /// Returns a copy with selected fields explicitly cleared to null.
+  ProductFilter clearFields({
+    bool clearGender = false,
+    bool clearAgeGroup = false,
+    bool clearPriceRange = false,
+    bool clearSearch = false,
+    bool clearMinRating = false,
+  }) {
+    return ProductFilter(
+      searchQuery: clearSearch ? null : searchQuery,
+      categorySlug: categorySlug,
+      gender: clearGender ? null : gender,
+      ageGroup: clearAgeGroup ? null : ageGroup,
+      minPrice: clearPriceRange ? null : minPrice,
+      maxPrice: clearPriceRange ? null : maxPrice,
+      minRating: clearMinRating ? null : minRating,
+      sortOrder: sortOrder,
+      includeOutOfStock: includeOutOfStock,
+    );
+  }
+
+  bool get hasActiveFilters =>
+      gender != null ||
+      ageGroup != null ||
+      minPrice != null ||
+      maxPrice != null ||
+      minRating != null ||
+      !includeOutOfStock;
 
   @override
   bool operator ==(Object other) {
@@ -49,9 +90,12 @@ class ProductFilter {
         other.searchQuery == searchQuery &&
         other.categorySlug == categorySlug &&
         other.gender == gender &&
+        other.ageGroup == ageGroup &&
         other.minPrice == minPrice &&
         other.maxPrice == maxPrice &&
-        other.sortOrder == sortOrder;
+        other.minRating == minRating &&
+        other.sortOrder == sortOrder &&
+        other.includeOutOfStock == includeOutOfStock;
   }
 
   @override
@@ -59,9 +103,12 @@ class ProductFilter {
     searchQuery,
     categorySlug,
     gender,
+    ageGroup,
     minPrice,
     maxPrice,
+    minRating,
     sortOrder,
+    includeOutOfStock,
   );
 }
 
@@ -93,8 +140,51 @@ class ProductFilterNotifier extends Notifier<ProductFilter> {
     state = state.copyWith(gender: gender);
   }
 
+  void updateAgeGroup(String? ageGroup) {
+    state = state.copyWith(ageGroup: ageGroup);
+  }
+
+  void updatePriceRange(double? min, double? max) {
+    state = ProductFilter(
+      searchQuery: state.searchQuery,
+      categorySlug: state.categorySlug,
+      gender: state.gender,
+      ageGroup: state.ageGroup,
+      minPrice: min,
+      maxPrice: max,
+      sortOrder: state.sortOrder,
+      includeOutOfStock: state.includeOutOfStock,
+    );
+  }
+
+  void updateIncludeOutOfStock(bool value) {
+    state = state.copyWith(includeOutOfStock: value);
+  }
+
   void updateSortOrder(String sortOrder) {
     state = state.copyWith(sortOrder: sortOrder);
+  }
+
+  void clearAllFilters() {
+    state = ProductFilter(
+      searchQuery: state.searchQuery,
+      categorySlug: state.categorySlug,
+      sortOrder: state.sortOrder,
+    );
+  }
+
+  void updateMinRating(double? minRating) {
+    state = ProductFilter(
+      searchQuery: state.searchQuery,
+      categorySlug: state.categorySlug,
+      gender: state.gender,
+      ageGroup: state.ageGroup,
+      minPrice: state.minPrice,
+      maxPrice: state.maxPrice,
+      minRating: minRating,
+      sortOrder: state.sortOrder,
+      includeOutOfStock: state.includeOutOfStock,
+    );
   }
 
   void setFilter(ProductFilter filter) {
@@ -141,6 +231,7 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
       gender: _currentFilter.gender,
       minPrice: _currentFilter.minPrice,
       maxPrice: _currentFilter.maxPrice,
+      minRating: _currentFilter.minRating,
       sortOrder: _currentFilter.sortOrder,
       page: page,
       limit: 20,

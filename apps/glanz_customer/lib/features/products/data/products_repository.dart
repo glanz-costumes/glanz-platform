@@ -14,6 +14,7 @@ class ProductsRepository {
     String? gender,
     double? minPrice,
     double? maxPrice,
+    double? minRating,
     String? sortOrder, // 'price_asc', 'price_desc', 'newest', 'best_selling'
     int page = 0,
     int limit = 20,
@@ -22,7 +23,7 @@ class ProductsRepository {
       dynamic query = _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, view_count, order_count, tags, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           );
 
       // Base filters
@@ -53,6 +54,11 @@ class ProductsRepository {
       }
       if (maxPrice != null) {
         query = query.lte('base_price', maxPrice);
+      }
+
+      // Minimum Rating
+      if (minRating != null) {
+        query = query.gte('rating_average', minRating);
       }
 
       // Sorting
@@ -164,7 +170,7 @@ class ProductsRepository {
       final response = await _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, view_count, order_count, tags, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -189,7 +195,7 @@ class ProductsRepository {
       final response = await _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, view_count, order_count, tags, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           )
           .eq('is_active', true)
           .eq('is_deleted', false)
@@ -226,12 +232,13 @@ class ProductsRepository {
     required String title,
     required String comment,
     String? orderId,
+    List<String>? images,
   }) async {
     try {
       final user = _client.auth.currentUser;
       if (user == null) return false;
 
-      final reviewData = {
+      final reviewData = <String, dynamic>{
         'product_id': productId,
         'customer_id': user.id,
         'rating': rating,
@@ -243,6 +250,10 @@ class ProductsRepository {
 
       if (orderId != null) {
         reviewData['order_id'] = orderId;
+      }
+
+      if (images != null && images.isNotEmpty) {
+        reviewData['images'] = images;
       }
 
       await _client

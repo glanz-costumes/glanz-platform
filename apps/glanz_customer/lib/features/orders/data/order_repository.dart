@@ -31,4 +31,19 @@ class OrderRepository {
 
     return OrderDetail.fromJson(response);
   }
+
+  Future<void> cancelOrder(String orderId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw Exception('Not authenticated');
+
+    await _client
+        .from('orders')
+        .update({
+          'status': 'cancelled',
+          'cancelled_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId)
+        .eq('user_id', userId)
+        .inFilter('status', ['pending', 'placed', 'confirmed']);
+  }
 }

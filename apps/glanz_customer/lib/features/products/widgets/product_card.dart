@@ -48,6 +48,8 @@ class _ProductCardState extends ConsumerState<ProductCard>
     );
     final isOutOfStock = totalStock == 0;
     final isNew = DateTime.now().difference(product.createdAt).inDays <= 30;
+    final isBestSeller = (product.orderCount ?? 0) >= 10;
+    final isPopular = (product.viewCount ?? 0) >= 50;
 
     return Container(
       width: widget.width,
@@ -148,7 +150,7 @@ class _ProductCardState extends ConsumerState<ProductCard>
                       ),
                     ),
 
-                  // Status Badges - top-left (matching web: New + Out of Stock)
+                  // Status Badges - top-left (matching web: New + Out of Stock + Social Proof)
                   Positioned(
                     top: 6,
                     left: 6,
@@ -160,8 +162,23 @@ class _ProductCardState extends ConsumerState<ProductCard>
                             'NEW',
                             const Color(0xFF2E338E), // primary
                           ),
-                        if (isOutOfStock) ...[
+                        if (isBestSeller && !isOutOfStock) ...[
                           if (isNew) const SizedBox(height: 4),
+                          _buildBadge(
+                            'BEST SELLER',
+                            const Color(0xFFD97706), // amber-600
+                          ),
+                        ],
+                        if (isPopular && !isBestSeller && !isOutOfStock) ...[
+                          if (isNew) const SizedBox(height: 4),
+                          _buildBadge(
+                            'POPULAR',
+                            const Color(0xFF059669), // emerald-600
+                          ),
+                        ],
+                        if (isOutOfStock) ...[
+                          if (isNew || isBestSeller || isPopular)
+                            const SizedBox(height: 4),
                           _buildBadge('OUT OF STOCK', Colors.grey.shade600),
                         ],
                       ],

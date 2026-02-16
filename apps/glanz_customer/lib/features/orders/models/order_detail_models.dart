@@ -20,6 +20,8 @@ class OrderDetail {
   final String? trackingNumber;
   final String? trackingUrl;
   final String? customerNotes;
+  final String? invoiceNumber;
+  final String? invoiceUrl;
   final DateTime createdAt;
   final List<OrderItemDetail> items;
   final PaymentDetail? payment;
@@ -42,6 +44,8 @@ class OrderDetail {
     this.trackingNumber,
     this.trackingUrl,
     this.customerNotes,
+    this.invoiceNumber,
+    this.invoiceUrl,
     required this.createdAt,
     required this.items,
     this.payment,
@@ -94,6 +98,8 @@ class OrderDetail {
       trackingNumber: json['tracking_number'] as String?,
       trackingUrl: json['tracking_url'] as String?,
       customerNotes: json['customer_notes'] as String?,
+      invoiceNumber: json['invoice_number'] as String?,
+      invoiceUrl: json['invoice_url'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       items: items,
       payment: payment,

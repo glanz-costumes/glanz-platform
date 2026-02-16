@@ -11,9 +11,12 @@ import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
 import '../widgets/bulk_order_section.dart';
 import '../widgets/category_icons_row.dart';
+import '../widgets/featured_vendors_section.dart';
 import '../widgets/final_cta_section.dart';
 import '../widgets/gender_highlight_card.dart';
 import '../widgets/hero_carousel.dart';
+import '../widgets/newsletter_section.dart';
+import '../widgets/recommended_section.dart';
 import '../widgets/trust_badges.dart';
 
 /// Home screen for the Glanz Customer Flutter app.
@@ -34,6 +37,10 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Glanz Costumes'),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: () => context.push('/search'),
+          ),
           Consumer(
             builder: (context, ref, child) {
               final cartAsync = ref.watch(cartControllerProvider);
@@ -259,7 +266,27 @@ class _HomeContent extends ConsumerWidget {
               subtitle: 'Real experiences from our community',
               child: _ReviewsList(reviews: data.topReviews),
             ),
+          if (data.featuredVendors.isNotEmpty)
+            _SectionSpacing(
+              title: 'Featured Vendors',
+              subtitle: 'Trusted sellers on our platform',
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                  Colors.white,
+                ],
+              ),
+              child: FeaturedVendorsSection(vendors: data.featuredVendors),
+            ),
+          _SectionSpacing(
+            title: 'Recommended for You',
+            subtitle: 'Based on your browsing',
+            child: const RecommendedSection(),
+          ),
           const BulkOrderSection(),
+          const NewsletterSection(),
           const TrustBadges(),
           const SizedBox(height: 8),
           const FinalCTASection(),

@@ -1,16 +1,21 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../cart/controllers/cart_controller.dart';
 import '../controllers/orders_controller.dart';
 import '../models/order_detail_models.dart';
 
 const _primary = Color(0xFF2E338E);
 
 /// Provider to fetch order detail by ID.
-final orderDetailProvider =
-    FutureProvider.family<OrderDetail, String>((ref, orderId) async {
+final orderDetailProvider = FutureProvider.family<OrderDetail, String>((
+  ref,
+  orderId,
+) async {
   final repo = ref.read(orderRepositoryProvider);
   return repo.getOrderDetails(orderId);
 });
@@ -39,17 +44,18 @@ class OrderDetailScreen extends ConsumerWidget {
         centerTitle: true,
       ),
       body: detailAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: _primary),
-        ),
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: _primary)),
         error: (err, _) => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.grey),
               const SizedBox(height: 12),
-              Text('Failed to load order',
-                  style: TextStyle(color: Colors.grey.shade600)),
+              Text(
+                'Failed to load order',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () => ref.invalidate(orderDetailProvider(orderId)),
@@ -64,13 +70,123 @@ class OrderDetailScreen extends ConsumerWidget {
   }
 }
 
-class _OrderDetailContent extends StatelessWidget {
+class _OrderDetailContent extends ConsumerWidget {
   const _OrderDetailContent({required this.order});
 
   final OrderDetail order;
 
+  bool get _isCancellable {
+    final s = order.status.toLowerCase();
+    return s == 'pending' || s == 'placed' || s == 'confirmed';
+  }
+
+  bool get _canReorder {
+    final s = order.status.toLowerCase();
+    return s == 'delivered' || s == 'cancelled' || s == 'returned';
+  }
+
+  bool get _canReturn {
+    final s = order.status.toLowerCase();
+    return s == 'delivered' && order.items.any((i) => !i.isReturned);
+  }
+
+  void _showCancelDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Order'),
+        content: const Text(
+          'Are you sure you want to cancel this order? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('No, Keep It'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await ref
+                    .read(ordersControllerProvider.notifier)
+                    .cancelOrder(order.id);
+                ref.invalidate(orderDetailProvider(order.id));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Order cancelled successfully'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to cancel: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Yes, Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleReorder(BuildContext context, WidgetRef ref) async {
+    var addedCount = 0;
+    for (final item in order.items) {
+      try {
+        await ref
+            .read(cartControllerProvider.notifier)
+            .addItem(
+              productId: item.productId,
+              variantId: item.variantId,
+              quantity: item.quantity,
+            );
+        addedCount++;
+      } catch (_) {
+        // Some items may be unavailable — skip silently
+      }
+    }
+
+    if (!context.mounted) return;
+
+    if (addedCount == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Items are no longer available'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final partial = addedCount < order.items.length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          partial
+              ? '$addedCount of ${order.items.length} items added to cart'
+              : 'All items added to cart',
+        ),
+        backgroundColor: Colors.green,
+        action: SnackBarAction(
+          label: 'VIEW CART',
+          textColor: Colors.white,
+          onPressed: () => context.go('/cart'),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -102,6 +218,118 @@ class _OrderDetailContent extends StatelessWidget {
 
           // Price breakdown
           _buildPriceBreakdown(),
+          const SizedBox(height: 16),
+
+          // Invoice download
+          if (order.invoiceUrl != null && order.invoiceUrl!.isNotEmpty)
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final url = Uri.parse(order.invoiceUrl!);
+                  if (await canLaunchUrl(url)) {
+                    await launchUrl(url, mode: LaunchMode.externalApplication);
+                  }
+                },
+                icon: const Icon(Icons.receipt_long_outlined, color: _primary),
+                label: Text(
+                  order.invoiceNumber != null
+                      ? 'Download Invoice #${order.invoiceNumber}'
+                      : 'Download Invoice',
+                  style: const TextStyle(
+                    color: _primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: _primary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          if (order.invoiceUrl != null && order.invoiceUrl!.isNotEmpty)
+            const SizedBox(height: 16),
+
+          // Cancel button for cancellable orders
+          if (_isCancellable)
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () => _showCancelDialog(context, ref),
+                icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                label: const Text(
+                  'Cancel Order',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Colors.red),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+
+          // Reorder / Buy Again button
+          if (_canReorder) ...[
+            if (_isCancellable) const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton.icon(
+                onPressed: () => _handleReorder(context, ref),
+                icon: const Icon(Icons.replay, size: 20),
+                label: const Text(
+                  'Buy Again',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          // Return / Exchange button
+          if (_canReturn) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  context.pushNamed('return-request', extra: order);
+                },
+                icon: const Icon(
+                  Icons.assignment_return_outlined,
+                  color: _primary,
+                ),
+                label: const Text(
+                  'Request Return / Exchange',
+                  style: TextStyle(
+                    color: _primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: _primary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 32),
         ],
       ),
@@ -149,8 +377,10 @@ class _OrderDetailContent extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -169,21 +399,71 @@ class _OrderDetailContent extends StatelessWidget {
           ),
           if (order.trackingNumber != null) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(Icons.local_shipping_outlined,
-                    size: 16, color: Colors.grey.shade500),
-                const SizedBox(width: 6),
-                Text(
-                  'Tracking: ${order.trackingNumber}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _primary,
+            GestureDetector(
+              onTap: order.trackingUrl != null
+                  ? () => launchUrl(
+                      Uri.parse(order.trackingUrl!),
+                      mode: LaunchMode.externalApplication,
+                    )
+                  : null,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    size: 16,
+                    color: Colors.grey.shade500,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Tracking: ${order.trackingNumber}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _primary,
+                        decoration: order.trackingUrl != null
+                            ? TextDecoration.underline
+                            : null,
+                        decorationColor: _primary.withValues(alpha: 0.4),
+                      ),
+                    ),
+                  ),
+                  if (order.trackingUrl != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.open_in_new,
+                      size: 13,
+                      color: _primary.withValues(alpha: 0.7),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (order.trackingUrl != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(order.trackingUrl!),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.location_on_outlined, size: 18),
+                  label: const Text(
+                    'Track Package',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _primary,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(color: _primary.withValues(alpha: 0.3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ],
         ],
       ),
@@ -217,16 +497,18 @@ class _OrderDetailContent extends StatelessWidget {
             final isCompleted = index <= currentIndex;
             final isCurrent = index == currentIndex;
             final isLast = index == steps.length - 1;
-            final isCancelled = order.status.toLowerCase() == 'cancelled' &&
+            final isCancelled =
+                order.status.toLowerCase() == 'cancelled' &&
                 steps[index] == 'Cancelled';
-            final isFailed = order.status.toLowerCase() == 'failed' &&
+            final isFailed =
+                order.status.toLowerCase() == 'failed' &&
                 steps[index] == 'Failed';
 
             final stepColor = isCancelled || isFailed
                 ? Colors.red
                 : isCompleted
-                    ? Colors.green
-                    : Colors.grey.shade300;
+                ? Colors.green
+                : Colors.grey.shade300;
 
             final dateText = _getStepDate(steps[index]);
 
@@ -241,26 +523,32 @@ class _OrderDetailContent extends StatelessWidget {
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color:
-                                isCompleted ? stepColor : Colors.grey.shade100,
+                            color: isCompleted
+                                ? stepColor
+                                : Colors.grey.shade100,
                             shape: BoxShape.circle,
                             border: isCurrent
                                 ? Border.all(
                                     color: stepColor.withValues(alpha: 0.3),
-                                    width: 3)
+                                    width: 3,
+                                  )
                                 : null,
                           ),
                           child: isCompleted
-                              ? const Icon(Icons.check,
-                                  size: 14, color: Colors.white)
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: Colors.white,
+                                )
                               : null,
                         ),
                         if (!isLast)
                           Container(
                             width: 2,
                             height: 32,
-                            color:
-                                isCompleted ? stepColor : Colors.grey.shade200,
+                            color: isCompleted
+                                ? stepColor
+                                : Colors.grey.shade200,
                           ),
                       ],
                     ),
@@ -354,8 +642,11 @@ class _OrderDetailContent extends StatelessWidget {
                     imageUrl: item.productImageUrl!,
                     fit: BoxFit.cover,
                   )
-                : Icon(Icons.shopping_bag_outlined,
-                    size: 24, color: Colors.grey.shade400),
+                : Icon(
+                    Icons.shopping_bag_outlined,
+                    size: 24,
+                    color: Colors.grey.shade400,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -377,10 +668,7 @@ class _OrderDetailContent extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     item.variantName!,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey.shade500,
-                    ),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                   ),
                 ],
                 const SizedBox(height: 4),
@@ -395,8 +683,10 @@ class _OrderDetailContent extends StatelessWidget {
                 if (item.isReturned) ...[
                   const SizedBox(height: 4),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.red.shade50,
                       borderRadius: BorderRadius.circular(4),
@@ -441,8 +731,11 @@ class _OrderDetailContent extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.location_on_outlined,
-                  size: 18, color: Colors.grey.shade600),
+              Icon(
+                Icons.location_on_outlined,
+                size: 18,
+                color: Colors.grey.shade600,
+              ),
               const SizedBox(width: 6),
               const Text(
                 'Shipping Address',
@@ -476,10 +769,7 @@ class _OrderDetailContent extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'Phone: ${addr.phone}',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
           ],
         ],
@@ -489,12 +779,13 @@ class _OrderDetailContent extends StatelessWidget {
 
   Widget _buildPaymentInfo() {
     final payment = order.payment!;
-    final payStatusColor = payment.status.toLowerCase() == 'completed' ||
+    final payStatusColor =
+        payment.status.toLowerCase() == 'completed' ||
             payment.status.toLowerCase() == 'captured'
         ? Colors.green
         : payment.status.toLowerCase() == 'failed'
-            ? Colors.red
-            : Colors.orange;
+        ? Colors.red
+        : Colors.orange;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -508,8 +799,11 @@ class _OrderDetailContent extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.payment_outlined,
-                  size: 18, color: Colors.grey.shade600),
+              Icon(
+                Icons.payment_outlined,
+                size: 18,
+                color: Colors.grey.shade600,
+              ),
               const SizedBox(width: 6),
               const Text(
                 'Payment Information',
@@ -528,7 +822,9 @@ class _OrderDetailContent extends StatelessWidget {
             _infoRow('Transaction ID', payment.transactionId!),
           if (payment.paidAt != null)
             _infoRow(
-                'Paid on', DateFormat('MMM d, yyyy').format(payment.paidAt!)),
+              'Paid on',
+              DateFormat('MMM d, yyyy').format(payment.paidAt!),
+            ),
         ],
       ),
     );
@@ -681,7 +977,7 @@ class _OrderDetailContent extends StatelessWidget {
           'Shipped',
           'Delivered',
           'Returned',
-          'Refunded'
+          'Refunded',
         ];
       default:
         return ['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];

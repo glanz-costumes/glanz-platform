@@ -174,9 +174,11 @@ class ProductsScreen extends ConsumerWidget {
   }
 
   Widget _buildDefaultBody(List<ProductWithVariants> products, WidgetRef ref) {
+    final filter = ref.watch(productFilterProvider);
     return Column(
       children: [
         _buildSearchBar(ref),
+        if (filter.hasActiveFilters) _buildActiveFilterChips(ref, filter),
         Expanded(
           child: products.isEmpty
               ? const Center(child: Text('No products found'))
@@ -243,6 +245,23 @@ class ProductsScreen extends ConsumerWidget {
                   subcategories: data.subcategories,
                   currentSlug: filter.categorySlug,
                 ),
+                // Category description (matching web)
+                if (data.category!.description != null &&
+                    data.category!.description!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      data.category!.description!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade700,
+                        height: 1.4,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                if (filter.hasActiveFilters) _buildActiveFilterChips(ref, filter),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -381,6 +400,71 @@ class ProductsScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildActiveFilterChips(WidgetRef ref, ProductFilter filter) {
+    final notifier = ref.read(productFilterProvider.notifier);
+    final chips = <Widget>[];
+
+    if (filter.gender != null) {
+      chips.add(_removableChip(filter.gender!, () {
+        notifier.updateGender(null);
+      }));
+    }
+    if (filter.ageGroup != null) {
+      chips.add(_removableChip(filter.ageGroup!, () {
+        notifier.updateAgeGroup(null);
+      }));
+    }
+    if (filter.minPrice != null || filter.maxPrice != null) {
+      final label = filter.minPrice != null && filter.maxPrice != null
+          ? '₹${filter.minPrice!.toStringAsFixed(0)} – ₹${filter.maxPrice!.toStringAsFixed(0)}'
+          : filter.minPrice != null
+              ? '₹${filter.minPrice!.toStringAsFixed(0)}+'
+              : 'Up to ₹${filter.maxPrice!.toStringAsFixed(0)}';
+      chips.add(_removableChip(label, () {
+        notifier.updatePriceRange(null, null);
+      }));
+    }
+    if (filter.sortOrder != 'newest') {
+      chips.add(_removableChip(_getSortLabel(filter.sortOrder), () {
+        notifier.updateSortOrder('newest');
+      }));
+    }
+    if (!filter.includeOutOfStock) {
+      chips.add(_removableChip('In Stock Only', () {
+        notifier.updateIncludeOutOfStock(true);
+      }));
+    }
+
+    if (chips.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          ...chips,
+          ActionChip(
+            label: const Text('Clear All'),
+            onPressed: () => notifier.clearAllFilters(),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _removableChip(String label, VoidCallback onRemove) {
+    return InputChip(
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      onDeleted: onRemove,
+      deleteIconColor: Colors.grey.shade600,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+      backgroundColor: const Color(0xFF2E338E).withValues(alpha: 0.08),
+    );
+  }
+
   Widget _buildProductGrid(List<ProductWithVariants> products, WidgetRef ref) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -451,6 +535,8 @@ class ProductsScreen extends ConsumerWidget {
   ) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => _FilterSheet(currentFilter: currentFilter),
     );
   }
@@ -520,87 +606,312 @@ class _FilterSheet extends ConsumerStatefulWidget {
 
 class _FilterSheetState extends ConsumerState<_FilterSheet> {
   late String _sortOrder;
+  late String? _gender;
+  late String? _ageGroup;
+  late double? _minPrice;
+  late double? _maxPrice;
+  late double? _minRating;
+  late bool _includeOutOfStock;
+
+  final _minPriceController = TextEditingController();
+  final _maxPriceController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _sortOrder = widget.currentFilter.sortOrder;
+    _gender = widget.currentFilter.gender;
+    _ageGroup = widget.currentFilter.ageGroup;
+    _minPrice = widget.currentFilter.minPrice;
+    _maxPrice = widget.currentFilter.maxPrice;
+    _minRating = widget.currentFilter.minRating;
+    _includeOutOfStock = widget.currentFilter.includeOutOfStock;
+    _minPriceController.text = _minPrice?.toStringAsFixed(0) ?? '';
+    _maxPriceController.text = _maxPrice?.toStringAsFixed(0) ?? '';
+  }
+
+  @override
+  void dispose() {
+    _minPriceController.dispose();
+    _maxPriceController.dispose();
+    super.dispose();
+  }
+
+  void _applyFilters() {
+    final notifier = ref.read(productFilterProvider.notifier);
+    _minPrice = double.tryParse(_minPriceController.text);
+    _maxPrice = double.tryParse(_maxPriceController.text);
+
+    notifier.setFilter(ProductFilter(
+      searchQuery: widget.currentFilter.searchQuery,
+      categorySlug: widget.currentFilter.categorySlug,
+      gender: _gender,
+      ageGroup: _ageGroup,
+      minPrice: _minPrice,
+      maxPrice: _maxPrice,
+      minRating: _minRating,
+      sortOrder: _sortOrder,
+      includeOutOfStock: _includeOutOfStock,
+    ));
+    Navigator.pop(context);
+  }
+
+  void _clearAll() {
+    setState(() {
+      _gender = null;
+      _ageGroup = null;
+      _minPrice = null;
+      _maxPrice = null;
+      _minRating = null;
+      _includeOutOfStock = true;
+      _sortOrder = 'newest';
+      _minPriceController.clear();
+      _maxPriceController.clear();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Filters', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          Text('Sort By', style: Theme.of(context).textTheme.titleMedium),
-          Wrap(
-            spacing: 8,
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      minChildSize: 0.5,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
             children: [
-              _SortChip(
-                label: 'Newest',
-                value: 'newest',
-                groupValue: _sortOrder,
-                onSelected: (val) => setState(() => _sortOrder = val),
+              // Handle bar
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              _SortChip(
-                label: 'Price: Low to High',
-                value: 'price_asc',
-                groupValue: _sortOrder,
-                onSelected: (val) => setState(() => _sortOrder = val),
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Filters',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _clearAll,
+                      child: const Text('Clear All'),
+                    ),
+                  ],
+                ),
               ),
-              _SortChip(
-                label: 'Price: High to Low',
-                value: 'price_desc',
-                groupValue: _sortOrder,
-                onSelected: (val) => setState(() => _sortOrder = val),
+              const Divider(height: 1),
+              // Scrollable content
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    // Sort By
+                    _sectionTitle('Sort By'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _filterChip('Newest', 'newest', _sortOrder,
+                            (v) => setState(() => _sortOrder = v)),
+                        _filterChip('Price: Low → High', 'price_asc',
+                            _sortOrder, (v) => setState(() => _sortOrder = v)),
+                        _filterChip('Price: High → Low', 'price_desc',
+                            _sortOrder, (v) => setState(() => _sortOrder = v)),
+                        _filterChip('Popularity', 'best_selling', _sortOrder,
+                            (v) => setState(() => _sortOrder = v)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Gender
+                    _sectionTitle('Gender'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _filterChip('Men', 'Men', _gender ?? '',
+                            (v) => setState(() => _gender = v == _gender ? null : v)),
+                        _filterChip('Women', 'Women', _gender ?? '',
+                            (v) => setState(() => _gender = v == _gender ? null : v)),
+                        _filterChip('Unisex', 'Unisex', _gender ?? '',
+                            (v) => setState(() => _gender = v == _gender ? null : v)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Age Group
+                    _sectionTitle('Age Group'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _filterChip('Kids', 'Kids', _ageGroup ?? '',
+                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
+                        _filterChip('Teens', 'Teens', _ageGroup ?? '',
+                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
+                        _filterChip('Adults', 'Adults', _ageGroup ?? '',
+                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Price Range
+                    _sectionTitle('Price Range'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _minPriceController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              hintText: 'Min ₹',
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: Text('–'),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _maxPriceController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              hintText: 'Max ₹',
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Minimum Rating
+                    _sectionTitle('Minimum Rating'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _ratingChip('4★ & above', 4.0),
+                        _ratingChip('3★ & above', 3.0),
+                        _ratingChip('2★ & above', 2.0),
+                        _ratingChip('Any', null),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Out of stock toggle
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Include Out of Stock',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      value: _includeOutOfStock,
+                      onChanged: (v) => setState(() => _includeOutOfStock = v),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+              // Apply button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton(
+                    onPressed: _applyFilters,
+                    child: const Text(
+                      'Apply Filters',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () {
-                ref
-                    .read(productFilterProvider.notifier)
-                    .updateSortOrder(_sortOrder);
-                Navigator.pop(context);
-              },
-              child: const Text('Apply'),
-            ),
-          ),
-        ],
+        );
+      },
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Text(
+      title.toUpperCase(),
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1,
+        color: Colors.grey,
       ),
     );
   }
-}
 
-class _SortChip extends StatelessWidget {
-  const _SortChip({
-    required this.label,
-    required this.value,
-    required this.groupValue,
-    required this.onSelected,
-  });
-
-  final String label;
-  final String value;
-  final String groupValue;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _filterChip(
+    String label,
+    String value,
+    String groupValue,
+    ValueChanged<String> onSelected,
+  ) {
+    final isSelected = groupValue == value;
     return ChoiceChip(
       label: Text(label),
-      selected: groupValue == value,
-      onSelected: (selected) {
-        if (selected) onSelected(value);
-      },
+      selected: isSelected,
+      onSelected: (_) => onSelected(value),
+      selectedColor: const Color(0xFF2E338E).withValues(alpha: 0.15),
+      labelStyle: TextStyle(
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        color: isSelected ? const Color(0xFF2E338E) : Colors.black87,
+      ),
+    );
+  }
+
+  Widget _ratingChip(String label, double? value) {
+    final isSelected = _minRating == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) => setState(() => _minRating = value),
+      selectedColor: const Color(0xFF2E338E).withValues(alpha: 0.15),
+      labelStyle: TextStyle(
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        color: isSelected ? const Color(0xFF2E338E) : Colors.black87,
+      ),
     );
   }
 }

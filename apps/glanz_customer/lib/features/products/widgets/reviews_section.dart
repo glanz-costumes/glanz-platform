@@ -25,11 +25,33 @@ class ReviewsSection extends StatefulWidget {
 
 class _ReviewsSectionState extends State<ReviewsSection> {
   bool _showAll = false;
+  String _sortBy = 'newest'; // newest, highest, lowest
+  int? _filterStar; // null = all, 5 = 5-star only, etc.
   static const _primary = Color(0xFF2E338E);
 
   @override
   Widget build(BuildContext context) {
-    final reviews = widget.reviews;
+    final allReviews = widget.reviews;
+
+    // Apply star filter
+    final filtered = _filterStar != null
+        ? allReviews.where((r) => r.rating == _filterStar).toList()
+        : allReviews;
+
+    // Apply sort
+    final reviews = List<ProductReview>.from(filtered);
+    switch (_sortBy) {
+      case 'highest':
+        reviews.sort((a, b) => b.rating.compareTo(a.rating));
+        break;
+      case 'lowest':
+        reviews.sort((a, b) => a.rating.compareTo(b.rating));
+        break;
+      case 'newest':
+      default:
+        reviews.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        break;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,27 +60,55 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         _buildHeader(),
         const SizedBox(height: 24),
 
-        if (reviews.isNotEmpty) ...[
+        if (allReviews.isNotEmpty) ...[
           // Summary Card (matching web)
-          _RatingsSummary(reviews: reviews),
-          const SizedBox(height: 24),
+          _RatingsSummary(
+            reviews: allReviews,
+            filterStar: _filterStar,
+            onFilterStar: (star) {
+              setState(() {
+                _filterStar = _filterStar == star ? null : star;
+                _showAll = false;
+              });
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // Sort controls + active filter indicator
+          _buildSortAndFilterBar(reviews.length),
+          const SizedBox(height: 16),
 
           // User photo gallery
           _buildPhotoGallery(),
 
           // Review Items
-          ListView.separated(
-            padding: EdgeInsets.zero,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _showAll
-                ? reviews.length
-                : (reviews.length > 3 ? 3 : reviews.length),
-            separatorBuilder: (context, index) =>
-                Divider(height: 1, color: Colors.grey.shade100),
-            itemBuilder: (context, index) =>
-                _ReviewItem(review: reviews[index]),
-          ),
+          if (reviews.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'No $_filterStar-star reviews yet',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _showAll
+                  ? reviews.length
+                  : (reviews.length > 3 ? 3 : reviews.length),
+              separatorBuilder: (context, index) =>
+                  Divider(height: 1, color: Colors.grey.shade100),
+              itemBuilder: (context, index) =>
+                  _ReviewItem(review: reviews[index]),
+            ),
 
           // "View All" button
           if (reviews.length > 3) ...[
@@ -94,6 +144,79 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           ],
         ] else
           _buildEmptyState(context),
+      ],
+    );
+  }
+
+  Widget _buildSortAndFilterBar(int count) {
+    return Row(
+      children: [
+        // Active filter indicator
+        if (_filterStar != null) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: _primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _primary.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.star_rounded, size: 14, color: Colors.amber.shade700),
+                const SizedBox(width: 4),
+                Text(
+                  '$_filterStar Star ($count)',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: _primary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => setState(() {
+                    _filterStar = null;
+                    _showAll = false;
+                  }),
+                  child: Icon(Icons.close, size: 14, color: _primary),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+        ] else
+          const Spacer(),
+
+        // Sort dropdown
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _sortBy,
+              isDense: true,
+              icon: const Icon(Icons.keyboard_arrow_down, size: 16),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Colors.grey.shade700,
+              ),
+              items: const [
+                DropdownMenuItem(value: 'newest', child: Text('Newest')),
+                DropdownMenuItem(value: 'highest', child: Text('Highest Rated')),
+                DropdownMenuItem(value: 'lowest', child: Text('Lowest Rated')),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _sortBy = v);
+              },
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -248,7 +371,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: allImages.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               return GestureDetector(
                 onTap: () => _showImageViewer(context, allImages, index),
@@ -347,9 +470,15 @@ class _ReviewsSectionState extends State<ReviewsSection> {
 
 // --- Ratings Summary Card (matching web) ---
 class _RatingsSummary extends StatelessWidget {
-  const _RatingsSummary({required this.reviews});
+  const _RatingsSummary({
+    required this.reviews,
+    this.filterStar,
+    this.onFilterStar,
+  });
 
   final List<ProductReview> reviews;
+  final int? filterStar;
+  final ValueChanged<int>? onFilterStar;
 
   @override
   Widget build(BuildContext context) {
@@ -458,62 +587,79 @@ class _RatingsSummary extends StatelessWidget {
                       final percentage = reviews.isEmpty
                           ? 0.0
                           : count / reviews.length;
+                      final isActive = filterStar == star;
 
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 36,
-                              child: Text(
-                                '$star Star',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.grey.shade400,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Container(
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: Colors.grey.shade100,
+                      return GestureDetector(
+                        onTap: () => onFilterStar?.call(star),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          decoration: isActive
+                              ? BoxDecoration(
+                                  color: const Color(0xFF2E338E)
+                                      .withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(6),
+                                )
+                              : null,
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 36,
+                                child: Text(
+                                  '$star Star',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                    color: isActive
+                                        ? const Color(0xFF2E338E)
+                                        : Colors.grey.shade400,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: percentage,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber,
-                                      borderRadius: BorderRadius.circular(4),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Container(
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: isActive
+                                          ? const Color(0xFF2E338E)
+                                              .withValues(alpha: 0.3)
+                                          : Colors.grey.shade100,
+                                    ),
+                                  ),
+                                  child: FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: percentage,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 20,
-                              child: Text(
-                                count.toString(),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.grey.shade900.withValues(
-                                    alpha: 0.4,
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 20,
+                                child: Text(
+                                  count.toString(),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.grey.shade900.withValues(
+                                      alpha: 0.4,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       );
                     }),
@@ -576,7 +722,7 @@ class _ReviewItemState extends State<_ReviewItem> {
                     ? CachedNetworkImage(
                         imageUrl: widget.review.userAvatarUrl!,
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => _buildInitial(authorName),
+                        errorWidget: (_, _, _) => _buildInitial(authorName),
                       )
                     : _buildInitial(authorName),
               ),

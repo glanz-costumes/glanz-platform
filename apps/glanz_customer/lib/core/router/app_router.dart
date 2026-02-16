@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/account/views/account_screen.dart';
 import '../../features/account/views/profile_screen.dart';
+import '../../features/account/views/settings_screen.dart';
 import '../../features/address/views/addresses_screen.dart';
 import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/auth/views/forgot_password_screen.dart';
@@ -14,13 +15,25 @@ import '../../features/auth/views/verify_email_screen.dart';
 import '../../features/cart/views/cart_screen.dart';
 import '../../features/categories/views/category_screen.dart';
 import '../../features/checkout/views/checkout_screen.dart';
+import '../../features/checkout/views/order_confirmation_screen.dart';
 import '../../features/home/models/home_models.dart';
 import '../../features/home/views/home_screen.dart';
+import '../../features/orders/models/order_detail_models.dart';
 import '../../features/orders/views/order_detail_screen.dart';
 import '../../features/orders/views/orders_screen.dart';
+import '../../features/orders/views/return_request_screen.dart';
+import '../../features/products/views/product_detail_by_slug_screen.dart';
 import '../../features/products/views/product_detail_screen.dart';
 import '../../features/products/views/products_screen.dart';
 import '../../features/products/views/vendor_store_screen.dart';
+import '../../features/search/views/search_screen.dart';
+import '../../features/static_pages/views/about_screen.dart';
+import '../../features/static_pages/views/cancellation_refund_screen.dart';
+import '../../features/static_pages/views/contact_screen.dart';
+import '../../features/static_pages/views/faq_screen.dart';
+import '../../features/static_pages/views/privacy_policy_screen.dart';
+import '../../features/static_pages/views/shipping_policy_screen.dart';
+import '../../features/static_pages/views/terms_screen.dart';
 import '../../features/wishlist/views/wishlist_screen.dart';
 import '../widgets/scaffold_with_navbar.dart';
 
@@ -81,6 +94,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state.uri.path.startsWith('/order-detail') ||
           state.uri.path.startsWith('/addresses') ||
           state.uri.path.startsWith('/profile') ||
+          state.uri.path.startsWith('/settings') ||
           (state.uri.path.startsWith('/wishlist') &&
               state.uri.path != '/wishlist');
 
@@ -184,6 +198,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
+      // Deep-link: product by slug (no extra needed)
+      GoRoute(
+        path: '/product/:slug',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final slug = state.pathParameters['slug']!;
+          return ProductDetailBySlugScreen(slug: slug);
+        },
+      ),
+
       // Vendor Store (full-screen, no bottom nav)
       GoRoute(
         path: '/vendor-store',
@@ -217,6 +241,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
 
+      // Return/Exchange Request (full-screen, no bottom nav)
+      GoRoute(
+        path: '/return-request',
+        name: ReturnRequestScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final order = state.extra as OrderDetail;
+          return ReturnRequestScreen(order: order);
+        },
+      ),
+
       // Addresses (full-screen, no bottom nav)
       GoRoute(
         path: '/addresses',
@@ -231,6 +266,93 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: ProfileScreen.routeName,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const ProfileScreen(),
+      ),
+
+      // Search (full-screen, no bottom nav)
+      GoRoute(
+        path: '/search',
+        name: SearchScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SearchScreen(),
+      ),
+
+      // About (full-screen, no bottom nav)
+      GoRoute(
+        path: '/about',
+        name: AboutScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AboutScreen(),
+      ),
+
+      // Contact (full-screen, no bottom nav)
+      GoRoute(
+        path: '/contact',
+        name: ContactScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ContactScreen(),
+      ),
+
+      // FAQ (full-screen, no bottom nav)
+      GoRoute(
+        path: '/faq',
+        name: FaqScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FaqScreen(),
+      ),
+
+      // Settings (full-screen, no bottom nav)
+      GoRoute(
+        path: '/settings',
+        name: SettingsScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+
+      // Order Confirmation (full-screen, no bottom nav)
+      GoRoute(
+        path: '/order-confirmation',
+        name: OrderConfirmationScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>;
+          return OrderConfirmationScreen(
+            orderId: extra['orderId'] as String,
+            orderNumber: extra['orderNumber'] as String?,
+            paymentMethod: extra['paymentMethod'] as String?,
+          );
+        },
+      ),
+
+      // Terms & Conditions (full-screen, no bottom nav)
+      GoRoute(
+        path: '/terms',
+        name: TermsScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const TermsScreen(),
+      ),
+
+      // Shipping Policy (full-screen, no bottom nav)
+      GoRoute(
+        path: '/shipping-policy',
+        name: ShippingPolicyScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ShippingPolicyScreen(),
+      ),
+
+      // Cancellation & Refund (full-screen, no bottom nav)
+      GoRoute(
+        path: '/cancellation-refund',
+        name: CancellationRefundScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CancellationRefundScreen(),
+      ),
+
+      // Privacy Policy (full-screen, no bottom nav)
+      GoRoute(
+        path: '/privacy-policy',
+        name: PrivacyPolicyScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const PrivacyPolicyScreen(),
       ),
 
       GoRoute(

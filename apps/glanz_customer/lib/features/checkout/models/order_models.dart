@@ -33,16 +33,17 @@ class OrderAddress {
   }
 }
 
+/// Result from the `create_order_transaction` RPC.
 @immutable
-class OrderInput {
-  final String userId;
-  final OrderAddress address;
-  final String paymentMethod; // e.g. 'cod'
+class OrderResult {
+  final String orderId;
+  final String? orderNumber;
+  final String? paymentId;
 
-  const OrderInput({
-    required this.userId,
-    required this.address,
-    required this.paymentMethod,
+  const OrderResult({
+    required this.orderId,
+    this.orderNumber,
+    this.paymentId,
   });
 }
 
@@ -53,7 +54,6 @@ class Order {
   final double totalAmount;
   final String status;
   final DateTime createdAt;
-  // We can add items later if needed for Order History
 
   const Order({
     required this.id,
@@ -66,7 +66,7 @@ class Order {
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
       id: json['id'] as String,
-      userId: json['user_id'] as String,
+      userId: json['user_id'] as String? ?? json['customer_id'] as String,
       totalAmount: (json['total_amount'] as num).toDouble(),
       status: json['status'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),

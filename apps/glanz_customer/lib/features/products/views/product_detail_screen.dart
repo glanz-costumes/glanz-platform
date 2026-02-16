@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -188,16 +190,19 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   void _shareProduct(String text) async {
-    // Use Clipboard + SnackBar as simple share mechanism
-    // (share_plus requires platform-specific setup)
-    await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Product link copied to clipboard!'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+    try {
+      await Share.share(text);
+    } catch (_) {
+      // Fallback to clipboard if share fails
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Product link copied to clipboard!'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     }
   }
 
@@ -339,6 +344,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           ),
                         ],
 
+                        // -- ESTIMATED DELIVERY --
+                        if (!isOutOfStock) ...[
+                          const SizedBox(height: 16),
+                          _buildDeliveryEstimate(),
+                        ],
+
                         const SizedBox(height: 20),
 
                         // -- VARIANTS CARD (matching web bordered card) --
@@ -351,6 +362,38 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                         if (product.description != null &&
                             product.description!.isNotEmpty)
                           _buildDescriptionCard(product.description!),
+
+                        // -- PRODUCT TAGS --
+                        if (product.tags.isNotEmpty) ...[                        
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: product.tags.map((tag) {
+                              return ActionChip(
+                                avatar: Icon(
+                                  Icons.local_offer_outlined,
+                                  size: 16,
+                                  color: const Color(0xFF2E338E),
+                                ),
+                                label: Text(
+                                  tag,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                backgroundColor: const Color(0xFF2E338E).withValues(alpha: 0.08),
+                                side: BorderSide(
+                                  color: const Color(0xFF2E338E).withValues(alpha: 0.2),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                onPressed: () {
+                                  context.push('/products?search=$tag');
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ],
 
                         const SizedBox(height: 24),
 
@@ -571,6 +614,70 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             ),
           ),
       ],
+    );
+  }
+
+  // ---------- DELIVERY ESTIMATE ----------
+  Widget _buildDeliveryEstimate() {
+    // Calculate estimated delivery: 5-7 business days from now
+    DateTime addBusinessDays(DateTime from, int days) {
+      var d = from;
+      var added = 0;
+      while (added < days) {
+        d = d.add(const Duration(days: 1));
+        if (d.weekday != DateTime.saturday && d.weekday != DateTime.sunday) {
+          added++;
+        }
+      }
+      return d;
+    }
+
+    final now = DateTime.now();
+    final earliest = addBusinessDays(now, 5);
+    final latest = addBusinessDays(now, 7);
+    final fmt = DateFormat('MMM d');
+    final range = '${fmt.format(earliest)} - ${fmt.format(latest)}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDCFCE7)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.local_shipping_outlined,
+              size: 20, color: Colors.green.shade700),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Estimated Delivery',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.green.shade800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  range,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.green.shade900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.verified_outlined,
+              size: 18, color: Colors.green.shade600),
+        ],
+      ),
     );
   }
 
