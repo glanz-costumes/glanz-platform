@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/cart/controllers/cart_controller.dart';
 import '../../features/wishlist/controllers/wishlist_controller.dart';
+import 'delivery_address_bar.dart';
 
 class ScaffoldWithNavBar extends ConsumerWidget {
   const ScaffoldWithNavBar({required this.navigationShell, super.key});
@@ -24,7 +25,15 @@ class ScaffoldWithNavBar extends ConsumerWidget {
         ref.watch(cartControllerProvider).asData?.value?.items.length ?? 0;
 
     return Scaffold(
-      body: navigationShell,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const DeliveryAddressBar(),
+            Expanded(child: navigationShell),
+          ],
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) => _onTap(context, index),

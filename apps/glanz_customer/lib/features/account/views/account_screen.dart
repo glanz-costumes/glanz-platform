@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/data/auth_repository.dart';
+
+const _primary = Color(0xFF2E338E);
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -14,178 +17,307 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = Supabase.instance.client.auth.currentUser;
     final email = user?.email ?? 'Guest';
-    final name = user?.userMetadata?['full_name'] as String? ?? 'User';
-    final avatarUrl = user?.userMetadata?['avatar_url'] as String?;
+    final name = user?.userMetadata?['full_name'] as String? ?? '';
+    final displayName = name.isNotEmpty ? name : email;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Account',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _ProfileHeader(name: name, email: email, avatarUrl: avatarUrl),
-            const SizedBox(height: 24),
-
-            _buildSection(context, 'Shopping', [
-              _AccountTile(
-                icon: Icons.shopping_bag_outlined,
-                title: 'My Orders',
-                onTap: () => context.push('/orders'),
+      backgroundColor: const Color(0xFFF9FAFB),
+      body: CustomScrollView(
+        slivers: [
+          // ── Header (matching web) ──
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
               ),
-              _AccountTile(
-                icon: Icons.favorite_border,
-                title: 'Wishlist',
-                onTap: () => context.go('/wishlist'),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(context).padding.top + 16,
+                16,
+                16,
               ),
-            ]),
-
-            const SizedBox(height: 24),
-            _buildSection(context, 'Account Settings', [
-              _AccountTile(
-                icon: Icons.location_on_outlined,
-                title: 'Shipping Addresses',
-                onTap: () => context.push('/addresses'),
-              ),
-              _AccountTile(
-                icon: Icons.person_outline,
-                title: 'Personal Details',
-                onTap: () => context.push('/profile'),
-              ),
-              _AccountTile(
-                icon: Icons.settings_outlined,
-                title: 'Settings',
-                onTap: () => context.push('/settings'),
-              ),
-            ]),
-
-            const SizedBox(height: 24),
-            _buildSection(context, 'Support', [
-              _AccountTile(
-                icon: Icons.help_outline,
-                title: 'FAQs',
-                onTap: () => context.push('/faq'),
-              ),
-              _AccountTile(
-                icon: Icons.phone_outlined,
-                title: 'Contact Us',
-                onTap: () => context.push('/contact'),
-              ),
-              _AccountTile(
-                icon: Icons.info_outline,
-                title: 'About Us',
-                onTap: () => context.push('/about'),
-              ),
-              _AccountTile(
-                icon: Icons.gavel_outlined,
-                title: 'Terms & Conditions',
-                onTap: () => context.push('/terms'),
-              ),
-              _AccountTile(
-                icon: Icons.local_shipping_outlined,
-                title: 'Shipping Policy',
-                onTap: () => context.push('/shipping-policy'),
-              ),
-              _AccountTile(
-                icon: Icons.replay_outlined,
-                title: 'Cancellation & Refund',
-                onTap: () => context.push('/cancellation-refund'),
-              ),
-              _AccountTile(
-                icon: Icons.shield_outlined,
-                title: 'Privacy Policy',
-                onTap: () => context.push('/privacy-policy'),
-              ),
-            ]),
-
-            const SizedBox(height: 32),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _handleSignOut(context, ref),
-                  icon: const Icon(Icons.logout, color: Colors.red),
-                  label: const Text(
-                    'Sign Out',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontWeight: FontWeight.bold,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'My Account',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade900,
+                      height: 1,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    side: const BorderSide(color: Colors.red),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 6),
+                  Opacity(
+                    opacity: 0.6,
+                    child: RichText(
+                      text: TextSpan(
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.grey.shade500,
+                          letterSpacing: 1.5,
+                        ),
+                        children: [
+                          const TextSpan(text: 'WELCOME BACK, '),
+                          TextSpan(
+                            text: displayName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey.shade700,
+                              letterSpacing: 0,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Menu Card ──
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.grey.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _MenuTile(
+                    icon: Icons.person_outline,
+                    title: 'MY PROFILE',
+                    isActive: true,
+                    onTap: () => context.push('/profile'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.location_on_outlined,
+                    title: 'MY ADDRESSES',
+                    onTap: () => context.push('/addresses'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.favorite_border,
+                    title: 'MY WISHLIST',
+                    onTap: () => context.go('/wishlist'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.shopping_bag_outlined,
+                    title: 'MY CART',
+                    onTap: () => context.go('/cart'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'MY ORDERS',
+                    onTap: () => context.push('/orders'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Support Section ──
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Text(
+                'SUPPORT',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.grey.shade400,
+                  letterSpacing: 1.5,
                 ),
               ),
             ),
-            const SizedBox(height: 48),
-          ],
-        ),
+          ),
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.grey.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _MenuTile(
+                    icon: Icons.help_outline,
+                    title: 'FAQS',
+                    onTap: () => context.push('/faq'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.phone_outlined,
+                    title: 'CONTACT US',
+                    onTap: () => context.push('/contact'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.info_outline,
+                    title: 'ABOUT US',
+                    onTap: () => context.push('/about'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.gavel_outlined,
+                    title: 'TERMS & CONDITIONS',
+                    onTap: () => context.push('/terms'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'SHIPPING POLICY',
+                    onTap: () => context.push('/shipping-policy'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.replay_outlined,
+                    title: 'CANCELLATION & REFUND',
+                    onTap: () => context.push('/cancellation-refund'),
+                  ),
+                  _divider(),
+                  _MenuTile(
+                    icon: Icons.shield_outlined,
+                    title: 'PRIVACY POLICY',
+                    onTap: () => context.push('/privacy-policy'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Sign Out ──
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.grey.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: _MenuTile(
+                icon: Icons.logout,
+                title: 'SIGN OUT',
+                isDestructive: true,
+                onTap: () => _handleSignOut(context, ref),
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        ],
       ),
     );
   }
 
-  Widget _buildSection(
-    BuildContext context,
-    String title,
-    List<Widget> children,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Text(
-            title.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              color: Colors.grey,
-            ),
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.grey.shade100),
-          ),
-          child: Column(children: children),
-        ),
-      ],
-    );
+  static Widget _divider() {
+    return Divider(height: 1, color: Colors.grey.shade100, indent: 56);
   }
 
   void _handleSignOut(BuildContext context, WidgetRef ref) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.red.shade50,
+                ),
+                child: Icon(Icons.logout, size: 24, color: Colors.red.shade600),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Sign Out?',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Are you sure you want to sign out of your account?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.grey.shade300),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Colors.black54),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red.shade600,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text('Sign Out'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign Out', style: TextStyle(color: Colors.red)),
-          ),
-        ],
+        ),
       ),
     );
 
@@ -198,102 +330,63 @@ class AccountScreen extends ConsumerWidget {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({
-    required this.name,
-    required this.email,
-    this.avatarUrl,
-  });
-
-  final String name;
-  final String email;
-  final String? avatarUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).primaryColor,
-                width: 2,
-              ),
-            ),
-            child: CircleAvatar(
-              radius: 40,
-              backgroundColor: Theme.of(
-                context,
-              ).primaryColor.withValues(alpha: 0.1),
-              backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
-                  ? NetworkImage(avatarUrl!)
-                  : null,
-              child: (avatarUrl == null || avatarUrl!.isEmpty)
-                  ? Text(
-                      name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                      style: TextStyle(
-                        fontSize: 32,
-                        color: Theme.of(context).primaryColor,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            name,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            email,
-            style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AccountTile extends StatelessWidget {
-  const _AccountTile({
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
     required this.icon,
     required this.title,
     required this.onTap,
+    this.isActive = false,
+    this.isDestructive = false,
   });
 
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+  final bool isActive;
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
+    final color = isDestructive
+        ? Colors.red.shade600
+        : isActive
+        ? _primary
+        : Colors.grey.shade700;
+    final iconColor = isDestructive
+        ? Colors.red.shade600
+        : isActive
+        ? _primary
+        : Colors.grey.shade400;
+
+    return InkWell(
       onTap: onTap,
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.grey.shade100),
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: iconColor),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            if (!isDestructive)
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: isActive ? _primary : Colors.grey.shade300,
+              ),
+          ],
         ),
-        child: Icon(icon, size: 20, color: Colors.black87),
       ),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-      ),
-      trailing: const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
     );
   }
 }

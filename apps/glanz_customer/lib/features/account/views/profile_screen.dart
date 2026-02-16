@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/controllers/auth_controller.dart';
@@ -32,11 +29,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   bool _isSavingProfile = false;
   bool _isChangingPassword = false;
-  bool _isUploadingAvatar = false;
   bool _showCurrentPw = false;
   bool _showNewPw = false;
   bool _showConfirmPw = false;
-  String? _avatarUrl;
 
   @override
   void initState() {
@@ -49,7 +44,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       text: user?.userMetadata?['phone'] as String? ?? '',
     );
     _emailCtrl = TextEditingController(text: user?.email ?? '');
-    _avatarUrl = user?.userMetadata?['avatar_url'] as String?;
   }
 
   @override
@@ -61,73 +55,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _newPwCtrl.dispose();
     _confirmPwCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickAndUploadAvatar() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 512,
-      maxHeight: 512,
-      imageQuality: 80,
-    );
-    if (picked == null) return;
-
-    setState(() => _isUploadingAvatar = true);
-
-    try {
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user == null) throw Exception('Not authenticated');
-
-      final ext = picked.path.split('.').last;
-      final fileName =
-          '${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
-      final storagePath = 'avatars/$fileName';
-
-      await Supabase.instance.client.storage
-          .from('public')
-          .upload(storagePath, File(picked.path));
-
-      final publicUrl = Supabase.instance.client.storage
-          .from('public')
-          .getPublicUrl(storagePath);
-
-      // Update user metadata
-      await Supabase.instance.client.auth.updateUser(
-        UserAttributes(data: {'avatar_url': publicUrl}),
-      );
-
-      // Update users table
-      try {
-        await Supabase.instance.client
-            .from('users')
-            .update({'avatar_url': publicUrl})
-            .eq('id', user.id);
-      } catch (_) {}
-
-      setState(() => _avatarUrl = publicUrl);
-      ref.read(authControllerProvider.notifier).refreshUser();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile photo updated'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Upload failed: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isUploadingAvatar = false);
-    }
   }
 
   Future<void> _saveProfile() async {
@@ -246,74 +173,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Avatar section
-            Center(
-              child: GestureDetector(
-                onTap: _isUploadingAvatar ? null : _pickAndUploadAvatar,
-                child: Stack(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _primary, width: 2),
-                      ),
-                      child: CircleAvatar(
-                        radius: 48,
-                        backgroundColor: _primary.withValues(alpha: 0.1),
-                        backgroundImage:
-                            _avatarUrl != null && _avatarUrl!.isNotEmpty
-                            ? NetworkImage(_avatarUrl!)
-                            : null,
-                        child: _isUploadingAvatar
-                            ? const CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _primary,
-                              )
-                            : (_avatarUrl == null || _avatarUrl!.isEmpty)
-                            ? Text(
-                                _nameCtrl.text.isNotEmpty
-                                    ? _nameCtrl.text[0].toUpperCase()
-                                    : 'U',
-                                style: const TextStyle(
-                                  fontSize: 36,
-                                  color: _primary,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              )
-                            : null,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: _primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.camera_alt,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: Text(
-                'Tap to change photo',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-              ),
-            ),
-            const SizedBox(height: 24),
-
             // Personal Information section
             _buildSectionCard(
               title: 'Personal Information',

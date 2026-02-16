@@ -643,6 +643,36 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                       ],
                     ),
 
+                    // Country (read-only, default India)
+                    TextFormField(
+                      initialValue: 'India',
+                      readOnly: true,
+                      enabled: false,
+                      decoration: InputDecoration(
+                        labelText: 'Country',
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        disabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                      ),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+
                     // Default checkbox
                     CheckboxListTile(
                       value: _isDefault,

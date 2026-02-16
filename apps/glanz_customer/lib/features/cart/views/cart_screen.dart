@@ -112,7 +112,7 @@ class CartScreen extends ConsumerWidget {
     return Column(
       children: [
         // Sticky header (matching web glassmorphism)
-        _buildStickyHeader(cart.items.length),
+        _buildStickyHeader(context, cart.items.length),
         // Cart items list
         Expanded(
           child: ListView.builder(
@@ -129,7 +129,7 @@ class CartScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStickyHeader(int itemCount) {
+  Widget _buildStickyHeader(BuildContext context, int itemCount) {
     return SizedBox(
       width: double.infinity,
       child: Container(
@@ -141,10 +141,7 @@ class CartScreen extends ConsumerWidget {
         ),
         padding: EdgeInsets.fromLTRB(
           16,
-          MediaQueryData.fromView(
-                WidgetsBinding.instance.platformDispatcher.views.first,
-              ).padding.top +
-              16,
+          MediaQuery.of(context).padding.top + 16,
           16,
           16,
         ),
