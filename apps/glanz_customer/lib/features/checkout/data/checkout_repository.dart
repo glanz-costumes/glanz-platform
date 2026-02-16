@@ -59,16 +59,13 @@ class CheckoutRepository {
       };
     }).toList();
 
-    // Build payment input
-    final paymentGateway = paymentMethod == 'cod'
-        ? 'cash_on_delivery'
-        : 'razorpay';
+    // Build payment input (Razorpay only)
     final paymentInput = {
       'amount': totalAmount,
-      'status': paymentMethod == 'cod' ? 'pending' : 'pending',
-      'gateway': paymentGateway,
-      'payment_method': paymentMethod == 'cod' ? 'COD' : 'RAZORPAY',
-      'payment_mode': paymentMethod == 'cod' ? 'COD' : 'PRE-PAID',
+      'status': 'pending',
+      'gateway': 'razorpay',
+      'payment_method': 'RAZORPAY',
+      'payment_mode': 'PRE-PAID',
     };
 
     // Call the atomic RPC
@@ -78,7 +75,7 @@ class CheckoutRepository {
         'p_customer_id': _userId,
         'p_vendor_id': vendorId,
         'p_order_number': '', // DB trigger auto-generates
-        'p_status': paymentMethod == 'cod' ? 'placed' : 'pending',
+        'p_status': 'pending',
         'p_total_amount': totalAmount,
         'p_subtotal': subtotal,
         'p_tax_amount': 0,

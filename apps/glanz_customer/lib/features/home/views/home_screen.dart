@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
-import '../../cart/controllers/cart_controller.dart';
-import '../../cart/views/cart_screen.dart';
 import '../../products/widgets/product_grid_section.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
@@ -33,34 +31,6 @@ class HomeScreen extends ConsumerWidget {
     final homeAsync = ref.watch(homeControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Glanz Costumes'),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => context.push('/search'),
-          ),
-          Consumer(
-            builder: (context, ref, child) {
-              final cartAsync = ref.watch(cartControllerProvider);
-              final count = cartAsync.asData?.value?.items.length ?? 0;
-
-              return IconButton(
-                icon: Badge(
-                  isLabelVisible: count > 0,
-                  label: Text('$count'),
-                  child: const Icon(Icons.shopping_cart_outlined),
-                ),
-                onPressed: () {
-                  context.go(CartScreen.routeName);
-                },
-              );
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
       body: homeAsync.when(
         loading: () => const _HomeLoadingSkeleton(),
         error: (err, _) => _ErrorView(

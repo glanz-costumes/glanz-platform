@@ -26,8 +26,7 @@ class CheckoutController extends AsyncNotifier<void> {
     _paymentService = ref.watch(paymentServiceProvider);
   }
 
-  /// Place an order. For Razorpay, creates order → opens payment → verifies.
-  /// For COD, creates order directly as 'placed'.
+  /// Place an order. Creates order → opens Razorpay payment → verifies.
   Future<void> placeOrder({
     required OrderAddress address,
     required String paymentMethod,
@@ -44,14 +43,12 @@ class CheckoutController extends AsyncNotifier<void> {
       final orderResult = await _repository.createOrder(
         cart: cartState,
         address: address,
-        paymentMethod: paymentMethod,
+        paymentMethod: 'razorpay',
         shippingAddressId: shippingAddressId,
       );
 
-      // 2. If Razorpay, process payment
-      if (paymentMethod == 'razorpay') {
-        await _processRazorpayPayment(orderResult, address);
-      }
+      // 2. Process Razorpay payment
+      await _processRazorpayPayment(orderResult, address);
 
       // 3. Store result for confirmation screen
       lastOrderResult = orderResult;

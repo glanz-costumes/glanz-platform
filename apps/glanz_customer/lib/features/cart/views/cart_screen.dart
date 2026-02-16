@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-import '../../checkout/views/checkout_screen.dart';
 import '../../products/views/vendor_store_screen.dart';
 import '../controllers/cart_controller.dart';
 import '../models/cart_models.dart';
@@ -841,7 +840,7 @@ class _OrderSummaryPanel extends StatelessWidget {
               height: 56,
               child: FilledButton(
                 onPressed: () {
-                  context.push(CheckoutScreen.routeName);
+                  context.push('/cart/checkout');
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: _primary,

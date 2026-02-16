@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../address/data/address_repository.dart';
 import '../../address/models/address_model.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../models/order_models.dart';
-import '../widgets/coupon_input.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -25,12 +23,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   // Address selection mode
   bool _useNewAddress = false;
   Address? _selectedAddress;
-  String _paymentMethod = 'cod';
-
-  // Coupon
-  double _couponDiscount = 0;
-  // ignore: unused_field
-  String? _couponId;
+  final String _paymentMethod = 'razorpay';
 
   // Form fields for new address
   final _nameController = TextEditingController();
@@ -107,6 +100,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(checkoutControllerProvider, (previous, next) {
+      // Only react to transitions from loading → data/error (i.e. after placeOrder)
+      if (previous == null || !previous.isLoading) return;
+
       next.whenOrNull(
         error: (err, st) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -126,8 +122,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 'paymentMethod': _paymentMethod,
               },
             );
-          } else {
-            context.go('/');
           }
         },
       );
@@ -149,7 +143,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     const double shippingCharge = 99;
     final bool freeShipping = subtotal >= freeShippingThreshold;
     final double shipping = freeShipping ? 0 : shippingCharge;
-    final double total = subtotal + shipping - _couponDiscount;
+    final double total = subtotal + shipping;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -179,26 +173,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               _buildPaymentCard(),
 
               const SizedBox(height: 32),
-              _buildSectionHeader('3', 'Coupon Code'),
-              const SizedBox(height: 16),
-              CouponInputWidget(
-                subtotal: subtotal,
-                onApplied: (result) {
-                  setState(() {
-                    _couponDiscount = result.discount;
-                    _couponId = result.couponId;
-                  });
-                },
-                onRemoved: () {
-                  setState(() {
-                    _couponDiscount = 0;
-                    _couponId = null;
-                  });
-                },
-              ),
-
-              const SizedBox(height: 32),
-              _buildSectionHeader('4', 'Order Summary'),
+              _buildSectionHeader('3', 'Order Summary'),
               const SizedBox(height: 16),
               _buildSummaryCard(
                 subtotal,
@@ -548,47 +523,67 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   // ---------- PAYMENT ----------
 
-  Widget _buildPaymentCard() {
-    final hasRazorpay = AppConfig.razorpayKeyId.isNotEmpty;
+  static const _primary = Color(0xFF2E338E);
 
+  Widget _buildPaymentCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _primary.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(color: _primary.withValues(alpha: 0.2)),
       ),
-      child: Column(
+      child: Row(
         children: [
-          if (hasRazorpay)
-            RadioListTile<String>(
-              value: 'razorpay',
-              groupValue: _paymentMethod,
-              onChanged: (val) {
-                if (val != null) setState(() => _paymentMethod = val);
-              },
-              activeColor: Theme.of(context).primaryColor,
-              title: const Text(
-                'Pay Online',
-                style: TextStyle(fontWeight: FontWeight.bold),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: _primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'UPI / Online Payment',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: Color(0xFF111827),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'UPI, Cards, Net Banking, Wallets',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'SECURE',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                color: Colors.green.shade700,
+                letterSpacing: 0.5,
               ),
-              subtitle: const Text('UPI, Card, Net Banking, Wallets'),
-              secondary: const Icon(Icons.credit_card_outlined),
             ),
-          if (hasRazorpay) const Divider(height: 1, indent: 16, endIndent: 16),
-          RadioListTile<String>(
-            value: 'cod',
-            groupValue: _paymentMethod,
-            onChanged: (val) {
-              if (val != null) setState(() => _paymentMethod = val);
-            },
-            activeColor: Theme.of(context).primaryColor,
-            title: const Text(
-              'Cash on Delivery',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text('Pay with cash when you receive your order'),
-            secondary: const Icon(Icons.payments_outlined),
           ),
         ],
       ),
@@ -655,25 +650,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               style: TextStyle(fontSize: 11, color: Colors.amber.shade300),
             ),
           ],
-          if (_couponDiscount > 0) ...[
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Coupon Discount',
-                  style: TextStyle(color: Colors.white70),
-                ),
-                Text(
-                  '-₹${_couponDiscount.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
             child: Divider(color: Colors.white24),
@@ -711,6 +687,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       child: FilledButton(
         onPressed: isLoading ? null : _submitOrder,
         style: FilledButton.styleFrom(
+          backgroundColor: _primary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -724,9 +701,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   strokeWidth: 2.5,
                 ),
               )
-            : const Text(
-                'Confirm Order',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_outline, size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'Pay & Place Order',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
       ),
     );

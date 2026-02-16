@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../features/cart/controllers/cart_controller.dart';
+import '../../features/cart/views/cart_screen.dart';
 import '../../features/wishlist/controllers/wishlist_controller.dart';
 import 'delivery_address_bar.dart';
 
@@ -29,6 +31,73 @@ class ScaffoldWithNavBar extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
+            // Brand header (logo + GLANZ + search & cart)
+            Container(
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  bottom: BorderSide(color: Colors.grey.shade50, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  // Logo + GLANZ text
+                  GestureDetector(
+                    onTap: () =>
+                        navigationShell.goBranch(0, initialLocation: true),
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          'assets/logo.png',
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'GLANZ',
+                          style: GoogleFonts.playfairDisplay(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF111827),
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  // Search icon
+                  IconButton(
+                    icon: const Icon(Icons.search, size: 22),
+                    color: Colors.grey.shade700,
+                    onPressed: () => context.push('/search'),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                  ),
+                  // Cart icon with badge
+                  IconButton(
+                    icon: Badge(
+                      isLabelVisible: cartCount > 0,
+                      label: Text('$cartCount'),
+                      child: const Icon(Icons.shopping_cart_outlined, size: 22),
+                    ),
+                    color: Colors.grey.shade700,
+                    onPressed: () => context.go(CartScreen.routeName),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const DeliveryAddressBar(),
             Expanded(child: navigationShell),
           ],
