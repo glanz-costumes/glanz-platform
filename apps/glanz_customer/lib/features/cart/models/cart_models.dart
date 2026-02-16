@@ -24,6 +24,23 @@ class Cart {
 
   double get calculatedTotal => _calculateTotal(items);
 
+  /// Group cart items by vendor (matching web layout).
+  List<VendorGroup> get vendorGroups {
+    final Map<String, List<CartItem>> grouped = {};
+    for (final item in items) {
+      final vendorId = item.product?.vendorId ?? 'unknown';
+      (grouped[vendorId] ??= []).add(item);
+    }
+    return grouped.entries.map((e) {
+      final firstItem = e.value.first;
+      return VendorGroup(
+        vendorId: e.key,
+        vendorName: firstItem.product?.vendorName ?? 'Unknown Seller',
+        items: e.value,
+      );
+    }).toList();
+  }
+
   Cart copyWith({String? userId, List<CartItem>? items, double? total}) {
     return Cart(
       userId: userId ?? this.userId,
@@ -31,6 +48,23 @@ class Cart {
       total: total ?? this.total,
     );
   }
+}
+
+/// A group of cart items from the same vendor (matching web design).
+@immutable
+class VendorGroup {
+  final String vendorId;
+  final String vendorName;
+  final List<CartItem> items;
+
+  const VendorGroup({
+    required this.vendorId,
+    required this.vendorName,
+    required this.items,
+  });
+
+  double get subtotal =>
+      items.fold(0.0, (sum, item) => sum + (item.price * item.quantity));
 }
 
 @immutable

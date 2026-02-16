@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/cart/controllers/cart_controller.dart';
 import '../../features/wishlist/controllers/wishlist_controller.dart';
 
 class ScaffoldWithNavBar extends ConsumerWidget {
@@ -19,6 +20,8 @@ class ScaffoldWithNavBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wishlistCount = ref.watch(wishlistIdsProvider).length;
+    final cartCount =
+        ref.watch(cartControllerProvider).asData?.value?.items.length ?? 0;
 
     return Scaffold(
       body: navigationShell,
@@ -49,9 +52,17 @@ class ScaffoldWithNavBar extends ConsumerWidget {
             ),
             label: 'Wishlist',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.shopping_cart_outlined),
-            selectedIcon: Icon(Icons.shopping_cart),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: cartCount > 0,
+              label: Text('$cartCount'),
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: cartCount > 0,
+              label: Text('$cartCount'),
+              child: const Icon(Icons.shopping_cart),
+            ),
             label: 'Cart',
           ),
           const NavigationDestination(

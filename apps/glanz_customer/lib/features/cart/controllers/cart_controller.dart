@@ -55,23 +55,53 @@ class CartController extends AsyncNotifier<Cart?> {
   }
 
   Future<void> updateQuantity(String itemId, int quantity) async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
+    // Optimistic update: modify local state immediately (no loading flicker)
+    final current = state.asData?.value;
+    if (current != null) {
+      if (quantity <= 0) {
+        // Treat as remove
+        final updatedItems = current.items
+            .where((i) => i.id != itemId)
+            .toList();
+        state = AsyncValue.data(current.copyWith(items: updatedItems));
+      } else {
+        final updatedItems = current.items.map((i) {
+          return i.id == itemId ? i.copyWith(quantity: quantity) : i;
+        }).toList();
+        state = AsyncValue.data(current.copyWith(items: updatedItems));
+      }
+    }
+
+    // Sync with server in the background
+    try {
       await _repository.updateQuantity(itemId: itemId, quantity: quantity);
-      return _fetchCart();
-    });
+      // Silently refresh to get canonical server state
+      final fresh = await _fetchCart();
+      if (fresh != null) state = AsyncValue.data(fresh);
+    } catch (e) {
+      // Rollback to server state on error
+      final rollback = await _fetchCart();
+      state = AsyncValue.data(rollback);
+    }
   }
 
   Future<void> removeItem(String itemId) async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
+    // Optimistic update: remove item locally first
+    final current = state.asData?.value;
+    if (current != null) {
+      final updatedItems = current.items.where((i) => i.id != itemId).toList();
+      state = AsyncValue.data(current.copyWith(items: updatedItems));
+    }
+
+    // Sync with server in the background
+    try {
       await _repository.removeFromCart(itemId);
-      // The following line seems to be a copy-paste error from a different context (e.g., repository).
-      // Applying it here would introduce an undefined variable (_client) and incorrect logic for controller.
-      // Keeping the original logic for removeItem as it's correct for removing items from cart.
-      // If the intention was to clear all cart items, a separate method should be created.
-      // await _client.from('cart_items').delete().eq('user_id', input.userId);
-      return _fetchCart();
-    });
+      final fresh = await _fetchCart();
+      if (fresh != null) state = AsyncValue.data(fresh);
+    } catch (e) {
+      // Rollback on error
+      final rollback = await _fetchCart();
+      state = AsyncValue.data(rollback);
+    }
   }
 }
