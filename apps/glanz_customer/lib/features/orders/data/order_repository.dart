@@ -14,7 +14,7 @@ class OrderRepository {
 
     final response = await _client
         .from('orders')
-        .select()
+        .select('*, order_items(*), payments(*)')
         .eq('customer_id', userId)
         .order('created_at', ascending: false);
 
