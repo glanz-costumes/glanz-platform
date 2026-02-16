@@ -130,45 +130,49 @@ class CartScreen extends ConsumerWidget {
   }
 
   Widget _buildStickyHeader(int itemCount) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: Colors.grey.shade200, width: 1),
+    return SizedBox(
+      width: double.infinity,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            bottom: BorderSide(color: Colors.grey.shade200, width: 1),
+          ),
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQueryData.fromView(
-              WidgetsBinding.instance.platformDispatcher.views.first,
-            ).padding.top +
-            16,
-        16,
-        16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Shopping Cart',
-            style: GoogleFonts.playfairDisplay(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: Colors.grey.shade900,
-              height: 1,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          MediaQueryData.fromView(
+                WidgetsBinding.instance.platformDispatcher.views.first,
+              ).padding.top +
+              16,
+          16,
+          16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Shopping Cart',
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: Colors.grey.shade900,
+                height: 1,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-              color: Colors.grey.shade500,
-              letterSpacing: 1.5,
+            const SizedBox(height: 6),
+            Text(
+              '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                color: Colors.grey.shade500,
+                letterSpacing: 1.5,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
