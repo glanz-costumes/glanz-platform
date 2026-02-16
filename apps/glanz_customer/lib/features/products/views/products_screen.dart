@@ -136,7 +136,6 @@ class ProductsScreen extends ConsumerWidget {
                   icon: const Icon(Icons.filter_list),
                   onPressed: () => _showFilterSheet(context, ref, filter),
                 ),
-                _buildCartButton(ref),
                 const SizedBox(width: 8),
               ],
             )
@@ -205,16 +204,13 @@ class ProductsScreen extends ConsumerWidget {
             expandedHeight: 200,
             floating: false,
             pinned: true,
+            backgroundColor: const Color(0xFF2E338E),
+            foregroundColor: Colors.white,
+            iconTheme: const IconThemeData(color: Colors.white),
             actions: [
               IconButton(
-                icon: const Icon(Icons.filter_list, color: Colors.white),
+                icon: const Icon(Icons.filter_list),
                 onPressed: () => _showFilterSheet(context, ref, filter),
-              ),
-              Theme(
-                data: Theme.of(
-                  context,
-                ).copyWith(iconTheme: const IconThemeData(color: Colors.white)),
-                child: _buildCartButton(ref),
               ),
               const SizedBox(width: 8),
             ],
