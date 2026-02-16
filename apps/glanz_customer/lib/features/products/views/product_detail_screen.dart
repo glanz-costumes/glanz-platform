@@ -75,6 +75,32 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
 
   void _initSelectedVariant() {
     if (_selectedVariant == null && _product.variants.isNotEmpty) {
+      // Find the color shown on the product card (first color with images)
+      String? displayedColor;
+      for (final pc in _product.productColors) {
+        if (pc.images.isNotEmpty) {
+          displayedColor = pc.colorName;
+          break;
+        }
+      }
+
+      // Prefer an available variant matching the displayed color
+      if (displayedColor != null) {
+        final colorMatch = _product.variants.cast<ProductVariant?>().firstWhere(
+          (v) =>
+              v!.isAvailable &&
+              v.stockQuantity > 0 &&
+              v.color != null &&
+              v.color!.toLowerCase() == displayedColor!.toLowerCase(),
+          orElse: () => null,
+        );
+        if (colorMatch != null) {
+          _selectedVariant = colorMatch;
+          return;
+        }
+      }
+
+      // Fallback: first available variant
       _selectedVariant = _product.variants.firstWhere(
         (v) => v.isAvailable && v.stockQuantity > 0,
         orElse: () => _product.variants.first,
@@ -172,16 +198,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
           variantId: _selectedVariant!.id,
           quantity: _quantity,
         );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${_product.name} added to cart'),
-        action: SnackBarAction(
-          label: 'VIEW CART',
-          onPressed: () => context.go(CartScreen.routeName),
-        ),
-      ),
-    );
   }
 
   void _buyNow() {

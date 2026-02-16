@@ -111,7 +111,35 @@ class CartItem {
 
   double get price => variant?.price ?? 0.0;
   String get name => product?.name ?? 'Unknown Product';
-  String? get imageUrl => product?.displayImageUrl;
+
+  /// Color-aware image resolution matching web logic:
+  /// 1. variant.imageUrl
+  /// 2. Color-specific gallery image (match variant.color → product_colors.colorName)
+  /// 3. product.primaryImageUrl
+  /// 4. product.imageUrls[0]
+  String? get imageUrl {
+    // 1. Variant's own image
+    if (variant?.imageUrl != null && variant!.imageUrl!.isNotEmpty) {
+      return variant!.imageUrl;
+    }
+
+    // 2. Color-specific image from product_colors
+    final variantColor = variant?.color;
+    if (variantColor != null && product != null) {
+      for (final pc in product!.productColors) {
+        if (pc.colorName.toLowerCase() == variantColor.toLowerCase()) {
+          final colorImg = pc.primaryImageUrl;
+          if (colorImg != null && colorImg.isNotEmpty) return colorImg;
+        }
+      }
+    }
+
+    // 3 & 4. Fallback to product-level images
+    return product?.primaryImageUrl ??
+        (product != null && product!.imageUrls.isNotEmpty
+            ? product!.imageUrls.first
+            : null);
+  }
 
   CartItem copyWith({
     String? id,

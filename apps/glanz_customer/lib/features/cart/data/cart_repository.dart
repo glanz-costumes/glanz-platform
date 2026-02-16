@@ -16,7 +16,7 @@ class CartRepository {
       final cartItems = await _client
           .from('cart_items')
           .select(
-            '*, product_variants(*, products(*, vendors(id, store_name)))',
+            '*, product_variants(*, products(*, vendors(id, store_name), product_colors(*, product_color_images(*))))',
           )
           .eq('user_id', userId);
 

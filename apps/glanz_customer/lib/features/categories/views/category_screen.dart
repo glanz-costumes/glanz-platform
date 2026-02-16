@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../home/models/home_models.dart';
@@ -18,41 +21,96 @@ class CategoryScreen extends ConsumerWidget {
     final categoriesAsync = ref.watch(categoriesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
-      body: categoriesAsync.when(
-        loading: () => GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            childAspectRatio: 0.8,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-          ),
-          itemCount: 6,
-          itemBuilder: (context, index) =>
-              const ImageSkeleton(borderRadius: 16),
-        ),
-        error: (err, st) => Center(child: Text('Error: $err')),
-        data: (categories) {
-          if (categories.isEmpty) {
-            return const Center(child: Text('No categories found'));
-          }
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            cacheExtent: 1000,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.8,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
+      backgroundColor: Colors.white,
+      body: CustomScrollView(
+        slivers: [
+          // Header (matching web)
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Colors.grey.shade200),
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(context).padding.top + 16,
+                16,
+                16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Shop by Category',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade900,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'EXPLORE OUR CURATED COLLECTIONS FOR EVERY OCCASION.',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade500,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final category = categories[index];
-              return _CategoryCard(category: category);
+          ),
+
+          // Grid
+          categoriesAsync.when(
+            loading: () => SliverPadding(
+              padding: const EdgeInsets.all(12),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 3 / 4,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (_, _) => const ImageSkeleton(borderRadius: 16),
+                  childCount: 6,
+                ),
+              ),
+            ),
+            error: (err, st) => SliverFillRemaining(
+              child: Center(child: Text('Error: $err')),
+            ),
+            data: (categories) {
+              if (categories.isEmpty) {
+                return const SliverFillRemaining(
+                  child: Center(child: Text('No categories found')),
+                );
+              }
+              return SliverPadding(
+                padding: const EdgeInsets.all(12),
+                sliver: SliverGrid(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 3 / 4,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (_, index) =>
+                        _CategoryCard(category: categories[index]),
+                    childCount: categories.length,
+                  ),
+                ),
+              );
             },
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -75,67 +133,88 @@ class _CategoryCardState extends State<_CategoryCard>
   Widget build(BuildContext context) {
     super.build(context);
     final category = widget.category;
-    return InkWell(
+    return GestureDetector(
       onTap: () {
         context.pushNamed(
           ProductsScreen.routeName,
           queryParameters: {'category': category.slug},
         );
       },
-      borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: Colors.white,
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                child: category.imageUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: category.imageUrl!,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) =>
-                            const ImageSkeleton(borderRadius: 16),
-                        errorWidget: (context, url, error) => Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.category, size: 48),
-                        ),
-                      )
-                    : Container(
-                        color: Colors.grey.shade200,
-                        child: const Icon(Icons.category, size: 48),
-                      ),
-              ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  Text(
-                    category.name,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Full-bleed image (matching web: object-cover, fill)
+            if (category.imageUrl != null)
+              CachedNetworkImage(
+                imageUrl: category.imageUrl!,
+                fit: BoxFit.cover,
+                placeholder: (_, _) =>
+                    const ImageSkeleton(borderRadius: 0),
+                errorWidget: (_, _, _) => Container(
+                  color: Colors.grey.shade200,
+                  child: Icon(
+                    Icons.category,
+                    size: 48,
+                    color: Colors.grey.shade400,
+                  ),
+                ),
+              )
+            else
+              Container(
+                color: Colors.grey.shade200,
+                child: Icon(
+                  Icons.category,
+                  size: 48,
+                  color: Colors.grey.shade400,
+                ),
+              ),
+
+            // Bottom text overlay (matching web: blurred capsule pill)
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(50),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(50),
+                      ),
+                      child: Text(
+                        category.name,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Explore →',
-                    style: TextStyle(
-                      color: Theme.of(context).primaryColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],

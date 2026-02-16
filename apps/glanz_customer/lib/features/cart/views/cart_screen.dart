@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../checkout/views/checkout_screen.dart';
+import '../../products/views/vendor_store_screen.dart';
 import '../controllers/cart_controller.dart';
 import '../models/cart_models.dart';
 
@@ -229,20 +230,37 @@ class _VendorGroupCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        group.vendorName,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black87,
+                GestureDetector(
+                  onTap: () {
+                    context.pushNamed(
+                      VendorStoreScreen.routeName,
+                      extra: {
+                        'vendorId': group.vendorId,
+                        'vendorName': group.vendorName,
+                      },
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          group.vendorName,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: _primary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 12,
+                        color: _primary,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
