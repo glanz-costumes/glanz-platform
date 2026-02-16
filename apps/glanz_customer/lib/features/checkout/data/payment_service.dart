@@ -36,6 +36,12 @@ class PaymentService {
 
   PaymentService(this._client);
 
+  /// Headers using anon key for Edge Function auth (matches web approach).
+  /// The Edge Function gateway accepts the anon key as a valid JWT.
+  Map<String, String> get _anonHeaders => {
+    'Authorization': 'Bearer ${AppConfig.supabaseAnonKey}',
+  };
+
   /// Creates a Razorpay order via the Supabase Edge Function.
   Future<String> createRazorpayOrder({
     required double amount,
@@ -43,6 +49,7 @@ class PaymentService {
   }) async {
     final response = await _client.functions.invoke(
       'razorpay',
+      headers: _anonHeaders,
       body: {
         'action': 'create_order',
         'amount': amount,
@@ -67,6 +74,7 @@ class PaymentService {
   }) async {
     final response = await _client.functions.invoke(
       'razorpay',
+      headers: _anonHeaders,
       body: {
         'action': 'verify_payment',
         'razorpay_order_id': razorpayOrderId,

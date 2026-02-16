@@ -183,7 +183,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   bool get _isInCart {
-    final cart = ref.read(cartControllerProvider).asData?.value;
+    final cart = ref.read(cartControllerProvider).value;
     if (cart == null || _selectedVariant == null) return false;
     return cart.items.any((item) => item.variantId == _selectedVariant!.id);
   }
@@ -426,8 +426,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           onWriteReview: () {
                             final user = ref
                                 .read(authControllerProvider)
-                                .asData
-                                ?.value;
+                                .value;
                             if (user == null) {
                               context.push('/auth/sign-in');
                               return;

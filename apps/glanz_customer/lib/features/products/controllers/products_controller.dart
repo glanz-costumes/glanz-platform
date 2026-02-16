@@ -250,7 +250,7 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
     // Set loading state without deleting data
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final currentProducts = state.asData?.value ?? [];
+      final currentProducts = state.value ?? [];
       final nextProducts = await _fetchProducts(page: _page + 1);
       _page++;
       return [...currentProducts, ...nextProducts];

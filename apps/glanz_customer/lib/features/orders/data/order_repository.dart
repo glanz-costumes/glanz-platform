@@ -15,7 +15,7 @@ class OrderRepository {
     final response = await _client
         .from('orders')
         .select()
-        .eq('user_id', userId)
+        .eq('customer_id', userId)
         .order('created_at', ascending: false);
 
     final data = List<Map<String, dynamic>>.from(response);
@@ -43,7 +43,7 @@ class OrderRepository {
           'cancelled_at': DateTime.now().toIso8601String(),
         })
         .eq('id', orderId)
-        .eq('user_id', userId)
+        .eq('customer_id', userId)
         .inFilter('status', ['pending', 'placed', 'confirmed']);
   }
 }

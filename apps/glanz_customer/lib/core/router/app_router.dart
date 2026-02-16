@@ -59,7 +59,7 @@ final _shellNavigatorAccountKey = GlobalKey<NavigatorState>(
 class RouterListenable extends ChangeNotifier {
   RouterListenable(Ref ref) {
     _subscription = ref.listen(authControllerProvider, (previous, next) {
-      if (previous?.asData?.value != next.asData?.value) {
+      if (previous?.value != next.value) {
         notifyListeners();
       }
     });
@@ -84,7 +84,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: listenable,
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
-      final isLoggedIn = authState.asData?.value != null;
+      final isLoggedIn = authState.value != null;
       final isAuthRoute = state.uri.path.startsWith('/auth');
 
       final isProtectedRoute =

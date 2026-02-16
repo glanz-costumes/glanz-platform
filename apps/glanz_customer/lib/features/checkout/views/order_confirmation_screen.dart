@@ -31,19 +31,27 @@ class OrderConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Consumer(
-          builder: (context, ref, _) {
-            final orderAsync = ref.watch(_confirmationOrderProvider(orderId));
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          context.go('/');
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Consumer(
+            builder: (context, ref, _) {
+              final orderAsync = ref.watch(_confirmationOrderProvider(orderId));
 
-            return orderAsync.when(
-              loading: () => _buildSuccessHeader(context, null),
-              error: (_, _) => _buildSuccessHeader(context, null),
-              data: (order) => _buildFullConfirmation(context, order),
-            );
-          },
+              return orderAsync.when(
+                loading: () => _buildSuccessHeader(context, null),
+                error: (_, _) => _buildSuccessHeader(context, null),
+                data: (order) => _buildFullConfirmation(context, order),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -247,7 +255,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                   width: double.infinity,
                   height: 54,
                   child: FilledButton(
-                    onPressed: () => context.go('/order-detail/${order.id}'),
+                    onPressed: () => context.push('/order-detail/${order.id}'),
                     style: FilledButton.styleFrom(
                       backgroundColor: _primary,
                       shape: RoundedRectangleBorder(

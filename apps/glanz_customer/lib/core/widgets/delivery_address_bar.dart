@@ -18,7 +18,7 @@ class DeliveryAddressBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
-    final user = authState.asData?.value;
+    final user = authState.value;
     final isLoading = authState.isLoading;
 
     return Container(

@@ -34,7 +34,7 @@ class CheckoutController extends AsyncNotifier<void> {
   }) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final cartState = ref.read(cartControllerProvider).asData?.value;
+      final cartState = ref.read(cartControllerProvider).value;
       if (cartState == null || cartState.items.isEmpty) {
         throw Exception('Cart is empty or not loaded');
       }
@@ -64,7 +64,7 @@ class CheckoutController extends AsyncNotifier<void> {
   ) async {
     final user = Supabase.instance.client.auth.currentUser;
     final subtotal =
-        ref.read(cartControllerProvider).asData?.value?.calculatedTotal ?? 0;
+        ref.read(cartControllerProvider).value?.calculatedTotal ?? 0;
     final total = subtotal >= 1999 ? subtotal : subtotal + 99;
 
     // Create Razorpay order via Edge Function

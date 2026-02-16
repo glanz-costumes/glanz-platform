@@ -33,7 +33,7 @@ class CartController extends AsyncNotifier<Cart?> {
     required String variantId,
     required int quantity,
   }) async {
-    final cart = state.asData?.value;
+    final cart = state.value;
     if (cart == null) return;
 
     state = const AsyncValue.loading();
@@ -56,7 +56,7 @@ class CartController extends AsyncNotifier<Cart?> {
 
   Future<void> updateQuantity(String itemId, int quantity) async {
     // Optimistic update: modify local state immediately (no loading flicker)
-    final current = state.asData?.value;
+    final current = state.value;
     if (current != null) {
       if (quantity <= 0) {
         // Treat as remove
@@ -87,7 +87,7 @@ class CartController extends AsyncNotifier<Cart?> {
 
   Future<void> removeItem(String itemId) async {
     // Optimistic update: remove item locally first
-    final current = state.asData?.value;
+    final current = state.value;
     if (current != null) {
       final updatedItems = current.items.where((i) => i.id != itemId).toList();
       state = AsyncValue.data(current.copyWith(items: updatedItems));

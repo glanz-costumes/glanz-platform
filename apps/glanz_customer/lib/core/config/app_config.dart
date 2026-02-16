@@ -16,7 +16,7 @@ class AppConfig {
   // Razorpay configuration
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
-    defaultValue: '', // Must be provided via --dart-define
+    defaultValue: 'rzp_test_S257DPqdDVyAHk',
   );
 
   // App information

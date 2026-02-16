@@ -159,7 +159,7 @@ class ProductsScreen extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, child) {
         final cartAsync = ref.watch(cartControllerProvider);
-        final count = cartAsync.asData?.value?.items.length ?? 0;
+        final count = cartAsync.value?.items.length ?? 0;
 
         return IconButton(
           icon: Badge(
@@ -261,7 +261,8 @@ class ProductsScreen extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                if (filter.hasActiveFilters) _buildActiveFilterChips(ref, filter),
+                if (filter.hasActiveFilters)
+                  _buildActiveFilterChips(ref, filter),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -405,34 +406,44 @@ class ProductsScreen extends ConsumerWidget {
     final chips = <Widget>[];
 
     if (filter.gender != null) {
-      chips.add(_removableChip(filter.gender!, () {
-        notifier.updateGender(null);
-      }));
+      chips.add(
+        _removableChip(filter.gender!, () {
+          notifier.updateGender(null);
+        }),
+      );
     }
     if (filter.ageGroup != null) {
-      chips.add(_removableChip(filter.ageGroup!, () {
-        notifier.updateAgeGroup(null);
-      }));
+      chips.add(
+        _removableChip(filter.ageGroup!, () {
+          notifier.updateAgeGroup(null);
+        }),
+      );
     }
     if (filter.minPrice != null || filter.maxPrice != null) {
       final label = filter.minPrice != null && filter.maxPrice != null
           ? '₹${filter.minPrice!.toStringAsFixed(0)} – ₹${filter.maxPrice!.toStringAsFixed(0)}'
           : filter.minPrice != null
-              ? '₹${filter.minPrice!.toStringAsFixed(0)}+'
-              : 'Up to ₹${filter.maxPrice!.toStringAsFixed(0)}';
-      chips.add(_removableChip(label, () {
-        notifier.updatePriceRange(null, null);
-      }));
+          ? '₹${filter.minPrice!.toStringAsFixed(0)}+'
+          : 'Up to ₹${filter.maxPrice!.toStringAsFixed(0)}';
+      chips.add(
+        _removableChip(label, () {
+          notifier.updatePriceRange(null, null);
+        }),
+      );
     }
     if (filter.sortOrder != 'newest') {
-      chips.add(_removableChip(_getSortLabel(filter.sortOrder), () {
-        notifier.updateSortOrder('newest');
-      }));
+      chips.add(
+        _removableChip(_getSortLabel(filter.sortOrder), () {
+          notifier.updateSortOrder('newest');
+        }),
+      );
     }
     if (!filter.includeOutOfStock) {
-      chips.add(_removableChip('In Stock Only', () {
-        notifier.updateIncludeOutOfStock(true);
-      }));
+      chips.add(
+        _removableChip('In Stock Only', () {
+          notifier.updateIncludeOutOfStock(true);
+        }),
+      );
     }
 
     if (chips.isEmpty) return const SizedBox.shrink();
@@ -642,17 +653,19 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
     _minPrice = double.tryParse(_minPriceController.text);
     _maxPrice = double.tryParse(_maxPriceController.text);
 
-    notifier.setFilter(ProductFilter(
-      searchQuery: widget.currentFilter.searchQuery,
-      categorySlug: widget.currentFilter.categorySlug,
-      gender: _gender,
-      ageGroup: _ageGroup,
-      minPrice: _minPrice,
-      maxPrice: _maxPrice,
-      minRating: _minRating,
-      sortOrder: _sortOrder,
-      includeOutOfStock: _includeOutOfStock,
-    ));
+    notifier.setFilter(
+      ProductFilter(
+        searchQuery: widget.currentFilter.searchQuery,
+        categorySlug: widget.currentFilter.categorySlug,
+        gender: _gender,
+        ageGroup: _ageGroup,
+        minPrice: _minPrice,
+        maxPrice: _maxPrice,
+        minRating: _minRating,
+        sortOrder: _sortOrder,
+        includeOutOfStock: _includeOutOfStock,
+      ),
+    );
     Navigator.pop(context);
   }
 
@@ -729,14 +742,30 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _filterChip('Newest', 'newest', _sortOrder,
-                            (v) => setState(() => _sortOrder = v)),
-                        _filterChip('Price: Low → High', 'price_asc',
-                            _sortOrder, (v) => setState(() => _sortOrder = v)),
-                        _filterChip('Price: High → Low', 'price_desc',
-                            _sortOrder, (v) => setState(() => _sortOrder = v)),
-                        _filterChip('Popularity', 'best_selling', _sortOrder,
-                            (v) => setState(() => _sortOrder = v)),
+                        _filterChip(
+                          'Newest',
+                          'newest',
+                          _sortOrder,
+                          (v) => setState(() => _sortOrder = v),
+                        ),
+                        _filterChip(
+                          'Price: Low → High',
+                          'price_asc',
+                          _sortOrder,
+                          (v) => setState(() => _sortOrder = v),
+                        ),
+                        _filterChip(
+                          'Price: High → Low',
+                          'price_desc',
+                          _sortOrder,
+                          (v) => setState(() => _sortOrder = v),
+                        ),
+                        _filterChip(
+                          'Popularity',
+                          'best_selling',
+                          _sortOrder,
+                          (v) => setState(() => _sortOrder = v),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -748,12 +777,27 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _filterChip('Men', 'Men', _gender ?? '',
-                            (v) => setState(() => _gender = v == _gender ? null : v)),
-                        _filterChip('Women', 'Women', _gender ?? '',
-                            (v) => setState(() => _gender = v == _gender ? null : v)),
-                        _filterChip('Unisex', 'Unisex', _gender ?? '',
-                            (v) => setState(() => _gender = v == _gender ? null : v)),
+                        _filterChip(
+                          'Men',
+                          'Men',
+                          _gender ?? '',
+                          (v) =>
+                              setState(() => _gender = v == _gender ? null : v),
+                        ),
+                        _filterChip(
+                          'Women',
+                          'Women',
+                          _gender ?? '',
+                          (v) =>
+                              setState(() => _gender = v == _gender ? null : v),
+                        ),
+                        _filterChip(
+                          'Unisex',
+                          'Unisex',
+                          _gender ?? '',
+                          (v) =>
+                              setState(() => _gender = v == _gender ? null : v),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -765,12 +809,30 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _filterChip('Kids', 'Kids', _ageGroup ?? '',
-                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
-                        _filterChip('Teens', 'Teens', _ageGroup ?? '',
-                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
-                        _filterChip('Adults', 'Adults', _ageGroup ?? '',
-                            (v) => setState(() => _ageGroup = v == _ageGroup ? null : v)),
+                        _filterChip(
+                          'Kids',
+                          'Kids',
+                          _ageGroup ?? '',
+                          (v) => setState(
+                            () => _ageGroup = v == _ageGroup ? null : v,
+                          ),
+                        ),
+                        _filterChip(
+                          'Teens',
+                          'Teens',
+                          _ageGroup ?? '',
+                          (v) => setState(
+                            () => _ageGroup = v == _ageGroup ? null : v,
+                          ),
+                        ),
+                        _filterChip(
+                          'Adults',
+                          'Adults',
+                          _ageGroup ?? '',
+                          (v) => setState(
+                            () => _ageGroup = v == _ageGroup ? null : v,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -787,7 +849,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                             decoration: InputDecoration(
                               hintText: 'Min ₹',
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -806,7 +870,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                             decoration: InputDecoration(
                               hintText: 'Max ₹',
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -857,8 +923,10 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     onPressed: _applyFilters,
                     child: const Text(
                       'Apply Filters',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

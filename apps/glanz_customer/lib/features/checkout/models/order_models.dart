@@ -40,11 +40,7 @@ class OrderResult {
   final String? orderNumber;
   final String? paymentId;
 
-  const OrderResult({
-    required this.orderId,
-    this.orderNumber,
-    this.paymentId,
-  });
+  const OrderResult({required this.orderId, this.orderNumber, this.paymentId});
 }
 
 @immutable
@@ -66,7 +62,7 @@ class Order {
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
       id: json['id'] as String,
-      userId: json['user_id'] as String? ?? json['customer_id'] as String,
+      userId: json['customer_id'] as String? ?? json['user_id'] as String,
       totalAmount: (json['total_amount'] as num).toDouble(),
       status: json['status'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),

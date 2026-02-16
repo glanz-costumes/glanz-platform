@@ -24,7 +24,7 @@ class ScaffoldWithNavBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wishlistCount = ref.watch(wishlistIdsProvider).length;
     final cartCount =
-        ref.watch(cartControllerProvider).asData?.value?.items.length ?? 0;
+        ref.watch(cartControllerProvider).value?.items.length ?? 0;
 
     return Scaffold(
       body: SafeArea(
