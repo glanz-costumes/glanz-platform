@@ -408,7 +408,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 onPressed: () {
-                                  context.push('/products?search=$tag');
+                                  context.push(
+                                    '/categories/products?search=$tag',
+                                  );
                                 },
                               );
                             }).toList(),
@@ -424,9 +426,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           productName: product.name,
                           onViewAll: () {},
                           onWriteReview: () {
-                            final user = ref
-                                .read(authControllerProvider)
-                                .value;
+                            final user = ref.read(authControllerProvider).value;
                             if (user == null) {
                               context.push('/auth/sign-in');
                               return;

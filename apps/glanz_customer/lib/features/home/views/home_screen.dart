@@ -128,7 +128,8 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Men',
                         type: 'male',
                         label: 'TRENDING',
-                        onTap: () => context.push('/products?gender=male'),
+                        onTap: () =>
+                            context.push('/categories/products?gender=male'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -137,7 +138,8 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Women',
                         type: 'female',
                         label: 'PREMIUM',
-                        onTap: () => context.push('/products?gender=female'),
+                        onTap: () =>
+                            context.push('/categories/products?gender=female'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -146,7 +148,8 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Kids',
                         type: 'child',
                         label: 'PLAYFUL',
-                        onTap: () => context.push('/products?gender=child'),
+                        onTap: () =>
+                            context.push('/categories/products?gender=child'),
                       ),
                     ),
                   ],
