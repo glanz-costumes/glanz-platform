@@ -380,7 +380,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           _buildDescriptionCard(product.description!),
 
                         // -- PRODUCT TAGS --
-                        if (product.tags.isNotEmpty) ...[                        
+                        if (product.tags.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           Wrap(
                             spacing: 8,
@@ -396,9 +396,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   tag,
                                   style: const TextStyle(fontSize: 12),
                                 ),
-                                backgroundColor: const Color(0xFF2E338E).withValues(alpha: 0.08),
+                                backgroundColor: const Color(
+                                  0xFF2E338E,
+                                ).withValues(alpha: 0.08),
                                 side: BorderSide(
-                                  color: const Color(0xFF2E338E).withValues(alpha: 0.2),
+                                  color: const Color(
+                                    0xFF2E338E,
+                                  ).withValues(alpha: 0.2),
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20),
@@ -663,8 +667,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       ),
       child: Row(
         children: [
-          Icon(Icons.local_shipping_outlined,
-              size: 20, color: Colors.green.shade700),
+          Icon(
+            Icons.local_shipping_outlined,
+            size: 20,
+            color: Colors.green.shade700,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -690,8 +697,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
               ],
             ),
           ),
-          Icon(Icons.verified_outlined,
-              size: 18, color: Colors.green.shade600),
+          Icon(Icons.verified_outlined, size: 18, color: Colors.green.shade600),
         ],
       ),
     );

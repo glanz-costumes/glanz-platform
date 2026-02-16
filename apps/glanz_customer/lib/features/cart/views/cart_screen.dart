@@ -131,43 +131,44 @@ class CartScreen extends ConsumerWidget {
 
   Widget _buildStickyHeader(int itemCount) {
     return Container(
-      padding: EdgeInsets.only(
-        top: MediaQueryData.fromView(
-          WidgetsBinding.instance.platformDispatcher.views.first,
-        ).padding.top,
-      ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: Colors.white,
         border: Border(
-          bottom: BorderSide(color: Colors.grey.shade100, width: 1),
+          bottom: BorderSide(color: Colors.grey.shade200, width: 1),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Shopping Cart',
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                color: Colors.grey.shade900,
-                letterSpacing: -0.5,
-              ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQueryData.fromView(
+              WidgetsBinding.instance.platformDispatcher.views.first,
+            ).padding.top +
+            16,
+        16,
+        16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Shopping Cart',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: Colors.grey.shade900,
+              height: 1,
             ),
-            const SizedBox(height: 2),
-            Text(
-              '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                color: Colors.grey.shade500,
-                letterSpacing: 1.5,
-              ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              color: Colors.grey.shade500,
+              letterSpacing: 1.5,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -254,11 +255,7 @@ class _VendorGroupCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_ios,
-                        size: 12,
-                        color: _primary,
-                      ),
+                      Icon(Icons.arrow_forward_ios, size: 12, color: _primary),
                     ],
                   ),
                 ),

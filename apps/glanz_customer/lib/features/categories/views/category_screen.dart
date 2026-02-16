@@ -28,9 +28,7 @@ class CategoryScreen extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Container(
               decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: Colors.grey.shade200),
-                ),
+                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
               ),
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -82,9 +80,8 @@ class CategoryScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            error: (err, st) => SliverFillRemaining(
-              child: Center(child: Text('Error: $err')),
-            ),
+            error: (err, st) =>
+                SliverFillRemaining(child: Center(child: Text('Error: $err'))),
             data: (categories) {
               if (categories.isEmpty) {
                 return const SliverFillRemaining(
@@ -94,16 +91,14 @@ class CategoryScreen extends ConsumerWidget {
               return SliverPadding(
                 padding: const EdgeInsets.all(12),
                 sliver: SliverGrid(
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     childAspectRatio: 3 / 4,
                     crossAxisSpacing: 8,
                     mainAxisSpacing: 8,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (_, index) =>
-                        _CategoryCard(category: categories[index]),
+                    (_, index) => _CategoryCard(category: categories[index]),
                     childCount: categories.length,
                   ),
                 ),
@@ -160,8 +155,7 @@ class _CategoryCardState extends State<_CategoryCard>
               CachedNetworkImage(
                 imageUrl: category.imageUrl!,
                 fit: BoxFit.cover,
-                placeholder: (_, _) =>
-                    const ImageSkeleton(borderRadius: 0),
+                placeholder: (_, _) => const ImageSkeleton(borderRadius: 0),
                 errorWidget: (_, _, _) => Container(
                   color: Colors.grey.shade200,
                   child: Icon(
