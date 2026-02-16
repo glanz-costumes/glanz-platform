@@ -207,6 +207,15 @@ class ProductsScreen extends ConsumerWidget {
             backgroundColor: const Color(0xFF2E338E),
             foregroundColor: Colors.white,
             iconTheme: const IconThemeData(color: Colors.white),
+            title: Text(
+              data.category!.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+            centerTitle: true,
             actions: [
               IconButton(
                 icon: const Icon(Icons.filter_list),
@@ -215,21 +224,6 @@ class ProductsScreen extends ConsumerWidget {
               const SizedBox(width: 8),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                data.category!.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                  shadows: [
-                    Shadow(
-                      offset: Offset(0, 1),
-                      blurRadius: 3.0,
-                      color: Colors.black,
-                    ),
-                  ],
-                ),
-              ),
               background: _buildBannerBackground(context, data.category!),
             ),
           ),
