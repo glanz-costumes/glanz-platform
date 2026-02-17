@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/notification_service.dart';
+import '../../store/controllers/store_controller.dart';
 import '../controllers/orders_controller.dart';
 import '../data/invoice_service.dart';
 import '../models/order_models.dart';
-import '../../store/controllers/store_controller.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -105,7 +105,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   String _formatDateTime(DateTime? d) {
     if (d == null) return '—';
     final local = d.toLocal();
-    final hour = local.hour > 12 ? local.hour - 12 : (local.hour == 0 ? 12 : local.hour);
+    final hour = local.hour > 12
+        ? local.hour - 12
+        : (local.hour == 0 ? 12 : local.hour);
     final ampm = local.hour >= 12 ? 'PM' : 'AM';
     final min = local.minute.toString().padLeft(2, '0');
     return '${_formatDate(d)}, ${hour}:$min $ampm';
@@ -136,9 +138,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     }
     if (order.orderItems.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Order has no items')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Order has no items')));
       }
       return;
     }
@@ -253,6 +255,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   static const _validTransitions = <String, List<String>>{
+    'placed': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'pending': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'confirmed': ['processing', 'shipped', 'delivered', 'cancelled'],
     'processing': ['shipped', 'delivered', 'cancelled'],
@@ -1095,10 +1098,27 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   List<_TimelineStep> _buildNormalTimelineSteps(OrderDetail order) {
     final status = order.status.toLowerCase();
-    final hasConfirmed = ['confirmed', 'processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
-    final hasProcessing = ['processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
-    final hasShipped = ['shipped', 'delivered', 'returned', 'refunded'].contains(status) || order.shippedAt != null;
-    final hasDelivered = ['delivered', 'returned', 'refunded'].contains(status) || order.deliveredAt != null;
+    final hasConfirmed = [
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+      'refunded',
+    ].contains(status);
+    final hasProcessing = [
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+      'refunded',
+    ].contains(status);
+    final hasShipped =
+        ['shipped', 'delivered', 'returned', 'refunded'].contains(status) ||
+        order.shippedAt != null;
+    final hasDelivered =
+        ['delivered', 'returned', 'refunded'].contains(status) ||
+        order.deliveredAt != null;
 
     final isConfirmed = status == 'confirmed';
     final isProcessing = status == 'processing';
@@ -1540,8 +1560,8 @@ class _TimelineItem extends StatelessWidget {
     final color = step.done
         ? const Color(0xFF16A34A)
         : step.isCurrent
-            ? const Color(0xFF2563EB)
-            : Colors.grey[300]!;
+        ? const Color(0xFF2563EB)
+        : Colors.grey[300]!;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1588,8 +1608,9 @@ class _TimelineItem extends StatelessWidget {
                   step.label,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight:
-                        (step.done || step.isCurrent) ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: (step.done || step.isCurrent)
+                        ? FontWeight.w600
+                        : FontWeight.w500,
                     color: (step.done || step.isCurrent)
                         ? const Color(0xFF1A1F36)
                         : Colors.grey[500],

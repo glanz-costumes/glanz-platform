@@ -212,14 +212,21 @@ class OrdersRepository {
       }
     }
 
-    if (trackingNumber != null) updates['tracking_number'] = trackingNumber.isEmpty ? null : trackingNumber;
-    if (trackingUrl != null) updates['tracking_url'] = trackingUrl.isEmpty ? null : trackingUrl;
+    if (trackingNumber != null)
+      updates['tracking_number'] = trackingNumber.isEmpty
+          ? null
+          : trackingNumber;
+    if (trackingUrl != null)
+      updates['tracking_url'] = trackingUrl.isEmpty ? null : trackingUrl;
     if (clearEstimatedDelivery) {
       updates['estimated_delivery_date'] = null;
     } else if (estimatedDeliveryDate != null) {
-      updates['estimated_delivery_date'] = estimatedDeliveryDate.toIso8601String().split('T')[0];
+      updates['estimated_delivery_date'] = estimatedDeliveryDate
+          .toIso8601String()
+          .split('T')[0];
     }
-    if (vendorNotes != null) updates['vendor_notes'] = vendorNotes.isEmpty ? null : vendorNotes;
+    if (vendorNotes != null)
+      updates['vendor_notes'] = vendorNotes.isEmpty ? null : vendorNotes;
 
     final res = await _client
         .from('orders')
@@ -273,6 +280,7 @@ class OrdersRepository {
   }
 
   static const _validTransitions = <String, List<String>>{
+    'placed': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'pending': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'confirmed': ['processing', 'shipped', 'delivered', 'cancelled'],
     'processing': ['shipped', 'delivered', 'cancelled'],
@@ -289,10 +297,7 @@ class OrdersRepository {
 
   /// Lightweight count using select('id') and counting in Dart.
   Future<int> _countOrders({String? status, String? search}) async {
-    var query = _client
-        .from('orders')
-        .select('id')
-        .eq('vendor_id', _vendorId);
+    var query = _client.from('orders').select('id').eq('vendor_id', _vendorId);
 
     if (status != null && status.isNotEmpty) {
       query = query.eq('status', status);
