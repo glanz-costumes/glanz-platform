@@ -259,7 +259,6 @@ class _HomeContent extends ConsumerWidget {
             child: const RecommendedSection(),
           ),
           const BulkOrderSection(),
-          const NewsletterSection(),
           const TrustBadges(),
           const SizedBox(height: 8),
           const FinalCTASection(),
