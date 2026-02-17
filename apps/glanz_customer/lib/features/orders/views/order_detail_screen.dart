@@ -1006,33 +1006,6 @@ class _OrderDetailContent extends ConsumerWidget {
   Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
-        // Cancel button for cancellable orders
-        if (_isCancellable)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: OutlinedButton.icon(
-                onPressed: () => _showCancelDialog(context, ref),
-                icon: const Icon(Icons.cancel_outlined, color: Colors.red),
-                label: const Text(
-                  'Cancel Order',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.red),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
         // Reorder / Buy Again button
         if (_canReorder)
           Padding(

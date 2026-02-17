@@ -49,6 +49,22 @@ class SearchRepository {
     String query, {
     int limit = 3,
   }) async {
+    // Find categories matching the query to include their products
+    final catResponse = await _client
+        .from('categories')
+        .select('id')
+        .eq('is_active', true)
+        .ilike('name', '%$query%');
+    final matchingCatIds = (catResponse as List)
+        .map((c) => c['id'] as String)
+        .toList();
+
+    String orFilter =
+        'name.ilike.%$query%,description.ilike.%$query%,short_description.ilike.%$query%';
+    if (matchingCatIds.isNotEmpty) {
+      orFilter += ',category_id.in.(${matchingCatIds.join(",")})';
+    }
+
     final response = await _client
         .from('products')
         .select(
@@ -56,7 +72,7 @@ class SearchRepository {
         )
         .eq('is_active', true)
         .eq('is_deleted', false)
-        .ilike('name', '%$query%')
+        .or(orFilter)
         .limit(limit);
 
     return (response as List)

@@ -13,7 +13,6 @@ import '../widgets/featured_vendors_section.dart';
 import '../widgets/final_cta_section.dart';
 import '../widgets/gender_highlight_card.dart';
 import '../widgets/hero_carousel.dart';
-import '../widgets/newsletter_section.dart';
 import '../widgets/recommended_section.dart';
 import '../widgets/trust_badges.dart';
 

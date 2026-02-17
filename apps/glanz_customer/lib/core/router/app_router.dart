@@ -276,6 +276,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SearchScreen(),
       ),
 
+      // Products accessed from search / outside the shell
+      GoRoute(
+        path: '/search-products',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ProductsScreen(),
+      ),
+
       // About (full-screen, no bottom nav)
       GoRoute(
         path: '/about',

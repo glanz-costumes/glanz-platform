@@ -29,9 +29,24 @@ class ProductsRepository {
       // Base filters
       query = query.eq('is_active', true).eq('is_deleted', false);
 
-      // Search
+      // Search – match web behaviour: name, description, short_description + category match
       if (searchQuery != null && searchQuery.isNotEmpty) {
-        query = query.ilike('name', '%$searchQuery%');
+        // Find categories whose name matches the query (like web does)
+        final catResponse = await _client
+            .from('categories')
+            .select('id')
+            .eq('is_active', true)
+            .ilike('name', '%$searchQuery%');
+        final matchingCatIds = (catResponse as List)
+            .map((c) => c['id'] as String)
+            .toList();
+
+        String orFilter =
+            'name.ilike.%$searchQuery%,description.ilike.%$searchQuery%,short_description.ilike.%$searchQuery%';
+        if (matchingCatIds.isNotEmpty) {
+          orFilter += ',category_id.in.(${matchingCatIds.join(",")})';
+        }
+        query = query.or(orFilter);
       }
 
       // Category

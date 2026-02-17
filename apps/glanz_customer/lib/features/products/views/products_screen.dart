@@ -103,6 +103,7 @@ class ProductsScreen extends ConsumerWidget {
     final state = GoRouterState.of(context);
     final categorySlug = state.uri.queryParameters['category'];
     final gender = state.uri.queryParameters['gender'];
+    final searchQuery = state.uri.queryParameters['search'];
 
     // Post-frame callback to sync provider state with URL params
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,6 +117,10 @@ class ProductsScreen extends ConsumerWidget {
       }
       if (gender != null && currentFilter.gender != gender) {
         newFilter = newFilter.copyWith(gender: gender);
+        changed = true;
+      }
+      if (searchQuery != null && currentFilter.searchQuery != searchQuery) {
+        newFilter = newFilter.copyWith(searchQuery: searchQuery);
         changed = true;
       }
 
