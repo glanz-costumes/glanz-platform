@@ -62,7 +62,10 @@ class AuthRepository {
     // Initialize the singleton (safe to call multiple times in practice,
     // but the first call is the one that matters).
     final googleSignIn = GoogleSignIn.instance;
-    await googleSignIn.initialize(serverClientId: webClientId);
+    await googleSignIn.initialize(
+      clientId: webClientId, // Required for Web (GIS)
+      serverClientId: webClientId, // Required for Android/iOS (ID token)
+    );
 
     // Trigger interactive sign-in flow
     final GoogleSignInAccount account;

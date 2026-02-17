@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../home/models/home_models.dart';
 import '../../wishlist/controllers/wishlist_controller.dart';
@@ -195,6 +196,13 @@ class _ProductCardState extends ConsumerState<ProductCard>
                         final isWishlisted = wishlistIds.contains(product.id);
                         return GestureDetector(
                           onTap: () {
+                            if (!requireAuth(
+                              context,
+                              ref,
+                              message: 'Please login to add to wishlist',
+                              navigate: false,
+                            ))
+                              return;
                             ref
                                 .read(wishlistIdsProvider.notifier)
                                 .toggleWishlist(product.id);

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../cart/controllers/cart_controller.dart';
@@ -189,6 +190,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   void _addToCart() {
+    if (!requireAuth(context, ref, message: 'Please login to add items to bag'))
+      return;
     if (_selectedVariant == null) return;
 
     ref
@@ -201,6 +204,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   void _buyNow() {
+    if (!requireAuth(context, ref, message: 'Please login to buy this product'))
+      return;
     _addToCart();
     context.go(CartScreen.routeName);
   }
@@ -255,6 +260,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             onBuyNow: _buyNow,
             onGoToCart: () => context.go(CartScreen.routeName),
             onToggleWishlist: () {
+              if (!requireAuth(
+                context,
+                ref,
+                message: 'Please login to add to wishlist',
+                navigate: false,
+              ))
+                return;
               ref.read(wishlistIdsProvider.notifier).toggleWishlist(product.id);
             },
           );
