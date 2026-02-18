@@ -91,6 +91,8 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
         notFound();
     }
 
+    try {
+
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
@@ -281,4 +283,15 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
             </div>
         </>
     );
+    } catch (err) {
+        console.error("Critical error in ProductDetailsPage:", err);
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50">
+                <div className="text-center p-4">
+                    <h1 className="text-xl font-bold text-gray-900 font-playfair-custom">Something went wrong</h1>
+                    <p className="text-gray-500 mt-2 text-sm">We couldn&apos;t load this product. Please refresh the page or try again later.</p>
+                </div>
+            </div>
+        );
+    }
 }

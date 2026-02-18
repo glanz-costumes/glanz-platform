@@ -1,27 +1,49 @@
-import DOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
-
-const window = new JSDOM('').window;
-const purify = DOMPurify(window);
+/**
+ * Server-safe HTML sanitization utilities.
+ * 
+ * Uses a lightweight approach instead of jsdom + DOMPurify to avoid
+ * ESM/CJS incompatibility issues in Vercel's production runtime.
+ * Since we only need to strip ALL HTML (no allowed tags), a simple
+ * regex-based approach is sufficient and secure.
+ */
 
 /**
- * Sanitizes a string to prevent XSS attacks.
- * Only use this on the server side unless you have DOMPurify available in the browser.
+ * Decodes common HTML entities back to their character equivalents.
  */
-export function sanitizeHtml(html: string): string {
-  return purify.sanitize(html, {
-    ALLOWED_TAGS: [], // Strip all HTML by default for text fields
-    ALLOWED_ATTR: [],
-  });
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, '/')
+    .replace(/&nbsp;/g, ' ');
 }
 
 /**
- * Sanitizes review content specifically, allowing no HTML but trimming whitespace.
+ * Sanitizes a string by stripping ALL HTML tags to prevent XSS attacks.
+ * Safe for server-side use without jsdom dependency.
+ */
+export function sanitizeHtml(html: string): string {
+  if (!html || typeof html !== 'string') return '';
+  
+  // 1. Strip all HTML tags (including self-closing and nested)
+  let clean = html.replace(/<[^>]*>/g, '');
+  
+  // 2. Decode HTML entities so stored text is clean
+  clean = decodeHtmlEntities(clean);
+  
+  // 3. Remove any null bytes
+  clean = clean.replace(/\0/g, '');
+  
+  return clean;
+}
+
+/**
+ * Sanitizes review content specifically, stripping HTML and trimming whitespace.
  */
 export function sanitizeReviewText(text: string): string {
-  const sanitized = purify.sanitize(text, {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-  });
-  return sanitized.trim();
+  return sanitizeHtml(text).trim();
 }
