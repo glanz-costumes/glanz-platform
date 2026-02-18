@@ -25,10 +25,11 @@ function createQueryClient() {
     defaultOptions: {
       queries: {
         // Stale time: how long data is considered fresh
-        staleTime: 60 * 1000, // 1 minute
+        // 2 minutes prevents redundant refetches during normal browsing
+        staleTime: 2 * 60 * 1000,
         
         // Cache time: how long unused data stays in cache
-        gcTime: 5 * 60 * 1000, // 5 minutes (formerly cacheTime)
+        gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
         
         // Retry configuration
         retry: (failureCount, error: unknown) => {

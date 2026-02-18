@@ -15,6 +15,9 @@ import { RecentlyViewedCarousel } from "@/components/recently-viewed/RecentlyVie
 // Import types from centralized types directory
 import type { ProductDetailProps } from "@/types";
 
+// ISR: Revalidate product pages every 5 minutes
+export const revalidate = 300;
+
 // Generate dynamic SEO metadata for product pages
 export async function generateMetadata({ params }: ProductDetailProps): Promise<Metadata> {
     const { slug } = await params;
@@ -114,7 +117,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
         }, 10),
         supabase
             .from("products")
-            .select("*, categories(id, name, slug)")
+            .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug)")
             .eq("vendor_id", product.vendor_id)
             .eq("is_active", true)
             .eq("is_deleted", false)

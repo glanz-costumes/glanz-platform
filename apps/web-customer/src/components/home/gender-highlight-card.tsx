@@ -52,7 +52,7 @@ export function GenderHighlightCard({ title, href, subtitle, type, label }: Gend
 
                 {/* Typography */}
                 <div className="space-y-0.5 sm:space-y-1">
-                    <span className="text-[7px] sm:text-xs font-black text-gray-400 tracking-[0.2em] sm:tracking-[0.3em] uppercase block">
+                    <span className="text-[7px] sm:text-xs font-black text-gray-500 tracking-[0.2em] sm:tracking-[0.3em] uppercase block">
                         EXPLORE
                     </span>
                     <h3 className="text-sm sm:text-4xl font-black text-gray-900 italic tracking-tighter uppercase leading-none">

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFilterStore, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 import { Category } from "@glanz/contracts";
+import { queryKeys } from "@/lib/query-keys";
 import { createBrowserClient } from "@supabase/ssr";
 import { getCategories } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
@@ -101,8 +102,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                             // Scroll to top when filters are cleared
                             window.scrollTo({ top: 0, behavior: "smooth" });
                             // Invalidate and refetch products query immediately
-                            await queryClient.invalidateQueries({ queryKey: ["products"] });
-                            await queryClient.refetchQueries({ queryKey: ["products"] });
+                            await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                            await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                         }} 
                         className="cursor-pointer text-xs sm:text-sm text-primary hover:underline font-medium transition-colors"
                     >
@@ -123,8 +124,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                     checked={selectedCategories.includes(cat.slug)}
                                     onChange={async () => {
                                         toggleCategory(cat.slug);
-                                        await queryClient.invalidateQueries({ queryKey: ["products"] });
-                                        await queryClient.refetchQueries({ queryKey: ["products"] });
+                                        await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                                        await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                                     }}
                                     className="peer h-4 w-4 sm:h-5 sm:w-5 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                                 />
@@ -159,8 +160,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                 checked={selectedGenders.includes(option.value)}
                                 onChange={async () => {
                                     toggleGender(option.value);
-                                    await queryClient.invalidateQueries({ queryKey: ["products"] });
-                                    await queryClient.refetchQueries({ queryKey: ["products"] });
+                                    await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                                    await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                                 }}
                                 className="h-4 w-4 sm:h-5 sm:w-5 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                             />
@@ -185,8 +186,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                 checked={selectedAgeGroups.includes(option.value)}
                                 onChange={async () => {
                                     toggleAgeGroup(option.value);
-                                    await queryClient.invalidateQueries({ queryKey: ["products"] });
-                                    await queryClient.refetchQueries({ queryKey: ["products"] });
+                                    await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                                    await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                                 }}
                                 className="h-4 w-4 sm:h-5 sm:w-5 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                             />
@@ -212,8 +213,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                 checked={useFilterStore.getState().minRating === rating}
                                 onChange={async () => {
                                     useFilterStore.getState().setMinRating(rating);
-                                    await queryClient.invalidateQueries({ queryKey: ["products"] });
-                                    await queryClient.refetchQueries({ queryKey: ["products"] });
+                                    await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                                    await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                                 }}
                                 className="h-4 w-4 border-gray-300 text-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                             />
@@ -257,7 +258,7 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                     const min = Math.max(0, Math.min(value, maxValue));
                                     setLocalMinPrice(min.toString());
                                 }}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                                 placeholder="0"
                             />
                         </div>
@@ -277,7 +278,7 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                                     const max = Math.max(minValue, Math.min(value, 10000));
                                     setLocalMaxPrice(max.toString());
                                 }}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                                 placeholder="10000"
                             />
                         </div>
@@ -297,8 +298,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                             // Scroll to top when filter is applied
                             window.scrollTo({ top: 0, behavior: "smooth" });
                             // Invalidate and refetch products query immediately
-                            await queryClient.invalidateQueries({ queryKey: ["products"] });
-                            await queryClient.refetchQueries({ queryKey: ["products"] });
+                            await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                            await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                         }}
                         className="w-full h-10 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-2"
                     >
@@ -316,8 +317,8 @@ export function FilterSidebar({ initialCategories = [], isInDialog = false }: Fi
                         checked={includeOutOfStock}
                         onChange={async (e) => {
                             setIncludeOutOfStock(e.target.checked);
-                            await queryClient.invalidateQueries({ queryKey: ["products"] });
-                            await queryClient.refetchQueries({ queryKey: ["products"] });
+                            await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+                            await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
                         }}
                         className="peer h-4 w-4 sm:h-5 sm:w-5 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                     />

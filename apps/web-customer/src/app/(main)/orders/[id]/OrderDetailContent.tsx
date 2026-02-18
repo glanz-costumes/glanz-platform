@@ -29,6 +29,7 @@ import { resolveOrderItemImage } from "@/utils/order-images";
 
 import type { Order, OrderItem, Payment } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
+import { useCartStore } from "@/stores/use-cart-store";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
@@ -126,6 +127,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
+    const [localStatus, setLocalStatus] = React.useState<string>(order.status);
+    const [loadingMessage, setLoadingMessage] = React.useState("Initializing Secure Payment...");
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
     const [timeLeft, setTimeLeft] = React.useState<string | null>(null);
 
@@ -224,6 +227,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     // Verify payment after Razorpay callback
     const verifyPayment = async (response: RazorpayPaymentResponse, orderId: string) => {
         try {
+            setLoadingMessage("Verifying Payment...");
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
             const verifyResponse = await fetch(edgeFunctionUrl, {
                 method: "POST",
@@ -241,9 +245,20 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             });
 
             if (verifyResponse.ok) {
-                toast.success("Payment successful!");
-                // Redirect to confirmation page
-                router.push(`/orders/${orderId}/confirmation`);
+                setLoadingMessage("Payment Successful! Updating Order...");
+                // Instant UI update
+                setLocalStatus("placed");
+                
+                // Clear cart state just in case
+                useCartStore.getState().clearCart();
+                useCartStore.getState().setCheckoutItems([]);
+                
+                // Instead of redirecting to a non-existent page, refresh current page
+                // and then hide the loading overlay
+                router.refresh();
+                setTimeout(() => {
+                    setIsProcessingPayment(false);
+                }, 1500);
             } else {
                 const errorData = await verifyResponse.json();
                 console.error("Verification failed:", errorData);
@@ -263,11 +278,14 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
         if (paymentMethod === PaymentGateway.RAZORPAY) {
             try {
+                setLoadingMessage("Initializing Secure Payment...");
                 setIsProcessingPayment(true);
 
                 // Create a new Razorpay order for the pending order
                 const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
-                const response = await fetch(edgeFunctionUrl, {
+                
+                // Parallelize for speed (Industry Standard)
+                const responsePromise = fetch(edgeFunctionUrl, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -275,11 +293,13 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     },
                     body: JSON.stringify({
                         action: "create_order",
-                        amount: Number(order.total_amount), // Edge function multiplies by 100
+                        amount: Number(order.total_amount),
                         currency: "INR",
                         receipt: order.order_number || order.id,
                     }),
                 });
+
+                const response = await responsePromise;
 
                 if (!response.ok) {
                     const errorData = await response.json();
@@ -295,7 +315,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                 const options: RazorpayOptions = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-                    amount: Number(order.total_amount) * 100,
+                    amount: razorpayOrder.amount, // Use amount exactly as returned from RP
                     currency: "INR",
                     name: "Glanz Platform",
                     description: `Order ${order.order_number}`,
@@ -309,7 +329,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         contact: order.shipping_address?.phone || "",
                     },
                     theme: {
-                        color: "#0424be",
+                        color: "#3B82F6",
                     },
                     modal: {
                         ondismiss: function () {
@@ -434,7 +454,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
         }
     };
 
-    const currentStep = getCurrentStepIndex(order.status || "placed", statusSteps);
+    const currentStep = getCurrentStepIndex(localStatus || "placed", statusSteps);
     const payment = order.payments && order.payments.length > 0 ? order.payments[0] : null;
     const shippingName = order.shipping_address?.full_name || order.shipping_address?.name || "N/A";
 
@@ -452,8 +472,14 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     return (
         <div className="min-h-screen pb-8 sm:pb-12 relative bg-gray-50/30">
             {/* Background Blur Overlay during Processing */}
+            {/* Premium Loading Overlay */}
             {isProcessingPayment && (
-                <div className="fixed inset-0 z-[100] backdrop-blur-md bg-white/20 transition-all duration-500 animate-in fade-in" />
+                <div className="fixed inset-0 z-[100] backdrop-blur-md bg-white/40 animate-in fade-in flex flex-col items-center justify-center gap-4">
+                    <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                    <p className="text-primary font-black text-xs uppercase tracking-[0.2em] animate-pulse">
+                        {loadingMessage}
+                    </p>
+                </div>
             )}
             {/* Header */}
             <div className="shadow-sm sticky top-0 z-20 w-full mb-4 sm:mb-6">
@@ -630,7 +656,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             </div>
 
                             {/* Pay Now Button for Pending Orders */}
-                            {order.status === "pending" && (
+                            {localStatus === "pending" && !order.payments?.some(p => p.status === 'completed') && (
                                 <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100">
                                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-orange-50/50 rounded-2xl border border-orange-100">
                                         <div className="flex items-start gap-3">

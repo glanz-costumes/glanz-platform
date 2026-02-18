@@ -29,6 +29,9 @@ export const metadata: Metadata = {
     keywords: [
         "costumes", "costumes kerala", "costumes kochi", "fashion kerala", "premium costumes", "glanz costumes",
     ],
+    alternates: {
+        canonical: "/",
+    },
     openGraph: {
         type: "website",
         url: PUBLIC_SITE_URL,
@@ -36,6 +39,9 @@ export const metadata: Metadata = {
         description: "Discover Glanz Costumes for premium quality costumes and accessories.",
     },
 };
+
+// ISR: Revalidate every 2 minutes for fresh-enough content
+export const revalidate = 120;
 
 export default async function Home() {
     // Schema Markup for Organization/Website

@@ -8,6 +8,9 @@ import Link from "next/link";
 export const metadata: Metadata = {
     title: "Cancellation Policy | Glanz Costumes",
     description: "Learn about our cancellation policy. Understand how to cancel orders at Glanz Costumes.",
+    alternates: {
+        canonical: "/cancellation-refund",
+    },
 };
 
 export default function CancellationRefundPage() {

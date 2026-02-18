@@ -175,7 +175,7 @@ function SignupContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                         />
                     </div>
 
@@ -191,7 +191,7 @@ function SignupContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                         />
                     </div>
 
@@ -209,7 +209,7 @@ function SignupContent() {
                                 onChange={(e) => setPassword(e.target.value)}
                                 disabled={isLoading}
                                 placeholder="8+ chars, 1 upper, 1 lower, 1 number, 1 special"
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11 text-base sm:text-sm"
                             />
                             <button
                                 type="button"
@@ -235,7 +235,7 @@ function SignupContent() {
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 disabled={isLoading}
                                 placeholder="Confirm your password"
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11 text-base sm:text-sm"
                             />
                             <button
                                 type="button"

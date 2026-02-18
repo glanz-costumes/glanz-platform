@@ -14,17 +14,30 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && isOpen) {
+                onClose();
+            }
+        };
+
         if (isOpen) {
+            window.addEventListener("keydown", handleKeyDown);
             // Small delay to allow mounting before transition
             const timer = setTimeout(() => setIsVisible(true), 10);
             document.body.style.overflow = "hidden";
-            return () => clearTimeout(timer);
+            return () => {
+                window.removeEventListener("keydown", handleKeyDown);
+                clearTimeout(timer);
+            };
         } else {
             const timer = setTimeout(() => setIsVisible(false), 200);
             document.body.style.overflow = "";
-            return () => clearTimeout(timer);
+            return () => {
+                window.removeEventListener("keydown", handleKeyDown);
+                clearTimeout(timer);
+            };
         }
-    }, [isOpen]);
+    }, [isOpen, onClose]);
 
     if (!isVisible && !isOpen) return null;
 
@@ -34,8 +47,13 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
                 isOpen ? "bg-black/40 backdrop-blur-sm opacity-100" : "bg-black/0 backdrop-blur-none opacity-0"
             }`}
             onClick={onClose}
+            role="presentation"
         >
             <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="sign-out-title"
+                aria-describedby="sign-out-description"
                 className={`bg-background rounded-xl sm:rounded-2xl w-full max-w-[90%] sm:max-w-sm shadow-2xl overflow-hidden transition-all duration-300 transform border border-gray-100 ${
                     isOpen ? "scale-100 translate-y-0 opacity-100" : "scale-95 translate-y-4 opacity-0"
                 }`}
@@ -56,8 +74,8 @@ export function SignOutConfirmationModal({ isOpen, onClose, onConfirm, isLoading
                         <LogOut className="w-5 h-5 sm:w-7 sm:h-7 text-secondary ml-0.5 sm:ml-1" />
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-1.5 sm:mb-2">Sign Out</h3>
-                    <p className="text-gray-500 text-xs sm:text-sm leading-relaxed mb-6 sm:mb-8">
+                    <h3 id="sign-out-title" className="text-lg sm:text-xl font-bold text-gray-900 mb-1.5 sm:mb-2">Sign Out</h3>
+                    <p id="sign-out-description" className="text-gray-500 text-xs sm:text-sm leading-relaxed mb-6 sm:mb-8">
                         Are you sure you want to leave? <br />
                         You&apos;ll need to sign back in to shop.
                     </p>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
     Dialog,
     DialogContent,
@@ -16,6 +16,13 @@ interface ProductGalleryProps {
 export function ProductGallery({ images }: ProductGalleryProps) {
     const [activeIndex, setActiveIndex] = useState(0);
     const [dialogActiveIndex, setDialogActiveIndex] = useState(0);
+
+    // Reset index when image set changes significantly (e.g. variant change)
+    useEffect(() => {
+        setActiveIndex(0);
+        setDialogActiveIndex(0);
+    }, [images.join(",")]); // Reset if the URLs change
+
     const displayImages = images.slice(0, 5);
     const hasMore = images.length > 5;
     const moreCount = images.length - 5;

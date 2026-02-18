@@ -14,7 +14,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { useAuthStore } from "@/stores/use-auth-store";
-import { authKeys } from "@/hooks/use-auth";
+import { queryKeys } from "@/lib/query-keys";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 interface AuthSyncProps {
@@ -45,8 +45,8 @@ export function AuthSync({ children }: AuthSyncProps) {
             if (session) {
               setSession(session);
               // Invalidate queries to refetch user data
-              await queryClient.invalidateQueries({ queryKey: authKeys.all });
-              await queryClient.refetchQueries({ queryKey: authKeys.user(session.user.id) });
+              await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+              await queryClient.refetchQueries({ queryKey: queryKeys.auth.user(session.user.id) });
             }
             break;
 
@@ -59,7 +59,7 @@ export function AuthSync({ children }: AuthSyncProps) {
             if (session) {
               setSession(session);
               // Refresh user data after token refresh
-              await queryClient.invalidateQueries({ queryKey: authKeys.all });
+              await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
             }
             break;
 
@@ -67,7 +67,7 @@ export function AuthSync({ children }: AuthSyncProps) {
             if (session) {
               setSession(session);
               // Refetch user data when user is updated
-              await queryClient.invalidateQueries({ queryKey: authKeys.user(session.user.id) });
+              await queryClient.invalidateQueries({ queryKey: queryKeys.auth.user(session.user.id) });
             }
             break;
 
@@ -115,8 +115,8 @@ export function AuthSync({ children }: AuthSyncProps) {
           setSession(data.session);
           // Trigger user query to sync with server (will override hydrated state if different)
           // This ensures server state takes precedence over persisted state
-          await queryClient.invalidateQueries({ queryKey: authKeys.all });
-          await queryClient.refetchQueries({ queryKey: authKeys.user(data.session.user.id) });
+          await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+          await queryClient.refetchQueries({ queryKey: queryKeys.auth.user(data.session.user.id) });
         } else {
           // No session - clear any stale persisted state
           // This handles cases where session expired but persisted state remains

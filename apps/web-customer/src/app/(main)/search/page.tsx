@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { secureStorage } from "@/lib/secure-storage";
 
 interface ProductSuggestion {
     id: string;
@@ -31,9 +32,9 @@ function SearchPageContent() {
     const [hasSearched, setHasSearched] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
-    // Load recent searches from localStorage
+    // Load recent searches from secure storage
     useEffect(() => {
-        const saved = localStorage.getItem("recent_searches");
+        const saved = secureStorage.getItem("recent_searches");
         if (saved) {
             try {
                 setRecentSearches(JSON.parse(saved).slice(0, 5));
@@ -49,7 +50,7 @@ function SearchPageContent() {
         
         const updated = [trimmed, ...recentSearches.filter(s => s !== trimmed)].slice(0, 5);
         setRecentSearches(updated);
-        localStorage.setItem("recent_searches", JSON.stringify(updated));
+        secureStorage.setItem("recent_searches", JSON.stringify(updated));
     };
 
     // Focus input on mount
@@ -209,7 +210,7 @@ function SearchPageContent() {
                                     <button 
                                         onClick={() => {
                                             setRecentSearches([]);
-                                            localStorage.removeItem("recent_searches");
+                                            secureStorage.removeItem("recent_searches");
                                         }}
                                         className="px-3 py-1.5 text-xs text-red-500 font-medium hover:text-red-600 transition-colors"
                                     >

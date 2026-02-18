@@ -10,6 +10,8 @@ import { cookies } from "next/headers";
 import { getOrders } from "@glanz/supabase-client";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 import { sendOrderEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
+import { CreateOrderSchema } from "@/lib/validations/zod-schemas";
 
 // Order number generation is handled by database trigger
 // The database automatically generates unique sequential order numbers
@@ -42,7 +44,7 @@ async function getTaxConfiguration(supabaseAdmin: SupabaseClient) {
 
         return data.setting_value;
     } catch (error) {
-        console.error("Error fetching tax configuration:", error);
+        logger.error("Error fetching tax configuration", error as Error);
         // Return default on error
         return {
             gst_enabled: true,
@@ -97,7 +99,7 @@ async function getCommissionRate(
         const rate = commissionMatrix?.[planKey]?.[paymentKey];
         return rate !== undefined && rate !== null ? parseFloat(rate) : 10.0;
     } catch (error) {
-        console.error("Error fetching commission rate:", error);
+        logger.error("Error fetching commission rate", error as Error);
         return 10.0; // Default commission
     }
 }
@@ -200,15 +202,21 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
-        const { items, shipping_address_id, customer_notes, payment_method } = body;
-
-        if (!items || !Array.isArray(items) || items.length === 0) {
-            return NextResponse.json({ error: "Order items are required" }, { status: 400 });
+        
+        // Validate request body
+        const validationResult = CreateOrderSchema.safeParse(body);
+        if (!validationResult.success) {
+            logger.warn("Invalid order creation request", { 
+                errors: validationResult.error.issues,
+                userId: authUser.id 
+            });
+            return NextResponse.json({ 
+                error: "Invalid request data", 
+                details: validationResult.error.format() 
+            }, { status: 400 });
         }
 
-        if (!shipping_address_id) {
-            return NextResponse.json({ error: "Shipping address is required" }, { status: 400 });
-        }
+        const { items, shipping_address_id, customer_notes, payment_method } = validationResult.data;
 
         // Get shipping address
         const { data: address, error: addressError } = await supabase
@@ -584,7 +592,7 @@ export async function POST(request: NextRequest) {
             razorpay_order_id: razorpayOrderId,
         });
     } catch (error: unknown) {
-        console.error("Order creation error:", error);
+        logger.error("Order creation unexpected error", error as Error);
         return NextResponse.json({ error: (error as Error).message || "Internal server error" }, { status: 500 });
     }
 }

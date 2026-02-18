@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -42,6 +42,7 @@ export interface Product {
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
     colorId?: string;
+    colorName?: string;
     isFeatured?: boolean;
 }
 
@@ -51,7 +52,7 @@ interface ProductCardProps {
     showDiscount?: boolean; // Default to true
 }
 
-export function ProductCard({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
+function ProductCardInner({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
     const isOutOfStock = product.inStock === false;
@@ -121,9 +122,19 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
             onMouseLeave={() => setIsHovered(false)}
         >
             <div className="aspect-[3/4] w-full overflow-hidden relative rounded-xl bg-gray-50 border border-gray-100 shadow-sm">
-                <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
+                <Link 
+                    href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
+                    className="relative block w-full h-full"
+                    onClick={() => {
+                        console.log(`[ProductCard] Navigating to ${product.name}`, { 
+                            slug: product.slug, 
+                            colorName: product.colorName,
+                            image: product.image 
+                        });
+                    }}
+                >
                     <Image
-                        src={product.image}
+                        src={product.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
                         alt={product.name}
                         fill
                         loading="lazy"
@@ -131,6 +142,10 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
                         className={`object-cover transition-transform duration-500 ${
                             isHovered ? "scale-105" : "scale-100"
                         }`}
+                        onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.src = "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+                        }}
                     />
                 </Link>
 
@@ -164,7 +179,7 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
                     onClick={(e) => {
                         e.preventDefault();
                         toggleWishlist({
-                            id: String(product.productId || product.id),
+                            id: `${product.productId || product.id}-${product.colorId || "default"}`,
                             productId: String(product.productId || product.id),
                             name: product.name,
                             price: product.price,
@@ -172,6 +187,7 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
                             image: product.image,
                             slug: product.slug,
                             colorId: product.colorId,
+                            colorName: product.colorName,
                             inStock: product.inStock !== false,
                         });
                     }}
@@ -185,9 +201,13 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
 
             {/* Product Info - Sleek & Dense */}
             <div className="p-2 sm:p-3 flex flex-col items-center text-center gap-0.5 sm:gap-1.5">
-                <Link href={`/products/${product.slug}`} className="block w-full group/title">
+                <Link 
+                    href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
+                    className="block w-full group/title"
+                >
                     <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight">
                         {product.name}
+                        {product.colorName ? ` - ${product.colorName}` : ""}
                     </h3>
                 </Link>
                 
@@ -197,7 +217,7 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
                         ₹{product.price.toLocaleString()}
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
-                        <span className="text-[9px] sm:text-xs font-medium text-gray-400 line-through">
+                        <span className="text-[9px] sm:text-xs font-medium text-gray-500 line-through">
                             ₹{product.originalPrice.toLocaleString()}
                         </span>
                     )}
@@ -206,3 +226,6 @@ export function ProductCard({ product, hideActions = false, showDiscount = true 
         </div>
     );
 }
+
+export const ProductCard = memo(ProductCardInner);
+ProductCard.displayName = "ProductCard";

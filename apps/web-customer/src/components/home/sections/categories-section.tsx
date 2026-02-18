@@ -76,7 +76,7 @@ export function CategoriesSkeleton() {
                 <div className="container mx-auto px-4">
                     <div className="flex gap-4 sm:gap-6 sm:justify-center">
                         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                            <div key={i} className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gray-100 animate-pulse shrink-0" />
+                            <div key={i} className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-gray-100 shimmer-premium shrink-0" />
                         ))}
                     </div>
                 </div>
@@ -84,12 +84,12 @@ export function CategoriesSkeleton() {
             <section className="pt-1 pb-4 sm:pt-2 sm:pb-8 bg-white">
                 <div className="container mx-auto px-4">
                     <div className="flex flex-col items-center text-center gap-2 mb-6">
-                        <div className="h-10 sm:h-16 w-64 sm:w-96 bg-gray-100 animate-pulse rounded-lg" />
-                        <div className="h-4 w-32 bg-gray-50 animate-pulse rounded-lg mt-1" />
+                        <div className="h-10 sm:h-16 w-64 sm:w-96 bg-gray-100 shimmer-premium rounded-xl" />
+                        <div className="h-4 w-32 bg-gray-50 shimmer-premium rounded-lg mt-1" />
                     </div>
                     <div className="grid grid-cols-3 gap-3 sm:gap-14 max-w-6xl mx-auto pt-6 border-t border-gray-50">
                         {[1, 2, 3].map((i) => (
-                            <div key={i} className="aspect-[3/4] sm:aspect-[4/5] bg-gray-50 animate-pulse rounded-2xl" />
+                            <div key={i} className="aspect-[3/4] sm:aspect-[4/5] bg-gray-50 shimmer-premium rounded-2xl" />
                         ))}
                     </div>
                 </div>

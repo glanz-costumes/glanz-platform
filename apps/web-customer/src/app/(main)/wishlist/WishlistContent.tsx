@@ -108,8 +108,8 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
             if (data.items && data.items.length > 0) {
                 setItems((prev) => {
                     // Dedupe
-                    const existingIds = new Set(prev.map((i) => i.productId));
-                    const newItems = data.items.filter((i: WishlistItem) => !existingIds.has(i.productId));
+                    const existingIds = new Set(prev.map((i) => i.id));
+                    const newItems = data.items.filter((i: WishlistItem) => !existingIds.has(i.id));
                     return [...prev, ...newItems];
                 });
                 setPage(nextPage);
@@ -182,21 +182,30 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                 ) : (
                     <>
                         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
-                            {items.map((item) => (
-                                <ProductCard
-                                    key={(item.id || item.productId) + "-wishlist"}
-                                    product={{
-                                        id: item.productId,
-                                        name: item.name,
-                                        price: item.price,
-                                        originalPrice: item.originalPrice,
-                                        image: item.image,
-                                        slug: item.slug,
-                                        inStock: item.inStock,
-                                        colorId: item.colorId,
-                                    }}
-                                />
-                            ))}
+                            {items.map((item) => {
+                                console.log(`[Wishlist] Rendering item: ${item.name}`, {
+                                    productId: item.productId,
+                                    colorId: item.colorId,
+                                    image: item.image,
+                                    id: item.id
+                                });
+                                return (
+                                    <ProductCard
+                                        key={item.id}
+                                        product={{
+                                            id: item.productId,
+                                            name: item.name,
+                                            price: item.price,
+                                            originalPrice: item.originalPrice,
+                                            image: item.image,
+                                            slug: item.slug,
+                                            inStock: item.inStock,
+                                            colorId: item.colorId,
+                                            colorName: item.colorName,
+                                        }}
+                                    />
+                                );
+                            })}
                         </div>
 
                         {/* Sentinel for infinite scroll */}

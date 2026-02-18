@@ -44,7 +44,7 @@ export function NewsletterSection() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="Enter your email address"
-                                className="flex-1 px-4 sm:px-6 md:px-8 py-3 sm:py-4 md:py-5 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/50 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white/30 backdrop-blur-md"
+                                className="flex-1 px-4 sm:px-6 md:px-8 py-3 sm:py-4 md:py-5 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/50 text-base focus:outline-none focus:ring-2 focus:ring-white/30 backdrop-blur-md"
                                 disabled={isSubmitting}
                             />
                             <button

@@ -30,7 +30,7 @@ export function ProductInfo({ name, shortDescription, price, originalPrice, rati
                         {rating.toFixed(1)} • {reviewCount} {reviewCount === 1 ? "Rating" : "Ratings"}
                     </span>
                 ) : (
-                    <span className="text-xs md:text-sm text-gray-400 font-medium">No ratings yet</span>
+                    <span className="text-xs md:text-sm text-gray-500 font-medium">No ratings yet</span>
                 )}
             </div>
 

@@ -10,12 +10,23 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { rateLimiter } from "@/lib/rate-limiter";
+import { logger } from "@/lib/logger";
 
 // Routes that require authentication
 const protectedRoutes = ["/account", "/orders", "/checkout", "/wishlist", "/cart"];
 
 // Auth routes that should redirect to home if already authenticated
 const authRoutes = ["/login", "/signup"];
+
+/**
+ * Rate limiting configuration for different route patterns
+ */
+const RATE_LIMIT_CONFIGS = {
+    auth: { limit: 10, windowMs: 15 * 60 * 1000 },    // 10 attempts per 15 mins
+    api: { limit: 100, windowMs: 5 * 60 * 1000 },     // 100 requests per 5 mins (standard)
+    orders: { limit: 20, windowMs: 15 * 60 * 1000 },  // 20 order attempts per 15 mins
+};
 
 /**
  * Check if the current path matches any of the specified routes
@@ -25,6 +36,57 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+
+    // --- Rate Limiting Logic ---
+    if (pathname.startsWith("/api/")) {
+        // Use IP or a static fallback if IP is unavailable (local dev)
+        const identifier = (request as any).ip || request.headers.get("x-forwarded-for")?.split(",")[0] || "127.0.0.1";
+        
+        // Determine config based on route
+        let config = RATE_LIMIT_CONFIGS.api;
+        if (pathname.includes("/auth/")) config = RATE_LIMIT_CONFIGS.auth;
+        if (pathname === "/api/orders" && request.method === "POST") config = RATE_LIMIT_CONFIGS.orders;
+
+        if (rateLimiter.isRateLimited(identifier, config)) {
+            return NextResponse.json(
+                { 
+                    error: "Too many requests", 
+                    message: "You have exceeded the rate limit. Please wait a few minutes before trying again.",
+                    retryAfter: Math.ceil(config.windowMs / 1000)
+                },
+                { status: 429 }
+            );
+        }
+    }
+
+    // --- CSRF Protection ---
+    // Validate Origin/Referer for all mutation requests (POST, PUT, PATCH, DELETE)
+    const mutationMethods = ["POST", "PUT", "PATCH", "DELETE"];
+    if (mutationMethods.includes(request.method) && pathname.startsWith("/api/")) {
+        const origin = request.headers.get("origin");
+        const referer = request.headers.get("referer");
+        const host = request.headers.get("host");
+        
+        // Simple but effective: check if the origin/referer matches the host
+        // This prevents cross-site requests while allowing same-site mutations
+        const isValidOrigin = origin && (origin.includes(host!) || origin.includes('localhost'));
+        const isValidReferer = referer && (referer.includes(host!) || referer.includes('localhost'));
+        
+        if (!isValidOrigin && !isValidReferer) {
+            logger.warn("Potential CSRF attack blocked", { 
+                pathname, 
+                origin, 
+                referer, 
+                host 
+            });
+            return NextResponse.json(
+                { error: "Forbidden", message: "Cross-site request forgery protection triggered." },
+                { status: 403 }
+            );
+        }
+    }
+
     let response = NextResponse.next({
         request: {
             headers: request.headers,
@@ -69,7 +131,6 @@ export async function middleware(request: NextRequest) {
         },
     });
 
-    const { pathname } = request.nextUrl;
     const isProtectedRoute = matchesRoute(pathname, protectedRoutes);
     const isAuthRoute = matchesRoute(pathname, authRoutes);
 

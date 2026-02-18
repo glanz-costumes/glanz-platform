@@ -73,12 +73,14 @@ export const useCartStore = create<CartState>()(
                     data: { user },
                 } = await supabase.auth.getUser();
 
-                // If item already exists, just update quantity
+                // If item already exists, update fields (including image) and quantity
                 if (existingItem) {
                     const newQuantity = existingItem.quantity + newItem.quantity;
                     set({
                         items: state.items.map((item) =>
-                            item.id === newItem.id ? { ...item, quantity: newQuantity, synced: !!user } : item,
+                            item.id === newItem.id 
+                                ? { ...item, ...newItem, quantity: newQuantity, synced: !!user } 
+                                : item,
                         ),
                     });
 
@@ -229,11 +231,13 @@ export const useCartStore = create<CartState>()(
                     // 2. Color-specific gallery image
                     // 3. Product primary image
                     // 4. Product first image from URLs
+                    // 5. Unsplash fallback
                     let resolvedImage = variant?.image_url;
 
-                    if (!resolvedImage && variant?.color && product.product_colors) {
+                    if (!resolvedImage && (variant?.color || variant?.color_details?.color_name) && product.product_colors) {
+                        const targetColor = (variant.color || variant.color_details?.color_name || "").toLowerCase();
                         const colorData = product.product_colors.find(
-                            (c: any) => c.color_name.toLowerCase() === variant.color.toLowerCase()
+                            (c: any) => c.color_name.toLowerCase() === targetColor
                         );
                         if (colorData?.product_color_images?.length > 0) {
                             resolvedImage = colorData.product_color_images
@@ -242,7 +246,8 @@ export const useCartStore = create<CartState>()(
                     }
 
                     if (!resolvedImage) {
-                        resolvedImage = product.primary_image_url || product.image_urls?.[0];
+                        resolvedImage = product.primary_image_url || product.image_urls?.[0] || 
+                                       "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
                     }
 
                     return {
@@ -254,7 +259,7 @@ export const useCartStore = create<CartState>()(
                         name: product.name,
                         price: variant ? variant.price : product.base_price,
                         originalPrice: variant?.compare_at_price,
-                        image: resolvedImage || "",
+                        image: resolvedImage,
                         variant: variant?.name,
                         color: variant?.color,
                         size: variant?.size,

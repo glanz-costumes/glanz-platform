@@ -142,7 +142,7 @@ export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
                         const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
                         return (
                             <div key={star} className="flex items-center gap-4 group">
-                                <div className="text-xs font-black text-gray-400 w-10 uppercase tracking-tighter">
+                                <div className="text-xs font-black text-gray-500 w-10 uppercase tracking-tighter">
                                     {star} Star
                                 </div>
                                 <div className="flex-1 h-2.5 bg-neutral-50 rounded-full overflow-hidden border border-neutral-100">

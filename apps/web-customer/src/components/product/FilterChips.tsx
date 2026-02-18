@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFilterStore, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
+import { queryKeys } from "@/lib/query-keys";
 
 interface FilterChipsProps {
     categories: { name: string; slug: string }[];
@@ -29,8 +30,8 @@ export function FilterChips({ categories }: FilterChipsProps) {
 
     // Helper function to refetch products when filters change
     const refetchProducts = async () => {
-        await queryClient.invalidateQueries({ queryKey: ["products"] });
-        await queryClient.refetchQueries({ queryKey: ["products"] });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+        await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
     };
 
     const hasFilters =
@@ -49,7 +50,7 @@ export function FilterChips({ categories }: FilterChipsProps) {
 
     return (
         <div className="flex flex-wrap items-center gap-2 mb-6">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-1">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mr-1">
                 Active Filters:
             </span>
 

@@ -21,15 +21,8 @@ import { useWishlistStore } from "@/stores/use-wishlist-store";
 import { pollForUserRecord, ensureUserRecord } from "@/lib/auth-utils";
 import { UserRole } from "@glanz/contracts";
 import type { Session } from "@supabase/supabase-js";
+import { queryKeys } from "@/lib/query-keys";
 
-/**
- * Query Keys for React Query
- */
-export const authKeys = {
-    all: ["auth"] as const,
-    session: () => [...authKeys.all, "session"] as const,
-    user: (userId?: string) => [...authKeys.all, "user", userId] as const,
-};
 
 /**
  * Transform database user to AuthUser type
@@ -67,7 +60,7 @@ export function useAuthSession() {
     const { setSession, setLoading } = useAuthStore();
 
     return useQuery({
-        queryKey: authKeys.session(),
+        queryKey: queryKeys.auth.session(),
         queryFn: async (): Promise<Session | null> => {
             try {
                 setLoading(true);
@@ -122,7 +115,7 @@ export function useAuthUser() {
     const sessionQuery = useAuthSession();
 
     return useQuery({
-        queryKey: authKeys.user(sessionQuery.data?.user?.id),
+        queryKey: queryKeys.auth.user(sessionQuery.data?.user?.id),
         queryFn: async (): Promise<AuthUser | null> => {
             const session = sessionQuery.data;
 
@@ -250,8 +243,8 @@ export function useSignIn() {
             }
 
             // Invalidate and refetch auth queries
-            await queryClient.invalidateQueries({ queryKey: authKeys.all });
-            await queryClient.refetchQueries({ queryKey: authKeys.all });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+            await queryClient.refetchQueries({ queryKey: queryKeys.auth.all });
 
             return { user: authUser, session: authData.session! };
         },
@@ -331,7 +324,7 @@ export function useSignUp() {
 
             // Invalidate auth queries to refresh state
             if (authData.session) {
-                await queryClient.invalidateQueries({ queryKey: authKeys.all });
+                await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
             }
 
             return {

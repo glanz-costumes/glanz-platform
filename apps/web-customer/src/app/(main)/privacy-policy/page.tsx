@@ -9,6 +9,9 @@ export const metadata: Metadata = {
     title: "Privacy Policy | Glanz Costumes",
     description:
         "Learn how Glanz Costumes collects, uses, and protects your personal information. Your privacy is important to us.",
+    alternates: {
+        canonical: "/privacy-policy",
+    },
 };
 
 export default function PrivacyPolicyPage() {

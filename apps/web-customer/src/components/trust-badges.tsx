@@ -1,6 +1,8 @@
 "use client";
 
-export function TrustBadges() {
+import { memo } from "react";
+
+export const TrustBadges = memo(function TrustBadges() {
     const badges = [
         {
             icon: (
@@ -77,4 +79,4 @@ export function TrustBadges() {
             </div>
         </section>
     );
-}
+});

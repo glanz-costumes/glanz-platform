@@ -50,7 +50,7 @@ export function MobileBottomNav() {
     }
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-t border-gray-100 lg:hidden safe-area-bottom pb-1 shadow-[0_-1px_10px_rgba(0,0,0,0.05)]">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-t border-gray-100 lg:hidden safe-area-pb pb-1 shadow-[0_-1px_10px_rgba(0,0,0,0.05)]">
             <div className="flex items-center justify-around h-16">
                 {navItems.map((item, index) => {
                     const isActive =
@@ -67,9 +67,11 @@ export function MobileBottomNav() {
                         <Link
                             key={`${item.label}-${index}`}
                             href={item.href}
-                            className={`flex flex-col items-center justify-center gap-1.5 flex-1 h-full relative transition-all duration-200 ${
+                            className={`flex flex-col items-center justify-center gap-1.5 flex-1 h-full relative transition-all duration-200 active:opacity-70 ${
                                 isActive ? "text-primary" : "text-gray-500 hover:text-gray-900"
                             }`}
+                            aria-label={item.label}
+                            aria-current={isActive ? "page" : undefined}
                         >
                             <div className="relative">
                                 <Icon 

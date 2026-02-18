@@ -17,7 +17,7 @@ export function MobileSearchBar() {
                     onFocus={handleFocus}
                     placeholder="Search for products..."
                     readOnly
-                    className="w-full pl-10 pr-10 py-2.5 border-0 bg-background rounded-md text-sm outline-none focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500 cursor-pointer"
+                    className="w-full pl-10 pr-10 py-2.5 border-0 bg-background rounded-md text-base outline-none focus:ring-1 focus:ring-gray-300 transition-all placeholder:text-gray-500 cursor-pointer"
                 />
                 <svg
                     className="w-4.5 h-4.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
