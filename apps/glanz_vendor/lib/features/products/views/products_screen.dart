@@ -256,9 +256,125 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                // Second row: listing mode + sort
+                SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      // Listing Mode dropdown
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: state.listingModeFilter ?? '',
+                            isDense: true,
+                            items: const [
+                              DropdownMenuItem(
+                                value: '',
+                                child: Text(
+                                  'All modes',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'single',
+                                child: Text(
+                                  'Single',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'split_by_color',
+                                child: Text(
+                                  'Split by Color',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              setState(() => _selectedIds = {});
+                              controller.setListingModeFilter(
+                                v == null || v.isEmpty ? null : v,
+                              );
+                              controller.load(page: 1);
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Sort Order dropdown
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: state.sortOrder,
+                            isDense: true,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'newest',
+                                child: Text(
+                                  'Newest',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'price_asc',
+                                child: Text(
+                                  'Price ↑',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'price_desc',
+                                child: Text(
+                                  'Price ↓',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'name_asc',
+                                child: Text(
+                                  'Name A–Z',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) {
+                                setState(() => _selectedIds = {});
+                                controller.setSortOrder(v);
+                                controller.load(page: 1);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 if ((state.statusFilter ?? '').isNotEmpty ||
                     state.search.isNotEmpty ||
-                    (state.categoryFilter ?? '').isNotEmpty) ...[
+                    (state.categoryFilter ?? '').isNotEmpty ||
+                    (state.listingModeFilter ?? '').isNotEmpty ||
+                    state.sortOrder != 'newest') ...[
                   const SizedBox(height: 8),
                   GestureDetector(
                     onTap: () {
@@ -910,8 +1026,30 @@ class _ProductCard extends StatelessWidget {
                               color: Colors.grey[500],
                             ),
                           ),
+                          // Material / Style subtitle
+                          if ((product.material ?? '').isNotEmpty ||
+                              (product.style ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if ((product.material ?? '').isNotEmpty)
+                                  product.material!,
+                                if ((product.style ?? '').isNotEmpty)
+                                  product.style!,
+                              ].join(' · '),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[400],
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                           const SizedBox(height: 6),
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -935,9 +1073,28 @@ class _ProductCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              // Listing mode badge
+                              if (product.listingMode == 'split_by_color')
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEDE9FE),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Split Mode',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ),
                               if (product.variants != null &&
-                                  product.variants!.isNotEmpty) ...[
-                                const SizedBox(width: 6),
+                                  product.variants!.isNotEmpty)
                                 Text(
                                   '${product.variants!.length} variant${product.variants!.length > 1 ? 's' : ''}',
                                   style: TextStyle(
@@ -945,7 +1102,6 @@ class _ProductCard extends StatelessWidget {
                                     color: Colors.grey[500],
                                   ),
                                 ),
-                              ],
                             ],
                           ),
                         ],

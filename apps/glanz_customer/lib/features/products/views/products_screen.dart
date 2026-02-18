@@ -14,7 +14,7 @@ import 'category_shimmer.dart';
 class CategoryPageData {
   final CategorySummary? category;
   final List<CategorySummary> subcategories;
-  final List<ProductWithVariants> products;
+  final List<ListingItem> products;
   final bool isFallback; // Added to indicate if products are recommendations
 
   CategoryPageData({
@@ -35,22 +35,11 @@ final categoryPageDataProvider = FutureProvider.autoDispose
       final repository = ref.watch(productsRepositoryProvider);
       final categorySlug = filter.categorySlug;
 
-      if (categorySlug == null) {
-        // Default products view logic (no category context)
-        final products = await repository.getProducts(
-          searchQuery: filter.searchQuery,
-          categorySlug: null,
-          gender: filter.gender,
-          minPrice: filter.minPrice,
-          maxPrice: filter.maxPrice,
-          sortOrder: filter.sortOrder,
-        );
-        return CategoryPageData(products: products);
-      }
-
       // Parallel fetching for category view
       final results = await Future.wait([
-        repository.getCategoryBySlug(categorySlug),
+        categorySlug != null
+            ? repository.getCategoryBySlug(categorySlug)
+            : Future.value(null),
         repository.getProducts(
           searchQuery: filter.searchQuery,
           categorySlug: categorySlug,
@@ -62,9 +51,9 @@ final categoryPageDataProvider = FutureProvider.autoDispose
       ]);
 
       final category = results[0] as CategorySummary?;
+      final productsRaw = results[1] as List<ProductWithVariants>;
       List<CategorySummary> subcategories = [];
-      List<ProductWithVariants> products =
-          results[1] as List<ProductWithVariants>;
+      List<ListingItem> products = [];
       bool isFallback = false;
 
       if (category != null) {
@@ -72,15 +61,27 @@ final categoryPageDataProvider = FutureProvider.autoDispose
         subcategories = await repository.getSubcategories(category.id);
       }
 
+      // Format products for listing — split_by_color products expand to multiple items
+      for (final p in productsRaw) {
+        if (p.listingMode == 'split_by_color' && p.productColors.isNotEmpty) {
+          for (final color in p.productColors) {
+            products.add(ListingItem(product: p, color: color));
+          }
+        } else {
+          products.add(ListingItem(product: p));
+        }
+      }
+
       // Fallback Logic: If category is empty, fetch recommendations
       // Only apply fallback if we are in category view and no other filters are active
-      // (to avoid confusing users who might be filtering for a specific price/gender)
       if (products.isEmpty &&
+          categorySlug != null &&
           filter.searchQuery == null &&
           filter.gender == null &&
           filter.minPrice == null &&
           filter.maxPrice == null) {
-        products = await repository.getFeaturedProducts();
+        final featured = await repository.getFeaturedProducts();
+        products = featured.map((p) => ListingItem(product: p)).toList();
         isFallback = true;
       }
 
@@ -177,7 +178,7 @@ class ProductsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDefaultBody(List<ProductWithVariants> products, WidgetRef ref) {
+  Widget _buildDefaultBody(List<ListingItem> products, WidgetRef ref) {
     final filter = ref.watch(productFilterProvider);
     return Column(
       children: [
@@ -471,7 +472,7 @@ class ProductsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProductGrid(List<ProductWithVariants> products, WidgetRef ref) {
+  Widget _buildProductGrid(List<ListingItem> products, WidgetRef ref) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification is ScrollEndNotification &&
@@ -501,7 +502,7 @@ class ProductsScreen extends ConsumerWidget {
             ),
             itemCount: products.length,
             itemBuilder: (context, index) {
-              return ProductCard(product: products[index], width: cardWidth);
+              return ProductCard(item: products[index], width: cardWidth);
             },
           );
         },

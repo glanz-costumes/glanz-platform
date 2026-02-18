@@ -12,16 +12,38 @@ import '../views/product_detail_screen.dart';
 class ProductCard extends ConsumerStatefulWidget {
   const ProductCard({
     super.key,
-    required this.product,
+    this.product,
+    this.item,
     this.isPromotion = false,
     this.width = 180,
     this.aspectRatio = 3 / 4,
-  });
+  }) : assert(
+         product != null || item != null,
+         'Must provide either product or item',
+       );
 
-  final ProductWithVariants product;
+  final ProductWithVariants? product; // legacy/promotion
+  final ListingItem? item; // new split-by-color item
   final bool isPromotion;
   final double width;
   final double aspectRatio;
+
+  // Use either product or item
+  ProductWithVariants get effectiveProduct => item?.product ?? product!;
+  String get effectiveName => item?.displayName ?? effectiveProduct.name;
+  String? get effectiveImage =>
+      item?.displayImage ?? effectiveProduct.displayImageUrl;
+  double get effectivePrice =>
+      item?.price ??
+      (effectiveProduct.variants.isNotEmpty
+          ? effectiveProduct.variants.first.price
+          : effectiveProduct.basePrice);
+  double? get effectiveComparePrice =>
+      item?.comparePrice ??
+      (effectiveProduct.variants.isNotEmpty
+          ? effectiveProduct.variants.first.compareAtPrice ??
+                effectiveProduct.compareAtPrice
+          : effectiveProduct.compareAtPrice);
 
   @override
   ConsumerState<ProductCard> createState() => _ProductCardState();
@@ -35,13 +57,11 @@ class _ProductCardState extends ConsumerState<ProductCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final product = widget.product;
-    final price = product.variants.isNotEmpty
-        ? product.variants.first.price
-        : product.basePrice;
-    final originalPrice = product.variants.isNotEmpty
-        ? product.variants.first.compareAtPrice ?? product.compareAtPrice
-        : product.compareAtPrice;
+    final product = widget.effectiveProduct;
+    final name = widget.effectiveName;
+    final imageUrl = widget.effectiveImage;
+    final price = widget.effectivePrice;
+    final originalPrice = widget.effectiveComparePrice;
 
     final totalStock = product.variants.fold<int>(
       0,
@@ -93,9 +113,9 @@ class _ProductCardState extends ConsumerState<ProductCard>
                       width: double.infinity,
                       height: double.infinity,
                       color: Colors.grey.shade50,
-                      child: product.displayImageUrl != null
+                      child: imageUrl != null
                           ? CachedNetworkImage(
-                              imageUrl: product.displayImageUrl!,
+                              imageUrl: imageUrl,
                               fit: BoxFit.cover,
                               placeholder: (context, url) =>
                                   const ImageSkeleton(borderRadius: 0),
@@ -249,7 +269,7 @@ class _ProductCardState extends ConsumerState<ProductCard>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  product.name.toUpperCase(),
+                  name.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,

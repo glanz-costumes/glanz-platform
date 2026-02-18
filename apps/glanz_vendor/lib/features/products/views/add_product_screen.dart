@@ -291,7 +291,6 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   final _styleController = TextEditingController();
 
   String? _categoryId;
-  List<String> _imageUrls = [];
   String _sizeChartUrl = '';
   List<Map<String, String>> _sizeChartColumns = [];
   List<Map<String, dynamic>> _sizeChartRows = [];
@@ -301,7 +300,6 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   bool _trackInventory = false;
   bool _isActive = true;
   bool _submitting = false;
-  bool _uploadingImage = false;
   bool _uploadingSizeChart = false;
   String? _uploadingVariantId;
   bool _hasVariants = false;
@@ -384,10 +382,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     _ageGroup = List.from(p.ageGroup);
     _trackInventory = p.trackInventory;
     _isActive = p.isActive;
-    _imageUrls = [
-      if (p.primaryImageUrl != null) p.primaryImageUrl!,
-      ...p.imageUrls,
-    ];
+    _isActive = p.isActive;
     _sizeChartUrl = p.sizeChartUrl ?? '';
     _sizeChartColumns = (p.sizeChartColumns ?? [])
         .map((m) => Map<String, String>.from(m))
@@ -468,36 +463,6 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     });
   }
 
-  Future<void> _pickAndUploadImages() async {
-    final repo = ref.read(productsRepositoryProvider);
-    if (repo == null) return;
-    if (_imageUrls.length >= 8) {
-      _showToast(context, 'Maximum 8 images allowed', isSuccess: false);
-      return;
-    }
-    setState(() => _uploadingImage = true);
-    try {
-      final picker = ImagePicker();
-      final files = await picker.pickMultiImage();
-      if (files.isEmpty || !mounted) return;
-      for (final x in files) {
-        if (_imageUrls.length >= 8) break;
-        final file = File(x.path);
-        final url = await repo.uploadProductImage(file);
-        if (mounted) setState(() => _imageUrls = [..._imageUrls, url]);
-      }
-    } catch (e) {
-      if (mounted)
-        _showToast(context, 'Failed to upload image', isSuccess: false);
-    } finally {
-      if (mounted) setState(() => _uploadingImage = false);
-    }
-  }
-
-  void _removeImage(int index) {
-    setState(() => _imageUrls = [..._imageUrls]..removeAt(index));
-  }
-
   Future<void> _pickAndUploadVariantImage(String variantId) async {
     final repo = ref.read(productsRepositoryProvider);
     if (repo == null) return;
@@ -521,13 +486,62 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     _updateVariant(variantId, 'imageUrl', '');
   }
 
-  void _setPrimaryImage(int index) {
-    if (index <= 0 || index >= _imageUrls.length) return;
+  Future<void> _pickAndUploadColorImage(int colorIndex) async {
+    final repo = ref.read(productsRepositoryProvider);
+    if (repo == null) return;
+    final colorImages = _colors[colorIndex]['images'] as List<String>;
+    if (colorImages.length >= 5) {
+      _showToast(
+        context,
+        'Maximum 5 images allowed per color',
+        isSuccess: false,
+      );
+      return;
+    }
     setState(() {
-      final img = _imageUrls[index];
-      _imageUrls = [..._imageUrls]
-        ..removeAt(index)
-        ..insert(0, img);
+      _uploadingColorImage = true;
+      _uploadingColorIndex = colorIndex;
+    });
+    try {
+      final picker = ImagePicker();
+      final files = await picker.pickMultiImage();
+      if (files.isEmpty || !mounted) return;
+
+      final newColors = List<Map<String, dynamic>>.from(_colors);
+      newColors[colorIndex] = Map<String, dynamic>.from(newColors[colorIndex]);
+      final imgs = List<String>.from(newColors[colorIndex]['images'] as List);
+
+      for (final x in files) {
+        if (imgs.length >= 5) break;
+        final file = File(x.path);
+        final url = await repo.uploadProductImage(file);
+        imgs.add(url);
+      }
+
+      newColors[colorIndex]['images'] = imgs;
+      if (mounted) setState(() => _colors = newColors);
+    } catch (e) {
+      if (mounted)
+        _showToast(context, 'Failed to upload color image', isSuccess: false);
+    } finally {
+      if (mounted)
+        setState(() {
+          _uploadingColorImage = false;
+          _uploadingColorIndex = null;
+        });
+    }
+  }
+
+  void _setPrimaryColorImage(int colorIndex, int imageIndex) {
+    if (imageIndex <= 0) return;
+    setState(() {
+      final newColors = List<Map<String, dynamic>>.from(_colors);
+      newColors[colorIndex] = Map<String, dynamic>.from(newColors[colorIndex]);
+      final imgs = List<String>.from(newColors[colorIndex]['images'] as List);
+      final img = imgs.removeAt(imageIndex);
+      imgs.insert(0, img);
+      newColors[colorIndex]['images'] = imgs;
+      _colors = newColors;
     });
   }
 
@@ -697,10 +711,15 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       );
       return false;
     }
-    if (_imageUrls.isEmpty) {
+    final hasColorImages = _colors.any((c) {
+      final imgs = c['images'] as List? ?? [];
+      return imgs.isNotEmpty;
+    });
+
+    if (!hasColorImages) {
       _showToast(
         context,
-        'At least 1 product image is required',
+        'At least 1 product image is required in the Color-specific Gallery',
         isSuccess: false,
       );
       return false;
@@ -825,8 +844,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
           'base_price': double.tryParse(_basePriceController.text) ?? 0,
           'compare_at_price': double.tryParse(_comparePriceController.text),
-          'primary_image_url': _imageUrls.isNotEmpty ? _imageUrls.first : null,
-          'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
+          'primary_image_url': null,
+          'image_urls': [],
           'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
           'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
           'size_chart_columns': _sizeChartColumns.isEmpty
@@ -892,8 +911,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
           'base_price': double.tryParse(_basePriceController.text) ?? 0,
           'compare_at_price': double.tryParse(_comparePriceController.text),
-          'primary_image_url': _imageUrls.isNotEmpty ? _imageUrls.first : null,
-          'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
+          'primary_image_url': null,
+          'image_urls': [],
           'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
           'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
           'size_chart_columns': _sizeChartColumns.isEmpty
@@ -1274,170 +1293,6 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildMediaStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE1E3E5)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Media',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF202223),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'First image is the main product image. Up to 8 images.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (var i = 0; i < _imageUrls.length; i++)
-                      Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              _imageUrls[i],
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                width: 80,
-                                height: 80,
-                                color: Colors.white,
-                                child: const Icon(Icons.broken_image),
-                              ),
-                            ),
-                          ),
-                          if (i == 0)
-                            Positioned(
-                              top: 4,
-                              left: 4,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF22C55E),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'Primary',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (i > 0)
-                                  GestureDetector(
-                                    onTap: () => _setPrimaryImage(i),
-                                    child: Container(
-                                      margin: const EdgeInsets.only(right: 4),
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.black54,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.star,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                GestureDetector(
-                                  onTap: () => _removeImage(i),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.black54,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.close,
-                                      size: 16,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (_imageUrls.length < 8)
-                      GestureDetector(
-                        onTap: _uploadingImage ? null : _pickAndUploadImages,
-                        child: Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: _uploadingImage
-                              ? const Center(
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.add_photo_alternate,
-                                  size: 32,
-                                  color: Color(0xFF94A3B8),
-                                ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${_imageUrls.length} / 8 images · Tap star to set primary',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         const SizedBox(height: 16),
         Card(
           color: Colors.white,
@@ -1552,6 +1407,26 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           ),
         ),
         const SizedBox(height: 16),
+        Card(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFE1E3E5)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _buildSizeChartTableSection(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMediaStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         // ── Color-specific Gallery ──
         Card(
           color: Colors.white,
@@ -1753,6 +1628,32 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                                 ),
                                           ),
                                         ),
+                                        if (ii == 0)
+                                          Positioned(
+                                            top: 4,
+                                            left: 4,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFE7F6E4),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: const Text(
+                                                'Primary',
+                                                style: TextStyle(
+                                                  color: Color(0xFF065F46),
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        // Delete button
                                         Positioned(
                                           top: 2,
                                           right: 2,
@@ -1788,6 +1689,30 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                             ),
                                           ),
                                         ),
+                                        // Set Primary button
+                                        if (ii > 0)
+                                          Positioned(
+                                            bottom: 2,
+                                            right: 2,
+                                            child: GestureDetector(
+                                              onTap: () =>
+                                                  _setPrimaryColorImage(ci, ii),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(
+                                                  3,
+                                                ),
+                                                decoration: const BoxDecoration(
+                                                  color: Colors.black54,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.star_border,
+                                                  size: 12,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   if (((_colors[ci]['images'] as List?)
@@ -1858,62 +1783,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             child: _buildDefinedSizesSection(),
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE1E3E5)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _buildSizeChartTableSection(),
-          ),
-        ),
       ],
     );
-  }
-
-  Future<void> _pickAndUploadColorImage(int colorIndex) async {
-    final repo = ref.read(productsRepositoryProvider);
-    if (repo == null) return;
-    final images = _colors[colorIndex]['images'] as List? ?? [];
-    if (images.length >= 5) {
-      _showToast(context, 'Maximum 5 images per color', isSuccess: false);
-      return;
-    }
-    setState(() {
-      _uploadingColorImage = true;
-      _uploadingColorIndex = colorIndex;
-    });
-    try {
-      final picker = ImagePicker();
-      final files = await picker.pickMultiImage();
-      if (files.isEmpty || !mounted) return;
-      final newColors = List<Map<String, dynamic>>.from(_colors);
-      newColors[colorIndex] = Map<String, dynamic>.from(newColors[colorIndex]);
-      final imgs = List<String>.from(
-        newColors[colorIndex]['images'] as List? ?? [],
-      );
-      for (final x in files) {
-        if (imgs.length >= 5) break;
-        final file = File(x.path);
-        final url = await repo.uploadProductImage(file);
-        imgs.add(url);
-      }
-      newColors[colorIndex]['images'] = imgs;
-      if (mounted) setState(() => _colors = newColors);
-    } catch (e) {
-      if (mounted)
-        _showToast(context, 'Failed to upload color image', isSuccess: false);
-    } finally {
-      if (mounted)
-        setState(() {
-          _uploadingColorImage = false;
-          _uploadingColorIndex = null;
-        });
-    }
   }
 
   Widget _buildDefinedSizesSection() {

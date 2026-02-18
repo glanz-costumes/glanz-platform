@@ -192,6 +192,7 @@ class ProductWithVariants {
   final int? viewCount;
   final int? orderCount;
   final List<String> tags;
+  final String? listingMode;
 
   const ProductWithVariants({
     required this.id,
@@ -221,6 +222,7 @@ class ProductWithVariants {
     this.viewCount,
     this.orderCount,
     this.tags = const [],
+    this.listingMode,
   }) : _firstColorImageUrl = firstColorImageUrl;
 
   /// The best available image URL, matching the web's fallback chain:
@@ -305,6 +307,7 @@ class ProductWithVariants {
       viewCount: (json['view_count'] as num?)?.toInt(),
       orderCount: (json['order_count'] as num?)?.toInt(),
       tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
+      listingMode: json['listing_mode'] as String?,
     );
   }
 
@@ -603,6 +606,29 @@ class VendorSummary {
       'description': description,
     };
   }
+}
+
+/// A display item for the grid — either a normal product or a color-split card.
+class ListingItem {
+  final ProductWithVariants product;
+  final ProductColor? color; // non-null for split_by_color items
+
+  const ListingItem({required this.product, this.color});
+
+  String get id => color != null ? '${product.id}-${color!.id}' : product.id;
+
+  String get displayName =>
+      color != null ? '${product.name} - ${color!.colorName}' : product.name;
+
+  String? get displayImage => color?.primaryImageUrl ?? product.displayImageUrl;
+
+  double get price => product.variants.isNotEmpty
+      ? product.variants.first.price
+      : product.basePrice;
+
+  double? get comparePrice => product.variants.isNotEmpty
+      ? product.variants.first.compareAtPrice ?? product.compareAtPrice
+      : product.compareAtPrice;
 }
 
 /// Aggregated home data used by the controller/state.

@@ -194,11 +194,11 @@ class ProductFilterNotifier extends Notifier<ProductFilter> {
 
 // Controller: Reads filter from provider, so no family needed.
 final productsControllerProvider =
-    AsyncNotifierProvider<ProductsController, List<ProductWithVariants>>(
+    AsyncNotifierProvider<ProductsController, List<ListingItem>>(
       ProductsController.new,
     );
 
-class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
+class ProductsController extends AsyncNotifier<List<ListingItem>> {
   late ProductsRepository _repository;
 
   // We store the filter used for current fetch to support loadMore correctly
@@ -212,7 +212,7 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
   bool get hasMore => _hasMore;
 
   @override
-  Future<List<ProductWithVariants>> build() async {
+  Future<List<ListingItem>> build() async {
     _repository = ref.read(productsRepositoryProvider);
     // Watch the filter provider. When it changes, this build() re-runs.
     _currentFilter = ref.watch(productFilterProvider);
@@ -224,8 +224,8 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
     return _fetchProducts(page: 0);
   }
 
-  Future<List<ProductWithVariants>> _fetchProducts({required int page}) async {
-    final newProducts = await _repository.getProducts(
+  Future<List<ListingItem>> _fetchProducts({required int page}) async {
+    final products = await _repository.getProducts(
       searchQuery: _currentFilter.searchQuery,
       categorySlug: _currentFilter.categorySlug,
       gender: _currentFilter.gender,
@@ -237,11 +237,24 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
       limit: 20,
     );
 
-    if (newProducts.isEmpty || newProducts.length < 20) {
+    if (products.isEmpty || products.length < 20) {
       _hasMore = false;
     }
 
-    return newProducts;
+    // Format products for listing — split_by_color products expand to multiple items
+    final items = <ListingItem>[];
+    for (final product in products) {
+      if (product.listingMode == 'split_by_color' &&
+          product.productColors.isNotEmpty) {
+        for (final color in product.productColors) {
+          items.add(ListingItem(product: product, color: color));
+        }
+      } else {
+        items.add(ListingItem(product: product));
+      }
+    }
+
+    return items;
   }
 
   Future<void> loadMore() async {
@@ -250,10 +263,10 @@ class ProductsController extends AsyncNotifier<List<ProductWithVariants>> {
     // Set loading state without deleting data
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final currentProducts = state.value ?? [];
-      final nextProducts = await _fetchProducts(page: _page + 1);
+      final currentItems = state.value ?? [];
+      final nextItems = await _fetchProducts(page: _page + 1);
       _page++;
-      return [...currentProducts, ...nextProducts];
+      return [...currentItems, ...nextItems];
     });
   }
 }

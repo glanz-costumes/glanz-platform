@@ -19,6 +19,8 @@ class ProductsState {
     this.search = '',
     this.statusFilter,
     this.categoryFilter,
+    this.sortOrder = 'newest',
+    this.listingModeFilter,
   });
 
   final List<ProductSummary> items;
@@ -31,6 +33,8 @@ class ProductsState {
   final String search;
   final String? statusFilter; // '' = all, 'true' = active, 'false' = inactive
   final String? categoryFilter;
+  final String sortOrder; // 'newest', 'price_asc', 'price_desc', 'name_asc'
+  final String? listingModeFilter; // null = all, 'single', 'split_by_color'
 
   ProductsState copyWith({
     List<ProductSummary>? items,
@@ -43,8 +47,11 @@ class ProductsState {
     String? search,
     String? statusFilter,
     String? categoryFilter,
+    String? sortOrder,
+    String? listingModeFilter,
     bool clearError = false,
     bool clearStatusFilter = false,
+    bool clearListingModeFilter = false,
   }) {
     return ProductsState(
       items: items ?? this.items,
@@ -55,8 +62,14 @@ class ProductsState {
       totalPages: totalPages ?? this.totalPages,
       total: total ?? this.total,
       search: search ?? this.search,
-      statusFilter: clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
+      statusFilter: clearStatusFilter
+          ? null
+          : (statusFilter ?? this.statusFilter),
       categoryFilter: categoryFilter ?? this.categoryFilter,
+      sortOrder: sortOrder ?? this.sortOrder,
+      listingModeFilter: clearListingModeFilter
+          ? null
+          : (listingModeFilter ?? this.listingModeFilter),
     );
   }
 }
@@ -94,11 +107,25 @@ class ProductsController extends Notifier<ProductsState> {
     );
   }
 
+  void setSortOrder(String value) {
+    state = state.copyWith(sortOrder: value);
+  }
+
+  void setListingModeFilter(String? value) {
+    if (value == null || value.isEmpty) {
+      state = state.copyWith(clearListingModeFilter: true);
+    } else {
+      state = state.copyWith(listingModeFilter: value);
+    }
+  }
+
   void clearFilters() {
     state = state.copyWith(
       search: '',
       clearStatusFilter: true,
       categoryFilter: null,
+      clearListingModeFilter: true,
+      sortOrder: 'newest',
       page: 1,
     );
   }
@@ -134,6 +161,8 @@ class ProductsController extends Notifier<ProductsState> {
             ? null
             : state.statusFilter == 'true',
         categoryId: state.categoryFilter,
+        sortOrder: state.sortOrder,
+        listingMode: state.listingModeFilter,
         page: state.page,
         limit: 20,
       );
@@ -165,7 +194,10 @@ class ProductsController extends Notifier<ProductsState> {
     } catch (_) {}
   }
 
-  Future<void> updateProduct(String productId, Map<String, dynamic> updates) async {
+  Future<void> updateProduct(
+    String productId,
+    Map<String, dynamic> updates,
+  ) async {
     final repo = _repo;
     if (repo == null) return;
     try {
@@ -195,7 +227,9 @@ class ProductsController extends Notifier<ProductsState> {
     final repo = _repo;
     if (repo == null) return;
     final r = repo;
-    await Future.wait(ids.map((id) => r.updateProduct(id, {'is_active': true})));
+    await Future.wait(
+      ids.map((id) => r.updateProduct(id, {'is_active': true})),
+    );
     await load(page: state.page);
   }
 
@@ -205,7 +239,9 @@ class ProductsController extends Notifier<ProductsState> {
     final repo = _repo;
     if (repo == null) return;
     final r = repo;
-    await Future.wait(ids.map((id) => r.updateProduct(id, {'is_active': false})));
+    await Future.wait(
+      ids.map((id) => r.updateProduct(id, {'is_active': false})),
+    );
     await load(page: state.page);
   }
 
@@ -221,6 +257,4 @@ class ProductsController extends Notifier<ProductsState> {
 }
 
 final productsControllerProvider =
-    NotifierProvider<ProductsController, ProductsState>(
-  ProductsController.new,
-);
+    NotifierProvider<ProductsController, ProductsState>(ProductsController.new);

@@ -68,6 +68,9 @@ class ProductSummary {
     this.primaryImageUrl,
     this.imageUrls = const [],
     this.firstColorImageUrl,
+    this.material,
+    this.style,
+    this.listingMode,
     this.categoryName,
     this.createdAt,
     this.updatedAt,
@@ -84,6 +87,9 @@ class ProductSummary {
   final String? primaryImageUrl;
   final List<String> imageUrls;
   final String? firstColorImageUrl;
+  final String? material;
+  final String? style;
+  final String? listingMode;
   final String? categoryName;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -93,10 +99,20 @@ class ProductSummary {
 
   /// 3-level fallback matching web-vendor:
   /// primary_image_url → first color image → first image_urls entry
-  String? get thumbnailUrl =>
-      primaryImageUrl ??
-      firstColorImageUrl ??
-      (imageUrls.isNotEmpty ? imageUrls.first : null);
+  /// 4-level fallback for vendor list:
+  /// first variant image -> primary_image_url -> first color image -> first image_urls entry
+  String? get thumbnailUrl {
+    // 1. First variant image
+    if (variants != null && variants!.isNotEmpty) {
+      final vImg = variants!.first.imageUrl;
+      if (vImg != null && vImg.isNotEmpty) return vImg;
+    }
+
+    // 2. Primary / Rest of fallbacks
+    return primaryImageUrl ??
+        firstColorImageUrl ??
+        (imageUrls.isNotEmpty ? imageUrls.first : null);
+  }
 
   factory ProductSummary.fromJson(Map<String, dynamic> json) {
     final createdAtStr = json['created_at'] as String?;
@@ -138,6 +154,9 @@ class ProductSummary {
       primaryImageUrl: json['primary_image_url'] as String?,
       imageUrls: imageUrls,
       firstColorImageUrl: firstColorImg,
+      material: json['material'] as String?,
+      style: json['style'] as String?,
+      listingMode: json['listing_mode'] as String?,
       categoryName:
           (json['category'] as Map<String, dynamic>?)?['name'] as String? ??
           (json['categories'] as Map<String, dynamic>?)?['name'] as String?,

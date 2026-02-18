@@ -23,7 +23,7 @@ class ProductsRepository {
       dynamic query = _client
           .from('products')
           .select(
-            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, view_count, order_count, tags, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
+            'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, listing_mode, rating_average, rating_count, view_count, order_count, tags, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)',
           );
 
       // Base filters

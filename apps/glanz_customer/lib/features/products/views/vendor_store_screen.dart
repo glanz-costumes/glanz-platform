@@ -58,28 +58,7 @@ class VendorDetail {
 const _primary = Color(0xFF2E338E);
 const _productsPerPage = 20;
 
-/// A display item for the grid — either a normal product or a color-split card.
-class _ListingItem {
-  final ProductWithVariants product;
-  final ProductColor? color; // non-null for split_by_color items
-
-  const _ListingItem({required this.product, this.color});
-
-  String get id => color != null ? '${product.id}-${color!.id}' : product.id;
-
-  String get displayName =>
-      color != null ? '${product.name} - ${color!.colorName}' : product.name;
-
-  String? get displayImage => color?.primaryImageUrl ?? product.displayImageUrl;
-
-  double get price => product.variants.isNotEmpty
-      ? product.variants.first.price
-      : product.basePrice;
-
-  double? get comparePrice => product.variants.isNotEmpty
-      ? product.variants.first.compareAtPrice
-      : product.compareAtPrice;
-}
+// ListingItem moved to home_models.dart
 
 /// Vendor Store Screen — matching web's `/vendors/[slug]` page.
 /// Shows vendor header (banner, logo, name, stats) + product grid.
@@ -101,7 +80,7 @@ class VendorStoreScreen extends ConsumerStatefulWidget {
 
 class _VendorStoreScreenState extends ConsumerState<VendorStoreScreen> {
   VendorDetail? _vendor;
-  List<_ListingItem> _listings = [];
+  List<ListingItem> _listings = [];
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -162,7 +141,7 @@ class _VendorStoreScreenState extends ConsumerState<VendorStoreScreen> {
     }
   }
 
-  Future<List<_ListingItem>> _fetchProducts() async {
+  Future<List<ListingItem>> _fetchProducts() async {
     final client = Supabase.instance.client;
 
     var query = client
@@ -196,7 +175,7 @@ class _VendorStoreScreenState extends ConsumerState<VendorStoreScreen> {
     }
 
     // Format products for listing — split_by_color products expand to multiple items
-    final items = <_ListingItem>[];
+    final items = <ListingItem>[];
     for (final raw in rawList) {
       final json = raw as Map<String, dynamic>;
       final product = ProductWithVariants.fromJson(json);
@@ -204,10 +183,10 @@ class _VendorStoreScreenState extends ConsumerState<VendorStoreScreen> {
 
       if (listingMode == 'split_by_color' && product.productColors.length > 1) {
         for (final color in product.productColors) {
-          items.add(_ListingItem(product: product, color: color));
+          items.add(ListingItem(product: product, color: color));
         }
       } else {
-        items.add(_ListingItem(product: product));
+        items.add(ListingItem(product: product));
       }
     }
     return items;
@@ -579,7 +558,7 @@ class _VendorStoreScreenState extends ConsumerState<VendorStoreScreen> {
 class _ListingGridCard extends StatelessWidget {
   const _ListingGridCard({required this.item});
 
-  final _ListingItem item;
+  final ListingItem item;
 
   @override
   Widget build(BuildContext context) {

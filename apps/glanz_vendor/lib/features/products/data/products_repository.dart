@@ -40,6 +40,8 @@ class ProductsRepository {
     String? search,
     bool? isActive,
     String? categoryId,
+    String sortOrder = 'newest',
+    String? listingMode,
     int page = 1,
     int limit = 20,
   }) async {
@@ -57,9 +59,10 @@ class ProductsRepository {
         .select('''
           id, name, slug, primary_image_url, image_urls, base_price, compare_at_price,
           is_active, total_stock, track_inventory, low_stock_threshold,
+          listing_mode, material, style,
           created_at, updated_at, category_id,
           category:categories(id, name, slug),
-          variants:product_variants(id, stock_quantity, is_available, price, is_deleted),
+          variants:product_variants(id, stock_quantity, is_available, price, is_deleted, image_url),
           colors:product_colors(id, color_name, product_color_images(image_url, sort_order))
         ''')
         .eq('vendor_id', _vendorId)
@@ -74,13 +77,33 @@ class ProductsRepository {
     if (categoryId != null && categoryId.isNotEmpty) {
       query = query.eq('category_id', categoryId);
     }
+    if (listingMode != null && listingMode.isNotEmpty) {
+      query = query.eq('listing_mode', listingMode);
+    }
 
-    // Transforms last
+    // Sort order
     final from = (page - 1) * limit;
     final to = from + limit - 1;
-    final response = await query
-        .order('created_at', ascending: false)
-        .range(from, to);
+    late final dynamic response;
+    switch (sortOrder) {
+      case 'price_asc':
+        response = await query
+            .order('base_price', ascending: true)
+            .range(from, to);
+        break;
+      case 'price_desc':
+        response = await query
+            .order('base_price', ascending: false)
+            .range(from, to);
+        break;
+      case 'name_asc':
+        response = await query.order('name', ascending: true).range(from, to);
+        break;
+      default: // 'newest'
+        response = await query
+            .order('created_at', ascending: false)
+            .range(from, to);
+    }
 
     final rows = (response as List<dynamic>?) ?? [];
 
