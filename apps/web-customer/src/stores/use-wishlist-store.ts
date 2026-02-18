@@ -40,9 +40,8 @@ export const useWishlistStore = create<WishlistState>()(
 
             addItem: async (newItem) => {
                 const supabase = createBrowserClient();
-                const {
-                    data: { user },
-                } = await supabase.auth.getUser();
+                const { data: authData } = await supabase.auth.getUser();
+                const user = authData?.user;
 
                 if (!user) {
                     toast.error("Please login to add to wishlist");
@@ -81,9 +80,8 @@ export const useWishlistStore = create<WishlistState>()(
 
             removeItem: async (productId: string, colorId?: string) => {
                 const supabase = createBrowserClient();
-                const {
-                    data: { user },
-                } = await supabase.auth.getUser();
+                const { data: authData } = await supabase.auth.getUser();
+                const user = authData?.user;
 
                 if (!user) {
                     toast.error("Please login to manage wishlist");
