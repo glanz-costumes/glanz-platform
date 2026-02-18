@@ -39,7 +39,7 @@ export function formatProduct(p: any): FormattedProduct {
         category: p.categories?.name || "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
-        inStock: variants.length === 0 || (p.total_stock > 0 && availableVariants.length > 0),
+        inStock: variants.length === 0 ? (p.total_stock > 0) : (availableVariants.length > 0),
         ratingAverage: p.rating_average || undefined,
         ratingCount: p.rating_count || undefined,
         stockQuantity: totalStock,
@@ -61,11 +61,19 @@ export function formatProductsForListing(products: any[]): FormattedProduct[] {
         if (p.listing_mode === "split_by_color" && p.product_colors?.length > 0) {
             // Split each color into a separate listing item
             return p.product_colors.map((color: any) => {
-                const colorVariants = variants.filter((v: any) => 
-                    v.color?.toLowerCase() === color.color_name.toLowerCase()
-                );
+                // Match variants to colors: prefer color_id FK, fall back to string matching
+                let colorVariants = variants.filter((v: any) => v.color_id === color.id);
+                if (colorVariants.length === 0) {
+                    // Fallback: try string matching
+                    colorVariants = variants.filter((v: any) => 
+                        v.color?.toLowerCase() === color.color_name.toLowerCase()
+                    );
+                }
                 const availableColorVariants = colorVariants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
-                const hasStock = availableColorVariants.length > 0;
+                // If we can't match variants to this specific color, assume in stock if any variant is available
+                const hasStock = colorVariants.length > 0 
+                    ? availableColorVariants.length > 0 
+                    : variants.some((v: any) => v.stock_quantity > 0 && v.is_available);
 
                 const colorImage = color.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url;
 

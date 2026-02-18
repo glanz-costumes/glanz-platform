@@ -453,8 +453,8 @@ export async function getOrderDetails(
 
         // We need the user ID to call getUserOrderItems
         // SAFE AUTH ACCESS:
-        const { data: authData } = await supabase.auth.getUser();
-        const userId = orderData.customer_id || authData?.user?.id;
+        const { data: { session } } = await supabase.auth.getSession();
+        const userId = orderData.customer_id || session?.user?.id;
 
         if (userId) {
             const { data: allUserItems, error: userItemsError } = await getUserOrderItems(supabase, userId);

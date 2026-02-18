@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
             const { data, error } = await supabase
                 .from("products")
                 .select(
-                    "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)",
+                    "*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)",
                 )
                 .in("slug", baseSlugs)
                 .eq("is_active", true)
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
         id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, total_stock, listing_mode,
         categories(id, name, slug), 
         product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-        product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size)
+        product_variants(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)
     `.replace(/\s+/g, ' ').trim();
 
     let selectQuery = productFields;
