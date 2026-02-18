@@ -39,9 +39,8 @@ export async function submitReview(formData: FormData) {
     const supabase = createServerClient(cookieStore);
 
     try {
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+        const { data: authData } = await supabase.auth.getUser();
+        const user = authData?.user;
 
         if (!user) {
             return { error: "Unauthorized. Please login to post a review." };
@@ -108,9 +107,8 @@ export async function getReviewsForOrder(orderId: string) {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData?.user;
     if (!user) return { data: [] };
 
     const { data, error } = await supabase

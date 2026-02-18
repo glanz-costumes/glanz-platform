@@ -109,29 +109,66 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     //   Actually, let's fetch products and vendor.
 
     const results = await Promise.all([
-        getVendorById(supabase, product.vendor_id),
+        getVendorById(supabase, product.vendor_id).catch((e: Error) => {
+            console.error("Error fetching vendor:", e);
+            return { data: null, error: e };
+        }),
         getRelatedProducts(supabase, {
             id: product.id,
             category_id: product.category_id || undefined,
-            gender: product.gender as string[] || [],
-        }, 10),
-        supabase
-            .from("products")
-            .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug)")
-            .eq("vendor_id", product.vendor_id)
-            .eq("is_active", true)
-            .eq("is_deleted", false)
-            .gt("total_stock", 0)
-            .neq("id", product.id)
-            .limit(5),
-        getProductVariants(supabase, product.id),
-        product.category_id
-            ? supabase.from("categories").select("name, slug").eq("id", product.category_id).single()
-            : Promise.resolve({ data: null }),
-        getProductReviews(product.id),
+            gender: Array.isArray(product.gender) ? product.gender : [],
+        }, 10).catch((e: Error) => {
+            console.error("Error fetching similar products:", e);
+            return [];
+        }),
+        (async () => {
+            try {
+                return await supabase
+                    .from("products")
+                    .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug)")
+                    .eq("vendor_id", product.vendor_id)
+                    .eq("is_active", true)
+                    .eq("is_deleted", false)
+                    .gt("total_stock", 0)
+                    .neq("id", product.id)
+                    .limit(5);
+            } catch (e: any) {
+                console.error("Error fetching vendor products:", e);
+                return { data: [], error: e };
+            }
+        })(),
+        getProductVariants(supabase, product.id).catch((e: Error) => {
+            console.error("Error fetching variants:", e);
+            return { data: [], error: e };
+        }),
+        (async () => {
+            if (!product.category_id) return { data: null };
+            try {
+                return await supabase.from("categories").select("name, slug").eq("id", product.category_id).single();
+            } catch (e: any) {
+                console.error("Error fetching category:", e);
+                return { data: null, error: e };
+            }
+        })(),
+        getProductReviews(product.id).catch((e: Error) => {
+            console.error("Error fetching reviews:", e);
+            return [];
+        }),
+        supabase.auth.getUser().catch((e) => {
+            console.error("Error fetching user session:", e);
+            return { data: { user: null }, error: e };
+        }),
     ]);
 
-    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult, reviews] = results;
+    const [
+        vendorResult, 
+        similarProductsResult, 
+        vendorProductsResult, 
+        variantsResult, 
+        categoryResult, 
+        reviews,
+        authResult
+    ] = results as [any, any, any, any, any, any, any];
 
     const vendor = vendorResult.data;
     const similarProductsRaw = (similarProductsResult || []) as any[];
@@ -140,12 +177,10 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     const variants = (variantsResult.data || []) as any[];
     const categorySlug = categoryResult.data?.slug;
     const categoryName = categoryResult.data?.name;
+    const user = authResult.data?.user;
 
     // Check if user has any variants in cart (server-side)
     let cartVariantIds: string[] = [];
-    const { data: authData } = await supabase.auth.getUser();
-    const user = authData?.user;
-    
     if (user && variants.length > 0) {
         const variantIds = variants.map((v) => v.id);
         const { data: cartItems } = await supabase
