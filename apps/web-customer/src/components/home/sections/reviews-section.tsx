@@ -39,10 +39,18 @@ export function ReviewsSection() {
             const targetElement = scrollContainer.children[nextIndex] as HTMLElement;
             
             if (targetElement) {
-                targetElement.scrollIntoView({
-                    behavior: "smooth",
-                    block: "nearest",
-                    inline: "center"
+                // Use scrollTo on the container instead of scrollIntoView on the element
+                // to prevent the entire page from scrolling.
+                const containerWidth = scrollContainer.offsetWidth;
+                const elementWidth = targetElement.offsetWidth;
+                const elementOffset = targetElement.offsetLeft;
+                
+                // Center the element in the container
+                const scrollToX = elementOffset - (containerWidth - elementWidth) / 2;
+                
+                scrollContainer.scrollTo({
+                    left: scrollToX,
+                    behavior: "smooth"
                 });
                 setCurrent(nextIndex);
             }
@@ -57,11 +65,27 @@ export function ReviewsSection() {
         if (!scrollContainer) return;
 
         const handleScroll = () => {
-            const width = scrollContainer.offsetWidth;
             const scrollLeft = scrollContainer.scrollLeft;
-            const index = Math.round(scrollLeft / width);
-            if (index !== current) {
-                setCurrent(index);
+            const containerWidth = scrollContainer.offsetWidth;
+            
+            // Find the index of the child closest to the center
+            const children = Array.from(scrollContainer.children) as HTMLElement[];
+            let closestIndex = 0;
+            let minDistance = Infinity;
+            
+            children.forEach((child, index) => {
+                const childCenter = child.offsetLeft + child.offsetWidth / 2;
+                const containerCenter = scrollLeft + containerWidth / 2;
+                const distance = Math.abs(childCenter - containerCenter);
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestIndex = index;
+                }
+            });
+
+            if (closestIndex !== current) {
+                setCurrent(closestIndex);
             }
         };
 

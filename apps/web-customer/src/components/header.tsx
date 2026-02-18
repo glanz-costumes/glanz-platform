@@ -14,12 +14,14 @@ import { SearchBar } from "./header/SearchBar";
 import { HeaderUserActions } from "./header/HeaderUserActions";
 import { AddressHeaderSelector } from "./header/AddressHeaderSelector";
 import { Address } from "@/types/address";
+import { ShoppingCart } from "lucide-react";
 
 export function Header() {
     const router = useRouter();
     const pathname = usePathname();
     const { user, isLoading: authLoading } = useAuth();
     const signOutMutation = useSignOut();
+    const cartItemCount = useCartStore((state) => state.items.length);
     
     const isSearchPage = pathname === "/search";
     const [showAccountMenu, setShowAccountMenu] = useState(false);
@@ -122,7 +124,7 @@ export function Header() {
     return (
         <>
             <header
-                className={` bg-background/80 backdrop-blur-lg sticky top-0 z-50 w-full transition-all duration-300 ${
+                className={` bg-background sticky top-0 z-50 w-full transition-all duration-300 ${
                     isScrolled ? "shadow-md border-b border-gray-200" : "shadow-sm"
                 }`}
             >
@@ -146,15 +148,30 @@ export function Header() {
                                 </span>
                             </Link>
 
-                            <Link 
-                                href="/search"
-                                className="p-3 text-gray-600 hover:text-primary transition-colors active:bg-gray-100 rounded-full"
-                                aria-label="Open Search"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                            </Link>
+                            <div className="flex items-center gap-1">
+                                <Link 
+                                    href="/search"
+                                    className="p-3 text-gray-600 hover:text-primary transition-colors active:bg-gray-100 rounded-full"
+                                    aria-label="Open Search"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </Link>
+
+                                <Link 
+                                    href="/cart"
+                                    className="p-3 text-gray-600 hover:text-primary transition-colors active:bg-gray-100 rounded-full relative"
+                                    aria-label="Open Cart"
+                                >
+                                    <ShoppingCart className="w-5 h-5" />
+                                    {cartItemCount > 0 && (
+                                        <span className="absolute top-2 right-2 min-w-[16px] h-4 flex items-center justify-center bg-primary text-white text-[9px] font-black rounded-full px-1 border-2 border-white">
+                                            {cartItemCount > 9 ? "9+" : cartItemCount}
+                                        </span>
+                                    )}
+                                </Link>
+                            </div>
                         </div>
 
                         <AddressHeaderSelector 
