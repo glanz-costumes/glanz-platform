@@ -154,9 +154,9 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
             console.error("Error fetching reviews:", e);
             return [];
         }),
-        supabase.auth.getUser().catch((e) => {
+        supabase.auth.getSession().catch((e) => {
             console.error("Error fetching user session:", e);
-            return { data: { user: null }, error: e };
+            return { data: { session: null }, error: e };
         }),
     ]);
 
@@ -177,7 +177,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     const variants = (variantsResult.data || []) as any[];
     const categorySlug = categoryResult.data?.slug;
     const categoryName = categoryResult.data?.name;
-    const user = authResult.data?.user;
+    const user = authResult.data?.session?.user;
 
     // Check if user has any variants in cart (server-side)
     let cartVariantIds: string[] = [];
