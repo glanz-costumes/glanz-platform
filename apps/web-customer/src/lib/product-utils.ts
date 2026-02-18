@@ -6,7 +6,7 @@ export function formatProduct(p: any): FormattedProduct {
     
     const variants = p.product_variants || [];
     const availableVariants = variants.filter(
-        (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0 && v.is_available,
+        (v: { stock_quantity: number; is_available: boolean }) => v.stock_quantity > 0,
     );
 
     // Prepare single variant info if only one variant
@@ -69,11 +69,11 @@ export function formatProductsForListing(products: any[]): FormattedProduct[] {
                         v.color?.toLowerCase() === color.color_name.toLowerCase()
                     );
                 }
-                const availableColorVariants = colorVariants.filter((v: any) => v.stock_quantity > 0 && v.is_available);
-                // If we can't match variants to this specific color, assume in stock if any variant is available
+                const availableColorVariants = colorVariants.filter((v: any) => v.stock_quantity > 0);
+                // If we can't match variants to this specific color, assume in stock if any variant has stock
                 const hasStock = colorVariants.length > 0 
                     ? availableColorVariants.length > 0 
-                    : variants.some((v: any) => v.stock_quantity > 0 && v.is_available);
+                    : variants.some((v: any) => v.stock_quantity > 0);
 
                 const colorImage = color.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url;
 
