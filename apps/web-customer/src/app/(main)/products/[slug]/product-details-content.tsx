@@ -72,17 +72,17 @@ export function ProductDetailsContent({
             }];
         }
         return variants.map((v: any) => ({
-            id: v.id,
-            color: v.color_details?.color_name || v.color || "Default",
-            colorCode: getColorCode(v.color_details?.color_name || v.color),
-            size: v.size_details?.size_name || v.size || "One Size",
-            style: v.style || null,
-            material: v.material || null,
-            price: v.price_override || v.price,
-            originalPrice: v.compare_at_price || undefined,
-            stock: v.stock_quantity,
-            imageUrl: v.image_url || 
-                     v.color_details?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url || 
+            id: v?.id || `v-${Math.random().toString(36).substr(2, 9)}`,
+            color: v?.color_details?.color_name || v?.color || "Default",
+            colorCode: getColorCode(v?.color_details?.color_name || v?.color),
+            size: v?.size_details?.size_name || v?.size || "One Size",
+            style: v?.style || null,
+            material: v?.material || null,
+            price: v?.price_override || v?.price || product.base_price || 0,
+            originalPrice: v?.compare_at_price || v?.original_price || undefined,
+            stock: typeof v?.stock_quantity === 'number' ? v.stock_quantity : 0,
+            imageUrl: v?.image_url || 
+                     v?.color_details?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url || 
                      null,
         }));
     }, [variants, product.id, product.base_price, product.compare_at_price, product.total_stock]);
@@ -402,13 +402,13 @@ export function ProductDetailsContent({
                                     <div className="flex items-baseline gap-0.5">
                                         <span className="text-base font-semibold text-gray-700">₹</span>
                                         <span className="text-2xl font-bold text-gray-900 tracking-tight">
-                                            {displayPrice.toLocaleString()}
+                                            {(displayPrice || 0).toLocaleString()}
                                         </span>
                                     </div>
                                     {displayOriginalPrice && (
                                         <div className="flex items-center gap-2 bg-green-50 px-2.5 py-1 rounded-lg border border-green-100">
                                             <span className="text-xs text-gray-500 line-through">
-                                                ₹{displayOriginalPrice.toLocaleString()}
+                                                ₹{(displayOriginalPrice || 0).toLocaleString()}
                                             </span>
                                             <span className="text-[10px] font-bold text-green-600 uppercase">
                                                 ({Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)}% OFF)

@@ -531,15 +531,15 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 <h2 className="font-black text-[10px] uppercase tracking-widest text-gray-900 leading-none">Ordered Item</h2>
                             </div>
                             <div className="p-4 sm:p-6">
-                                <Link href={`/products/${mainItem.product.slug}`} className="flex gap-4 sm:gap-6 group">
+                                <Link href={mainItem.product?.slug ? `/products/${mainItem.product.slug}` : "#"} className="flex gap-4 sm:gap-6 group">
                                     <div className="relative w-20 h-20 sm:w-32 sm:h-32 shrink-0 rounded-[1.5rem] overflow-hidden border border-gray-100 bg-gray-50">
                                         <Image
                                             src={resolveOrderItemImage({
                                                 product_image_url: mainItem.product_image_url,
                                                 variant: mainItem.variant,
-                                                product: mainItem.product,
+                                                product: mainItem.product || undefined,
                                             })}
-                                            alt={mainItem.product_name}
+                                            alt={mainItem.product_name || "Product"}
                                             fill
                                             className="object-cover transition-transform duration-500 group-hover:scale-110"
                                         />
@@ -555,18 +555,18 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         <div className="flex flex-col mt-1 sm:mt-2">
                                             <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                                                 <span className="text-sm sm:text-base md:text-lg font-black text-gray-900 tracking-tight leading-none block">
-                                                    ₹{Number(String(mainItem.total_price || 0).replace("₹", "")).toFixed(2)}
+                                                    ₹{(Number(String(mainItem.total_price || 0).replace(/[₹,\s]/g, "")) || 0).toFixed(2)}
                                                 </span>
                                                 {mainItem.original_price &&
                                                     mainItem.original_price * mainItem.quantity > mainItem.total_price && (
                                                         <>
                                                             <span className="text-[9px] sm:text-[10px] text-gray-400 line-through decoration-gray-300 mt-0.5 block">
                                                                 ₹
-                                                                {Number(
+                                                                {(Number(
                                                                     String(
-                                                                        mainItem.original_price * mainItem.quantity || 0,
-                                                                    ).replace("₹", ""),
-                                                                ).toFixed(2)}
+                                                                        (mainItem.original_price || 0) * (mainItem.quantity || 1) || 0,
+                                                                    ).replace(/[₹,\s]/g, ""),
+                                                                ) || 0).toFixed(2)}
                                                             </span>
                                                             <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
                                                                 {Math.round(
@@ -583,7 +583,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             {mainItem.quantity > 1 && (
                                                 <p className="text-[10px] sm:text-xs text-gray-500 mt-1 font-medium">
                                                     {mainItem.quantity} items x ₹
-                                                    {Number(String(mainItem.unit_price || 0).replace("₹", "")).toFixed(2)}
+                                                    {(Number(String(mainItem.unit_price || 0).replace(/[₹,\s]/g, "")) || 0).toFixed(2)}
                                                 </p>
                                             )}
                                         </div>
@@ -719,9 +719,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                         src={resolveOrderItemImage({
                                                             product_image_url: item.product_image_url,
                                                             variant: item.variant,
-                                                            product: item.product,
+                                                            product: item.product || undefined,
                                                         })}
-                                                        alt={item.product_name}
+                                                        alt={item.product_name || "Product"}
                                                         fill
                                                         className="object-cover transition-transform duration-500 group-hover:scale-110"
                                                     />
@@ -740,9 +740,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                                         <div className="flex flex-col items-end gap-2">
                                                             <p className="font-black text-xs sm:text-sm text-gray-900">
                                                                 ₹{" "}
-                                                                {Number(
-                                                                    String(item.total_price || 0).replace("₹", ""),
-                                                                ).toFixed(2)}
+                                                                {(Number(
+                                                                    String(item.total_price || 0).replace(/[₹,\s]/g, ""),
+                                                                ) || 0).toFixed(2)}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -788,8 +788,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             </div> */}
                                             <ReviewForm
                                                 orderId={order.id}
-                                                productId={item.product.id}
-                                                initialData={orderReviews.find((r) => r.product_id === item.product.id)}
+                                                productId={item.product?.id || item.product_id}
+                                                initialData={orderReviews.find((r) => r.product_id === (item.product?.id || item.product_id))}
                                             />
                                         </div>
                                     ))}
@@ -914,7 +914,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             {item.product_name} {item.quantity > 1 && `(x${item.quantity})`}
                                         </span>
                                         <span className="font-medium text-gray-900 shrink-0">
-                                            ₹ {Number(String(item.total_price || 0).replace("₹", "")).toFixed(2)}
+                                            ₹ {(Number(String(item.total_price || 0).replace(/[₹,\s]/g, "")) || 0).toFixed(2)}
                                         </span>
                                     </div>
                                 ))}
