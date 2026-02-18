@@ -58,10 +58,7 @@ class _MarqueeHeaderState extends State<_MarqueeHeader>
         if (!needsMarquee) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            child: Text(
-              widget.text,
-              style: widget.style ?? style,
-            ),
+            child: Text(widget.text, style: widget.style ?? style),
           );
         }
 
@@ -251,7 +248,10 @@ void _showToast(BuildContext context, String msg, {bool isSuccess = true}) {
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text(msg, style: const TextStyle(color: Colors.white, fontSize: 14)),
+          child: Text(
+            msg,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
         ),
       ),
     ),
@@ -287,6 +287,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   final _sizeChartGuidelinesController = TextEditingController();
   final _variantColorsController = TextEditingController();
   final _variantSizesController = TextEditingController();
+  final _materialController = TextEditingController();
+  final _styleController = TextEditingController();
 
   String? _categoryId;
   List<String> _imageUrls = [];
@@ -308,13 +310,13 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   bool _loading = false;
   String? _loadError;
   List<String> _existingVariantIds = [];
+  String _listingMode = 'single';
+  List<Map<String, dynamic>> _colors = []; // [{name: '', images: []}]
+  List<String> _definedSizes = [];
+  bool _uploadingColorImage = false;
+  int? _uploadingColorIndex;
 
-  static const _steps = [
-    'Basics',
-    'Media & size',
-    'Pricing & variants',
-    'SEO',
-  ];
+  static const _steps = ['Basics', 'Media & size', 'Pricing & variants', 'SEO'];
 
   @override
   void initState() {
@@ -387,8 +389,24 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       ...p.imageUrls,
     ];
     _sizeChartUrl = p.sizeChartUrl ?? '';
-    _sizeChartColumns = (p.sizeChartColumns ?? []).map((m) => Map<String, String>.from(m)).toList();
-    _sizeChartRows = (p.sizeChartTable ?? []).map((m) => Map<String, dynamic>.from(m)).toList();
+    _sizeChartColumns = (p.sizeChartColumns ?? [])
+        .map((m) => Map<String, String>.from(m))
+        .toList();
+    _sizeChartRows = (p.sizeChartTable ?? [])
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+    _materialController.text = p.material ?? '';
+    _styleController.text = p.style ?? '';
+    _listingMode = p.listingMode;
+    _colors = p.colors
+        .map(
+          (c) => <String, dynamic>{
+            'name': c['name']?.toString() ?? '',
+            'images': List<String>.from(c['images'] as List? ?? []),
+          },
+        )
+        .toList();
+    _definedSizes = List<String>.from(p.sizes);
     _hasVariants = p.variants.isNotEmpty;
     _variantIdCounter = p.variants.length;
     _existingVariantIds = p.variants.map((v) => v.id).toList();
@@ -425,6 +443,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     _sizeChartGuidelinesController.dispose();
     _variantColorsController.dispose();
     _variantSizesController.dispose();
+    _materialController.dispose();
+    _styleController.dispose();
     super.dispose();
   }
 
@@ -467,7 +487,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
         if (mounted) setState(() => _imageUrls = [..._imageUrls, url]);
       }
     } catch (e) {
-      if (mounted) _showToast(context, 'Failed to upload image', isSuccess: false);
+      if (mounted)
+        _showToast(context, 'Failed to upload image', isSuccess: false);
     } finally {
       if (mounted) setState(() => _uploadingImage = false);
     }
@@ -489,7 +510,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       final url = await repo.uploadProductImage(file);
       if (mounted) _updateVariant(variantId, 'imageUrl', url);
     } catch (e) {
-      if (mounted) _showToast(context, 'Failed to upload variant image', isSuccess: false);
+      if (mounted)
+        _showToast(context, 'Failed to upload variant image', isSuccess: false);
     } finally {
       if (mounted) setState(() => _uploadingVariantId = null);
     }
@@ -521,7 +543,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       final url = await repo.uploadProductImage(file);
       if (mounted) setState(() => _sizeChartUrl = url);
     } catch (e) {
-      if (mounted) _showToast(context, 'Failed to upload size chart', isSuccess: false);
+      if (mounted)
+        _showToast(context, 'Failed to upload size chart', isSuccess: false);
     } finally {
       if (mounted) setState(() => _uploadingSizeChart = false);
     }
@@ -587,25 +610,42 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   }
 
   void _generateVariantsFromMatrix() {
-    final colors = _variantColorsController.text
-        .split(',')
-        .map((s) => s.trim())
+    // Prefer defined colors/sizes over text inputs
+    final colors = _colors
+        .map((c) => (c['name'] as String? ?? '').trim())
         .where((s) => s.isNotEmpty)
         .toList();
-    final sizes = _variantSizesController.text
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    if (colors.isEmpty) {
+      // Fallback to text input if no colors defined
+      colors.addAll(
+        _variantColorsController.text
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty),
+      );
+    }
+    final sizes = _definedSizes.isNotEmpty
+        ? _definedSizes.where((s) => s.trim().isNotEmpty).toList()
+        : _variantSizesController.text
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
     if (colors.isEmpty && sizes.isEmpty) {
-      _showToast(context, 'Add at least one color or one size to generate variants', isSuccess: false);
+      _showToast(
+        context,
+        'Add at least one color or one size to generate variants',
+        isSuccess: false,
+      );
       return;
     }
     setState(() {
       _hasVariants = true;
       final base = colors.isEmpty ? [''] : colors;
       final sizeList = sizes.isEmpty ? [''] : sizes;
-      final existing = _variants.map((v) => '${v.color.toLowerCase()}|${v.size.toLowerCase()}').toSet();
+      final existing = _variants
+          .map((v) => '${v.color.toLowerCase()}|${v.size.toLowerCase()}')
+          .toSet();
       int created = 0;
       for (final color in base) {
         for (final size in sizeList) {
@@ -627,9 +667,13 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
         }
       }
       if (created > 0) {
-        _showToast(context, 'Variants generated from colors and sizes');
+        _showToast(context, 'Generated $created new variant(s)');
       } else {
-        _showToast(context, 'All variants already exist for the selected colors/sizes', isSuccess: false);
+        _showToast(
+          context,
+          'All variants already exist for the selected colors/sizes',
+          isSuccess: false,
+        );
       }
     });
   }
@@ -646,45 +690,84 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     }
     final comparePrice = double.tryParse(_comparePriceController.text);
     if (comparePrice != null && basePrice > comparePrice) {
-      _showToast(context, 'Selling price cannot be more than MRP', isSuccess: false);
+      _showToast(
+        context,
+        'Selling price cannot be more than MRP',
+        isSuccess: false,
+      );
       return false;
     }
     if (_imageUrls.isEmpty) {
-      _showToast(context, 'At least 1 product image is required', isSuccess: false);
+      _showToast(
+        context,
+        'At least 1 product image is required',
+        isSuccess: false,
+      );
       return false;
     }
     if (_gender.isEmpty) {
-      _showToast(context, 'Please select at least one gender', isSuccess: false);
+      _showToast(
+        context,
+        'Please select at least one gender',
+        isSuccess: false,
+      );
       return false;
     }
     if (_ageGroup.isEmpty) {
-      _showToast(context, 'Please select at least one age group', isSuccess: false);
+      _showToast(
+        context,
+        'Please select at least one age group',
+        isSuccess: false,
+      );
       return false;
     }
     if (_hasVariants && _variants.isNotEmpty) {
       for (var i = 0; i < _variants.length; i++) {
         final v = _variants[i];
-        if (v.size.isEmpty && v.color.isEmpty && v.material.isEmpty && v.style.isEmpty) {
-          _showToast(context, 'Variant ${i + 1}: At least one of Size, Color, Material, or Style is required', isSuccess: false);
+        if (v.size.isEmpty &&
+            v.color.isEmpty &&
+            v.material.isEmpty &&
+            v.style.isEmpty) {
+          _showToast(
+            context,
+            'Variant ${i + 1}: At least one of Size, Color, Material, or Style is required',
+            isSuccess: false,
+          );
           return false;
         }
         final stock = int.tryParse(v.stockQuantity);
         if (stock == null || stock < 0) {
-          _showToast(context, 'Variant ${i + 1}: Stock quantity is required', isSuccess: false);
+          _showToast(
+            context,
+            'Variant ${i + 1}: Stock quantity is required',
+            isSuccess: false,
+          );
           return false;
         }
         final price = double.tryParse(v.price);
         if (price == null || price < 0) {
-          _showToast(context, 'Variant ${i + 1}: Selling price is required', isSuccess: false);
+          _showToast(
+            context,
+            'Variant ${i + 1}: Selling price is required',
+            isSuccess: false,
+          );
           return false;
         }
         final mrp = double.tryParse(v.compareAtPrice);
         if (mrp == null || mrp < 0) {
-          _showToast(context, 'Variant ${i + 1}: MRP price is required', isSuccess: false);
+          _showToast(
+            context,
+            'Variant ${i + 1}: MRP price is required',
+            isSuccess: false,
+          );
           return false;
         }
         if (price > mrp) {
-          _showToast(context, 'Variant ${i + 1}: Selling price cannot be more than MRP', isSuccess: false);
+          _showToast(
+            context,
+            'Variant ${i + 1}: Selling price cannot be more than MRP',
+            isSuccess: false,
+          );
           return false;
         }
       }
@@ -708,26 +791,37 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           .toList();
 
       final variantMaps = _hasVariants && _variants.isNotEmpty
-          ? _variants.map((v) => {
-                'sku': v.sku.isEmpty ? null : v.sku,
-                'name': v.name.isEmpty ? null : v.name,
-                'size': v.size.isEmpty ? null : v.size,
-                'color': v.color.isEmpty ? null : v.color,
-                'style': v.style.isEmpty ? null : v.style,
-                'material': v.material.isEmpty ? null : v.material,
-                'price': double.tryParse(v.price) ?? double.tryParse(_basePriceController.text) ?? 0,
-                'compare_at_price': double.tryParse(v.compareAtPrice),
-                'stock_quantity': int.tryParse(v.stockQuantity) ?? 0,
-                'is_available': v.isAvailable,
-                'image_url': v.imageUrl.isEmpty ? null : v.imageUrl,
-              }).toList()
+          ? _variants
+                .map(
+                  (v) => {
+                    'sku': v.sku.isEmpty ? null : v.sku,
+                    'name': v.name.isEmpty ? null : v.name,
+                    'size': v.size.isEmpty ? null : v.size,
+                    'color': v.color.isEmpty ? null : v.color,
+                    'style': v.style.isEmpty ? null : v.style,
+                    'material': v.material.isEmpty ? null : v.material,
+                    'price':
+                        double.tryParse(v.price) ??
+                        double.tryParse(_basePriceController.text) ??
+                        0,
+                    'compare_at_price': double.tryParse(v.compareAtPrice),
+                    'stock_quantity': int.tryParse(v.stockQuantity) ?? 0,
+                    'is_available': v.isAvailable,
+                    'image_url': v.imageUrl.isEmpty ? null : v.imageUrl,
+                  },
+                )
+                .toList()
           : <Map<String, dynamic>>[];
 
       if (isUpdate) {
         await repo.updateProduct(productId, {
           'name': _nameController.text.trim(),
-          'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
-          'short_description': _shortDescController.text.trim().isEmpty ? null : _shortDescController.text.trim(),
+          'description': _descController.text.trim().isEmpty
+              ? null
+              : _descController.text.trim(),
+          'short_description': _shortDescController.text.trim().isEmpty
+              ? null
+              : _shortDescController.text.trim(),
           'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
           'base_price': double.tryParse(_basePriceController.text) ?? 0,
           'compare_at_price': double.tryParse(_comparePriceController.text),
@@ -735,16 +829,45 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
           'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
           'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
-          'size_chart_columns': _sizeChartColumns.isEmpty ? null : _sizeChartColumns,
-          'size_chart_guidelines': _sizeChartGuidelinesController.text.trim().isEmpty ? null : _sizeChartGuidelinesController.text.trim(),
+          'size_chart_columns': _sizeChartColumns.isEmpty
+              ? null
+              : _sizeChartColumns,
+          'size_chart_guidelines':
+              _sizeChartGuidelinesController.text.trim().isEmpty
+              ? null
+              : _sizeChartGuidelinesController.text.trim(),
           'gender': _gender,
           'age_group': _ageGroup,
           'tags': tags,
           'track_inventory': _trackInventory,
           'low_stock_threshold': int.tryParse(_lowStockController.text) ?? 5,
           'is_active': _isActive,
-          'meta_title': _metaTitleController.text.trim().isEmpty ? null : _metaTitleController.text.trim(),
-          'meta_description': _metaDescController.text.trim().isEmpty ? null : _metaDescController.text.trim(),
+          'meta_title': _metaTitleController.text.trim().isEmpty
+              ? null
+              : _metaTitleController.text.trim(),
+          'meta_description': _metaDescController.text.trim().isEmpty
+              ? null
+              : _metaDescController.text.trim(),
+          'listing_mode': _listingMode,
+          'material': _materialController.text.trim().isEmpty
+              ? null
+              : _materialController.text.trim(),
+          'style': _styleController.text.trim().isEmpty
+              ? null
+              : _styleController.text.trim(),
+          'colors': _colors
+              .where((c) => (c['name'] as String? ?? '').isNotEmpty)
+              .map(
+                (c) => {
+                  'name': (c['name'] as String).trim(),
+                  'images': c['images'],
+                },
+              )
+              .toList(),
+          'sizes': _definedSizes
+              .where((s) => s.trim().isNotEmpty)
+              .map((s) => {'name': s.trim()})
+              .toList(),
         });
         for (final vid in _existingVariantIds) {
           await repo.deleteVariant(productId, vid);
@@ -753,13 +876,19 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           await repo.addVariant(productId, v);
         }
         if (!mounted) return;
-        ref.read(productsControllerProvider.notifier).load(page: ref.read(productsControllerProvider).page);
+        ref
+            .read(productsControllerProvider.notifier)
+            .load(page: ref.read(productsControllerProvider).page);
         _showToast(context, 'Product updated successfully');
       } else {
         await repo.createProduct({
           'name': _nameController.text.trim(),
-          'description': _descController.text.trim().isEmpty ? null : _descController.text.trim(),
-          'short_description': _shortDescController.text.trim().isEmpty ? null : _shortDescController.text.trim(),
+          'description': _descController.text.trim().isEmpty
+              ? null
+              : _descController.text.trim(),
+          'short_description': _shortDescController.text.trim().isEmpty
+              ? null
+              : _shortDescController.text.trim(),
           'category_id': _categoryId?.isEmpty ?? true ? null : _categoryId,
           'base_price': double.tryParse(_basePriceController.text) ?? 0,
           'compare_at_price': double.tryParse(_comparePriceController.text),
@@ -767,16 +896,45 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           'image_urls': _imageUrls.length > 1 ? _imageUrls.sublist(1) : [],
           'size_chart_url': _sizeChartUrl.isEmpty ? null : _sizeChartUrl,
           'size_chart_table': _sizeChartRows.isEmpty ? null : _sizeChartRows,
-          'size_chart_columns': _sizeChartColumns.isEmpty ? null : _sizeChartColumns,
-          'size_chart_guidelines': _sizeChartGuidelinesController.text.trim().isEmpty ? null : _sizeChartGuidelinesController.text.trim(),
+          'size_chart_columns': _sizeChartColumns.isEmpty
+              ? null
+              : _sizeChartColumns,
+          'size_chart_guidelines':
+              _sizeChartGuidelinesController.text.trim().isEmpty
+              ? null
+              : _sizeChartGuidelinesController.text.trim(),
           'gender': _gender,
           'age_group': _ageGroup,
           'tags': tags,
           'track_inventory': _trackInventory,
           'low_stock_threshold': int.tryParse(_lowStockController.text) ?? 5,
           'is_active': _isActive,
-          'meta_title': _metaTitleController.text.trim().isEmpty ? null : _metaTitleController.text.trim(),
-          'meta_description': _metaDescController.text.trim().isEmpty ? null : _metaDescController.text.trim(),
+          'meta_title': _metaTitleController.text.trim().isEmpty
+              ? null
+              : _metaTitleController.text.trim(),
+          'meta_description': _metaDescController.text.trim().isEmpty
+              ? null
+              : _metaDescController.text.trim(),
+          'listing_mode': _listingMode,
+          'material': _materialController.text.trim().isEmpty
+              ? null
+              : _materialController.text.trim(),
+          'style': _styleController.text.trim().isEmpty
+              ? null
+              : _styleController.text.trim(),
+          'colors': _colors
+              .where((c) => (c['name'] as String? ?? '').isNotEmpty)
+              .map(
+                (c) => {
+                  'name': (c['name'] as String).trim(),
+                  'images': c['images'],
+                },
+              )
+              .toList(),
+          'sizes': _definedSizes
+              .where((s) => s.trim().isNotEmpty)
+              .map((s) => {'name': s.trim()})
+              .toList(),
           'variants': variantMaps,
         });
         if (!mounted) return;
@@ -787,7 +945,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       }
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _showToast(context, 'Failed to ${isUpdate ? 'update' : 'create'} product: $e', isSuccess: false);
+      if (mounted)
+        _showToast(
+          context,
+          'Failed to ${isUpdate ? 'update' : 'create'} product: $e',
+          isSuccess: false,
+        );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -819,7 +982,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           ),
         ),
         body: const Center(
-          child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2563EB)),
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Color(0xFF2563EB),
+          ),
         ),
       );
     }
@@ -851,7 +1017,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
               children: [
                 Text(
                   _loadError!,
-                  style: const TextStyle(color: Color(0xFFDC2626), fontSize: 14),
+                  style: const TextStyle(
+                    color: Color(0xFFDC2626),
+                    fontSize: 14,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -887,10 +1056,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
       ),
       body: Column(
         children: [
-          SegmentedTabBar(
-            controller: _tabController,
-            labels: _steps,
-          ),
+          SegmentedTabBar(controller: _tabController, labels: _steps),
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -987,64 +1153,128 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
   }
 
   Widget _buildBasicsStep() {
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE1E3E5)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Product information',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF202223),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFE1E3E5)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Product information',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF202223),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Basic details customers will see.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Product name *',
+                    hintText: 'e.g. Silk Saree',
+                    border: OutlineInputBorder(),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _shortDescController,
+                  decoration: const InputDecoration(
+                    labelText: 'Short description',
+                    hintText: 'Brief product description',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _descController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText: 'Detailed product description',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 5,
+                ),
+                const SizedBox(height: 20),
+                const Divider(color: Color(0xFFE1E3E5)),
+                const SizedBox(height: 16),
+                // Material & Style fields
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _materialController,
+                        decoration: const InputDecoration(
+                          labelText: 'Material',
+                          hintText: 'e.g. Silk, Cotton',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _styleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Style',
+                          hintText: 'e.g. Traditional, Slim Fit',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Listing Mode dropdown
+                const Text(
+                  'Listing Mode',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _listingMode,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'single',
+                      child: Text('Single Listing (Standard)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'split_by_color',
+                      child: Text('Split by Color'),
+                    ),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _listingMode = v ?? 'single'),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  '"Split by Color" shows each color variant as a separate item in the store catalog.',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Basic details customers will see.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Product name *',
-                hintText: 'e.g. Silk Saree',
-                border: OutlineInputBorder(),
-              ),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _shortDescController,
-              decoration: const InputDecoration(
-                labelText: 'Short description',
-                hintText: 'Brief product description',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descController,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                hintText: 'Detailed product description',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 5,
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -1105,12 +1335,22 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                               top: 4,
                               left: 4,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF22C55E),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: const Text('Primary', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w600)),
+                                child: const Text(
+                                  'Primary',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
                             ),
                           Positioned(
@@ -1129,7 +1369,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                         color: Colors.black54,
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(Icons.star, size: 14, color: Colors.white),
+                                      child: const Icon(
+                                        Icons.star,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 GestureDetector(
@@ -1140,7 +1384,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                       color: Colors.black54,
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.close, size: 16, color: Colors.white),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1164,10 +1412,16 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                   child: SizedBox(
                                     width: 24,
                                     height: 24,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 )
-                              : const Icon(Icons.add_photo_alternate, size: 32, color: Color(0xFF94A3B8)),
+                              : const Icon(
+                                  Icons.add_photo_alternate,
+                                  size: 32,
+                                  color: Color(0xFF94A3B8),
+                                ),
                         ),
                       ),
                   ],
@@ -1175,7 +1429,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                 const SizedBox(height: 8),
                 Text(
                   '${_imageUrls.length} / 8 images · Tap star to set primary',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ),
@@ -1196,7 +1453,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
               children: [
                 const Text(
                   'Size chart',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 const Text(
@@ -1233,7 +1494,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                               color: Colors.black54,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close, size: 16, color: Colors.white),
+                            child: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -1255,16 +1520,28 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                               child: SizedBox(
                                 width: 24,
                                 height: 24,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                             )
                           : const Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.straighten, size: 32, color: Color(0xFF94A3B8)),
+                                  Icon(
+                                    Icons.straighten,
+                                    size: 32,
+                                    color: Color(0xFF94A3B8),
+                                  ),
                                   SizedBox(height: 4),
-                                  Text('Upload image', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                  Text(
+                                    'Upload image',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1272,6 +1549,313 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                   ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // ── Color-specific Gallery ──
+        Card(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFE1E3E5)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Color-specific Gallery',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF202223),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Add colors and upload up to 5 images per color.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _colors = [
+                            ..._colors,
+                            <String, dynamic>{'name': '', 'images': <String>[]},
+                          ];
+                        });
+                      },
+                      icon: const Icon(Icons.add, size: 16),
+                      label: const Text('Add Color'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        textStyle: const TextStyle(fontSize: 12),
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_colors.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        style: BorderStyle.solid,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Add at least one color to upload specific images.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    ),
+                  ),
+                for (var ci = 0; ci < _colors.length; ci++) ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(10),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  initialValue:
+                                      _colors[ci]['name'] as String? ?? '',
+                                  decoration: const InputDecoration(
+                                    hintText: 'e.g. Royal Blue',
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  style: const TextStyle(fontSize: 13),
+                                  onChanged: (val) {
+                                    final newColors =
+                                        List<Map<String, dynamic>>.from(
+                                          _colors,
+                                        );
+                                    newColors[ci] = Map<String, dynamic>.from(
+                                      newColors[ci],
+                                    );
+                                    newColors[ci]['name'] = val;
+                                    setState(() => _colors = newColors);
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _colors = List<Map<String, dynamic>>.from(
+                                      _colors,
+                                    )..removeAt(ci);
+                                  });
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFDC2626),
+                                ),
+                                child: const Text(
+                                  'Remove',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Gallery (Max 5 images)',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (
+                                    var ii = 0;
+                                    ii <
+                                        ((_colors[ci]['images'] as List?)
+                                                ?.length ??
+                                            0);
+                                    ii++
+                                  )
+                                    Stack(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          child: Image.network(
+                                            (_colors[ci]['images'] as List)[ii]
+                                                as String,
+                                            width: 64,
+                                            height: 64,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                Container(
+                                                  width: 64,
+                                                  height: 64,
+                                                  color: const Color(
+                                                    0xFFF1F5F9,
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.broken_image,
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: 2,
+                                          right: 2,
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              final newColors =
+                                                  List<
+                                                    Map<String, dynamic>
+                                                  >.from(_colors);
+                                              newColors[ci] =
+                                                  Map<String, dynamic>.from(
+                                                    newColors[ci],
+                                                  );
+                                              final imgs = List<String>.from(
+                                                newColors[ci]['images'] as List,
+                                              )..removeAt(ii);
+                                              newColors[ci]['images'] = imgs;
+                                              setState(
+                                                () => _colors = newColors,
+                                              );
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.all(3),
+                                              decoration: const BoxDecoration(
+                                                color: Colors.black54,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.close,
+                                                size: 12,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  if (((_colors[ci]['images'] as List?)
+                                              ?.length ??
+                                          0) <
+                                      5)
+                                    GestureDetector(
+                                      onTap:
+                                          (_uploadingColorImage &&
+                                              _uploadingColorIndex == ci)
+                                          ? null
+                                          : () => _pickAndUploadColorImage(ci),
+                                      child: Container(
+                                        width: 64,
+                                        height: 64,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                        ),
+                                        child:
+                                            (_uploadingColorImage &&
+                                                _uploadingColorIndex == ci)
+                                            ? const Center(
+                                                child: SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
+                                                ),
+                                              )
+                                            : const Icon(
+                                                Icons.add_photo_alternate,
+                                                size: 24,
+                                                color: Color(0xFF94A3B8),
+                                              ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // ── Defined Sizes ──
+        Card(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFE1E3E5)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _buildDefinedSizesSection(),
           ),
         ),
         const SizedBox(height: 16),
@@ -1291,46 +1875,216 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     );
   }
 
+  Future<void> _pickAndUploadColorImage(int colorIndex) async {
+    final repo = ref.read(productsRepositoryProvider);
+    if (repo == null) return;
+    final images = _colors[colorIndex]['images'] as List? ?? [];
+    if (images.length >= 5) {
+      _showToast(context, 'Maximum 5 images per color', isSuccess: false);
+      return;
+    }
+    setState(() {
+      _uploadingColorImage = true;
+      _uploadingColorIndex = colorIndex;
+    });
+    try {
+      final picker = ImagePicker();
+      final files = await picker.pickMultiImage();
+      if (files.isEmpty || !mounted) return;
+      final newColors = List<Map<String, dynamic>>.from(_colors);
+      newColors[colorIndex] = Map<String, dynamic>.from(newColors[colorIndex]);
+      final imgs = List<String>.from(
+        newColors[colorIndex]['images'] as List? ?? [],
+      );
+      for (final x in files) {
+        if (imgs.length >= 5) break;
+        final file = File(x.path);
+        final url = await repo.uploadProductImage(file);
+        imgs.add(url);
+      }
+      newColors[colorIndex]['images'] = imgs;
+      if (mounted) setState(() => _colors = newColors);
+    } catch (e) {
+      if (mounted)
+        _showToast(context, 'Failed to upload color image', isSuccess: false);
+    } finally {
+      if (mounted)
+        setState(() {
+          _uploadingColorImage = false;
+          _uploadingColorIndex = null;
+        });
+    }
+  }
+
+  Widget _buildDefinedSizesSection() {
+    final sizeInputController = TextEditingController();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Defined Sizes',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF202223),
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Enter the available sizes for this product (e.g. S, M, L, XL).',
+          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: sizeInputController,
+                decoration: const InputDecoration(
+                  hintText: 'Enter sizes (e.g. S, M, L)',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: () {
+                final newSizes = sizeInputController.text
+                    .split(',')
+                    .map((s) => s.trim())
+                    .where((s) => s.isNotEmpty)
+                    .toList();
+                if (newSizes.isEmpty) return;
+                setState(() {
+                  final combined = {..._definedSizes, ...newSizes}.toList();
+                  _definedSizes = combined;
+                });
+                sizeInputController.clear();
+              },
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                side: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+        if (_definedSizes.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _definedSizes.map((size) {
+              return Chip(
+                label: Text(size, style: const TextStyle(fontSize: 12)),
+                deleteIcon: const Icon(Icons.close, size: 14),
+                onDeleted: () {
+                  setState(() {
+                    _definedSizes = _definedSizes
+                        .where((s) => s != size)
+                        .toList();
+                  });
+                },
+                backgroundColor: const Color(0xFFF1F5F9),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
   static const _sizeChartTemplates = [
-    ('shirt', 'Men shirt', [
-      {'key': 'chest', 'label': 'Chest'},
-      {'key': 'brand_size', 'label': 'Brand size'},
-      {'key': 'shoulder', 'label': 'Shoulder'},
-      {'key': 'length', 'label': 'Length'},
-    ], [
-      {'size': '38', 'chest': 38.5, 'brand_size': 38, 'shoulder': 16.5, 'length': 29.5},
-      {'size': '40', 'chest': 40.5, 'brand_size': 40, 'shoulder': 17.5, 'length': 30.5},
-      {'size': '42', 'chest': 42.5, 'brand_size': 42, 'shoulder': 18.5, 'length': 31.0},
-    ], 'Use this chart to find your best fit for full sleeve shirts. Chest is measured around the fullest part, shoulder from tip to tip, and length from the highest shoulder point down to the hem.'),
-    ('pants', 'Men pants', [
-      {'key': 'waist', 'label': 'Waist'},
-      {'key': 'hip', 'label': 'Hip'},
-      {'key': 'inseam', 'label': 'Inseam'},
-      {'key': 'length', 'label': 'Outseam length'},
-    ], [
-      {'size': '30', 'waist': 30, 'hip': 38, 'inseam': 30, 'length': 40},
-      {'size': '32', 'waist': 32, 'hip': 40, 'inseam': 30, 'length': 40.5},
-      {'size': '34', 'waist': 34, 'hip': 42, 'inseam': 31, 'length': 41},
-    ], 'Waist is measured around the natural waistline, hip around the widest part, inseam from crotch to ankle, and outseam length from waist to hem.'),
-    ('kurta', 'Kurta / dress', [
-      {'key': 'bust', 'label': 'Bust'},
-      {'key': 'waist', 'label': 'Waist'},
-      {'key': 'hip', 'label': 'Hip'},
-      {'key': 'length', 'label': 'Length'},
-    ], [
-      {'size': 'S', 'bust': 34, 'waist': 30, 'hip': 38, 'length': 44},
-      {'size': 'M', 'bust': 36, 'waist': 32, 'hip': 40, 'length': 45},
-      {'size': 'L', 'bust': 38, 'waist': 34, 'hip': 42, 'length': 46},
-    ], 'Bust is measured around the fullest part, waist at the narrowest part, hip at the widest part, and length from shoulder to hem.'),
-    ('kids', 'Kids costume', [
-      {'key': 'height', 'label': 'Height (cm)'},
-      {'key': 'chest', 'label': 'Chest'},
-      {'key': 'waist', 'label': 'Waist'},
-    ], [
-      {'size': '3-4Y', 'height': 104, 'chest': 22, 'waist': 21},
-      {'size': '5-6Y', 'height': 116, 'chest': 24, 'waist': 22},
-      {'size': '7-8Y', 'height': 128, 'chest': 26, 'waist': 23},
-    ], 'Use child height as the main reference. Chest and waist are measured around the fullest part while the child is standing straight.'),
+    (
+      'shirt',
+      'Men shirt',
+      [
+        {'key': 'chest', 'label': 'Chest'},
+        {'key': 'brand_size', 'label': 'Brand size'},
+        {'key': 'shoulder', 'label': 'Shoulder'},
+        {'key': 'length', 'label': 'Length'},
+      ],
+      [
+        {
+          'size': '38',
+          'chest': 38.5,
+          'brand_size': 38,
+          'shoulder': 16.5,
+          'length': 29.5,
+        },
+        {
+          'size': '40',
+          'chest': 40.5,
+          'brand_size': 40,
+          'shoulder': 17.5,
+          'length': 30.5,
+        },
+        {
+          'size': '42',
+          'chest': 42.5,
+          'brand_size': 42,
+          'shoulder': 18.5,
+          'length': 31.0,
+        },
+      ],
+      'Use this chart to find your best fit for full sleeve shirts. Chest is measured around the fullest part, shoulder from tip to tip, and length from the highest shoulder point down to the hem.',
+    ),
+    (
+      'pants',
+      'Men pants',
+      [
+        {'key': 'waist', 'label': 'Waist'},
+        {'key': 'hip', 'label': 'Hip'},
+        {'key': 'inseam', 'label': 'Inseam'},
+        {'key': 'length', 'label': 'Outseam length'},
+      ],
+      [
+        {'size': '30', 'waist': 30, 'hip': 38, 'inseam': 30, 'length': 40},
+        {'size': '32', 'waist': 32, 'hip': 40, 'inseam': 30, 'length': 40.5},
+        {'size': '34', 'waist': 34, 'hip': 42, 'inseam': 31, 'length': 41},
+      ],
+      'Waist is measured around the natural waistline, hip around the widest part, inseam from crotch to ankle, and outseam length from waist to hem.',
+    ),
+    (
+      'kurta',
+      'Kurta / dress',
+      [
+        {'key': 'bust', 'label': 'Bust'},
+        {'key': 'waist', 'label': 'Waist'},
+        {'key': 'hip', 'label': 'Hip'},
+        {'key': 'length', 'label': 'Length'},
+      ],
+      [
+        {'size': 'S', 'bust': 34, 'waist': 30, 'hip': 38, 'length': 44},
+        {'size': 'M', 'bust': 36, 'waist': 32, 'hip': 40, 'length': 45},
+        {'size': 'L', 'bust': 38, 'waist': 34, 'hip': 42, 'length': 46},
+      ],
+      'Bust is measured around the fullest part, waist at the narrowest part, hip at the widest part, and length from shoulder to hem.',
+    ),
+    (
+      'kids',
+      'Kids costume',
+      [
+        {'key': 'height', 'label': 'Height (cm)'},
+        {'key': 'chest', 'label': 'Chest'},
+        {'key': 'waist', 'label': 'Waist'},
+      ],
+      [
+        {'size': '3-4Y', 'height': 104, 'chest': 22, 'waist': 21},
+        {'size': '5-6Y', 'height': 116, 'chest': 24, 'waist': 22},
+        {'size': '7-8Y', 'height': 128, 'chest': 26, 'waist': 23},
+      ],
+      'Use child height as the main reference. Chest and waist are measured around the fullest part while the child is standing straight.',
+    ),
   ];
 
   void _applySizeChartTemplate(String? templateId) {
@@ -1365,13 +2119,13 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
     return _MarqueeHeader(text: text);
   }
 
-  Widget _tableCell({required String value, required void Function(String) onChanged}) {
+  Widget _tableCell({
+    required String value,
+    required void Function(String) onChanged,
+  }) {
     return Padding(
       padding: const EdgeInsets.all(4),
-      child: _SizeChartTableCell(
-        value: value,
-        onChanged: onChanged,
-      ),
+      child: _SizeChartTableCell(value: value, onChanged: onChanged),
     );
   }
 
@@ -1388,21 +2142,33 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
 
   Widget _buildSizeChartTableSection() {
     return Column(
-      key: ValueKey('sizechart-${_sizeChartColumns.length}-${_sizeChartRows.length}-$_selectedSizeChartTemplateId'),
+      key: ValueKey(
+        'sizechart-${_sizeChartColumns.length}-${_sizeChartRows.length}-$_selectedSizeChartTemplateId',
+      ),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Size chart table',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF202223)),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF202223),
+          ),
         ),
         const SizedBox(height: 4),
         Row(
           children: [
-            const Text('Template:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            const Text(
+              'Template:',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                   borderRadius: BorderRadius.circular(8),
@@ -1413,16 +2179,33 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     isExpanded: true,
                     hint: Text(
                       _selectedSizeChartTemplateId != null
-                          ? (_sizeChartTemplates.where((t) => t.$1 == _selectedSizeChartTemplateId).firstOrNull?.$2 ?? 'Choose template')
+                          ? (_sizeChartTemplates
+                                    .where(
+                                      (t) =>
+                                          t.$1 == _selectedSizeChartTemplateId,
+                                    )
+                                    .firstOrNull
+                                    ?.$2 ??
+                                'Choose template')
                           : 'Choose template',
                       style: TextStyle(
                         fontSize: 13,
-                        color: _selectedSizeChartTemplateId != null ? const Color(0xFF1A1F36) : const Color(0xFF94A3B8),
+                        color: _selectedSizeChartTemplateId != null
+                            ? const Color(0xFF1A1F36)
+                            : const Color(0xFF94A3B8),
                       ),
                     ),
                     items: [
-                      const DropdownMenuItem<String>(value: '__clear__', child: Text('Clear')),
-                      ..._sizeChartTemplates.map((t) => DropdownMenuItem<String>(value: t.$1, child: Text(t.$2))),
+                      const DropdownMenuItem<String>(
+                        value: '__clear__',
+                        child: Text('Clear'),
+                      ),
+                      ..._sizeChartTemplates.map(
+                        (t) => DropdownMenuItem<String>(
+                          value: t.$1,
+                          child: Text(t.$2),
+                        ),
+                      ),
                     ],
                     onChanged: (v) {
                       if (v == null) return;
@@ -1436,11 +2219,20 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             OutlinedButton(
               onPressed: () {
                 setState(() {
-                  _selectedSizeChartTemplateId = null; // Clear so template select will apply
-                  _sizeChartRows = [..._sizeChartRows, {'size': ''}];
+                  _selectedSizeChartTemplateId =
+                      null; // Clear so template select will apply
+                  _sizeChartRows = [
+                    ..._sizeChartRows,
+                    {'size': ''},
+                  ];
                 });
               },
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
               child: const Text('Add row'),
             ),
           ],
@@ -1450,7 +2242,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
           spacing: 8,
           runSpacing: 8,
           children: [
-            const Text('Columns:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            const Text(
+              'Columns:',
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -1458,7 +2253,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: const Text('Size', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+              child: const Text(
+                'Size',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              ),
             ),
             ..._sizeChartColumns.map((col) {
               final key = col['key']!;
@@ -1471,14 +2269,20 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                       initialValue: col['label'] ?? '',
                       decoration: const InputDecoration(
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         border: OutlineInputBorder(),
                       ),
                       style: const TextStyle(fontSize: 12),
                       onChanged: (val) {
                         setState(() {
-                          final idx = _sizeChartColumns.indexWhere((c) => c['key'] == key);
-                          if (idx >= 0) _sizeChartColumns[idx] = {'key': key, 'label': val};
+                          final idx = _sizeChartColumns.indexWhere(
+                            (c) => c['key'] == key,
+                          );
+                          if (idx >= 0)
+                            _sizeChartColumns[idx] = {'key': key, 'label': val};
                         });
                       },
                     ),
@@ -1487,7 +2291,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     onTap: () {
                       setState(() {
                         _selectedSizeChartTemplateId = null;
-                        _sizeChartColumns = _sizeChartColumns.where((c) => c['key'] != key).toList();
+                        _sizeChartColumns = _sizeChartColumns
+                            .where((c) => c['key'] != key)
+                            .toList();
                         _sizeChartRows = _sizeChartRows.map((r) {
                           final m = Map<String, dynamic>.from(r);
                           m.remove(key);
@@ -1497,7 +2303,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     },
                     child: const Padding(
                       padding: EdgeInsets.only(left: 4),
-                      child: Icon(Icons.close, size: 16, color: Color(0xFF64748B)),
+                      child: Icon(
+                        Icons.close,
+                        size: 16,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ),
                 ],
@@ -1506,9 +2316,16 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             TextButton.icon(
               onPressed: () {
                 setState(() {
-                  _selectedSizeChartTemplateId = null; // Clear so template select will apply
+                  _selectedSizeChartTemplateId =
+                      null; // Clear so template select will apply
                   final k = 'col_${DateTime.now().millisecondsSinceEpoch}';
-                  _sizeChartColumns = [..._sizeChartColumns, {'key': k, 'label': 'Column ${_sizeChartColumns.length + 1}'}];
+                  _sizeChartColumns = [
+                    ..._sizeChartColumns,
+                    {
+                      'key': k,
+                      'label': 'Column ${_sizeChartColumns.length + 1}',
+                    },
+                  ];
                 });
               },
               icon: const Icon(Icons.add, size: 16),
@@ -1550,7 +2367,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                       decoration: const BoxDecoration(color: Color(0xFFF8FAFC)),
                       children: [
                         _tableHeaderCell('Size'),
-                        ..._sizeChartColumns.map((c) => _tableHeaderCell(c['label']?.toString() ?? '')),
+                        ..._sizeChartColumns.map(
+                          (c) => _tableHeaderCell(c['label']?.toString() ?? ''),
+                        ),
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: SizedBox.shrink(),
@@ -1562,7 +2381,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                       final row = entry.value;
                       return TableRow(
                         decoration: BoxDecoration(
-                          color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                          color: i.isEven
+                              ? Colors.white
+                              : const Color(0xFFF8FAFC),
                         ),
                         children: [
                           _tableCell(
@@ -1602,13 +2423,18 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
         const SizedBox(height: 16),
         const Text(
           'Measurement guidelines',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF202223)),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF202223),
+          ),
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: _sizeChartGuidelinesController,
           decoration: const InputDecoration(
-            hintText: 'Describe how to measure chest, shoulder, length, etc. This text is shown under the table on the product page.',
+            hintText:
+                'Describe how to measure chest, shoulder, length, etc. This text is shown under the table on the product page.',
             border: OutlineInputBorder(),
             alignLabelWithHint: true,
           ),
@@ -1652,8 +2478,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     prefixText: '₹ ',
                     border: OutlineInputBorder(),
                   ),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -1664,8 +2494,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     prefixText: '₹ ',
                     border: OutlineInputBorder(),
                   ),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                  ],
                 ),
               ],
             ),
@@ -1705,7 +2539,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                         });
                       },
                     ),
-                    const Text('This product has variants', style: TextStyle(fontSize: 13)),
+                    const Text(
+                      'This product has variants',
+                      style: TextStyle(fontSize: 13),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -1719,7 +2556,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     color: const Color(0xFFF8FAFC),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
-                      side: const BorderSide(color: Color(0xFFE2E8F0), style: BorderStyle.solid),
+                      side: const BorderSide(
+                        color: Color(0xFFE2E8F0),
+                        style: BorderStyle.solid,
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -1728,12 +2568,18 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                         children: [
                           const Text(
                             'Quick generate from colors & sizes',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           const Text(
                             'Enter comma separated values (e.g. Red, Blue and S, M, L)',
-                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Row(
@@ -1767,7 +2613,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                           OutlinedButton(
                             onPressed: _generateVariantsFromMatrix,
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                             ),
                             child: const Text('Generate variants'),
                           ),
@@ -1793,12 +2642,20 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Variant ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  Text(
+                                    'Variant ${i + 1}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   TextButton(
                                     onPressed: () => _removeVariant(v.id),
-                                    style: TextButton.styleFrom(foregroundColor: const Color(0xFFEF4444)),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: const Color(0xFFEF4444),
+                                    ),
                                     child: const Text('Remove'),
                                   ),
                                 ],
@@ -1806,39 +2663,58 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  const Text('Photo (optional)', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                  const Text(
+                                    'Photo (optional)',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
                                   const SizedBox(width: 12),
                                   if (v.imageUrl.isNotEmpty)
                                     Stack(
                                       clipBehavior: Clip.none,
                                       children: [
                                         ClipRRect(
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                           child: Image.network(
                                             v.imageUrl,
                                             width: 56,
                                             height: 56,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Container(
-                                              width: 56,
-                                              height: 56,
-                                              color: const Color(0xFFF1F5F9),
-                                              child: const Icon(Icons.broken_image, color: Color(0xFF94A3B8)),
-                                            ),
+                                            errorBuilder: (_, __, ___) =>
+                                                Container(
+                                                  width: 56,
+                                                  height: 56,
+                                                  color: const Color(
+                                                    0xFFF1F5F9,
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.broken_image,
+                                                    color: Color(0xFF94A3B8),
+                                                  ),
+                                                ),
                                           ),
                                         ),
                                         Positioned(
                                           top: -4,
                                           right: -4,
                                           child: GestureDetector(
-                                            onTap: () => _removeVariantImage(v.id),
+                                            onTap: () =>
+                                                _removeVariantImage(v.id),
                                             child: Container(
                                               padding: const EdgeInsets.all(4),
                                               decoration: const BoxDecoration(
                                                 color: Color(0xFFEF4444),
                                                 shape: BoxShape.circle,
                                               ),
-                                              child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                              child: const Icon(
+                                                Icons.close,
+                                                size: 12,
+                                                color: Colors.white,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1846,24 +2722,39 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     )
                                   else
                                     GestureDetector(
-                                      onTap: _uploadingVariantId != null ? null : () => _pickAndUploadVariantImage(v.id),
+                                      onTap: _uploadingVariantId != null
+                                          ? null
+                                          : () => _pickAndUploadVariantImage(
+                                              v.id,
+                                            ),
                                       child: Container(
                                         width: 56,
                                         height: 56,
                                         decoration: BoxDecoration(
                                           color: Colors.white,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
                                         ),
                                         child: _uploadingVariantId == v.id
                                             ? const Center(
                                                 child: SizedBox(
                                                   width: 20,
                                                   height: 20,
-                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
                                                 ),
                                               )
-                                            : const Icon(Icons.add_photo_alternate, size: 24, color: Color(0xFF94A3B8)),
+                                            : const Icon(
+                                                Icons.add_photo_alternate,
+                                                size: 24,
+                                                color: Color(0xFF94A3B8),
+                                              ),
                                       ),
                                     ),
                                 ],
@@ -1875,7 +2766,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.size,
                                       label: 'Size',
-                                      onChanged: (val) => _updateVariant(v.id, 'size', val),
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'size', val),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1883,7 +2775,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.color,
                                       label: 'Color',
-                                      onChanged: (val) => _updateVariant(v.id, 'color', val),
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'color', val),
                                     ),
                                   ),
                                 ],
@@ -1895,9 +2788,17 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.price,
                                       label: 'Price',
-                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                                      onChanged: (val) => _updateVariant(v.id, 'price', val),
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r'[\d.]'),
+                                        ),
+                                      ],
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'price', val),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1905,9 +2806,20 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.compareAtPrice,
                                       label: 'MRP',
-                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                                      onChanged: (val) => _updateVariant(v.id, 'compareAtPrice', val),
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r'[\d.]'),
+                                        ),
+                                      ],
+                                      onChanged: (val) => _updateVariant(
+                                        v.id,
+                                        'compareAtPrice',
+                                        val,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1916,8 +2828,14 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                       value: v.stockQuantity,
                                       label: 'Stock',
                                       keyboardType: TextInputType.number,
-                                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                      onChanged: (val) => _updateVariant(v.id, 'stockQuantity', val),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                      onChanged: (val) => _updateVariant(
+                                        v.id,
+                                        'stockQuantity',
+                                        val,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1929,7 +2847,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.material,
                                       label: 'Material',
-                                      onChanged: (val) => _updateVariant(v.id, 'material', val),
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'material', val),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1937,7 +2856,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.style,
                                       label: 'Style',
-                                      onChanged: (val) => _updateVariant(v.id, 'style', val),
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'style', val),
                                     ),
                                   ),
                                 ],
@@ -1949,15 +2869,24 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                                     child: _VariantTextField(
                                       value: v.sku,
                                       label: 'SKU',
-                                      onChanged: (val) => _updateVariant(v.id, 'sku', val),
+                                      onChanged: (val) =>
+                                          _updateVariant(v.id, 'sku', val),
                                     ),
                                   ),
                                   Flexible(
                                     child: CheckboxListTile(
-                                      title: const Text('Available', style: TextStyle(fontSize: 12)),
+                                      title: const Text(
+                                        'Available',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
                                       value: v.isAvailable,
-                                      onChanged: (val) => _updateVariant(v.id, 'isAvailable', val ?? true),
-                                      controlAffinity: ListTileControlAffinity.leading,
+                                      onChanged: (val) => _updateVariant(
+                                        v.id,
+                                        'isAvailable',
+                                        val ?? true,
+                                      ),
+                                      controlAffinity:
+                                          ListTileControlAffinity.leading,
                                       contentPadding: EdgeInsets.zero,
                                     ),
                                   ),
@@ -2057,11 +2986,16 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Status', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Status',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _isActive ? 'active' : 'draft',
-                  decoration: const InputDecoration(border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
                   items: const [
                     DropdownMenuItem(value: 'active', child: Text('Active')),
                     DropdownMenuItem(value: 'draft', child: Text('Draft')),
@@ -2085,7 +3019,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Organization', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Organization',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 4),
                 const Text(
                   'Category and filters for your product.',
@@ -2099,13 +3036,23 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                     border: OutlineInputBorder(),
                   ),
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('Select category')),
-                    ...categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))),
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text('Select category'),
+                    ),
+                    ...categories.map(
+                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _categoryId = v?.isEmpty ?? true ? null : v),
+                  onChanged: (v) => setState(
+                    () => _categoryId = v?.isEmpty ?? true ? null : v,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Gender *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                const Text(
+                  'Gender *',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
@@ -2119,7 +3066,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
                   }).toList(),
                 ),
                 const SizedBox(height: 16),
-                const Text('Age group *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                const Text(
+                  'Age group *',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
@@ -2158,12 +3108,16 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Inventory', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Inventory',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 12),
                 CheckboxListTile(
                   title: const Text('Track quantity'),
                   value: _trackInventory,
-                  onChanged: (v) => setState(() => _trackInventory = v ?? false),
+                  onChanged: (v) =>
+                      setState(() => _trackInventory = v ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
                 if (_trackInventory) ...[

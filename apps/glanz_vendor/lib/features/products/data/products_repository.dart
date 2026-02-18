@@ -26,11 +26,13 @@ class ProductsRepository {
     final rows = (res as List<dynamic>?) ?? [];
     return rows
         .whereType<Map<String, dynamic>>()
-        .map((r) => CategorySummary(
-              id: r['id'] as String,
-              name: r['name'] as String? ?? '',
-              slug: r['slug'] as String?,
-            ))
+        .map(
+          (r) => CategorySummary(
+            id: r['id'] as String,
+            name: r['name'] as String? ?? '',
+            slug: r['slug'] as String?,
+          ),
+        )
         .toList();
   }
 
@@ -42,18 +44,23 @@ class ProductsRepository {
     int limit = 20,
   }) async {
     // Count
-    final total = await _countProducts(search: search, isActive: isActive, categoryId: categoryId);
+    final total = await _countProducts(
+      search: search,
+      isActive: isActive,
+      categoryId: categoryId,
+    );
     final totalPages = total > 0 ? (total / limit).ceil() : 1;
 
     // Build filter query first – all filters before transforms
     var query = _client
         .from('products')
         .select('''
-          id, name, slug, primary_image_url, base_price, compare_at_price,
+          id, name, slug, primary_image_url, image_urls, base_price, compare_at_price,
           is_active, total_stock, track_inventory, low_stock_threshold,
           created_at, updated_at, category_id,
           category:categories(id, name, slug),
-          variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
+          variants:product_variants(id, stock_quantity, is_available, price, is_deleted),
+          colors:product_colors(id, color_name, product_color_images(image_url, sort_order))
         ''')
         .eq('vendor_id', _vendorId)
         .eq('is_deleted', false);
@@ -79,7 +86,8 @@ class ProductsRepository {
 
     // Filter out soft-deleted variants (same as web API)
     final products = rows.whereType<Map<String, dynamic>>().map((row) {
-      final variants = (row['variants'] as List<dynamic>?)
+      final variants =
+          (row['variants'] as List<dynamic>?)
               ?.whereType<Map<String, dynamic>>()
               .where((v) => v['is_deleted'] != true)
               .toList() ??
@@ -128,7 +136,9 @@ class ProductsRepository {
         .select('''
           *,
           category:categories(id, name, slug),
-          variants:product_variants(*)
+          variants:product_variants(*),
+          colors:product_colors(id, color_name, product_color_images(id, image_url, sort_order)),
+          sizes:product_sizes(id, size_name, sort_order)
         ''')
         .eq('id', productId)
         .eq('vendor_id', _vendorId)
@@ -137,7 +147,8 @@ class ProductsRepository {
 
     if (res == null) return null;
     final row = Map<String, dynamic>.from(res as Map);
-    final variants = (row['variants'] as List<dynamic>?)
+    final variants =
+        (row['variants'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .where((v) => v['is_deleted'] != true)
             .toList() ??
@@ -146,10 +157,20 @@ class ProductsRepository {
   }
 
   /// Update product (e.g. is_active, total_stock).
-  Future<ProductSummary?> updateProduct(String productId, Map<String, dynamic> updates) async {
+  Future<ProductSummary?> updateProduct(
+    String productId,
+    Map<String, dynamic> updates,
+  ) async {
+    // Extract colors/sizes for separate table handling
+    final colorsData = updates.remove('colors') as List<dynamic>?;
+    final sizesData = updates.remove('sizes') as List<dynamic>?;
+
     final res = await _client
         .from('products')
-        .update({...updates, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          ...updates,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
         .eq('id', productId)
         .eq('vendor_id', _vendorId)
         .select('''
@@ -161,9 +182,42 @@ class ProductsRepository {
         ''')
         .maybeSingle();
 
+    // Upsert colors
+    if (colorsData != null) {
+      // Delete existing colors and their images
+      final existingColors = await _client
+          .from('product_colors')
+          .select('id')
+          .eq('product_id', productId);
+      final existingColorIds =
+          (existingColors as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map((c) => c['id'] as String)
+              .toList() ??
+          [];
+      for (final cid in existingColorIds) {
+        await _client.from('product_color_images').delete().eq('color_id', cid);
+      }
+      if (existingColorIds.isNotEmpty) {
+        await _client
+            .from('product_colors')
+            .delete()
+            .eq('product_id', productId);
+      }
+      // Insert new colors
+      await _insertColors(productId, colorsData);
+    }
+
+    // Upsert sizes
+    if (sizesData != null) {
+      await _client.from('product_sizes').delete().eq('product_id', productId);
+      await _insertSizes(productId, sizesData);
+    }
+
     if (res == null) return null;
     final row = Map<String, dynamic>.from(res as Map);
-    final variants = (row['variants'] as List<dynamic>?)
+    final variants =
+        (row['variants'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .where((v) => v['is_deleted'] != true)
             .toList() ??
@@ -175,13 +229,19 @@ class ProductsRepository {
   Future<void> deleteProduct(String productId) async {
     await _client
         .from('products')
-        .update({'is_deleted': true, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          'is_deleted': true,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
         .eq('id', productId)
         .eq('vendor_id', _vendorId);
   }
 
   /// Add variant to product.
-  Future<ProductVariant> addVariant(String productId, Map<String, dynamic> variant) async {
+  Future<ProductVariant> addVariant(
+    String productId,
+    Map<String, dynamic> variant,
+  ) async {
     final res = await _client
         .from('product_variants')
         .insert({
@@ -204,7 +264,11 @@ class ProductsRepository {
   }
 
   /// Update variant.
-  Future<void> updateVariant(String productId, String variantId, Map<String, dynamic> updates) async {
+  Future<void> updateVariant(
+    String productId,
+    String variantId,
+    Map<String, dynamic> updates,
+  ) async {
     await _client
         .from('product_variants')
         .update(updates)
@@ -260,8 +324,12 @@ class ProductsRepository {
         .from('products')
         .select('slug')
         .eq('vendor_id', _vendorId)
-        .like('slug', '${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}%');
-    final slugs = (existingSlugs as List<dynamic>?)
+        .like(
+          'slug',
+          '${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}%',
+        );
+    final slugs =
+        (existingSlugs as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .map((r) => r['slug'] as String? ?? '')
             .where((s) => s.isNotEmpty)
@@ -270,10 +338,8 @@ class ProductsRepository {
     final slug = _generateSlug(name, slugs);
 
     final variants = data['variants'] as List<dynamic>?;
-    final variantMaps = variants
-            ?.whereType<Map<String, dynamic>>()
-            .toList() ??
-        [];
+    final variantMaps =
+        variants?.whereType<Map<String, dynamic>>().toList() ?? [];
     final totalStock = _calculateTotalStock(variantMaps);
 
     final productData = <String, dynamic>{
@@ -292,7 +358,8 @@ class ProductsRepository {
       'size_chart_url': (data['size_chart_url'] as String?)?.trim(),
       'size_chart_table': data['size_chart_table'],
       'size_chart_columns': data['size_chart_columns'],
-      'size_chart_guidelines': (data['size_chart_guidelines'] as String?)?.trim(),
+      'size_chart_guidelines': (data['size_chart_guidelines'] as String?)
+          ?.trim(),
       'gender': data['gender'] ?? [],
       'age_group': data['age_group'] ?? [],
       'tags': data['tags'] ?? [],
@@ -303,45 +370,61 @@ class ProductsRepository {
       'is_deleted': false,
       'meta_title': (data['meta_title'] as String?)?.trim(),
       'meta_description': (data['meta_description'] as String?)?.trim(),
+      'listing_mode': data['listing_mode'] ?? 'single',
+      'material': (data['material'] as String?)?.trim(),
+      'style': (data['style'] as String?)?.trim(),
     };
 
-    final res = await _client
-        .from('products')
-        .insert(productData)
-        .select('''
+    final res = await _client.from('products').insert(productData).select('''
           id, name, slug, primary_image_url, base_price, compare_at_price,
           is_active, total_stock, track_inventory, low_stock_threshold,
           created_at, updated_at, category_id,
           category:categories(id, name, slug),
           variants:product_variants(id, stock_quantity, is_available, price, is_deleted)
-        ''')
-        .single();
+        ''').single();
 
     final productId = res['id'] as String;
 
     if (variantMaps.isNotEmpty) {
       final basePriceVal = basePrice;
-      final variantRecords = variantMaps.map((v) => {
-            'product_id': productId,
-            'sku': v['sku'],
-            'name': v['name'] ?? 'Variant',
-            'size': v['size'],
-            'color': v['color'],
-            'style': v['style'],
-            'material': v['material'],
-            'price': (v['price'] as num?)?.toDouble() ?? basePriceVal,
-            'compare_at_price': v['compare_at_price'] != null
-                ? (v['compare_at_price'] as num).toDouble()
-                : null,
-            'stock_quantity': (v['stock_quantity'] as num?)?.toInt() ?? 0,
-            'is_available': v['is_available'] ?? true,
-            'image_url': v['image_url'],
-          }).toList();
+      final variantRecords = variantMaps
+          .map(
+            (v) => {
+              'product_id': productId,
+              'sku': v['sku'],
+              'name': v['name'] ?? 'Variant',
+              'size': v['size'],
+              'color': v['color'],
+              'style': v['style'],
+              'material': v['material'],
+              'price': (v['price'] as num?)?.toDouble() ?? basePriceVal,
+              'compare_at_price': v['compare_at_price'] != null
+                  ? (v['compare_at_price'] as num).toDouble()
+                  : null,
+              'stock_quantity': (v['stock_quantity'] as num?)?.toInt() ?? 0,
+              'is_available': v['is_available'] ?? true,
+              'image_url': v['image_url'],
+            },
+          )
+          .toList();
       await _client.from('product_variants').insert(variantRecords);
     }
 
+    // Insert colors
+    final colorsData = data['colors'] as List<dynamic>?;
+    if (colorsData != null && colorsData.isNotEmpty) {
+      await _insertColors(productId, colorsData);
+    }
+
+    // Insert sizes
+    final sizesData = data['sizes'] as List<dynamic>?;
+    if (sizesData != null && sizesData.isNotEmpty) {
+      await _insertSizes(productId, sizesData);
+    }
+
     final row = Map<String, dynamic>.from(res as Map);
-    final variantsRes = (row['variants'] as List<dynamic>?)
+    final variantsRes =
+        (row['variants'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .where((v) => v['is_deleted'] != true)
             .toList() ??
@@ -360,5 +443,62 @@ class ProductsRepository {
 
     final publicUrl = _client.storage.from('products').getPublicUrl(fileName);
     return publicUrl;
+  }
+
+  /// Insert color records with their images into product_colors and product_color_images.
+  Future<void> _insertColors(String productId, List<dynamic> colorsData) async {
+    for (var i = 0; i < colorsData.length; i++) {
+      final c = colorsData[i] as Map<String, dynamic>;
+      final colorName = (c['name'] as String?)?.trim() ?? '';
+      if (colorName.isEmpty) continue;
+      final colorSlug = colorName.toLowerCase().replaceAll(
+        RegExp(r'[^a-z0-9]+'),
+        '-',
+      );
+      final colorRes = await _client
+          .from('product_colors')
+          .insert({
+            'product_id': productId,
+            'color_name': colorName,
+            'color_slug': colorSlug,
+            'is_active': true,
+          })
+          .select('id')
+          .single();
+      final colorId = colorRes['id'] as String;
+      final images = c['images'] as List<dynamic>? ?? [];
+      if (images.isNotEmpty) {
+        final imageRecords = images
+            .asMap()
+            .entries
+            .map(
+              (entry) => {
+                'color_id': colorId,
+                'image_url': entry.value.toString(),
+                'sort_order': entry.key,
+              },
+            )
+            .toList();
+        await _client.from('product_color_images').insert(imageRecords);
+      }
+    }
+  }
+
+  /// Insert size records into product_sizes.
+  Future<void> _insertSizes(String productId, List<dynamic> sizesData) async {
+    final sizeRecords = <Map<String, dynamic>>[];
+    for (var i = 0; i < sizesData.length; i++) {
+      final s = sizesData[i] as Map<String, dynamic>;
+      final sizeName = (s['name'] as String?)?.trim() ?? '';
+      if (sizeName.isEmpty) continue;
+      sizeRecords.add({
+        'product_id': productId,
+        'size_name': sizeName,
+        'sort_order': i,
+      });
+    }
+    if (sizeRecords.isNotEmpty) {
+      await _client.from('product_sizes').insert(sizeRecords);
+    }
   }
 }
