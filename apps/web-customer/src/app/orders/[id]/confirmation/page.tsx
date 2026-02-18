@@ -421,7 +421,7 @@ export default function OrderConfirmationPage() {
                 {/* Actions */}
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                     <Link
-                        href="/account/orders"
+                        href="/orders"
                         className="flex-1 px-4 sm:px-6 py-3 sm:py-4 border-2 border-[#312e81] text-[#312e81] text-sm sm:text-base font-bold rounded-xl hover:bg-gray-50 transition-colors text-center flex items-center justify-center gap-2"
                     >
                         <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

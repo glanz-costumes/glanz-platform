@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { Home, Grid, ShoppingCart, Heart, User } from "lucide-react";
+import { Home, Grid, Package, Heart, User } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
 
 export function MobileBottomNav() {
     const pathname = usePathname();
     const { user } = useAuth();
-    const cartItemCount = useCartStore((state) => state.items.length);
     const wishlistItemCount = useWishlistStore((state) => state.items.length);
 
     const navItems = [
@@ -25,16 +24,15 @@ export function MobileBottomNav() {
             icon: Grid,
         },
         {
+            label: "Orders",
+            href: user ? "/orders" : "/login?redirect=/orders",
+            icon: Package,
+        },
+        {
             label: "Wishlist",
             href: "/wishlist",
             icon: Heart,
             badge: wishlistItemCount > 0 ? (wishlistItemCount > 9 ? "9+" : wishlistItemCount) : null,
-        },
-        {
-            label: "Cart",
-            href: "/cart",
-            icon: ShoppingCart,
-            badge: cartItemCount > 0 ? (cartItemCount > 9 ? "9+" : cartItemCount) : null,
         },
         {
             label: "Account",
@@ -58,7 +56,7 @@ export function MobileBottomNav() {
                         (item.href === "/" && pathname === "/") ||
                         (item.href === "/categories" && pathname?.startsWith("/categories")) ||
                         (item.href === "/wishlist" && pathname?.startsWith("/wishlist")) ||
-                        (item.href === "/cart" && pathname?.startsWith("/cart")) ||
+                        (item.href === "/orders" && pathname?.startsWith("/orders")) ||
                         (item.href === "/account" && pathname?.startsWith("/account"));
                     
                     const Icon = item.icon;
