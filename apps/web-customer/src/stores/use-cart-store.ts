@@ -250,6 +250,10 @@ export const useCartStore = create<CartState>()(
                                        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
                     }
 
+                    const stock = variant
+                        ? (variant.stock_quantity ?? variant.inventory_quantity ?? 0)
+                        : (product.total_stock ?? 0);
+
                     return {
                         id: dbItem.variant_id,
                         productId: dbItem.product_id,
@@ -268,11 +272,10 @@ export const useCartStore = create<CartState>()(
                         quantity: dbItem.quantity,
                         slug: product.slug,
                         synced: true,
-                        stock: variant
-                            ? (variant.stock_quantity ?? variant.inventory_quantity)
-                            : product.total_stock,
-                        // Product must be active. If variant exists, it must be available.
-                        isAvailable: product.is_active && (!variant || variant.is_available),
+                        stock: stock,
+                        // Product must be active. 
+                        // If variant exists, it's available if either the flag is true OR it has actual stock.
+                        isAvailable: product.is_active && (!variant || variant.is_available || stock > 0),
                     };
                 });
 
