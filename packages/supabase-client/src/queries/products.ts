@@ -224,6 +224,7 @@ export async function getProductBySlug(
 
         return { data, error: null };
     } catch (error) {
+        console.error("Unexpected error in getProductBySlug:", error);
         return {
             data: null,
             error: {
