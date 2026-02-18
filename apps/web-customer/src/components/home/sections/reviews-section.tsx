@@ -1,14 +1,76 @@
-import { createServerClient } from "@glanz/supabase-client";
-import { cookies } from "next/headers";
+"use client";
+
+import { createBrowserClient } from "@glanz/supabase-client";
+import { useState, useEffect, useRef } from "react";
 import { getTopReviews } from "@/services/home";
 import { ReviewCard } from "@/components/home/review-card";
 
-export async function ReviewsSection() {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
-    const topReviews = await getTopReviews(supabase, 6);
+export function ReviewsSection() {
+    const [reviews, setReviews] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [current, setCurrent] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
+    const scrollRef = useRef<HTMLDivElement>(null);
 
-    if (topReviews.length === 0) return null;
+    useEffect(() => {
+        async function fetchReviews() {
+            try {
+                const supabase = createBrowserClient();
+                const data = await getTopReviews(supabase, 6);
+                setReviews(data);
+            } catch (error) {
+                console.error("Error fetching reviews:", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+        fetchReviews();
+    }, []);
+
+    // Autoplay logic
+    useEffect(() => {
+        if (loading || reviews.length <= 1 || isPaused) return;
+
+        const interval = setInterval(() => {
+            const scrollContainer = scrollRef.current;
+            if (!scrollContainer || reviews.length <= 1) return;
+            
+            const nextIndex = (current + 1) % reviews.length;
+            const targetElement = scrollContainer.children[nextIndex] as HTMLElement;
+            
+            if (targetElement) {
+                targetElement.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                    inline: "center"
+                });
+                setCurrent(nextIndex);
+            }
+        }, 5000); // 5 second gap
+
+        return () => clearInterval(interval);
+    }, [loading, reviews.length, isPaused, current]);
+
+    // Track scroll position for manual swipes
+    useEffect(() => {
+        const scrollContainer = scrollRef.current;
+        if (!scrollContainer) return;
+
+        const handleScroll = () => {
+            const width = scrollContainer.offsetWidth;
+            const scrollLeft = scrollContainer.scrollLeft;
+            const index = Math.round(scrollLeft / width);
+            if (index !== current) {
+                setCurrent(index);
+            }
+        };
+
+        scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+        return () => scrollContainer.removeEventListener("scroll", handleScroll);
+    }, [current]);
+
+    if (loading) return <ReviewsSkeleton />;
+    if (reviews.length === 0) return null;
 
     return (
         <section className="py-6 sm:py-8 bg-gray-50/50">
@@ -22,10 +84,29 @@ export async function ReviewsSection() {
                     </p>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {topReviews.map((review: any) => (
+                {/* Desktop Grid Layout */}
+                <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
+                    {reviews.map((review: any) => (
                         <ReviewCard key={review.id} review={review} />
                     ))}
+                </div>
+
+                {/* Mobile Carousel Layout */}
+                <div 
+                    className="md:hidden"
+                    onTouchStart={() => setIsPaused(true)}
+                    onTouchEnd={() => setIsPaused(false)}
+                >
+                    <div 
+                        ref={scrollRef}
+                        className="flex overflow-x-auto gap-4 snap-x snap-mandatory no-scrollbar pb-6"
+                    >
+                        {reviews.map((review: any) => (
+                            <div key={review.id} className="min-w-[85%] w-[85%] snap-center">
+                                <ReviewCard review={review} />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>

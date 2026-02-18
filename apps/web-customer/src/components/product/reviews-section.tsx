@@ -22,6 +22,7 @@ interface Review {
 interface ReviewsSectionProps {
     reviews: Review[];
     productId: string;
+    totalReviews?: number;
 }
 
 interface GalleryItem {
@@ -30,19 +31,25 @@ interface GalleryItem {
     imageIndex: number;
 }
 
-export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
+import { getProductReviews } from "@/app/actions/review";
+
+export function ReviewsSection({ reviews: initialReviews, productId, totalReviews = 0 }: ReviewsSectionProps) {
+    const [reviews, setReviews] = useState<Review[]>(initialReviews);
     const [showAll, setShowAll] = useState(false);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
     
     // Gallery State
     const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
 
     // Calculate average rating
+    // Use the count from the product object if available, otherwise fallback to reviews array length
+    const effectiveTotalCount = totalReviews || reviews.length;
     const averageRating = reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 
-    // Count reviews by rating
+    // Count reviews by rating (this might be inaccurate if only showing 2, ideally we get this from the backend)
     const ratingCounts = [5, 4, 3, 2, 1].map((star) => reviews.filter((r) => r.rating === star).length);
 
-    const displayedReviews = showAll ? reviews : reviews.slice(0, 3);
+    const displayedReviews = showAll ? reviews : reviews.slice(0, 2);
     
     // Flatten all images into a gallery list with their context
     const galleryItems = useMemo(() => {
@@ -56,6 +63,30 @@ export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
         });
         return items;
     }, [reviews]);
+
+    const handleViewAll = async () => {
+        if (showAll) {
+            setShowAll(false);
+            return;
+        }
+
+        // If we only have initial 2 and there are more, fetch them
+        if (reviews.length <= 2 && effectiveTotalCount > 2) {
+            setIsLoadingMore(true);
+            try {
+                // Fetch the rest (starting from index 2)
+                const moreReviews = await getProductReviews(productId, 100, 2);
+                setReviews([...reviews, ...moreReviews]);
+                setShowAll(true);
+            } catch (error) {
+                console.error("Failed to load more reviews:", error);
+            } finally {
+                setIsLoadingMore(false);
+            }
+        } else {
+            setShowAll(true);
+        }
+    };
 
     const openGallery = (url: string) => {
         const index = galleryItems.findIndex(item => item.url === url);
@@ -131,7 +162,7 @@ export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
                     <div className="flex items-center gap-2 px-4 py-1.5 bg-green-50 rounded-full border border-green-100">
                         <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
                         <span className="text-xs font-black uppercase tracking-widest text-green-700">
-                            {reviews.length} Verified Reviews
+                            {effectiveTotalCount} Verified Reviews
                         </span>
                     </div>
                 </div>
@@ -205,14 +236,23 @@ export function ReviewsSection({ reviews, productId }: ReviewsSectionProps) {
                 )}
             </div>
 
-            {reviews.length > 3 && (
+            {(effectiveTotalCount > 2 || showAll) && (
                 <div className="flex justify-center pt-4">
                     <button
-                        onClick={() => setShowAll(!showAll)}
-                        className="group flex items-center gap-2 px-8 py-4 bg-white border border-gray-200 text-gray-700 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-neutral-50 hover:border-primary/30 hover:scale-[1.02] transition-all active:scale-95 shadow-sm"
+                        onClick={handleViewAll}
+                        disabled={isLoadingMore}
+                        className="group flex items-center gap-2 px-8 py-4 bg-white border border-gray-200 text-gray-700 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-neutral-50 hover:border-primary/30 hover:scale-[1.02] transition-all active:scale-95 shadow-sm disabled:opacity-50"
                     >
-                        {showAll ? "Show Less" : `View All ${reviews.length} Reviews`}
-                        <ChevronRight className={`w-4 h-4 transition-transform ${showAll ? "-rotate-90" : ""}`} />
+                        {isLoadingMore ? (
+                            "Loading..."
+                        ) : showAll ? (
+                            "Show Less"
+                        ) : (
+                            `View All ${effectiveTotalCount} Reviews`
+                        )}
+                        {!isLoadingMore && (
+                            <ChevronRight className={`w-4 h-4 transition-transform ${showAll ? "-rotate-90" : ""}`} />
+                        )}
                     </button>
                 </div>
             )}

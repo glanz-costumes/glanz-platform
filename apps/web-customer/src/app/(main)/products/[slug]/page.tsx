@@ -159,7 +159,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 return { data: null, error: e };
             }
         })(),
-        getProductReviews(product.id).catch((e: Error) => {
+        getProductReviews(product.id, 2).catch((e: Error) => {
             console.error("Error fetching reviews:", e);
             return [];
         }),
@@ -277,6 +277,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 categoryName={categoryName}
                 cartVariantIds={cartVariantIds}
                 reviews={reviews}
+                totalReviews={product.rating_count}
             />
             <div className="container mx-auto px-4 sm:px-6 max-w-7xl -mt-4 md:-mt-6">
                 <RecentlyViewedCarousel excludeSlug={slug} />
