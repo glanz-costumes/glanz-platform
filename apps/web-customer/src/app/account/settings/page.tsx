@@ -9,6 +9,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/protected-route";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { secureStorage } from "@/lib/secure-storage";
 
 function SettingsContent() {
     const router = useRouter();
@@ -30,7 +31,7 @@ function SettingsContent() {
                     setPromotionalEmails(settings.promotional_emails ?? true);
                 } else {
                     // Fallback to localStorage if API fails (optional)
-                    const savedSettings = localStorage.getItem("user_settings");
+                    const savedSettings = secureStorage.getItem("user_settings");
                     if (savedSettings) {
                         const settings = JSON.parse(savedSettings);
                         setEmailNotifications(settings.emailNotifications ?? true);
@@ -74,7 +75,7 @@ function SettingsContent() {
             }
 
             // Also keep localStorage updated for offline/redundancy (optional)
-            localStorage.setItem("user_settings", JSON.stringify({
+            secureStorage.setItem("user_settings", JSON.stringify({
                 emailNotifications,
                 smsNotifications,
                 promotionalEmails,

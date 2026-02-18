@@ -83,6 +83,10 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
             banners: transformedBanners,
             total: transformedBanners.length,
+        }, {
+            headers: {
+                "Cache-Control": "public, s-maxage=300, stale-while-revalidate=60",
+            }
         });
     } catch (error: any) {
         console.error("Banners API error:", error);

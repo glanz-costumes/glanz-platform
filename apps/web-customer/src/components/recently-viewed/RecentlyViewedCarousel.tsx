@@ -4,22 +4,22 @@ import { useEffect, useState, useRef } from "react";
 import { Product, ProductCard } from "@/components/product-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useScrollCarousel } from "@/hooks/use-scroll-carousel";
 
 const STORAGE_KEY = "recently_viewed_products";
 
 export function RecentlyViewedCarousel({ excludeSlug }: { excludeSlug?: string }) {
     const [products, setProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(false);
+    const { scrollContainerRef, canScrollLeft, canScrollRight, scroll } = useScrollCarousel({
+        deps: [products],
+    });
 
     useEffect(() => {
         try {
             const stored = localStorage.getItem(STORAGE_KEY);
             if (stored) {
                 let recentlyViewed: Product[] = JSON.parse(stored);
-                // Optionally exclude the current product
                 if (excludeSlug) {
                     recentlyViewed = recentlyViewed.filter((p) => p.slug !== excludeSlug);
                 }
@@ -31,44 +31,6 @@ export function RecentlyViewedCarousel({ excludeSlug }: { excludeSlug?: string }
             setIsLoading(false);
         }
     }, [excludeSlug]);
-
-    const checkScroll = () => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        setCanScrollLeft(container.scrollLeft > 0);
-        setCanScrollRight(Math.ceil(container.scrollLeft + container.clientWidth) < container.scrollWidth);
-    };
-
-    useEffect(() => {
-        const container = scrollContainerRef.current;
-        if (container) {
-            checkScroll();
-            container.addEventListener("scroll", checkScroll);
-            window.addEventListener("resize", checkScroll);
-            setTimeout(checkScroll, 100);
-        }
-        return () => {
-            if (container) {
-                container.removeEventListener("scroll", checkScroll);
-            }
-            window.removeEventListener("resize", checkScroll);
-        };
-    }, [products]);
-
-    const scroll = (direction: "left" | "right") => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        const scrollAmount = 300;
-        const targetScroll =
-            direction === "left" ? container.scrollLeft - scrollAmount : container.scrollLeft + scrollAmount;
-
-        container.scrollTo({
-            left: targetScroll,
-            behavior: "smooth",
-        });
-    };
 
     if (isLoading) {
         return (

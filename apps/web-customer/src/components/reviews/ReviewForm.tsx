@@ -170,7 +170,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                             placeholder="Review Title (e.g. Amazing Quality, Perfect Fit)"
                             required
                             maxLength={50}
-                            className="w-full rounded-xl border border-gray-100 px-4 py-3 text-sm placeholder:text-gray-400 bg-neutral-50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all font-medium"
+                            className="w-full rounded-xl border border-gray-100 px-4 py-3 text-base sm:text-sm placeholder:text-gray-400 bg-neutral-50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all font-medium"
                         />
                         <textarea
                             value={comment}
@@ -178,7 +178,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                             placeholder="Tell us what you liked or disliked about the product..."
                             rows={4}
                             maxLength={1000}
-                            className="w-full rounded-xl border border-gray-100 px-4 py-3 text-sm placeholder:text-gray-400 bg-neutral-50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all resize-none font-medium"
+                            className="w-full rounded-xl border border-gray-100 px-4 py-3 text-base sm:text-sm placeholder:text-gray-400 bg-neutral-50 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all resize-none font-medium"
                         />
                     </div>
 

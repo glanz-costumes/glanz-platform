@@ -116,6 +116,10 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
             categories: transformedCategories,
             total: transformedCategories.length,
+        }, {
+            headers: {
+                "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
+            }
         });
     } catch (error: any) {
         console.error("Categories API error:", error);

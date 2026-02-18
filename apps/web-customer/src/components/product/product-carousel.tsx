@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { Product, ProductCard } from "@/components/product-card";
+import { useScrollCarousel } from "@/hooks/use-scroll-carousel";
 
 interface ProductCarouselProps {
     title: string;
@@ -12,50 +13,9 @@ interface ProductCarouselProps {
 }
 
 export function ProductCarousel({ title, products, viewAllLink, hideActions = false }: ProductCarouselProps) {
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(false);
-
-    const checkScroll = () => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        // Use a small tolerance for float arithmetic
-        setCanScrollLeft(container.scrollLeft > 0);
-        setCanScrollRight(Math.ceil(container.scrollLeft + container.clientWidth) < container.scrollWidth);
-    };
-
-    useEffect(() => {
-        const container = scrollContainerRef.current;
-        if (container) {
-            checkScroll();
-            container.addEventListener("scroll", checkScroll);
-            window.addEventListener("resize", checkScroll);
-
-            // Initial check with slight delay to ensure rendering
-            setTimeout(checkScroll, 100);
-        }
-        return () => {
-            if (container) {
-                container.removeEventListener("scroll", checkScroll);
-            }
-            window.removeEventListener("resize", checkScroll);
-        };
-    }, [products]);
-
-    const scroll = (direction: "left" | "right") => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        const scrollAmount = 300; // Approx one card width
-        const targetScroll =
-            direction === "left" ? container.scrollLeft - scrollAmount : container.scrollLeft + scrollAmount;
-
-        container.scrollTo({
-            left: targetScroll,
-            behavior: "smooth",
-        });
-    };
+    const { scrollContainerRef, canScrollLeft, canScrollRight, scroll } = useScrollCarousel({
+        deps: [products],
+    });
 
     return (
         <div className="space-y-3 md:space-y-4 relative">

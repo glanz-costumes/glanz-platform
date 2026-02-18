@@ -27,14 +27,14 @@ export function ProductGridSkeleton() {
         <section className="py-2 sm:py-4">
             <div className="container mx-auto px-4 sm:px-6">
                 <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-10">
-                    <div className="h-8 sm:h-16 w-64 sm:w-96 bg-gray-100 animate-pulse rounded-lg" />
-                    <div className="h-4 w-32 bg-gray-50 animate-pulse rounded-lg mt-1" />
+                    <div className="h-8 sm:h-16 w-64 sm:w-96 bg-gray-100 shimmer-premium rounded-xl" />
+                    <div className="h-4 w-32 bg-gray-50 shimmer-premium rounded-lg mt-1" />
                 </div>
                 
                 <div className="px-4 sm:px-0">
                     <div className="flex gap-3 sm:gap-6 overflow-hidden pb-4 sm:pb-8">
                         {[1, 2, 3].map((i) => (
-                            <div key={i} className="min-w-[42%] w-[42%] sm:min-w-[240px] sm:w-[240px] aspect-[3/4] bg-gray-50 animate-pulse rounded-2xl shrink-0" />
+                            <div key={i} className="min-w-[42%] w-[42%] sm:min-w-[240px] sm:w-[240px] aspect-[3/4] bg-gray-50 shimmer-premium rounded-2xl shrink-0" />
                         ))}
                     </div>
                 </div>

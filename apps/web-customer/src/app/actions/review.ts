@@ -2,6 +2,9 @@
 
 import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
+import { logger } from "@/lib/logger";
+import { ReviewSchema } from "@/lib/validations/zod-schemas";
+import { sanitizeHtml } from "@/lib/validations/sanitization";
 
 export async function submitReview(formData: FormData) {
     const orderId = formData.get("orderId") as string;
@@ -11,13 +14,26 @@ export async function submitReview(formData: FormData) {
     const comment = formData.get("comment") as string | null;
     const images = formData.get("images") ? JSON.parse(formData.get("images") as string) : [];
 
-    // Validation
-    if (!orderId) {
-        return { error: "Review must be linked to a verified purchase (Order ID missing)." };
+    // Validation using Zod
+    const validationResult = ReviewSchema.safeParse({
+        orderId,
+        productId,
+        rating,
+        title,
+        comment,
+        images: images.length > 0 ? images : undefined
+    });
+
+    if (!validationResult.success) {
+        logger.warn("Invalid review submission attempt", {
+            errors: validationResult.error.issues,
+            orderId,
+            productId
+        });
+        return { error: "Invalid review data. Please check your inputs." };
     }
-    if (!productId) {
-        return { error: "Missing product information." };
-    }
+
+    const validatedData = validationResult.data;
 
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
@@ -59,12 +75,12 @@ export async function submitReview(formData: FormData) {
             is_approved: true, // Auto-approve for verified purchasers
         };
 
-        if (rating !== undefined) reviewData.rating = rating;
-        if (title !== null) reviewData.title = title;
-        if (comment !== null) reviewData.comment = comment;
-        if (images.length > 0) reviewData.images = images;
+        if (validatedData.rating !== undefined) reviewData.rating = validatedData.rating;
+        if (validatedData.title) reviewData.title = sanitizeHtml(validatedData.title);
+        if (validatedData.comment) reviewData.comment = sanitizeHtml(validatedData.comment);
+        if (validatedData.images && validatedData.images.length > 0) reviewData.images = validatedData.images;
 
-        console.log("DEBUG: Review submission payload:", JSON.stringify(reviewData, null, 2));
+        logger.info("Review submission initiated", { orderId: validatedData.orderId, productId: validatedData.productId });
 
         const { error } = await supabase.from("reviews").upsert(
             reviewData,
@@ -72,7 +88,7 @@ export async function submitReview(formData: FormData) {
         );
 
         if (error) {
-            console.error("Review submission error:", error);
+            logger.error("Review submission database error", error as any);
             if (error.code === '42501') {
                 return { error: "Security violation. You might not have permission to review this or it was already reviewed." };
             }
@@ -81,7 +97,7 @@ export async function submitReview(formData: FormData) {
 
         return { success: true };
     } catch (err) {
-        console.error("Unexpected error submitting review:", err);
+        logger.error("Unexpected error submitting review", err as Error);
         return { error: "An unexpected error occurred." };
     }
 }
@@ -104,7 +120,7 @@ export async function getReviewsForOrder(orderId: string) {
         .eq("customer_id", user.id);
 
     if (error) {
-        console.error("Error fetching reviews:", error);
+        logger.error("Error fetching reviews for order", error as any);
         return { data: [] };
     }
 
@@ -137,7 +153,7 @@ export async function getProductReviews(productId: string) {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error("Error fetching product reviews:", error);
+        logger.error("Error fetching product reviews", error as any);
         return [];
     }
 

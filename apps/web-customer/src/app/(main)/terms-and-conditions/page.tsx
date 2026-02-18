@@ -9,6 +9,9 @@ export const metadata: Metadata = {
     title: "Terms and Conditions | Glanz Costumes",
     description:
         "Read our terms and conditions for using Glanz Costumes website and services. Understand your rights and responsibilities when shopping with us.",
+    alternates: {
+        canonical: "/terms-and-conditions",
+    },
 };
 
 export default function TermsAndConditionsPage() {

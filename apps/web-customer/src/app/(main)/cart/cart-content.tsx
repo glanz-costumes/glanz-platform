@@ -116,12 +116,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
     // Load more handler
     const loadMore = useCallback(() => {
         if (isLoadingMore || !hasMore) return;
-        setIsLoadingMore(true);
-        // Simulate network delay for better UX feel or just set immediately
-        setTimeout(() => {
-            setPage((p) => p + 1);
-            setIsLoadingMore(false);
-        }, 300);
+        setPage((p) => p + 1);
     }, [hasMore, isLoadingMore]);
 
     // Intersection Observer
@@ -250,9 +245,9 @@ export default function CartContent({ initialItems }: CartContentProps) {
     const shipping = (subtotal > 1999 || subtotal === 0) ? 0 : 99;
     const total = subtotal + shipping;
 
-    if (!isInitialized || (isLoading && storeItems.length === 0)) {
+    if (!isInitialized) {
         return (
-            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10 animate-pulse">
+            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
                 {/* Header Skeleton */}
                 <div className="mb-6 sm:mb-8">
                     <div className="h-8 sm:h-10 bg-gray-200 rounded w-48 sm:w-64 mb-2"></div>
@@ -405,9 +400,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 </div>
 
                                 <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
-                                    {group.items.map((item, itemIndex) => {
-                                        const isFirstGroup = vendorGroups.indexOf(group) === 0;
-                                        const isAboveFold = isFirstGroup && itemIndex < 3;
+                                    {group.items.map((item) => {
                                         return (
                                         <div
                                             key={item.id}
@@ -418,21 +411,15 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                 href={`/products/${item.slug}`}
                                                 className="relative w-20 h-28 sm:w-28 sm:h-36 md:w-32 md:h-40 shrink-0 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200/50"
                                             >
-                                                {item.image ? (
                                                     <Image
-                                                        src={item.image}
+                                                        src={item.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
                                                         alt={item.name}
                                                         fill
                                                         sizes="128px"
                                                         className="object-cover transition-transform duration-700 hover:scale-110"
-                                                        priority={isAboveFold}
-                                                        loading={isAboveFold ? "eager" : "lazy"}
+                                                        priority={true}
+                                                        loading="eager"
                                                     />
-                                                ) : (
-                                                    <div className="w-full h-full bg-neutral-100 flex items-center justify-center">
-                                                        <div className="w-6 h-6 rounded-full bg-primary/10 animate-pulse" />
-                                                    </div>
-                                                )}
                                             </Link>
 
                                             {/* Details */}
@@ -445,6 +432,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); confirmDelete(item.id); }}
                                                             className="cursor-pointer text-red-500/60 hover:text-red-600 transition-colors p-1 -mt-1 -mr-1 shrink-0"
+                                                            aria-label={`Remove ${item.name} from cart`}
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                         </button>
@@ -467,15 +455,17 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, -1); }}
                                                             className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            aria-label="Decrease quantity"
                                                         >
                                                             <Minus className="w-3 h-3" />
                                                         </button>
-                                                        <span className="w-6 sm:w-8 text-center text-[10px] sm:text-xs font-black text-gray-900 border-x border-gray-50 h-full flex items-center justify-center">
+                                                        <span className="w-6 sm:w-8 text-center text-[10px] sm:text-xs font-black text-gray-900 border-x border-gray-50 h-full flex items-center justify-center" aria-live="polite">
                                                             {item.quantity}
                                                         </span>
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, 1); }}
                                                             className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            aria-label="Increase quantity"
                                                         >
                                                             <Plus className="w-3 h-3" />
                                                         </button>

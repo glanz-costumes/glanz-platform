@@ -42,7 +42,7 @@ export function VendorCard({ vendor }: VendorCardProps) {
                         {vendor.rating_average!.toFixed(1)} <Star size={10} fill="currentColor" />
                     </div>
                     {(vendor.rating_count ?? 0) > 0 && (
-                        <span className="text-[9px] text-gray-400">({vendor.rating_count})</span>
+                        <span className="text-[9px] text-gray-500">({vendor.rating_count})</span>
                     )}
                 </div>
             )}

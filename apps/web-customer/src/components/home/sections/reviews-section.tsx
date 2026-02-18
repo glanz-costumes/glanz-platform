@@ -37,13 +37,13 @@ export function ReviewsSkeleton() {
         <section className="py-6 sm:py-8 bg-gray-50/50">
             <div className="container mx-auto px-4">
                 <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-10">
-                    <div className="h-10 sm:h-16 w-64 sm:w-96 bg-gray-200 animate-pulse rounded-lg" />
-                    <div className="h-4 w-48 bg-gray-100 animate-pulse rounded-lg mt-3" />
+                    <div className="h-10 sm:h-16 w-64 sm:w-96 bg-gray-200 shimmer-premium rounded-xl" />
+                    <div className="h-4 w-48 bg-gray-100 shimmer-premium rounded-lg mt-3" />
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-48 bg-white rounded-2xl animate-pulse border border-gray-100 shadow-sm" />
+                        <div key={i} className="h-48 bg-white rounded-2xl shimmer-premium border border-gray-100 shadow-sm" />
                     ))}
                 </div>
             </div>

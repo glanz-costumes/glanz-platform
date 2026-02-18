@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Filter, ArrowLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { queryKeys } from "@/lib/query-keys";
 
 // Lazy load heavy components
 const ProductCard = dynamic(() => import("@/components/product-card").then(mod => mod.ProductCard), {
@@ -74,8 +75,8 @@ export function ProductListing({
 
     // Helper function to refetch products when filters/sort change
     const refetchProducts = async () => {
-        await queryClient.invalidateQueries({ queryKey: ["products"] });
-        await queryClient.refetchQueries({ queryKey: ["products"] });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+        await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
     };
 
     // Initialize filter sync (URL <-> Store) and get hydration state
@@ -91,8 +92,7 @@ export function ProductListing({
         isError,
         refetch,
     } = useInfiniteQuery({
-        queryKey: [
-            "products",
+        queryKey: queryKeys.products.list({
             selectedCategories,
             selectedGenders,
             selectedAgeGroups,
@@ -102,7 +102,7 @@ export function ProductListing({
             showDeals,
             searchQuery,
             vendorId,
-        ],
+        }),
         queryFn: async ({ pageParam = null }) => {
             const params = new URLSearchParams();
             params.set("limit", PRODUCTS_PER_PAGE.toString());

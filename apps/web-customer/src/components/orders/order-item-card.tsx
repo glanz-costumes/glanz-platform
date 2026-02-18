@@ -138,7 +138,7 @@ export function OrderItemCard({ orderId, item }: OrderItemCardProps) {
                             </div>
                             <div>
                                 <p className="font-black text-[10px] sm:text-xs uppercase tracking-widest text-gray-900 mb-0.5 sm:mb-1 leading-none">{statusDetails.title}</p>
-                                <p className="text-[9px] sm:text-[10px] font-medium text-gray-400 leading-relaxed uppercase tracking-wider">{statusDetails.description}</p>
+                                <p className="text-[9px] sm:text-[10px] font-medium text-gray-500 leading-relaxed uppercase tracking-wider">{statusDetails.description}</p>
                             </div>
                         </div>
                     </div>

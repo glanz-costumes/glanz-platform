@@ -46,27 +46,34 @@ export default async function WishlistPage() {
         const colorId = dbItem.product_color_id;
         
         // Resolve image: color-specific > primary > first image_url
-        let resolvedImage = product.primary_image_url || product.image_urls?.[0];
+        const currentColor = colorId && product.product_colors
+            ? product.product_colors.find((c: any) => c.id === colorId)
+            : null;
+            
+        const firstColorWithImage = !currentColor && product.product_colors
+            ? product.product_colors.find((c: any) => c.product_color_images && c.product_color_images.length > 0)
+            : null;
+
+        const resolvedImage = currentColor?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url ||
+                             firstColorWithImage?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url ||
+                             product.primary_image_url || 
+                             product.image_urls?.[0] || 
+                             "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
         
-        if (colorId && product.product_colors) {
-            const colorData = product.product_colors.find(
-                (c: any) => c.id === colorId
-            );
-            if (colorData?.product_color_images?.length > 0) {
-                resolvedImage = colorData.product_color_images
-                    .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url;
-            }
-        }
-        
+        const colorName = colorId && product.product_colors
+            ? (product as any).product_colors.find((c: any) => c.id === colorId)?.color_name
+            : undefined;
+
         return {
-            id: dbItem.product_id,
+            id: `${dbItem.product_id}-${colorId || "default"}`,
             productId: dbItem.product_id,
             name: product.name,
             price: product.base_price,
             originalPrice: product.compare_at_price,
-            image: resolvedImage || "",
+            image: resolvedImage || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
             slug: product.slug,
             colorId: colorId || undefined,
+            colorName: colorName,
             inStock: product.total_stock > 0,
             synced: true,
         };
