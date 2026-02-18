@@ -76,6 +76,10 @@ export function AuthSync({ children }: AuthSyncProps) {
             console.log("[AuthSync] Password recovery initiated");
             break;
 
+          case "INITIAL_SESSION" as any:
+            // Handled explicitly during initializeAuth, no-op here to clear console warning
+            break;
+
           default:
             console.log("[AuthSync] Unhandled auth event:", event);
         }

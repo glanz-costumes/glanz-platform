@@ -138,9 +138,8 @@ export async function middleware(request: NextRequest) {
     // or to refresh the session for Server Components
     if (isProtectedRoute || isAuthRoute || pathname === "/") {
         // Get the current user session
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
+        const { data: authData } = await supabase.auth.getUser();
+        const user = authData?.user;
 
         // Protected routes: redirect unauthenticated users to login
         if (isProtectedRoute && !user) {

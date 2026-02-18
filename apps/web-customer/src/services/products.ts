@@ -292,7 +292,7 @@ export async function getRelatedProducts(
     const filterParts = [];
     
     if (product.category_id) filterParts.push(`category_id.eq.${product.category_id}`);
-    if (product.gender && product.gender.length > 0) filterParts.push(`gender.overlaps.{${product.gender.join(",")}}`);
+    if (Array.isArray(product.gender) && product.gender.length > 0) filterParts.push(`gender.overlaps.{${product.gender.join(",")}}`);
     
     if (filterParts.length > 0) {
         combinedQuery = combinedQuery.or(filterParts.join(","));
