@@ -8,7 +8,6 @@ interface OrderPageProps {
     params: Promise<{ id: string }>;
 }
 
-export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params }: OrderPageProps) {
     const { id } = await params;
@@ -21,8 +20,8 @@ export default async function OrderPage({ params }: OrderPageProps) {
         const cookieStore = await cookies();
         const supabase = createServerClient(cookieStore);
 
-        const { data: authData } = await supabase.auth.getUser();
-        const user = authData?.user;
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
 
         if (!user) {
             redirect(`/login?redirect=/orders/${id}`);

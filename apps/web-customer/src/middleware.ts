@@ -134,12 +134,12 @@ export async function middleware(request: NextRequest) {
     const isProtectedRoute = matchesRoute(pathname, protectedRoutes);
     const isAuthRoute = matchesRoute(pathname, authRoutes);
 
-    // Only fetch user if we are on a route that actually needs it for redirection logic
+    // Only fetch session if we are on a route that actually needs it for redirection logic
     // or to refresh the session for Server Components
     if (isProtectedRoute || isAuthRoute || pathname === "/") {
         // Get the current user session
-        const { data: authData } = await supabase.auth.getUser();
-        const user = authData?.user;
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
 
         // Protected routes: redirect unauthenticated users to login
         if (isProtectedRoute && !user) {
