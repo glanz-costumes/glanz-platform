@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { secureStorage } from "@/lib/secure-storage";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface ProductSuggestion {
     id: string;
@@ -273,11 +275,14 @@ function SearchPageContent() {
                     !isLoadingSuggestions &&
                     productSuggestions.length === 0 &&
                     categorySuggestions.length === 0 && (
-                        <div className="text-center py-12 max-w-4xl mx-auto">
-                            <p className="text-gray-500 text-sm mb-1.5">
-                                No results found for &ldquo;{searchQuery}&rdquo;
-                            </p>
-                            <p className="text-gray-400 text-xs">Try a different search term</p>
+                        <div className="py-12">
+                            <EmptyState
+                                title="No results found"
+                                description={`We couldn't find anything matching "${searchQuery}". Try using more general keywords or check for spelling errors.`}
+                                icon={Search}
+                                actionLabel="View All Products"
+                                actionHref="/products"
+                            />
                         </div>
                     )}
 

@@ -143,9 +143,9 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
 
     // Check if user has any variants in cart (server-side)
     let cartVariantIds: string[] = [];
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData?.user;
+    
     if (user && variants.length > 0) {
         const variantIds = variants.map((v) => v.id);
         const { data: cartItems } = await supabase

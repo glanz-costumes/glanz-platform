@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@/providers/query-provider";
 import { AuthSync } from "@/components/auth-sync";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { WebVitals } from "@/components/web-vitals";
+import { AppProviders } from "@/providers/app-providers";
 
 const poppins = Poppins({
     variable: "--font-poppins",
@@ -67,7 +68,9 @@ export default function RootLayout({
                                 Skip to main content
                             </a>
                             <main id="main-content" className="min-h-screen">
-                                {children}
+                                <AppProviders>
+                                    {children}
+                                </AppProviders>
                             </main>
                             <Toaster
                                 position="top-right"
