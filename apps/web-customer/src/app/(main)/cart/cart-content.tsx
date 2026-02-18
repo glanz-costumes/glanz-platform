@@ -9,6 +9,7 @@ import { useCartStore, CartItem } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
 import { useState, useRef, useEffect, useCallback, useMemo, Fragment } from "react";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CartContentProps {
     initialItems?: CartItem[];
@@ -298,32 +299,13 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
     if (storeItems.length === 0) {
         return (
-            <div className="min-h-[60vh] flex flex-col items-center justify-center p-4 sm:p-6 text-center">
-                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 sm:mb-6">
-                    <svg
-                        className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                        />
-                    </svg>
-                </div>
-                <h1 className="text-[clamp(1.5rem,5vw,3rem)] font-black font-playfair-custom text-gray-900 mb-2 leading-tight">Your cart is empty</h1>
-                <p className="text-xs sm:text-sm md:text-base text-gray-500 mb-6 sm:mb-8 max-w-[280px] sm:max-w-sm">
-                    {"Looks like you haven't added anything to your cart yet."}
-                </p>
-                <Link
-                    href="/"
-                    className="px-6 sm:px-8 py-2.5 sm:py-3 bg-primary text-white font-bold text-base sm:text-lg rounded-lg shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all"
-                >
-                    Start Shopping
-                </Link>
+            <div className="container mx-auto px-4 sm:px-6 py-20">
+                <EmptyState
+                    title="Your cart is empty"
+                    description="Looks like you haven't added anything to your cart yet. Explore our collection and find something you love."
+                    actionLabel="Start Shopping"
+                    actionHref="/products"
+                />
             </div>
         );
     }

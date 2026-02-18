@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { useWishlistStore, type WishlistItem } from "@/stores/use-wishlist-store";
-import { Loader2 } from "lucide-react";
+import { Loader2, Heart } from "lucide-react";
 import { ProductGridSkeleton } from "@/components/product/product-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface WishlistContentProps {
     initialItems: WishlistItem[];
@@ -152,32 +153,14 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                 </div>
 
                 {items.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 sm:py-20 bg-white rounded-2xl sm:rounded-[2rem] border border-gray-100 shadow-sm">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 bg-neutral-50 rounded-full flex items-center justify-center mb-6 sm:mb-8">
-                            <svg
-                                className="w-6 h-6 sm:w-8 sm:h-8 text-gray-200"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                                />
-                            </svg>
-                        </div>
-                        <h2 className="text-[clamp(1.5rem,5vw,3rem)] font-black font-playfair-custom text-gray-900 mb-2 leading-tight">Your wishlist is empty</h2>
-                        <p className="text-xs sm:text-sm md:text-base text-gray-500 mb-6 sm:mb-8 max-w-md text-center px-4">
-                            Explore our collection and add your favorite items to your wishlist to save them for later.
-                        </p>
-                        <Link
-                            href="/products"
-                            className="px-6 sm:px-8 py-2.5 sm:py-3 bg-primary text-white font-bold text-base sm:text-lg rounded-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
-                        >
-                            Start Shopping
-                        </Link>
+                    <div className="bg-white rounded-2xl sm:rounded-[2rem] border border-gray-100 shadow-sm py-12">
+                        <EmptyState
+                            title="Your wishlist is empty"
+                            description="Explore our collection and add your favorite items to your wishlist to save them for later."
+                            icon={Heart}
+                            actionLabel="Start Shopping"
+                            actionHref="/products"
+                        />
                     </div>
                 ) : (
                     <>
