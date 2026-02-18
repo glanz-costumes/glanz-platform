@@ -125,11 +125,11 @@ export async function getReviewsForOrder(orderId: string) {
     return { data };
 }
 
-export async function getProductReviews(productId: string) {
+export async function getProductReviews(productId: string, limit?: number, offset: number = 0) {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    const { data: reviews, error } = await supabase
+    let query = supabase
         .from("reviews")
         .select(
             `
@@ -150,12 +150,20 @@ export async function getProductReviews(productId: string) {
         .eq("is_approved", true)
         .order("created_at", { ascending: false });
 
+    if (limit) {
+        query = query.range(offset, offset + limit - 1);
+    }
+
+    const { data: reviews, error } = await query;
+
     if (error) {
         logger.error("Error fetching product reviews", error as any);
         return [];
     }
 
-    // Map the nested user data to match the UI expectations if needed
-    // The UI expects review.user.full_name
-    return reviews || [];
+    // Map the nested user data to match the UI expectations (object instead of array)
+    return (reviews || []).map((review: any) => ({
+        ...review,
+        user: Array.isArray(review.user) ? review.user[0] : review.user
+    }));
 }

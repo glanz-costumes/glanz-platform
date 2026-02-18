@@ -35,6 +35,7 @@ interface ProductDetailsContentProps {
     cartVariantIds?: string[];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     reviews?: any[];
+    totalReviews?: number;
 }
 
 export function ProductDetailsContent({
@@ -47,6 +48,7 @@ export function ProductDetailsContent({
     categoryName,
     cartVariantIds = [],
     reviews = [],
+    totalReviews = 0,
 }: ProductDetailsContentProps) {
     const router = useRouter();
     const { user, isLoading: isAuthLoading } = useAuth();
@@ -633,7 +635,7 @@ export function ProductDetailsContent({
                 <div className="mt-6 md:mt-8 space-y-6 md:space-y-8">
                     {/* Reviews Section */}
                     <section id="reviews" className="scroll-mt-32 max-w-4xl mx-auto w-full">
-                        <ReviewsSection reviews={reviews} productId={product.id} />
+                        <ReviewsSection reviews={reviews} productId={product.id} totalReviews={totalReviews} />
                     </section>
 
                     {/* Carousels */}
