@@ -1,4 +1,4 @@
-package com.example.glanz_vendor
+package com.supportta.glanz_vendor
 
 import android.content.Intent
 import android.net.Uri
@@ -10,7 +10,7 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
 
-    private val channel = "com.example.glanz_vendor/open_file"
+    private val channel = "com.supportta.glanz_vendor/open_file"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
