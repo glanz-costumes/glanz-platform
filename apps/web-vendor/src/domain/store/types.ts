@@ -10,6 +10,7 @@ export interface VendorProfile {
     description: string | null;
     logo_url: string | null;
     banner_url: string | null;
+    banner_video_url?: string | null;
     business_name: string | null;
     gst_number: string | null;
     pan_number: string | null;

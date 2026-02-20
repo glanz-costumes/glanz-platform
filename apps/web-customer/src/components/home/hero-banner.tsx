@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 
 export interface HeroBannerData {
     id: string;
-    image: string;
+    image?: string | null;
     mobileImage?: string;
     title: string;
     subtitle?: string;
     ctaText?: string | null;
     ctaLink?: string;
     badge?: string;
+    video?: string;
 }
 
 interface HeroBannerProps {
@@ -96,40 +97,61 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                     onTouchEnd={onTouchEnd}
                 >
                     <div className="relative w-full h-full">
-                        {displayBanners.map((banner, index) => (
-                            <div
-                                key={banner.id}
-                                className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-                                    index === current ? "opacity-100 z-0" : "opacity-0 z-0"
-                                }`}
-                            >
-                                <div className="absolute inset-0">
-                                    <Image
-                                        src={banner.mobileImage || banner.image}
-                                        alt={banner.title}
-                                        fill
-                                        className="object-cover object-center"
-                                        priority={index === 0}
-                                        sizes="100vw"
-                                        quality={90}
-                                    />
+                        {displayBanners.map((banner, index) => {
+                            const slideContent = (
+                                <div
+                                    key={banner.id}
+                                    className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                                        index === current ? "opacity-100 z-0" : "opacity-0 z-0"
+                                    }`}
+                                >
+                                    <div className="absolute inset-0">
+                                        {banner.video ? (
+                                            <video
+                                                src={banner.video}
+                                                className="w-full h-full object-cover"
+                                                autoPlay
+                                                muted
+                                                loop
+                                                playsInline
+                                            />
+                                        ) : banner.image || banner.mobileImage ? (
+                                            <Image
+                                                src={banner.mobileImage || banner.image || ""}
+                                                alt={banner.title || ""}
+                                                fill
+                                                className="object-cover"
+                                                priority={index === 0}
+                                                sizes="100vw"
+                                                quality={90}
+                                            />
+                                        ) : (
+                                            <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black" />
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+
+                            return banner.ctaLink ? (
+                                <Link key={banner.id} href={banner.ctaLink}>
+                                    {slideContent}
+                                </Link>
+                            ) : slideContent;
+                        })}
                         <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent pointer-events-none z-10" />
-                        <div className="absolute inset-x-0 bottom-0 flex items-end z-20">
+                        <div className="absolute inset-x-0 bottom-0 flex items-end z-20 pointer-events-none">
                             <div className="p-6 w-full flex justify-between items-end">
                                 <div className="flex-1">
-                                    <h1 className="text-white font-black text-2xl leading-tight mb-4 drop-shadow-lg font-playfair-custom tracking-tight">
-                                        {currentBanner.title}
-                                    </h1>
+                                    {currentBanner.title && (
+                                        <h1 className="text-white font-black text-2xl leading-tight mb-4 drop-shadow-lg font-playfair-custom tracking-tight">
+                                            {currentBanner.title}
+                                        </h1>
+                                    )}
                                     {currentBanner.ctaText && (
-                                        <Link href={currentBanner.ctaLink || "/products"} className="inline-block">
-                                            <div className="flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.15em] shadow-xl active:scale-95 transition-all">
-                                                {currentBanner.ctaText}
-                                                <ArrowRight size={10} strokeWidth={3} />
-                                            </div>
-                                        </Link>
+                                        <div className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.15em] shadow-xl active:scale-95 transition-all pointer-events-auto">
+                                            {currentBanner.ctaText}
+                                            <ArrowRight size={10} strokeWidth={3} />
+                                        </div>
                                     )}
                                 </div>
 
@@ -158,27 +180,48 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
                 >
-                    {displayBanners.map((banner, index) => (
-                        <div
-                            key={banner.id}
-                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                                index === current ? "opacity-100 z-10" : "opacity-0 z-0"
-                            }`}
-                        >
-                            <Image
-                                src={banner.image}
-                                alt={banner.title}
-                                fill
-                                className="object-cover object-center"
-                                priority={index === 0}
-                                sizes="100vw"
-                                quality={95}
-                            />
-                            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/20 to-transparent" />
-                        </div>
-                    ))}
+                    {displayBanners.map((banner, index) => {
+                        const slideContent = (
+                            <div
+                                key={banner.id}
+                                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                                    index === current ? "opacity-100 z-10" : "opacity-0 z-0"
+                                }`}
+                            >
+                                {banner.video ? (
+                                    <video
+                                        src={banner.video}
+                                        className="w-full h-full object-cover"
+                                        autoPlay
+                                        muted
+                                        loop
+                                        playsInline
+                                    />
+                                ) : banner.image ? (
+                                    <Image
+                                        src={banner.image}
+                                        alt={banner.title || ""}
+                                        fill
+                                        className="object-cover"
+                                        priority={index === 0}
+                                        sizes="100vw"
+                                        quality={95}
+                                    />
+                                ) : (
+                                    <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black" />
+                                )}
+                                <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/20 to-transparent" />
+                            </div>
+                        );
+
+                        return banner.ctaLink ? (
+                            <Link key={banner.id} href={banner.ctaLink}>
+                                {slideContent}
+                            </Link>
+                        ) : slideContent;
+                    })}
  
-                    <div className="relative z-20 h-full max-w-7xl mx-auto px-16 xl:px-24 flex items-center">
+                    <div className="relative z-20 h-full max-w-7xl mx-auto px-16 xl:px-24 flex items-center pointer-events-none">
                         <div className="max-w-xl space-y-8">
                             {currentBanner.badge && (
                                 <div className="inline-block bg-white text-black px-5 py-2 text-xs font-black tracking-[0.2em] uppercase rounded-full shadow-xl">
@@ -187,9 +230,11 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             )}
  
                             <div className="space-y-6">
-                                <h1 className="text-4xl lg:text-4xl xl:text-5xl font-black leading-[1.05] text-white drop-shadow-2xl font-playfair-custom tracking-tight">
-                                    {currentBanner.title}
-                                </h1>
+                                {currentBanner.title && (
+                                    <h1 className="text-4xl lg:text-4xl xl:text-5xl font-black leading-[1.05] text-white drop-shadow-2xl font-playfair-custom tracking-tight">
+                                        {currentBanner.title}
+                                    </h1>
+                                )}
  
                                 {currentBanner.subtitle && (
                                     <p className="text-lg xl:text-xl text-white/90 font-medium max-w-lg drop-shadow-lg leading-relaxed">
@@ -199,14 +244,14 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             </div>
  
                             {currentBanner.ctaText && (
-                                <div className="pt-4">
-                                    <Link href={currentBanner.ctaLink || "/products"}>
+                                <div className="pt-4 pointer-events-auto">
+                                    <div className="inline-block">
                                         <Button
                                             className="h-12 px-8 rounded-full bg-white text-black font-black text-sm shadow-xl hover:bg-gray-50 hover:scale-105 active:scale-95 transition-all duration-300 border-0 uppercase tracking-[0.15em]"
                                         >
                                             {currentBanner.ctaText || "Shop now"}
                                         </Button>
-                                    </Link>
+                                    </div>
                                 </div>
                             )}
                         </div>

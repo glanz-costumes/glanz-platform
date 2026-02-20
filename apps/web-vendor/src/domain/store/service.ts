@@ -9,7 +9,7 @@ import { generateStoreSlug } from "./utils";
 
 /** Keys allowed in vendor update (must match DB columns). Include owner_name after running migration 20260206000001_add_owner_name_to_vendors.sql */
 const VENDOR_UPDATE_KEYS: (keyof VendorProfile)[] = [
-    "store_name", "owner_name", "description", "logo_url", "banner_url",
+    "store_name", "owner_name", "description", "logo_url", "banner_url", "banner_video_url",
     "business_name", "gst_number", "pan_number", "email", "phone", "alternate_phone",
     "address_line1", "address_line2", "city", "state", "pincode", "country",
     "bank_account_number", "bank_ifsc_code", "bank_account_holder_name", "bank_name", "bank_upi",
@@ -162,6 +162,7 @@ export class StoreService {
 
         const { error: uploadError } = await supabase.storage.from("vendors").upload(filePath, file, {
             upsert: true,
+            contentType: file.type,
         });
 
         if (uploadError) throw uploadError;
@@ -184,6 +185,29 @@ export class StoreService {
 
         const { error: uploadError } = await supabase.storage.from("vendors").upload(filePath, file, {
             upsert: true,
+            contentType: file.type,
+        });
+
+        if (uploadError) throw uploadError;
+
+        const {
+            data: { publicUrl },
+        } = supabase.storage.from("vendors").getPublicUrl(filePath);
+
+        return publicUrl;
+    }
+    /**
+     * Upload banner video
+     */
+    static async uploadBannerVideo(vendorId: string, file: File): Promise<string> {
+        const supabase = createBrowserClient();
+        const fileExt = file.name.split(".").pop();
+        const fileName = `${vendorId}/banner_video.${fileExt}`;
+        const filePath = `${fileName}`;
+
+        const { error: uploadError } = await supabase.storage.from("vendors").upload(filePath, file, {
+            upsert: true,
+            contentType: file.type,
         });
 
         if (uploadError) throw uploadError;

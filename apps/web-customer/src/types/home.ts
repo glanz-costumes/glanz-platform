@@ -10,6 +10,7 @@ import type { ProductWithVariants } from "./product";
 export interface BannerRow {
     id: string;
     image_url: string;
+    video_url?: string | null;
     mobile_image_url?: string | null;
     title?: string | null;
     subtitle?: string | null;
