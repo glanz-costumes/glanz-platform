@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../theme/app_theme.dart';
 import '../../features/cart/controllers/cart_controller.dart';
 import '../../features/cart/views/cart_screen.dart';
 import '../../features/wishlist/controllers/wishlist_controller.dart';
@@ -61,7 +62,7 @@ class ScaffoldWithNavBar extends ConsumerWidget {
                           style: GoogleFonts.playfairDisplay(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF111827),
+                            color: AppTheme.secondaryColor,
                             letterSpacing: -0.3,
                           ),
                         ),
