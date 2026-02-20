@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/controllers/auth_controller.dart';
 
@@ -306,10 +307,100 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
             ),
+
+            const SizedBox(height: 20),
+
+            // Delete Account section
+            _buildSectionCard(
+              title: 'Danger Zone',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Once you delete your account, there is no going back. Please be certain.',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: _showDeleteAccountDialog,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side: const BorderSide(color: Colors.red),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Delete Account',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  void _showDeleteAccountDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account?'),
+        content: const Text(
+          'To protect your data, account deletion must be requested via email or our support channel. This process will permanently remove all your personal data and order history (except where retention is required by law).\n\nWould you like to send the request now?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _launchDeletionEmail();
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Request Deletion'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _launchDeletionEmail() async {
+    const email = 'support@glanzcostumes.com';
+    const subject = 'Account Deletion Request';
+    final body =
+        'I would like to request the permanent deletion of my account for the email: ${_emailCtrl.text}.';
+    final url =
+        'mailto:$email?subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}';
+
+    final uri = Uri.parse(url);
+    // ignore: deprecated_member_use
+    if (await canLaunchUrl(uri)) {
+      // ignore: deprecated_member_use
+      await launchUrl(uri);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not open email client. Please email support@glanzcostumes.com',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildSectionCard({required String title, required Widget child}) {

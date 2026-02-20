@@ -1,4 +1,4 @@
-package com.supportta.glanz_customer
+package com.supportta.glanz
 
 import io.flutter.embedding.android.FlutterActivity
 
