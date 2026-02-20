@@ -17,6 +17,7 @@ export async function getVendorBySlug(supabase: ReturnType<typeof createServerCl
             description,
             logo_url,
             banner_url,
+            banner_video_url,
             rating_average,
             rating_count,
             city,

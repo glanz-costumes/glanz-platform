@@ -40,7 +40,16 @@ export default async function VendorPage({ params }: VendorPageProps) {
             <div className="bg-white border-b border-gray-100">
                 {/* 1) Banner - Lifestyle Style */}
                 <div className="relative h-48 sm:h-64 md:h-80 w-full bg-gray-100 overflow-hidden">
-                    {vendor.banner_url ? (
+                    {vendor.banner_video_url ? (
+                        <video
+                            src={vendor.banner_video_url}
+                            className="w-full h-full object-cover"
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                        />
+                    ) : vendor.banner_url ? (
                         <Image
                             src={vendor.banner_url}
                             alt={vendor.store_name}

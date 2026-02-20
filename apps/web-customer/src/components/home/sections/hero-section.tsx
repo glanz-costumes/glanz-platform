@@ -24,8 +24,9 @@ export async function HeroSection() {
             id: b.id,
             image: b.image_url,
             mobileImage: b.mobile_image_url || undefined,
-            title: b.title || "Premium Costumes",
+            title: b.title || "",
             subtitle: b.subtitle || undefined,
+            video: b.video_url || undefined,
             ctaText: b.button_text,
             ctaLink,
         };

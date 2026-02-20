@@ -9,7 +9,8 @@ interface Banner {
   id: string;
   title: string;
   subtitle: string | null;
-  image_url: string;
+  image_url: string | null;
+  video_url: string | null;
   link_type: "category" | "product" | "vendor" | "external" | "none";
   link_url: string | null;
   category_id: string | null;
@@ -38,7 +39,7 @@ export default function BannersPage() {
       const supabase = createBrowserClient();
       const { data, error } = await supabase
         .from("banners")
-        .select("id, title, subtitle, image_url, mobile_image_url, link_type, link_url, category_id, product_id, vendor_id, button_text, position, is_active, starts_at, ends_at, created_by, created_at, updated_at")
+        .select("id, title, subtitle, image_url, video_url, mobile_image_url, link_type, link_url, category_id, product_id, vendor_id, button_text, position, is_active, starts_at, ends_at, created_by, created_at, updated_at")
         .order("position", { ascending: true });
 
       if (error) throw error;
@@ -214,14 +215,26 @@ export default function BannersPage() {
                 opacity: banner.is_active ? 1 : 0.7,
               }}
             >
-              {/* Thumbnail */}
-              <div className="w-full md:w-48 h-28 rounded-lg overflow-hidden flex-shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={banner.image_url}
-                  alt={banner.title}
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-full md:w-48 h-28 rounded-lg overflow-hidden flex-shrink-0 bg-black flex items-center justify-center">
+                {banner.image_url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={banner.image_url}
+                    alt={banner.title || "Banner"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : banner.video_url ? (
+                  <video
+                    src={banner.video_url}
+                    className="w-full h-full object-cover"
+                    muted
+                    loop
+                    playsInline
+                    autoPlay
+                  />
+                ) : (
+                  <div className="text-[var(--admin-text-muted)] text-xs">No media</div>
+                )}
               </div>
 
               {/* Content */}
