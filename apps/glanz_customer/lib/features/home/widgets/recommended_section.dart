@@ -6,6 +6,14 @@ import '../../products/data/recently_viewed_service.dart';
 import '../../products/widgets/product_grid_section.dart';
 import '../models/home_models.dart';
 
+/// Provider that fetches the user's recently viewed products from local storage.
+final recentlyViewedHomeProvider = FutureProvider<List<ProductWithVariants>>((
+  ref,
+) async {
+  final products = await RecentlyViewedService.getRecentlyViewed();
+  return products;
+});
+
 /// Provider that fetches recommended products based on recently viewed categories.
 final recommendedProductsProvider = FutureProvider<List<ProductWithVariants>>((
   ref,
@@ -52,7 +60,7 @@ final recommendedProductsProvider = FutureProvider<List<ProductWithVariants>>((
   }
 });
 
-/// "Recommended for You" section on the home screen.
+/// "Picked For You" section on the home screen.
 class RecommendedSection extends ConsumerWidget {
   const RecommendedSection({super.key});
 

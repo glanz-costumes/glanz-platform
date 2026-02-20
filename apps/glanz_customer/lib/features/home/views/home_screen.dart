@@ -9,7 +9,6 @@ import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
 import '../widgets/bulk_order_section.dart';
 import '../widgets/category_icons_row.dart';
-import '../widgets/featured_vendors_section.dart';
 import '../widgets/final_cta_section.dart';
 import '../widgets/gender_highlight_card.dart';
 import '../widgets/hero_carousel.dart';
@@ -192,6 +191,24 @@ class _HomeContent extends ConsumerWidget {
                     .toList(),
               ),
             ),
+          // Recently Viewed (matches website position 3.5)
+          Consumer(
+            builder: (context, ref, _) {
+              final recentlyViewed = ref.watch(recentlyViewedHomeProvider);
+              return recentlyViewed.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (products) {
+                  if (products.isEmpty) return const SizedBox.shrink();
+                  return _SectionSpacing(
+                    title: 'Recently Viewed',
+                    subtitle: 'Continue your shopping journey',
+                    child: ProductGridSection(products: products),
+                  );
+                },
+              );
+            },
+          ),
           if (data.featuredProducts.isNotEmpty)
             _SectionSpacing(
               title: 'Featured Products',
@@ -238,24 +255,23 @@ class _HomeContent extends ConsumerWidget {
               subtitle: 'Real experiences from our community',
               child: _ReviewsList(reviews: data.topReviews),
             ),
-          if (data.featuredVendors.isNotEmpty)
-            _SectionSpacing(
-              title: 'Featured Vendors',
-              subtitle: 'Trusted sellers on our platform',
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.grey.shade50.withValues(alpha: 0.5),
-                  Colors.white,
-                ],
-              ),
-              child: FeaturedVendorsSection(vendors: data.featuredVendors),
-            ),
-          _SectionSpacing(
-            title: 'Recommended for You',
-            subtitle: 'Based on your browsing',
-            child: const RecommendedSection(),
+
+          Consumer(
+            builder: (context, ref, _) {
+              final recommended = ref.watch(recommendedProductsProvider);
+              return recommended.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (products) {
+                  if (products.isEmpty) return const SizedBox.shrink();
+                  return _SectionSpacing(
+                    title: 'Picked For You',
+                    subtitle: 'Based on your browsing history',
+                    child: ProductGridSection(products: products),
+                  );
+                },
+              );
+            },
           ),
           const BulkOrderSection(),
           const TrustBadges(),
@@ -513,104 +529,141 @@ class _HomeLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Banner Skeleton
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: ImageSkeleton(height: 180, borderRadius: 24),
           ),
 
           // Category Icons Skeleton
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: SizedBox(
-              height: 100,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: 5,
-                itemBuilder: (context, index) => const Padding(
-                  padding: EdgeInsets.only(right: 20),
-                  child: Column(
-                    children: [
-                      CircleSkeleton(size: 56),
-                      SizedBox(height: 8),
-                      TextSkeleton(width: 40, height: 12),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: SizedBox(height: 100, child: _CategoryRowSkeleton()),
           ),
 
-          // Category Cards Skeleton
+          // Shop by Category Header
+          _SectionHeaderSkeleton(),
+
+          // Gender Row Skeleton
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 0.8,
-              ),
-              itemCount: 2,
-              itemBuilder: (context, index) =>
-                  const ImageSkeleton(borderRadius: 16),
-            ),
+            padding: EdgeInsets.fromLTRB(16, 20, 16, 20),
+            child: _GenderRowSkeleton(),
           ),
 
-          const SizedBox(height: 32),
+          // Sections match HomeContent order
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
 
-          // Product Row Skeleton
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextSkeleton(width: 150, height: 20),
-                TextSkeleton(width: 60, height: 14),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 280,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: 3,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: SizedBox(
-                  width: 180,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Expanded(child: ImageSkeleton(borderRadius: 12)),
-                      const SizedBox(height: 12),
-                      const TextSkeleton(width: 140, height: 16),
-                      const SizedBox(height: 8),
-                      const TextSkeleton(width: 80, height: 14),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const TextSkeleton(width: 60, height: 18),
-                          CircleSkeleton(size: 32),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
+
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionHeaderSkeleton extends StatelessWidget {
+  const _SectionHeaderSkeleton({this.hasSubtitle = false});
+  final bool hasSubtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        children: [
+          const TextSkeleton(width: 180, height: 24),
+          if (hasSubtitle) ...[
+            const SizedBox(height: 8),
+            const TextSkeleton(width: 120, height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryRowSkeleton extends StatelessWidget {
+  const _CategoryRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 20),
+        child: Column(
+          children: [
+            ImageSkeleton(width: 56, height: 56, borderRadius: 16),
+            SizedBox(height: 8),
+            TextSkeleton(width: 40, height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderRowSkeleton extends StatelessWidget {
+  const _GenderRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+        SizedBox(width: 10),
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+        SizedBox(width: 10),
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+      ],
+    );
+  }
+}
+
+class _ProductRowSkeleton extends StatelessWidget {
+  const _ProductRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = screenWidth * 0.42;
+    return SizedBox(
+      height: cardWidth * 1.85,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 3,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        itemBuilder: (context, index) => SizedBox(
+          width: cardWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AspectRatio(
+                aspectRatio: 3 / 4,
+                child: ImageSkeleton(borderRadius: 12),
+              ),
+              const SizedBox(height: 12),
+              const TextSkeleton(width: 100, height: 14),
+              const SizedBox(height: 8),
+              const TextSkeleton(width: 60, height: 14),
+            ],
+          ),
+        ),
       ),
     );
   }

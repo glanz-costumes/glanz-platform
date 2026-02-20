@@ -19,6 +19,10 @@ class ProductColorImage {
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {'image_url': imageUrl, 'sort_order': sortOrder};
+  }
 }
 
 /// A color option for a product with its associated images.
@@ -55,6 +59,15 @@ class ProductColor {
       colorSlug: json['color_slug'] as String? ?? '',
       images: images,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'color_name': colorName,
+      'color_slug': colorSlug,
+      'product_color_images': images.map((i) => i.toJson()).toList(),
+    };
   }
 }
 
@@ -326,6 +339,7 @@ class ProductWithVariants {
       'categories': category?.toJson(),
       'description': description,
       'product_variants': variants.map((v) => v.toJson()).toList(),
+      'product_colors': productColors.map((c) => c.toJson()).toList(),
       'vendor_id': vendorId,
       'vendors': vendorName != null ? {'store_name': vendorName} : null,
       'size_chart_url': sizeChartUrl,
