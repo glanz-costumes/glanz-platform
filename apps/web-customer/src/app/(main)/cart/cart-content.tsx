@@ -9,6 +9,7 @@ import { useCartStore, CartItem } from "@/stores/use-cart-store";
 import { formatPrice } from "@/lib/formatters";
 import { useState, useRef, useEffect, useCallback, useMemo, Fragment } from "react";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface CartContentProps {
     initialItems?: CartItem[];
@@ -116,12 +117,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
     // Load more handler
     const loadMore = useCallback(() => {
         if (isLoadingMore || !hasMore) return;
-        setIsLoadingMore(true);
-        // Simulate network delay for better UX feel or just set immediately
-        setTimeout(() => {
-            setPage((p) => p + 1);
-            setIsLoadingMore(false);
-        }, 300);
+        setPage((p) => p + 1);
     }, [hasMore, isLoadingMore]);
 
     // Intersection Observer
@@ -250,9 +246,9 @@ export default function CartContent({ initialItems }: CartContentProps) {
     const shipping = (subtotal > 1999 || subtotal === 0) ? 0 : 99;
     const total = subtotal + shipping;
 
-    if (!isInitialized || (isLoading && storeItems.length === 0)) {
+    if (!isInitialized) {
         return (
-            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10 animate-pulse">
+            <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-10">
                 {/* Header Skeleton */}
                 <div className="mb-6 sm:mb-8">
                     <div className="h-8 sm:h-10 bg-gray-200 rounded w-48 sm:w-64 mb-2"></div>
@@ -303,32 +299,13 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
     if (storeItems.length === 0) {
         return (
-            <div className="min-h-[60vh] flex flex-col items-center justify-center p-4 sm:p-6 text-center">
-                <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full flex items-center justify-center mb-4 sm:mb-6">
-                    <svg
-                        className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                        />
-                    </svg>
-                </div>
-                <h1 className="text-[clamp(1.5rem,5vw,3rem)] font-black font-playfair-custom text-gray-900 mb-2 leading-tight">Your cart is empty</h1>
-                <p className="text-xs sm:text-sm md:text-base text-gray-500 mb-6 sm:mb-8 max-w-[280px] sm:max-w-sm">
-                    {"Looks like you haven't added anything to your cart yet."}
-                </p>
-                <Link
-                    href="/"
-                    className="px-6 sm:px-8 py-2.5 sm:py-3 bg-primary text-white font-bold text-base sm:text-lg rounded-lg shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all"
-                >
-                    Start Shopping
-                </Link>
+            <div className="container mx-auto px-4 sm:px-6 py-20">
+                <EmptyState
+                    title="Your cart is empty"
+                    description="Looks like you haven't added anything to your cart yet. Explore our collection and find something you love."
+                    actionLabel="Start Shopping"
+                    actionHref="/products"
+                />
             </div>
         );
     }
@@ -405,9 +382,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 </div>
 
                                 <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
-                                    {group.items.map((item, itemIndex) => {
-                                        const isFirstGroup = vendorGroups.indexOf(group) === 0;
-                                        const isAboveFold = isFirstGroup && itemIndex < 3;
+                                    {group.items.map((item) => {
                                         return (
                                         <div
                                             key={item.id}
@@ -418,21 +393,15 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                 href={`/products/${item.slug}`}
                                                 className="relative w-20 h-28 sm:w-28 sm:h-36 md:w-32 md:h-40 shrink-0 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200/50"
                                             >
-                                                {item.image ? (
                                                     <Image
-                                                        src={item.image}
+                                                        src={item.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
                                                         alt={item.name}
                                                         fill
                                                         sizes="128px"
                                                         className="object-cover transition-transform duration-700 hover:scale-110"
-                                                        priority={isAboveFold}
-                                                        loading={isAboveFold ? "eager" : "lazy"}
+                                                        priority={true}
+                                                        loading="eager"
                                                     />
-                                                ) : (
-                                                    <div className="w-full h-full bg-neutral-100 flex items-center justify-center">
-                                                        <div className="w-6 h-6 rounded-full bg-primary/10 animate-pulse" />
-                                                    </div>
-                                                )}
                                             </Link>
 
                                             {/* Details */}
@@ -445,6 +414,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); confirmDelete(item.id); }}
                                                             className="cursor-pointer text-red-500/60 hover:text-red-600 transition-colors p-1 -mt-1 -mr-1 shrink-0"
+                                                            aria-label={`Remove ${item.name} from cart`}
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                         </button>
@@ -467,15 +437,17 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, -1); }}
                                                             className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            aria-label="Decrease quantity"
                                                         >
                                                             <Minus className="w-3 h-3" />
                                                         </button>
-                                                        <span className="w-6 sm:w-8 text-center text-[10px] sm:text-xs font-black text-gray-900 border-x border-gray-50 h-full flex items-center justify-center">
+                                                        <span className="w-6 sm:w-8 text-center text-[10px] sm:text-xs font-black text-gray-900 border-x border-gray-50 h-full flex items-center justify-center" aria-live="polite">
                                                             {item.quantity}
                                                         </span>
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, 1); }}
                                                             className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            aria-label="Increase quantity"
                                                         >
                                                             <Plus className="w-3 h-3" />
                                                         </button>

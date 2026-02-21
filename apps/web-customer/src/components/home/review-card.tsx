@@ -51,7 +51,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
                         {review.users?.full_name || "Verified Customer"}
                     </h4>
                     {review.products && (
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-medium">
+                        <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">
                             Purchased: {review.products.name}
                         </p>
                     )}

@@ -1,18 +1,21 @@
 import type { Product, ProductVariant, Vendor } from "@glanz/supabase-client";
 
 export function buildProductSchema(product: Product, vendor: Vendor | null, variants: ProductVariant[], url: string) {
-    const prices = variants.length ? variants.map((v) => v.price) : [product.base_price];
+    const prices = variants.length 
+        ? variants.map((v) => v.price).filter(p => typeof p === 'number' && !isNaN(p)) 
+        : [product.base_price].filter(p => typeof p === 'number' && !isNaN(p));
 
-    const low = Math.min(...prices);
-    const high = Math.max(...prices);
+    const low = prices.length ? Math.min(...prices) : 0;
+    const high = prices.length ? Math.max(...prices) : 0;
+    const stockCount = typeof product.total_stock === 'number' ? product.total_stock : 0;
 
     return {
         "@context": "https://schema.org",
         "@type": "Product",
         "@id": url,
-        name: product.name,
-        description: product.meta_description || product.description,
-        image: product.image_urls,
+        name: product.name || "Product",
+        description: product.meta_description || product.description || "",
+        image: Array.isArray(product.image_urls) ? product.image_urls : [],
         sku: product.id,
         brand: {
             "@type": "Brand",
@@ -23,7 +26,7 @@ export function buildProductSchema(product: Product, vendor: Vendor | null, vari
             priceCurrency: "INR",
             lowPrice: low.toFixed(2),
             highPrice: high.toFixed(2),
-            availability: product.total_stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            availability: stockCount > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             seller: {
                 "@type": "Organization",
                 name: vendor?.store_name || "Glanz Costumes",

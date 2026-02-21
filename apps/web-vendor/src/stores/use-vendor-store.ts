@@ -19,6 +19,7 @@ interface VendorState {
     updateVendorProfile: (data: VendorUpdateInput) => Promise<boolean>;
     uploadLogo: (file: File) => Promise<string | null>;
     uploadBanner: (file: File) => Promise<string | null>;
+    uploadBannerVideo: (file: File) => Promise<string | null>;
 }
 
 export const useVendorStore = create<VendorState>((set, get) => ({
@@ -93,11 +94,29 @@ export const useVendorStore = create<VendorState>((set, get) => ({
             }
 
             const publicUrl = await StoreService.uploadBanner(vendorId, file);
-            await get().updateVendorProfile({ banner_url: publicUrl });
+            await get().updateVendorProfile({ banner_url: publicUrl, banner_video_url: null });
             return publicUrl;
         } catch (error: unknown) {
             console.error("Error uploading banner:", error);
             toast.error("Failed to upload banner");
+            return null;
+        }
+    },
+
+    uploadBannerVideo: async (file) => {
+        try {
+            const vendorId = get().vendor?.id;
+            if (!vendorId) {
+                toast.error("Please save your store details first.");
+                return null;
+            }
+
+            const publicUrl = await StoreService.uploadBannerVideo(vendorId, file);
+            await get().updateVendorProfile({ banner_video_url: publicUrl, banner_url: null });
+            return publicUrl;
+        } catch (error: unknown) {
+            console.error("Error uploading banner video:", error);
+            toast.error("Failed to upload banner video");
             return null;
         }
     },

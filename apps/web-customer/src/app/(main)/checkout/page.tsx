@@ -7,9 +7,8 @@ export default async function CheckoutPage() {
     const supabase = createServerClient(cookieStore);
 
     // Get current user
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData?.user;
 
     let initialAddresses = [];
 

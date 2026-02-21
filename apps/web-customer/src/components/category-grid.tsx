@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, memo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Category } from "@glanz/supabase-client";
@@ -11,7 +11,7 @@ interface CategoryGridProps {
     variant?: "bento" | "icons";
 }
 
-export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProps) {
+export const CategoryGrid = memo(function CategoryGrid({ categories, variant = "bento" }: CategoryGridProps) {
     if (!categories || categories.length === 0) {
         return null;
     }
@@ -150,4 +150,4 @@ export function CategoryGrid({ categories, variant = "bento" }: CategoryGridProp
             </div>
         </section>
     );
-}
+});

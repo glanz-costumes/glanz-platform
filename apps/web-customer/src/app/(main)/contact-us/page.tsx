@@ -9,6 +9,9 @@ import { Mail, Phone, MapPin, Clock, ArrowRight } from "lucide-react";
 export const metadata: Metadata = {
     title: "Contact Us | Glanz Costumes",
     description: "Get in touch with Glanz Costumes. We're here to help.",
+    alternates: {
+        canonical: "/contact-us",
+    },
 };
 
 export default function ContactUsPage() {

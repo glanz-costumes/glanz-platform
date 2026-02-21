@@ -405,6 +405,7 @@ export async function getUserOrderItems(
 
         return { data, error: null };
     } catch (error) {
+        console.error("Unexpected error in getUserOrderItems:", error);
         return {
             data: null,
             error: {
@@ -451,7 +452,9 @@ export async function getOrderDetails(
         let itemsData: any[] = [];
 
         // We need the user ID to call getUserOrderItems
-        const userId = orderData.customer_id || (await supabase.auth.getUser()).data.user?.id;
+        // SAFE AUTH ACCESS:
+        const { data: { session } } = await supabase.auth.getSession();
+        const userId = orderData.customer_id || session?.user?.id;
 
         if (userId) {
             const { data: allUserItems, error: userItemsError } = await getUserOrderItems(supabase, userId);

@@ -109,11 +109,12 @@ type StoreFormValues = z.infer<typeof storeSchema>;
 
 export default function MyStorePage() {
     const router = useRouter();
-    const { vendor, isLoading, isSaving, fetchVendorProfile, updateVendorProfile, uploadLogo, uploadBanner } =
+    const { vendor, isLoading, isSaving, fetchVendorProfile, updateVendorProfile, uploadLogo, uploadBanner, uploadBannerVideo } =
         useVendorStore();
     const [activeTab, setActiveTab] = useState("profile"); // profile, branding, business, bank
     const [uploadingLogo, setUploadingLogo] = useState(false);
     const [uploadingBanner, setUploadingBanner] = useState(false);
+    const [uploadingBannerVideo, setUploadingBannerVideo] = useState(false);
 
     const form = useForm<StoreFormValues>({
         resolver: zodResolver(storeSchema as any),
@@ -227,6 +228,15 @@ export default function MyStorePage() {
     }, [pincode, form]);
 
     const onSubmit = async (data: StoreFormValues) => {
+        /* 
+        // Temporarily disabled: Enforce banner media requirement (image or video)
+        if (!vendor?.banner_url && !vendor?.banner_video_url) {
+            toast.error("Please provide either a store banner image or a video loop");
+            setActiveTab("branding");
+            return;
+        }
+        */
+
         const success = await updateVendorProfile(data);
         if (success) {
             toast.success("Store profile updated successfully");
@@ -292,11 +302,45 @@ export default function MyStorePage() {
         setUploadingBanner(false);
 
         if (url) {
-            toast.success("Banner uploaded successfully");
+            toast.success("Banner image uploaded successfully");
         } else {
-            toast.error("Failed to upload banner");
+            toast.error("Failed to upload banner image");
         }
     };
+
+    const handleBannerVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith("video/")) {
+            toast.error("Please upload a video file");
+            return;
+        }
+
+        if (file.size > 50 * 1024 * 1024) {
+            toast.error("Video is too large. Max size is 50MB.");
+            return;
+        }
+
+        setUploadingBannerVideo(true);
+        const url = await uploadBannerVideo(file);
+        setUploadingBannerVideo(false);
+
+        if (url) {
+            toast.success("Banner video uploaded successfully");
+            setMediaType("video");
+        } else {
+            toast.error("Failed to upload banner video");
+        }
+    };
+
+    const [mediaType, setMediaType] = useState<"image" | "video">("image");
+
+    useEffect(() => {
+        if (vendor?.banner_video_url) {
+            setMediaType("video");
+        }
+    }, [vendor?.banner_video_url]);
 
     if (isLoading) {
         return (
@@ -442,32 +486,43 @@ export default function MyStorePage() {
 
                 {/* Branding Tab */}
                 {activeTab === "branding" && (
-                    <Section title="Store Branding" description="Upload your store logo and banner">
-                        <div className="grid gap-8 md:grid-cols-2">
-                            {/* Logo Upload */}
-                            <div>
-                                <h4 className="text-sm font-medium text-[var(--admin-text)] mb-2">Store Logo</h4>
-                                <div className="border border-dashed border-[var(--admin-border)] rounded-xl p-6 text-center">
+                    <Section 
+                        title="Store Branding" 
+                        description="Professionalize your store front with a custom logo and banner. Choose between a static image or a video loop."
+                    >
+                        <div className="grid gap-12">
+                            {/* Logo Section */}
+                            <div className="flex flex-col md:flex-row gap-8 items-start">
+                                <div className="p-1.5 bg-gray-50 rounded-2xl border border-[var(--admin-border)]">
                                     {vendor?.logo_url ? (
-                                        <div className="relative w-32 h-32 mx-auto mb-4">
+                                        <div className="relative w-32 h-32 group">
                                             <Image
                                                 src={vendor.logo_url}
                                                 alt="Store Logo"
                                                 fill
-                                                className="object-cover rounded-full"
+                                                className="object-cover rounded-xl"
                                             />
-                                            <button
-                                                onClick={() => document.getElementById("logo-upload")?.click()}
-                                                className="absolute bottom-0 right-0 p-2 bg-[var(--admin-secondary)] rounded-full text-white hover:opacity-90"
-                                            >
-                                                <Upload className="w-4 h-4" />
-                                            </button>
+                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
+                                                <button
+                                                    onClick={() => document.getElementById("logo-upload")?.click()}
+                                                    className="p-2 bg-white/20 backdrop-blur-md rounded-lg text-white"
+                                                >
+                                                    <Upload className="w-5 h-5" />
+                                                </button>
+                                            </div>
                                         </div>
                                     ) : (
-                                        <div className="w-32 h-32 mx-auto mb-4 bg-[var(--admin-bg-secondary)] rounded-full flex items-center justify-center">
-                                            <ImageIcon className="w-12 h-12 text-[var(--admin-text-muted)]" />
+                                        <div 
+                                            onClick={() => !uploadingLogo && document.getElementById("logo-upload")?.click()}
+                                            className="w-32 h-32 bg-white rounded-xl border-2 border-dashed border-[var(--admin-border)] flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors"
+                                        >
+                                            {uploadingLogo ? <Loader2 className="w-6 h-6 animate-spin text-[var(--admin-secondary)]" /> : <ImageIcon className="w-8 h-8 text-[var(--admin-text-muted)] opacity-20" />}
                                         </div>
                                     )}
+                                </div>
+                                <div className="space-y-2">
+                                    <h4 className="font-semibold text-[var(--admin-text)]">Store Logo</h4>
+                                    <p className="text-sm text-[var(--admin-text-muted)] max-w-sm">This logo appears on your store page and product listings. Recommended: 400x400px.</p>
                                     <input
                                         type="file"
                                         id="logo-upload"
@@ -476,67 +531,156 @@ export default function MyStorePage() {
                                         onChange={handleLogoUpload}
                                         disabled={uploadingLogo}
                                     />
-                                    <label
-                                        htmlFor="logo-upload"
-                                        className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[var(--admin-bg)] border border-[var(--admin-border)] rounded-lg text-sm font-medium hover:bg-[var(--admin-bg-secondary)] ${uploadingLogo ? "opacity-50 cursor-not-allowed" : ""}`}
+                                    <button
+                                        type="button"
+                                        onClick={() => document.getElementById("logo-upload")?.click()}
+                                        className="text-sm font-medium text-[var(--admin-secondary)] hover:underline"
                                     >
-                                        {uploadingLogo ? (
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                        ) : (
-                                            <Upload className="w-4 h-4" />
-                                        )}
                                         {vendor?.logo_url ? "Change Logo" : "Upload Logo"}
-                                    </label>
-                                    <p className="text-xs text-[var(--admin-text-muted)] mt-2">Recommended: 400x400px</p>
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* Banner Upload */}
-                            <div>
-                                <h4 className="text-sm font-medium text-[var(--admin-text)] mb-2">Store Banner</h4>
-                                <div className="border border-dashed border-[var(--admin-border)] rounded-xl p-6 text-center">
-                                    {vendor?.banner_url ? (
-                                        <div className="relative w-full h-32 mb-4">
-                                            <Image
-                                                src={vendor.banner_url}
-                                                alt="Store Banner"
-                                                fill
-                                                className="object-cover rounded-lg"
-                                            />
-                                            <button
-                                                onClick={() => document.getElementById("banner-upload")?.click()}
-                                                className="absolute bottom-2 right-2 p-2 bg-[var(--admin-secondary)] rounded-lg text-white hover:opacity-90"
-                                            >
-                                                <Upload className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div className="w-full h-32 mb-4 bg-[var(--admin-bg-secondary)] rounded-lg flex items-center justify-center">
-                                            <ImageIcon className="w-12 h-12 text-[var(--admin-text-muted)]" />
-                                        </div>
-                                    )}
-                                    <input
-                                        type="file"
-                                        id="banner-upload"
-                                        className="hidden"
-                                        accept="image/*"
-                                        onChange={handleBannerUpload}
-                                        disabled={uploadingBanner}
-                                    />
-                                    <label
-                                        htmlFor="banner-upload"
-                                        className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-[var(--admin-bg)] border border-[var(--admin-border)] rounded-lg text-sm font-medium hover:bg-[var(--admin-bg-secondary)] ${uploadingBanner ? "opacity-50 cursor-not-allowed" : ""}`}
-                                    >
-                                        {uploadingBanner ? (
-                                            <Loader2 className="w-4 h-4 animate-spin" />
+                            {/* Temporarily disabled banner section */}
+                            {/*
+                            <hr className="border-[var(--admin-border)]" />
+
+                            <div className="space-y-6">
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-1">
+                                        <h4 className="font-semibold text-[var(--admin-text)]">Store Banner</h4>
+                                        <p className="text-sm text-[var(--admin-text-muted)]">This banner is the header for your store page.</p>
+                                    </div>
+                                    
+                                    <div className="flex p-1 bg-gray-100 rounded-lg w-fit">
+                                        <button
+                                            type="button"
+                                            onClick={() => setMediaType("image")}
+                                            className={`px-4 py-1.5 rounded-md text-xs font-medium transition-all ${
+                                                mediaType === "image" ? "bg-white shadow-sm text-black" : "text-gray-500 hover:text-gray-700"
+                                            }`}
+                                        >
+                                            Image
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMediaType("video")}
+                                            className={`px-4 py-1.5 rounded-md text-xs font-medium transition-all ${
+                                                mediaType === "video" ? "bg-white shadow-sm text-black" : "text-gray-500 hover:text-gray-700"
+                                            }`}
+                                        >
+                                            Video
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-8 md:grid-cols-3">
+                                    <div className="md:col-span-2">
+                                        {mediaType === "image" ? (
+                                            <div className="relative aspect-[16/5] w-full rounded-2xl overflow-hidden border border-[var(--admin-border)] bg-gray-50">
+                                                {vendor?.banner_url ? (
+                                                    <div className="relative w-full h-full group">
+                                                        <Image
+                                                            src={vendor.banner_url}
+                                                            alt="Banner"
+                                                            fill
+                                                            className="object-cover"
+                                                        />
+                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <button
+                                                                onClick={() => document.getElementById("banner-upload")?.click()}
+                                                                className="p-2 bg-white/20 backdrop-blur-md rounded-lg text-white"
+                                                            >
+                                                                <Upload className="w-5 h-5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div 
+                                                        onClick={() => !uploadingBanner && document.getElementById("banner-upload")?.click()}
+                                                        className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors"
+                                                    >
+                                                        {uploadingBanner ? <Loader2 className="w-8 h-8 animate-spin text-[var(--admin-secondary)]" /> : <ImageIcon className="w-12 h-12 text-[var(--admin-text-muted)] opacity-20" />}
+                                                        <span className="mt-2 text-xs text-[var(--admin-text-muted)] font-medium">Upload Banner Image</span>
+                                                    </div>
+                                                )}
+                                                <input
+                                                    type="file"
+                                                    id="banner-upload"
+                                                    className="hidden"
+                                                    accept="image/*"
+                                                    onChange={handleBannerUpload}
+                                                    disabled={uploadingBanner}
+                                                />
+                                            </div>
                                         ) : (
-                                            <Upload className="w-4 h-4" />
+                                            <div className="relative aspect-[16/5] w-full rounded-2xl overflow-hidden border border-[var(--admin-border)] bg-black">
+                                                {vendor?.banner_video_url ? (
+                                                    <div className="relative w-full h-full group">
+                                                        <video
+                                                            src={vendor.banner_video_url}
+                                                            className="w-full h-full object-cover"
+                                                            autoPlay muted loop playsInline
+                                                        />
+                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <button
+                                                                onClick={() => document.getElementById("banner-video-upload")?.click()}
+                                                                className="p-2 bg-white/20 backdrop-blur-md rounded-lg text-white"
+                                                            >
+                                                                <Upload className="w-5 h-5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div 
+                                                        onClick={() => !uploadingBannerVideo && document.getElementById("banner-video-upload")?.click()}
+                                                        className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-neutral-900 transition-colors text-white"
+                                                    >
+                                                        {uploadingBannerVideo ? <Loader2 className="w-8 h-8 animate-spin text-[var(--admin-secondary)]" /> : <Upload className="w-12 h-12 text-white/20" />}
+                                                        <span className="mt-2 text-xs text-white/40 font-medium">Upload Banner Video</span>
+                                                    </div>
+                                                )}
+                                                <input
+                                                    type="file"
+                                                    id="banner-video-upload"
+                                                    className="hidden"
+                                                    accept="video/*"
+                                                    onChange={handleBannerVideoUpload}
+                                                    disabled={uploadingBannerVideo}
+                                                />
+                                            </div>
                                         )}
-                                        {vendor?.banner_url ? "Change Banner" : "Upload Banner"}
-                                    </label>
-                                    <p className="text-xs text-[var(--admin-text-muted)] mt-2">Recommended: 1200x400px</p>
+                                        <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-[var(--admin-text-muted)] uppercase tracking-wider font-semibold">
+                                            {mediaType === "image" ? (
+                                                <span>Recommended: 1920x600px • Max 5MB • JPG/PNG</span>
+                                            ) : (
+                                                <span>Recommended: 16:9 Loop • Max 20MB • MP4/WebM</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-6">
+                                        <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100">
+                                            <p className="text-xs text-blue-600 leading-relaxed">
+                                                Store banners are automatically centered and optimized for all devices.
+                                            </p>
+                                        </div>
+
+                                        {(!vendor?.banner_url && !vendor?.banner_video_url) && (
+                                            <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex flex-col gap-2">
+                                                <div className="flex items-center gap-2 text-red-600">
+                                                    <div className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider">Required</span>
+                                                </div>
+                                                <p className="text-xs text-red-600 leading-relaxed">
+                                                    Please upload either an image or video to professionalize your store front.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
+                            */}
                         </div>
                     </Section>
                 )}

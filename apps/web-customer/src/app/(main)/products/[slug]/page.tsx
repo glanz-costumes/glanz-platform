@@ -15,63 +15,73 @@ import { RecentlyViewedCarousel } from "@/components/recently-viewed/RecentlyVie
 // Import types from centralized types directory
 import type { ProductDetailProps } from "@/types";
 
+// ISR: Revalidate product pages every 5 minutes
+export const revalidate = 300;
+
 // Generate dynamic SEO metadata for product pages
 export async function generateMetadata({ params }: ProductDetailProps): Promise<Metadata> {
-    const { slug } = await params;
+    try {
+        const { slug } = await params;
 
-    if (!slug) {
+        if (!slug) {
+            return {
+                title: "Product Not Found | Glanz Costumes",
+            };
+        }
+
+        const cookieStore = await cookies();
+        const supabase = createServerClient(cookieStore);
+        const { data: product } = await getProductBySlug(supabase, slug);
+
+        if (!product) {
+            return {
+                title: "Product Not Found | Glanz Costumes",
+            };
+        }
+
+        // Use meta_title/meta_description from DB if available, else fallback to name/description
+        const productTitle = product.meta_title || product.name;
+        const productDescription =
+            product.meta_description ||
+            (product.description
+                ? product.description.slice(0, 160)
+                : `Shop ${product.name} at Glanz Costumes. Premium quality costumes and accessories.`);
+
+        const productImage =
+            product.primary_image_url ||
+            (product.image_urls && product.image_urls[0]) ||
+            "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+
+        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
+        const productUrl = `${siteUrl}/products/${slug}`;
+
         return {
-            title: "Product Not Found | Glanz Costumes",
+            title: `${productTitle} – Buy Online | Glanz Costumes`,
+            description: productDescription,
+            keywords: [product.name, "costumes", "glanz costumes", "fashion", "accessories"].filter(Boolean),
+            alternates: {
+                canonical: productUrl,
+            },
+            openGraph: {
+                type: "website",
+                url: productUrl,
+                title: productTitle,
+                description: productDescription,
+                images: [{ url: productImage }],
+            },
+            twitter: {
+                card: "summary_large_image",
+                title: productTitle,
+                description: productDescription,
+                images: [productImage],
+            },
+        };
+    } catch (e) {
+        console.error("Error generating product metadata:", e);
+        return {
+            title: "Product | Glanz Costumes",
         };
     }
-
-    const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
-    const { data: product } = await getProductBySlug(supabase, slug);
-
-    if (!product) {
-        return {
-            title: "Product Not Found | Glanz Costumes",
-        };
-    }
-
-    // Use meta_title/meta_description from DB if available, else fallback to name/description
-    const productTitle = product.meta_title || product.name;
-    const productDescription =
-        product.meta_description ||
-        (product.description
-            ? product.description.slice(0, 160)
-            : `Shop ${product.name} at Glanz Costumes. Premium quality costumes and accessories.`);
-
-    const productImage =
-        product.primary_image_url ||
-        (product.image_urls && product.image_urls[0]) ||
-        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
-
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
-    const productUrl = `${siteUrl}/products/${slug}`;
-
-    return {
-        title: `${productTitle} – Buy Online | Glanz Costumes`,
-        description: productDescription,
-        keywords: [product.name, "costumes", "glanz costumes", "fashion", "accessories"].filter(Boolean),
-        alternates: {
-            canonical: productUrl,
-        },
-        openGraph: {
-            type: "website",
-            url: productUrl,
-            title: productTitle,
-            description: productDescription,
-            images: [{ url: productImage }],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title: productTitle,
-            description: productDescription,
-            images: [productImage],
-        },
-    };
 }
 
 export default async function ProductDetailsPage({ params }: ProductDetailProps) {
@@ -80,6 +90,8 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     if (!slug) {
         notFound();
     }
+
+    try {
 
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
@@ -106,29 +118,66 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     //   Actually, let's fetch products and vendor.
 
     const results = await Promise.all([
-        getVendorById(supabase, product.vendor_id),
+        getVendorById(supabase, product.vendor_id).catch((e: Error) => {
+            console.error("Error fetching vendor:", e);
+            return { data: null, error: e };
+        }),
         getRelatedProducts(supabase, {
             id: product.id,
             category_id: product.category_id || undefined,
-            gender: product.gender as string[] || [],
-        }, 10),
-        supabase
-            .from("products")
-            .select("*, categories(id, name, slug)")
-            .eq("vendor_id", product.vendor_id)
-            .eq("is_active", true)
-            .eq("is_deleted", false)
-            .gt("total_stock", 0)
-            .neq("id", product.id)
-            .limit(5),
-        getProductVariants(supabase, product.id),
-        product.category_id
-            ? supabase.from("categories").select("name, slug").eq("id", product.category_id).single()
-            : Promise.resolve({ data: null }),
-        getProductReviews(product.id),
+            gender: Array.isArray(product.gender) ? product.gender : [],
+        }, 10).catch((e: Error) => {
+            console.error("Error fetching similar products:", e);
+            return [];
+        }),
+        (async () => {
+            try {
+                return await supabase
+                    .from("products")
+                    .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug)")
+                    .eq("vendor_id", product.vendor_id)
+                    .eq("is_active", true)
+                    .eq("is_deleted", false)
+                    .gt("total_stock", 0)
+                    .neq("id", product.id)
+                    .limit(5);
+            } catch (e: any) {
+                console.error("Error fetching vendor products:", e);
+                return { data: [], error: e };
+            }
+        })(),
+        getProductVariants(supabase, product.id).catch((e: Error) => {
+            console.error("Error fetching variants:", e);
+            return { data: [], error: e };
+        }),
+        (async () => {
+            if (!product.category_id) return { data: null };
+            try {
+                return await supabase.from("categories").select("name, slug").eq("id", product.category_id).single();
+            } catch (e: any) {
+                console.error("Error fetching category:", e);
+                return { data: null, error: e };
+            }
+        })(),
+        getProductReviews(product.id, 2).catch((e: Error) => {
+            console.error("Error fetching reviews:", e);
+            return [];
+        }),
+        supabase.auth.getSession().catch((e) => {
+            console.error("Error fetching user session:", e);
+            return { data: { session: null }, error: e };
+        }),
     ]);
 
-    const [vendorResult, similarProductsResult, vendorProductsResult, variantsResult, categoryResult, reviews] = results;
+    const [
+        vendorResult, 
+        similarProductsResult, 
+        vendorProductsResult, 
+        variantsResult, 
+        categoryResult, 
+        reviews,
+        authResult
+    ] = results as [any, any, any, any, any, any, any];
 
     const vendor = vendorResult.data;
     const similarProductsRaw = (similarProductsResult || []) as any[];
@@ -137,22 +186,24 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
     const variants = (variantsResult.data || []) as any[];
     const categorySlug = categoryResult.data?.slug;
     const categoryName = categoryResult.data?.name;
+    const user = authResult.data?.session?.user;
 
     // Check if user has any variants in cart (server-side)
     let cartVariantIds: string[] = [];
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
     if (user && variants.length > 0) {
-        const variantIds = variants.map((v) => v.id);
-        const { data: cartItems } = await supabase
-            .from("cart_items")
-            .select("variant_id")
-            .eq("user_id", user.id)
-            .in("variant_id", variantIds);
+        try {
+            const variantIds = variants.map((v) => v.id);
+            const { data: cartItems } = await supabase
+                .from("cart_items")
+                .select("variant_id")
+                .eq("user_id", user.id)
+                .in("variant_id", variantIds);
 
-        if (cartItems) {
-            cartVariantIds = cartItems.map((item) => item.variant_id);
+            if (cartItems) {
+                cartVariantIds = cartItems.map((item) => item.variant_id);
+            }
+        } catch (e) {
+            console.error("Error fetching cart items:", e);
         }
     }
 
@@ -226,10 +277,22 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
                 categoryName={categoryName}
                 cartVariantIds={cartVariantIds}
                 reviews={reviews}
+                totalReviews={product.rating_count}
             />
             <div className="container mx-auto px-4 sm:px-6 max-w-7xl -mt-4 md:-mt-6">
                 <RecentlyViewedCarousel excludeSlug={slug} />
             </div>
         </>
     );
+    } catch (err) {
+        console.error("Critical error in ProductDetailsPage:", err);
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50">
+                <div className="text-center p-4">
+                    <h1 className="text-xl font-bold text-gray-900 font-playfair-custom">Something went wrong</h1>
+                    <p className="text-gray-500 mt-2 text-sm">We couldn&apos;t load this product. Please refresh the page or try again later.</p>
+                </div>
+            </div>
+        );
+    }
 }

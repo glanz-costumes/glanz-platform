@@ -3,18 +3,18 @@
 > next build
 
 ▲ Next.js 16.1.1 (Turbopack)
-⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
 - Environments: .env.local
 
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 12.7s
+✓ Compiled successfully in 16.7s
   Running TypeScript ...
   Collecting page data using 11 workers ...
   Generating static pages using 11 workers (0/43) ...
   Generating static pages using 11 workers (10/43) 
   Generating static pages using 11 workers (21/43) 
   Generating static pages using 11 workers (32/43) 
-✓ Generating static pages using 11 workers (43/43) in 814.7ms
+✓ Generating static pages using 11 workers (43/43) in 1329.6ms
   Finalizing page optimization ...
 
 Route (app)
@@ -23,7 +23,6 @@ Route (app)
 ├ ○ /account
 ├ ○ /account/addresses
 ├ ƒ /account/addresses/[id]
-├ ○ /account/orders
 ├ ○ /account/profile
 ├ ○ /account/security
 ├ ○ /account/settings
@@ -70,6 +69,7 @@ Route (app)
 ├ ○ /search
 ├ ○ /shipping-policy
 ├ ○ /signup
+├ ○ /sitemap.xml
 ├ ○ /terms-and-conditions
 ├ ƒ /vendors/[slug]
 ├ ○ /verify-email

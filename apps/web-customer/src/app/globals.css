@@ -277,12 +277,16 @@ body {
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-    @apply border-border outline-ring/50;
+    * {
+        @apply border-border outline-ring/50;
     }
-  body {
-    @apply bg-background text-foreground;
-    @apply bg-background text-foreground;
+
+    /* Visible focus indicators for accessibility */
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-primary ring-2 ring-primary/20;
+    }
+
+    body {
+        @apply bg-background text-foreground;
     }
 }

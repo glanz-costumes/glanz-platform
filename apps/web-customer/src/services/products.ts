@@ -89,7 +89,7 @@ export async function getProducts(
         id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, listing_mode, total_stock,
         categories(id, name, slug), 
         product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-        product_variants${!includeOutOfStock ? "!inner" : ""}(id, stock_quantity, is_available, price, compare_at_price, color, size)
+        product_variants${!includeOutOfStock ? "!inner" : ""}(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)
     `.replace(/\s+/g, ' ').trim();
     
     let selectQuery = productFields;
@@ -265,7 +265,7 @@ export async function getRelatedProducts(
             id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, listing_mode, total_stock,
             categories(id, name, slug), 
             product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-            product_variants!inner(id, stock_quantity, is_available, price, compare_at_price, color, size)
+            product_variants!inner(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)
         `)
         .eq("is_active", true)
         .eq("is_deleted", false)
@@ -292,7 +292,7 @@ export async function getRelatedProducts(
     const filterParts = [];
     
     if (product.category_id) filterParts.push(`category_id.eq.${product.category_id}`);
-    if (product.gender && product.gender.length > 0) filterParts.push(`gender.overlaps.{${product.gender.join(",")}}`);
+    if (Array.isArray(product.gender) && product.gender.length > 0) filterParts.push(`gender.overlaps.{${product.gender.join(",")}}`);
     
     if (filterParts.length > 0) {
         combinedQuery = combinedQuery.or(filterParts.join(","));

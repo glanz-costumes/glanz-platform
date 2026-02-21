@@ -13,6 +13,7 @@ export interface Variant {
     originalPrice?: number;
     stock: number;
     imageUrl?: string | null;
+    colorId?: string;
 }
 
 interface ProductVariantsProps {
@@ -105,6 +106,8 @@ export function ProductVariants({ variants, selectedVariant, onVariantChange, pr
                                   : "border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50/50"
                         }
                     `}
+                    aria-label={`Select size ${size}`}
+                    aria-pressed={isSelected}
                 >
                     <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">
                         {size}

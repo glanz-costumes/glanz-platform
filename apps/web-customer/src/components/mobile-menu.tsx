@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -12,15 +12,56 @@ export function MobileMenu() {
     const router = useRouter();
     const { user } = useAuth();
     const signOutMutation = useSignOut();
+    const menuRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
 
-    // Prevent body scroll when menu is open
+    // Escape and Focus Trap logic
     useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && isOpen) {
+                setIsOpen(false);
+                triggerRef.current?.focus();
+            }
+
+            if (e.key === "Tab" && isOpen && menuRef.current) {
+                const focusableElements = menuRef.current.querySelectorAll(
+                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                );
+                const firstElement = focusableElements[0] as HTMLElement;
+                const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+                if (e.shiftKey) {
+                    if (document.activeElement === firstElement) {
+                        lastElement.focus();
+                        e.preventDefault();
+                    }
+                } else {
+                    if (document.activeElement === lastElement) {
+                        firstElement.focus();
+                        e.preventDefault();
+                    }
+                }
+            }
+        };
+
         if (isOpen) {
+            window.addEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "hidden";
+            // Small delay to ensure menu is rendered before focusing
+            setTimeout(() => {
+                const focusableElements = menuRef.current?.querySelectorAll(
+                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                );
+                if (focusableElements && focusableElements.length > 0) {
+                    (focusableElements[0] as HTMLElement).focus();
+                }
+            }, 50);
         } else {
             document.body.style.overflow = "";
         }
+
         return () => {
+            window.removeEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "";
         };
     }, [isOpen]);
@@ -51,9 +92,11 @@ export function MobileMenu() {
         <>
             {/* Hamburger Button */}
             <button
+                ref={triggerRef}
                 onClick={() => setIsOpen(true)}
                 className="p-2 text-gray-700 hover:text-(--primary) transition-colors"
                 aria-label="Open menu"
+                aria-expanded={isOpen}
             >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -71,6 +114,10 @@ export function MobileMenu() {
 
             {/* Menu Panel */}
             <div
+                ref={menuRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Navigation menu"
                 className={`fixed top-0 left-0 h-full w-72 max-w-[80vw] bg-background shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden ${
                     isOpen ? "translate-x-0" : "-translate-x-full"
                 }`}

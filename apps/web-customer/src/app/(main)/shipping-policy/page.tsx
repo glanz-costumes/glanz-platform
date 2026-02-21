@@ -9,6 +9,9 @@ export const metadata: Metadata = {
     title: "Shipping Policy | Glanz Costumes",
     description:
         "Learn about our shipping methods, delivery times, and shipping charges. We deliver across India with reliable shipping partners.",
+    alternates: {
+        canonical: "/shipping-policy",
+    },
 };
 
 export default function ShippingPolicyPage() {

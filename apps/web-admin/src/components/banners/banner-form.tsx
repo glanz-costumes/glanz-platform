@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { toast } from "sonner";
 
 interface BannerFormProps {
   bannerId?: string;
@@ -20,12 +21,12 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
   const [fetchingData, setFetchingData] = React.useState(isEdit);
   const [uploading, setUploading] = React.useState(false);
   const [categories, setCategories] = React.useState<Category[]>([]);
-  const [error, setError] = React.useState<string | null>(null);
   
   const [formData, setFormData] = React.useState({
     title: "",
     subtitle: "",
     image_url: "",
+    video_url: "",
     link_type: "none" as "category" | "product" | "vendor" | "external" | "none",
     link_url: "",
     category_id: "",
@@ -36,7 +37,10 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
     ends_at: "",
   });
 
+  const [mediaType, setMediaType] = React.useState<"image" | "video">("image");
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const videoInputRef = React.useRef<HTMLInputElement>(null);
 
   // Fetch categories for link type dropdown
   React.useEffect(() => {
@@ -63,6 +67,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
             title: data.title || "",
             subtitle: data.subtitle || "",
             image_url: data.image_url || "",
+            video_url: data.video_url || "",
             link_type: data.link_type || "none",
             link_url: data.link_url || "",
             category_id: data.category_id || "",
@@ -72,10 +77,11 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
             starts_at: data.starts_at ? new Date(data.starts_at).toISOString().split("T")[0] : "",
             ends_at: data.ends_at ? new Date(data.ends_at).toISOString().split("T")[0] : "",
           });
+          if (data.video_url) setMediaType("video");
         }
       } catch (err) {
         console.error("Failed to fetch banner:", err);
-        setError("Failed to load banner data");
+        toast.error("Failed to load banner data. Please try again.");
       } finally {
         setFetchingData(false);
       }
@@ -88,7 +94,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
     maxWidth = 1920,
     maxHeight = 1080,
     initialQuality = 0.85,
-    targetSizeBytes = 4.5 * 1024 * 1024
+    targetSizeBytes = 2 * 1024 * 1024
   ): Promise<File> => {
     return new Promise((resolve, reject) => {
       const img = new window.Image();
@@ -128,13 +134,13 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Please upload an image file");
+      toast.error("Please upload a valid image file");
       return;
     }
 
+    const toastId = toast.loading("Processing image...");
     try {
       setUploading(true);
-      setError(null);
 
       // Auto-compress if over 2MB
       let fileToUpload = file;
@@ -148,7 +154,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
       }
 
       if (fileToUpload.size > 5 * 1024 * 1024) {
-        setError("Image is still too large after compression. Please use a smaller image.");
+        toast.error("Image is still too large (>5MB) even after compression. Please use a smaller file.", { id: toastId });
         setUploading(false);
         return;
       }
@@ -157,65 +163,104 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
       const fileExt = fileToUpload.name.split(".").pop() || "jpg";
       const fileName = `banner_${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage.from("banners").upload(fileName, fileToUpload);
+      const { error: uploadError } = await supabase.storage.from("banners").upload(fileName, fileToUpload, {
+        contentType: fileToUpload.type,
+      });
 
       if (uploadError) throw uploadError;
 
       const { data: { publicUrl } } = supabase.storage.from("banners").getPublicUrl(fileName);
-      setFormData((prev) => ({ ...prev, image_url: publicUrl }));
+      setFormData((prev) => ({ ...prev, image_url: publicUrl, video_url: "" }));
+      toast.success("Image uploaded successfully", { id: toastId });
     } catch (err) {
       console.error("Upload failed:", err);
-      setError("Failed to upload image. Make sure the 'banners' storage bucket exists.");
+      toast.error("Failed to upload image. Please try again.", { id: toastId });
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("video/")) {
+      toast.error("Please upload a valid video file");
+      return;
+    }
+
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Video is too large. Max size allowed is 50MB.");
+      return;
+    }
+
+    const toastId = toast.loading("Uploading video...");
+    try {
+      setUploading(true);
+
+      const supabase = createBrowserClient();
+      const fileExt = file.name.split(".").pop() || "mp4";
+      const fileName = `banner_video_${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage.from("banners").upload(fileName, file, {
+        contentType: file.type,
+      });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage.from("banners").getPublicUrl(fileName);
+      setFormData((prev) => ({ ...prev, video_url: publicUrl, image_url: "" }));
+      toast.success("Video uploaded successfully", { id: toastId });
+    } catch (err) {
+      console.error("Upload failed:", err);
+      toast.error("Failed to upload video. Please try again.", { id: toastId });
+    } finally {
+      setUploading(false);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title.trim()) {
-      setError("Title is required");
-      return;
-    }
-    
-    if (!formData.image_url) {
-      setError("Please upload a banner image");
+    if (!formData.image_url && !formData.video_url) {
+      toast.error("Please upload an image or video loop before saving");
       return;
     }
 
+    const toastId = toast.loading(isEdit ? "Updating banner..." : "Creating banner...");
     try {
       setLoading(true);
-      setError(null);
       const supabase = createBrowserClient();
 
       const bannerData = {
-        title: formData.title.trim(),
+        title: formData.title.trim() || null,
         subtitle: formData.subtitle.trim() || null,
-        image_url: formData.image_url,
+        image_url: formData.image_url || null,
+        video_url: formData.video_url || null,
         link_type: formData.link_type,
         link_url: formData.link_type === "external" ? formData.link_url : null,
         category_id: formData.link_type === "category" && formData.category_id ? formData.category_id : null,
-        button_text: formData.button_text.trim() || "Shop Now",
-        position: formData.position,
+        button_text: (formData.title.trim() || formData.subtitle.trim()) ? (formData.button_text.trim() || "Shop Now") : null,
+        position: formData.position || 0,
         is_active: formData.is_active,
         starts_at: formData.starts_at || null,
         ends_at: formData.ends_at || null,
       };
 
-      if (isEdit && bannerId) {
-        const { error } = await supabase.from("banners").update(bannerData).eq("id", bannerId);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("banners").insert(bannerData);
-        if (error) throw error;
-      }
+      const { error: dbError } = isEdit && bannerId
+        ? await supabase.from("banners").update(bannerData).eq("id", bannerId)
+        : await supabase.from("banners").insert(bannerData);
 
+      if (dbError) throw dbError;
+
+      toast.success(isEdit ? "Banner updated successfully" : "Banner created successfully", { id: toastId });
       router.push("/dashboard/banners");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to save banner:", err);
-      setError("Failed to save banner. Please try again.");
+      const errorMessage = err.message || "Something went wrong while saving. Please check your connection.";
+      toast.error(`Error: ${errorMessage}`, { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -231,101 +276,159 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {error && (
-        <div className="p-4 rounded-lg" style={{ background: "var(--admin-error-light)", color: "var(--admin-error-dark)" }}>
-          {error}
-        </div>
-      )}
 
-      {/* Image Upload */}
-      <div>
-        <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-          Banner Image <span className="text-red-500">*</span>
+      {/* Media Selection UX */}
+      <div className="space-y-4">
+        <label className="block text-sm font-medium" style={{ color: "var(--admin-text)" }}>
+          Banner Media <span className="text-red-500">*</span>
         </label>
-        <div className="flex items-start gap-4">
-          {formData.image_url ? (
-            <div className="relative w-64 h-24 rounded-lg overflow-hidden border" style={{ borderColor: "var(--admin-border)" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={formData.image_url} alt="Banner" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setFormData((prev) => ({ ...prev, image_url: "" }))}
-                className="absolute top-1 right-1 p-1 rounded-full bg-red-500 text-white hover:bg-red-600"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-          ) : (
-            <div
-              onClick={() => !uploading && fileInputRef.current?.click()}
-              className={`w-64 h-24 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer ${
-                uploading ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
-              }`}
-              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-            >
-              {uploading ? (
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderColor: "var(--admin-secondary)" }}></div>
-              ) : (
-                <>
-                  <svg className="w-6 h-6 mb-1" style={{ color: "var(--admin-text-muted)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>Upload Image</span>
-                </>
-              )}
-            </div>
-          )}
+        
+        {/* Toggle Tabs */}
+        <div className="flex p-1 bg-gray-100 rounded-lg w-fit mb-4">
+          <button
+            type="button"
+            onClick={() => setMediaType("image")}
+            className={`px-6 py-1.5 rounded-md text-sm font-medium transition-all ${
+              mediaType === "image" ? "bg-white shadow-sm text-black" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Image
+          </button>
+          <button
+            type="button"
+            onClick={() => setMediaType("video")}
+            className={`px-6 py-1.5 rounded-md text-sm font-medium transition-all ${
+              mediaType === "video" ? "bg-white shadow-sm text-black" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Video
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          {/* Active Upload Area */}
+          <div>
+            {mediaType === "image" ? (
+              <div className="space-y-2">
+                <div className="flex items-start gap-4">
+                  {formData.image_url ? (
+                    <div className="relative w-full aspect-[16/6] rounded-lg overflow-hidden border border-[var(--admin-border)]">
+                      <img src={formData.image_url} alt="Banner" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, image_url: "" }))}
+                        className="absolute top-2 right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 shadow-lg"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => !uploading && fileInputRef.current?.click()}
+                      className={`w-full aspect-[16/6] border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                        uploading ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50 bg-[var(--admin-bg-card)]"
+                      }`}
+                      style={{ borderColor: "var(--admin-border)" }}
+                    >
+                      {uploading ? (
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: "var(--admin-secondary)" }}></div>
+                      ) : (
+                        <>
+                          <svg className="w-10 h-10 mb-2 text-[var(--admin-text-muted)] opacity-20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          <span className="text-sm font-medium text-[var(--admin-text-muted)]">Upload Image</span>
+                          <span className="text-[10px] text-[var(--admin-text-muted)]">JPG/PNG, Max 5MB</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-start gap-4">
+                  {formData.video_url ? (
+                    <div className="relative w-full aspect-[16/6] rounded-lg overflow-hidden border border-[var(--admin-border)] bg-black">
+                      <video src={formData.video_url} className="w-full h-full object-cover" muted loop autoPlay playsInline />
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, video_url: "" }))}
+                        className="absolute top-2 right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 shadow-lg"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => !uploading && videoInputRef.current?.click()}
+                      className={`w-full aspect-[16/6] border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                        uploading ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50 bg-[var(--admin-bg-card)]"
+                      }`}
+                      style={{ borderColor: "var(--admin-border)" }}
+                    >
+                      {uploading ? (
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: "var(--admin-secondary)" }}></div>
+                      ) : (
+                        <>
+                          <svg className="w-10 h-10 mb-2 text-[var(--admin-text-muted)] opacity-20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span className="text-sm font-medium text-[var(--admin-text-muted)]">Upload Video</span>
+                          <span className="text-[10px] text-[var(--admin-text-muted)]">MP4/WebM, Max 20MB</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <input ref={videoInputRef} type="file" accept="video/*" onChange={handleVideoUpload} className="hidden" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+          </div>
+        </div>
+      </div>
+
+      <hr className="border-[var(--admin-border)]" />
+
+      {/* Content Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Title */}
+        <div>
+          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+            Title <span className="text-[var(--admin-text-muted)] text-[10px] font-normal">(Optional)</span>
+          </label>
           <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
+            type="text"
+            value={formData.title}
+            onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+            placeholder="e.g., Diwali Collection"
+            className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2 bg-[var(--admin-bg-card)]"
+            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
           />
         </div>
-        <p className="text-xs mt-2" style={{ color: "var(--admin-text-muted)" }}>
-          Recommended: 1920x600px, JPG or PNG, max 5MB
-        </p>
-      </div>
 
-      {/* Title */}
-      <div>
-        <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-          Title <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          value={formData.title}
-          onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
-          placeholder="e.g., Diwali Collection"
-          className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
-          style={{
-            borderColor: "var(--admin-border)",
-            background: "var(--admin-bg-card)",
-            color: "var(--admin-text)",
-          }}
-        />
-      </div>
-
-      {/* Subtitle */}
-      <div>
-        <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-          Subtitle
-        </label>
-        <input
-          type="text"
-          value={formData.subtitle}
-          onChange={(e) => setFormData((prev) => ({ ...prev, subtitle: e.target.value }))}
-          placeholder="e.g., Explore Festival Costumes"
-          className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
-          style={{
-            borderColor: "var(--admin-border)",
-            background: "var(--admin-bg-card)",
-            color: "var(--admin-text)",
-          }}
-        />
+        {/* Subtitle */}
+        <div>
+          <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+            Subtitle <span className="text-[var(--admin-text-muted)] text-[10px] font-normal">(Optional)</span>
+          </label>
+          <input
+            type="text"
+            value={formData.subtitle}
+            onChange={(e) => setFormData((prev) => ({ ...prev, subtitle: e.target.value }))}
+            placeholder="e.g., Explore Festival Costumes"
+            className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2 bg-[var(--admin-bg-card)]"
+            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+          />
+        </div>
       </div>
 
       {/* Link Type */}
@@ -493,7 +596,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
           className="px-6 py-2 rounded-lg font-medium text-white transition-all hover:opacity-90 disabled:opacity-50"
           style={{ background: "var(--admin-secondary)" }}
         >
-          {loading ? "Saving..." : isEdit ? "Update Banner" : "Create Banner"}
+            {loading ? "Saving..." : isEdit ? "Update Banner" : "Create Banner"}
         </button>
         <button
           type="button"

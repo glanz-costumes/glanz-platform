@@ -24,8 +24,9 @@ export async function HeroSection() {
             id: b.id,
             image: b.image_url,
             mobileImage: b.mobile_image_url || undefined,
-            title: b.title || "Premium Costumes",
+            title: b.title || "",
             subtitle: b.subtitle || undefined,
+            video: b.video_url || undefined,
             ctaText: b.button_text,
             ctaLink,
         };
@@ -49,11 +50,11 @@ export function HeroSkeleton() {
             
             {/* Desktop Skeleton */}
             <div className="hidden lg:block px-8 pt-8 xl:px-12 xl:pt-10">
-                <div className="w-full h-[380px] xl:h-[480px] bg-gray-100 animate-pulse rounded-2xl flex items-center px-16 xl:px-24">
+                <div className="w-full h-[380px] xl:h-[480px] bg-gray-100 shimmer-premium rounded-[2rem] flex items-center px-16 xl:px-24 border border-white shadow-xl">
                     <div className="max-w-xl space-y-6 w-full">
-                        <div className="h-20 bg-gray-200 rounded-lg w-full" />
-                        <div className="h-8 bg-gray-200 rounded-lg w-3/4" />
-                        <div className="h-12 bg-gray-300 rounded-full w-48 mt-4" />
+                        <div className="h-20 bg-gray-200/50 rounded-xl w-full" />
+                        <div className="h-8 bg-gray-200/50 rounded-xl w-3/4" />
+                        <div className="h-12 bg-gray-300/50 rounded-full w-48 mt-4" />
                     </div>
                 </div>
             </div>

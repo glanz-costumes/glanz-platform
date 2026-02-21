@@ -311,7 +311,7 @@ function LoginContent() {
                                     onChange={(e) => setForgotEmail(e.target.value)}
                                     disabled={isLoading}
                                     placeholder="Enter your email"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                                 />
                             </div>
 
@@ -521,7 +521,7 @@ function LoginContent() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={isLoading}
                                     placeholder="Enter your email"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary)"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                                 />
                             </div>
 

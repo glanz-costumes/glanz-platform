@@ -2,6 +2,23 @@ import { Suspense } from "react";
 import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { ProductListing } from "./product-listing";
+import type { Metadata } from "next";
+
+const PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
+
+export const metadata: Metadata = {
+    title: "All Products | Glanz Costumes",
+    description: "Browse our full collection of premium costumes and accessories. Filter by category, price, and more.",
+    alternates: {
+        canonical: "/products",
+    },
+    openGraph: {
+        type: "website",
+        title: "All Products | Glanz Costumes",
+        description: "Browse our full collection of premium costumes and accessories.",
+        url: `${PUBLIC_SITE_URL}/products`,
+    },
+};
 
 // Import types from centralized types directory
 import type { ProductWithRelations, PageProps, FormattedProduct } from "@/types";

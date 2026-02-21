@@ -224,6 +224,7 @@ export async function getProductBySlug(
 
         return { data, error: null };
     } catch (error) {
+        console.error("Unexpected error in getProductBySlug:", error);
         return {
             data: null,
             error: {
@@ -404,7 +405,6 @@ export async function getProductVariants(
                 size_details:product_sizes(id, size_name)
             `)
             .eq("product_id", productId)
-            .eq("is_available", true)
             .or("is_deleted.is.null,is_deleted.eq.false")
             .order("price", { ascending: true });
 
