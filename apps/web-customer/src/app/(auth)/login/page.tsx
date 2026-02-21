@@ -99,13 +99,11 @@ function LoginContent() {
             }
 
             toast.success("Login successful!");
-
-            // Wait a moment for auth provider to process SIGNED_IN event
-            // The auth provider will handle user record polling and state updates
-            await new Promise((resolve) => setTimeout(resolve, 500));
+            
+            // Sync server state before navigation
+            router.refresh();
 
             // Use router.push for faster, SPA-style navigation
-            // We only use window.location if we absolutely need a hard refresh
             router.push(returnTo);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
