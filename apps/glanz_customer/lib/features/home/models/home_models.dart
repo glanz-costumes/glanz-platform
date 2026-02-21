@@ -366,6 +366,7 @@ class BannerRow {
   final String? linkUrl;
   final String? categorySlug;
   final String? productId;
+  final String? videoUrl;
 
   const BannerRow({
     required this.id,
@@ -378,6 +379,7 @@ class BannerRow {
     this.linkUrl,
     this.categorySlug,
     this.productId,
+    this.videoUrl,
   });
 
   factory BannerRow.fromJson(Map<String, dynamic> json) {
@@ -393,6 +395,7 @@ class BannerRow {
       categorySlug:
           (json['categories'] as Map<String, dynamic>?)?['slug'] as String?,
       productId: json['product_id'] as String?,
+      videoUrl: json['video_url'] as String?,
     );
   }
 
@@ -408,6 +411,7 @@ class BannerRow {
       'link_url': linkUrl,
       'categories': categorySlug != null ? {'slug': categorySlug} : null,
       'product_id': productId,
+      'video_url': videoUrl,
     };
   }
 }

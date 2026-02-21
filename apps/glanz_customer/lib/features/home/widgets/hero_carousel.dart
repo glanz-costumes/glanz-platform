@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../products/views/products_screen.dart';
@@ -101,8 +102,44 @@ class _HeroBannerItem extends StatefulWidget {
 
 class _HeroBannerItemState extends State<_HeroBannerItem>
     with AutomaticKeepAliveClientMixin {
+  VideoPlayerController? _videoController;
+  bool _isInitialized = false;
+
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+
+  Future<void> _initializeVideo() async {
+    if (widget.banner.videoUrl != null) {
+      _videoController = VideoPlayerController.networkUrl(
+        Uri.parse(widget.banner.videoUrl!),
+      );
+      try {
+        await _videoController!.initialize();
+        await _videoController!.setLooping(true);
+        await _videoController!.setVolume(0); // Mute by default
+        if (mounted) {
+          setState(() {
+            _isInitialized = true;
+          });
+          _videoController!.play();
+        }
+      } catch (e) {
+        debugPrint('Error initializing banner video: $e');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +147,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
     final banner = widget.banner;
     // Prefer mobile image, fall back to main image (matches web logic)
     final displayImageUrl = banner.mobileImageUrl ?? banner.imageUrl;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
@@ -117,7 +155,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: displayImageUrl == null
+            gradient: (displayImageUrl == null && banner.videoUrl == null)
                 ? const LinearGradient(
                     colors: [Color(0xFF2E338E), Color(0xFF6C63FF)],
                     begin: Alignment.topLeft,
@@ -128,10 +166,20 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (displayImageUrl != null)
+              // Media Layer (Video or Image)
+              if (banner.videoUrl != null && _isInitialized)
+                FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: _videoController!.value.size.width,
+                    height: _videoController!.value.size.height,
+                    child: VideoPlayer(_videoController!),
+                  ),
+                )
+              else if (displayImageUrl != null)
                 CachedNetworkImage(
                   imageUrl: displayImageUrl,
-                  fit: BoxFit.contain,
+                  fit: BoxFit.cover,
                   alignment: Alignment.center,
                   placeholder: (context, url) =>
                       const ImageSkeleton(borderRadius: 16),
@@ -146,6 +194,7 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
                     ),
                   ),
                 ),
+
               // Gradient overlay for text readability (matches web)
               Container(
                 decoration: const BoxDecoration(
