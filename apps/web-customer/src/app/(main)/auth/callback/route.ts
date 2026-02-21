@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     // Create a response first so we can modify its cookies
     const redirectParam = requestUrl.searchParams.get("redirect");
-    const redirectUrl = redirectParam ? decodeURIComponent(redirectParam) : "/account";
+    const redirectUrl = redirectParam ? decodeURIComponent(redirectParam) : "/";
     const response = NextResponse.redirect(new URL(redirectUrl, requestUrl.origin));
 
     try {

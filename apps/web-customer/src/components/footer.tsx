@@ -165,7 +165,8 @@ export function Footer() {
                         </ul>
                     </div>
 
-                    {/* Information */}
+                    {/* Information - Hidden until pages are created */}
+                    {/* 
                     <div>
                         <h3 className="font-bold text-gray-900 mb-4 sm:mb-6 tracking-wide uppercase text-xs sm:text-sm">
                             About
@@ -197,6 +198,7 @@ export function Footer() {
                             </li>
                         </ul>
                     </div>
+                    */}
                 </div>
 
                 <div className="border-t border-gray-100 pt-6 sm:pt-8 flex flex-col md:flex-row justify-between items-center text-[10px] sm:text-xs text-gray-400 gap-3 sm:gap-4">
