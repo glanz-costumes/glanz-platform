@@ -7,9 +7,16 @@ import 'product_detail_screen.dart';
 
 /// Loads a product by its slug from a deep link and shows [ProductDetailScreen].
 class ProductDetailBySlugScreen extends ConsumerStatefulWidget {
-  const ProductDetailBySlugScreen({super.key, required this.slug});
+  const ProductDetailBySlugScreen({
+    super.key,
+    required this.slug,
+    this.initialColorId,
+    this.initialVariantId,
+  });
 
   final String slug;
+  final String? initialColorId;
+  final String? initialVariantId;
 
   @override
   ConsumerState<ProductDetailBySlugScreen> createState() =>
@@ -86,6 +93,10 @@ class _ProductDetailBySlugScreenState
       );
     }
 
-    return ProductDetailScreen(product: _product!);
+    return ProductDetailScreen(
+      product: _product!,
+      initialColorId: widget.initialColorId,
+      initialVariantId: widget.initialVariantId,
+    );
   }
 }

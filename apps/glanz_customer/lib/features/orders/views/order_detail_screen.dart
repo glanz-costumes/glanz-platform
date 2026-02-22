@@ -432,7 +432,7 @@ class _OrderDetailContent extends ConsumerWidget {
                     item.variantName!.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(
-                    'Size: ${item.variantName!}',
+                    item.variantName!,
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                   ),
                 ],

@@ -129,12 +129,16 @@ class PaymentService {
       'theme': {'color': '#2E338E'},
     };
 
+    options['order_id'] = razorpayOrderId;
+
+    debugPrint('Opening Razorpay checkout with Order ID: $razorpayOrderId');
     _razorpay!.open(options);
 
     return _completer!.future;
   }
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
+    debugPrint('Razorpay Payment Success: ${response.paymentId}');
     _completer?.complete(
       PaymentResult(
         success: true,
@@ -147,12 +151,16 @@ class PaymentService {
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
-    _completer?.complete(
-      PaymentResult(
-        success: false,
-        errorMessage: response.message ?? 'Payment failed',
-      ),
+    debugPrint(
+      'Razorpay Payment Error: Code: ${response.code}, Message: ${response.message}',
     );
+
+    String errorMsg = response.message ?? 'Payment failed';
+    if (response.code != null) {
+      errorMsg = 'Error ${response.code}: $errorMsg';
+    }
+
+    _completer?.complete(PaymentResult(success: false, errorMessage: errorMsg));
     _cleanup();
   }
 

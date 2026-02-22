@@ -78,6 +78,7 @@ class ProductVariant {
   final bool isAvailable;
   final double price;
   final double? compareAtPrice;
+  final String? colorId;
   final String? color;
   final String? size;
   final String? style;
@@ -90,6 +91,7 @@ class ProductVariant {
     required this.isAvailable,
     required this.price,
     this.compareAtPrice,
+    this.colorId,
     this.color,
     this.size,
     this.style,
@@ -104,6 +106,7 @@ class ProductVariant {
       isAvailable: json['is_available'] as bool? ?? false,
       price: (json['price'] as num?)?.toDouble() ?? 0,
       compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
+      colorId: json['color_id'] as String?,
       color: json['color'] as String?,
       size: json['size'] as String?,
       style: json['style'] as String?,
@@ -119,6 +122,7 @@ class ProductVariant {
       'is_available': isAvailable,
       'price': price,
       'compare_at_price': compareAtPrice,
+      'color_id': colorId,
       'color': color,
       'size': size,
       'style': style,
@@ -207,6 +211,9 @@ class ProductWithVariants {
   final List<String> tags;
   final String? listingMode;
 
+  final String? preferredColorId;
+  final String? preferredVariantId;
+
   const ProductWithVariants({
     required this.id,
     required this.name,
@@ -236,14 +243,65 @@ class ProductWithVariants {
     this.orderCount,
     this.tags = const [],
     this.listingMode,
+    this.preferredColorId,
+    this.preferredVariantId,
   }) : _firstColorImageUrl = firstColorImageUrl;
 
   /// The best available image URL, matching the web's fallback chain:
   /// colorImage → primary_image_url → image_urls[0] → null
-  String? get displayImageUrl =>
-      _firstColorImageUrl ??
-      primaryImageUrl ??
-      (imageUrls.isNotEmpty ? imageUrls.first : null);
+  String? get displayImageUrl {
+    if (preferredColorId != null) {
+      final preferredColor = productColors.cast<ProductColor?>().firstWhere(
+        (c) => c!.id == preferredColorId,
+        orElse: () => null,
+      );
+      if (preferredColor != null && preferredColor.images.isNotEmpty) {
+        return preferredColor.images.first.imageUrl;
+      }
+    }
+    return _firstColorImageUrl ??
+        primaryImageUrl ??
+        (imageUrls.isNotEmpty ? imageUrls.first : null);
+  }
+
+  ProductWithVariants copyWith({
+    String? preferredColorId,
+    String? preferredVariantId,
+    String? firstColorImageUrl,
+  }) {
+    return ProductWithVariants(
+      id: id,
+      name: name,
+      slug: slug,
+      basePrice: basePrice,
+      compareAtPrice: compareAtPrice,
+      primaryImageUrl: primaryImageUrl,
+      imageUrls: imageUrls,
+      createdAt: createdAt,
+      ratingAverage: ratingAverage,
+      ratingCount: ratingCount,
+      category: category,
+      description: description,
+      shortDescription: shortDescription,
+      variants: variants,
+      productColors: productColors,
+      firstColorImageUrl: firstColorImageUrl ?? _firstColorImageUrl,
+      vendorId: vendorId,
+      vendorName: vendorName,
+      sizeChartUrl: sizeChartUrl,
+      sizeChartTable: sizeChartTable,
+      sizeChartGuidelines: sizeChartGuidelines,
+      sizeChartColumns: sizeChartColumns,
+      metaTitle: metaTitle,
+      metaDescription: metaDescription,
+      viewCount: viewCount,
+      orderCount: orderCount,
+      tags: tags,
+      listingMode: listingMode,
+      preferredColorId: preferredColorId ?? this.preferredColorId,
+      preferredVariantId: preferredVariantId ?? this.preferredVariantId,
+    );
+  }
 
   /// Extract the first color image URL from product_colors JSON data.
   static String? _extractFirstColorImage(Map<String, dynamic> json) {
@@ -321,6 +379,8 @@ class ProductWithVariants {
       orderCount: (json['order_count'] as num?)?.toInt(),
       tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
       listingMode: json['listing_mode'] as String?,
+      preferredColorId: json['preferred_color_id'] as String?,
+      preferredVariantId: json['preferred_variant_id'] as String?,
     );
   }
 
@@ -350,6 +410,9 @@ class ProductWithVariants {
       'view_count': viewCount,
       'order_count': orderCount,
       'tags': tags,
+      'listing_mode': listingMode,
+      'preferred_color_id': preferredColorId,
+      'preferred_variant_id': preferredVariantId,
     };
   }
 }

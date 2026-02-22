@@ -302,7 +302,7 @@ class _CartItemTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final imageUrl = item.product?.displayImageUrl;
+    final imageUrl = item.imageUrl;
     final compareAtPrice = item.variant?.compareAtPrice;
     final hasDiscount = compareAtPrice != null && compareAtPrice > item.price;
 

@@ -144,6 +144,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         name: ProductDetailScreen.routeName,
                         parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) {
+                          if (state.extra is Map<String, dynamic>) {
+                            final extra = state.extra as Map<String, dynamic>;
+                            return ProductDetailScreen(
+                              product: extra['product'] as ProductWithVariants,
+                              initialColorId:
+                                  extra['initialColorId'] as String?,
+                              initialVariantId:
+                                  extra['initialVariantId'] as String?,
+                            );
+                          }
                           final product = state.extra as ProductWithVariants;
                           return ProductDetailScreen(product: product);
                         },
@@ -204,7 +214,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final slug = state.pathParameters['slug']!;
-          return ProductDetailBySlugScreen(slug: slug);
+          final colorId = state.uri.queryParameters['color'];
+          final variantId = state.uri.queryParameters['variant'];
+          return ProductDetailBySlugScreen(
+            slug: slug,
+            initialColorId: colorId,
+            initialVariantId: variantId,
+          );
         },
       ),
 

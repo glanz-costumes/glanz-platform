@@ -24,9 +24,16 @@ import '../widgets/write_review_sheet.dart';
 import 'vendor_store_screen.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
-  const ProductDetailScreen({super.key, required this.product});
+  const ProductDetailScreen({
+    super.key,
+    required this.product,
+    this.initialColorId,
+    this.initialVariantId,
+  });
 
   final ProductWithVariants product;
+  final String? initialColorId;
+  final String? initialVariantId;
 
   static const routeName = 'product-detail';
 
@@ -75,6 +82,41 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   void _initSelectedVariant() {
+    // 1. Prioritize initialVariantId if provided
+    if (widget.initialVariantId != null) {
+      final v = widget.product.variants.cast<ProductVariant?>().firstWhere(
+        (v) => v!.id == widget.initialVariantId,
+        orElse: () => null,
+      );
+      if (v != null) {
+        _selectedVariant = v;
+        return;
+      }
+    }
+
+    // 2. Then, prioritize initialColorId if provided
+    if (widget.initialColorId != null) {
+      final colorMatch = widget.product.productColors
+          .cast<ProductColor?>()
+          .firstWhere(
+            (c) => c!.id == widget.initialColorId,
+            orElse: () => null,
+          );
+      if (colorMatch != null) {
+        final selectedColorName = colorMatch.colorName;
+        // Try to find a variant with this color
+        final v = widget.product.variants.cast<ProductVariant?>().firstWhere(
+          (v) => v!.color == selectedColorName,
+          orElse: () => null,
+        );
+        if (v != null) {
+          _selectedVariant = v;
+        }
+        return;
+      }
+    }
+
+    // 3. Fallback to existing logic if no initial IDs or they don't match
     if (_selectedVariant == null && _product.variants.isNotEmpty) {
       // Find the color shown on the product card (first color with images)
       String? displayedColor;
@@ -161,8 +203,29 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   Future<void> _trackAndLoadRecentlyViewed() async {
-    // Track the current product view
-    await RecentlyViewedService.trackView(_product);
+    // Determine the color ID to track based on selection
+    String? trackColorId;
+    if (_selectedVariant != null) {
+      trackColorId = _selectedVariant!.colorId;
+      // If colorId is missing in variant, find it by name in productColors
+      if (trackColorId == null && _selectedVariant!.color != null) {
+        final pc = _product.productColors.cast<ProductColor?>().firstWhere(
+          (c) =>
+              c?.colorName.toLowerCase() ==
+              _selectedVariant!.color!.toLowerCase(),
+          orElse: () => null,
+        );
+        trackColorId = pc?.id;
+      }
+    }
+
+    // Track the current product view with preferred selection
+    await RecentlyViewedService.trackView(
+      _product.copyWith(
+        preferredColorId: trackColorId,
+        preferredVariantId: _selectedVariant?.id,
+      ),
+    );
 
     // Load recently viewed products (excluding current)
     final recent = await RecentlyViewedService.getRecentlyViewed(
@@ -782,6 +845,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                   _selectedVariant = variant;
                   _quantity = 1;
                 });
+                _trackAndLoadRecentlyViewed();
               },
               productColors: product.productColors,
               productImage: product.displayImageUrl,

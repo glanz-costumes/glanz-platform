@@ -106,7 +106,13 @@ class _ProductCardState extends ConsumerState<ProductCard>
                     onTap: () {
                       context.pushNamed(
                         ProductDetailScreen.routeName,
-                        extra: product,
+                        extra: {
+                          'product': product,
+                          'initialColorId':
+                              widget.item?.color?.id ??
+                              product.preferredColorId,
+                          'initialVariantId': product.preferredVariantId,
+                        },
                       );
                     },
                     child: Container(
