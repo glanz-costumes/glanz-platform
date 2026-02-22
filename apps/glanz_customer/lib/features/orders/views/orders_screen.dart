@@ -25,6 +25,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   static const _statusFilters = [
     {'label': 'All Orders', 'value': ''},
     {'label': 'Pending', 'value': 'pending'},
+    {'label': 'Placed', 'value': 'placed'},
     {'label': 'Confirmed', 'value': 'confirmed'},
     {'label': 'Shipped', 'value': 'shipped'},
     {'label': 'Delivered', 'value': 'delivered'},

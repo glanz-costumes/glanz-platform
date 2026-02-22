@@ -197,6 +197,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(10),
                       ],
+                      validator: (v) {
+                        if (v != null && v.isNotEmpty && v.length != 10) {
+                          return 'Enter 10-digit number';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
@@ -437,6 +443,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     String? helperText,
     TextInputType? keyboardType,
     List<TextInputFormatter>? formatters,
+    String? Function(String?)? validator,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -469,9 +476,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             vertical: 14,
           ),
         ),
-        validator: required
-            ? (v) => v == null || v.trim().isEmpty ? 'Required' : null
-            : null,
+        validator:
+            validator ??
+            (required
+                ? (v) => v == null || v.trim().isEmpty ? 'Required' : null
+                : null),
       ),
     );
   }

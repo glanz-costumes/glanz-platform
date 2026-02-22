@@ -1137,13 +1137,21 @@ class _OrderDetailContent extends ConsumerWidget {
   List<String> _getStatusSteps(String status) {
     switch (status.toLowerCase()) {
       case 'cancelled':
-        return ['Placed', 'Cancelled'];
+        return ['Pending', 'Placed', 'Cancelled'];
       case 'failed':
-        return ['Awaiting Payment', 'Payment Failed'];
+        return ['Pending', 'Awaiting Payment', 'Payment Failed'];
       case 'returned':
-        return ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Returned'];
+        return [
+          'Pending',
+          'Placed',
+          'Confirmed',
+          'Shipped',
+          'Delivered',
+          'Returned',
+        ];
       case 'refunded':
         return [
+          'Pending',
           'Placed',
           'Confirmed',
           'Shipped',
@@ -1152,7 +1160,14 @@ class _OrderDetailContent extends ConsumerWidget {
           'Refunded',
         ];
       default:
-        return ['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
+        return [
+          'Pending',
+          'Placed',
+          'Confirmed',
+          'Packed',
+          'Shipped',
+          'Delivered',
+        ];
     }
   }
 
@@ -1160,15 +1175,15 @@ class _OrderDetailContent extends ConsumerWidget {
     final steps = _getStatusSteps(status);
     final statusMap = {
       'pending': 0,
-      'placed': 0,
-      'confirmed': 1,
-      'packed': 2,
-      'shipped': 3,
-      'delivered': 4,
-      'cancelled': 1,
-      'failed': 1,
-      'returned': 4,
-      'refunded': 5,
+      'placed': 1,
+      'confirmed': 2,
+      'packed': 3,
+      'shipped': 4,
+      'delivered': 5,
+      'cancelled': 2,
+      'failed': 2,
+      'returned': 5,
+      'refunded': 6,
     };
     final index = statusMap[status.toLowerCase()] ?? 0;
     return index.clamp(0, steps.length - 1);
@@ -1176,6 +1191,7 @@ class _OrderDetailContent extends ConsumerWidget {
 
   String? _getStepDate(String stepName) {
     switch (stepName.toLowerCase()) {
+      case 'pending':
       case 'placed':
         return DateFormat('MMM d, yyyy').format(order.createdAt);
       case 'shipped':

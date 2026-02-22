@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -605,7 +606,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       },
       data: (addresses) {
         if (addresses.isEmpty) {
-          // No saved addresses — show form directly
+          // No saved addresses — auto-enable new address mode
+          if (!_useNewAddress) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_useNewAddress) {
+                setState(() => _useNewAddress = true);
+              }
+            });
+          }
           return _buildAddressForm();
         }
 
@@ -820,6 +828,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             'Phone Number',
             Icons.phone_android_outlined,
             keyboardType: TextInputType.phone,
+            formatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ],
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Phone number is required';
+              if (v.length != 10) return 'Enter 10-digit number';
+              return null;
+            },
           ),
           const SizedBox(height: 16),
           _buildTextField(
@@ -856,11 +873,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     IconData? icon, {
     TextInputType? keyboardType,
     int maxLines = 1,
+    List<TextInputFormatter>? formatters,
+    String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
+      inputFormatters: formatters,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: icon != null ? Icon(icon, size: 20) : null,
@@ -875,9 +895,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           borderSide: BorderSide(color: Colors.grey.shade100),
         ),
       ),
-      validator: (_useNewAddress || _selectedAddress == null)
-          ? (v) => v?.isEmpty == true ? 'This field is required' : null
-          : null,
+      validator:
+          validator ??
+          ((_useNewAddress || _selectedAddress == null)
+              ? (v) => v?.isEmpty == true ? 'This field is required' : null
+              : null),
     );
   }
 
@@ -1210,7 +1232,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Widget _buildActionButton({required bool isLoading, required double total}) {
     final bool isStep1 = _currentStep == 1;
-    final bool canContinue = _selectedAddress != null || !_useNewAddress;
+    final bool canContinue = _selectedAddress != null || _useNewAddress;
 
     return Column(
       children: [
@@ -1223,10 +1245,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 : isStep1
                 ? () {
                     // Validate address selection
-                    if (_useNewAddress || _selectedAddress == null) {
+                    if (_useNewAddress) {
                       if (!_formKey.currentState!.validate()) return;
-                    }
-                    if (!_useNewAddress && _selectedAddress == null) {
+                    } else if (_selectedAddress == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
