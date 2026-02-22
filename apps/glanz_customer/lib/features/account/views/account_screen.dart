@@ -324,7 +324,7 @@ class AccountScreen extends ConsumerWidget {
     if (confirm == true) {
       await ref.read(authRepositoryProvider).signOut();
       if (context.mounted) {
-        context.go('/sign-in');
+        context.go('/auth/sign-in');
       }
     }
   }

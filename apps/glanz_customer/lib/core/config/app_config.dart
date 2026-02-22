@@ -16,7 +16,7 @@ class AppConfig {
   // Razorpay configuration
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
-    defaultValue: 'rzp_test_S257DPqdDVyAHk',
+    defaultValue: 'rzp_live_SIjwzUnCFjlFur',
   );
 
   // App information

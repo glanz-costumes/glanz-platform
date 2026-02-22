@@ -56,29 +56,28 @@ class AuthRepository {
   Future<void> signInWithGoogle() async {
     // Web client ID from Google Cloud Console (same one configured in Supabase
     // Auth → Providers → Google). Also used as `serverClientId` on Android.
+    // NOTE: This MUST be the Web Client ID, not the Android Client ID.
     const webClientId =
-        '972987498039-5gcl2s4loj19flpgbknmqig4a1trcmbm.apps.googleusercontent.com';
+        '975027764551-7cep6f7ma7ot9u9kevk69tvn2pp40b2j.apps.googleusercontent.com';
 
-    // Initialize the singleton (safe to call multiple times in practice,
-    // but the first call is the one that matters).
+    // Get the singleton instance (correct pattern for this package version)
     final googleSignIn = GoogleSignIn.instance;
-    await googleSignIn.initialize(
-      clientId: webClientId, // Required for Web (GIS)
-      serverClientId: webClientId, // Required for Android/iOS (ID token)
-    );
+
+    // Initialize with the Client ID
+    await googleSignIn.initialize(serverClientId: webClientId);
 
     // Trigger interactive sign-in flow
     final GoogleSignInAccount account;
     try {
       account = await googleSignIn.authenticate();
-    } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw Exception('Google sign-in was cancelled');
-      }
+    } catch (e) {
+      debugPrint('Google sign-in error: $e');
       rethrow;
     }
 
-    final idToken = account.authentication.idToken;
+    final auth = account.authentication;
+    final idToken = auth.idToken;
+
     if (idToken == null) {
       throw Exception('Failed to obtain Google ID token');
     }
