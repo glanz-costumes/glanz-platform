@@ -21,7 +21,7 @@ class AppConfig {
 
   // App information
   static const String appName = 'Glanz Costumes';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
 
   // Shipping configuration
   static const double freeShippingThreshold = 1999;
