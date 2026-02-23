@@ -17,7 +17,10 @@ void _showToast(BuildContext context, String msg, {bool isSuccess = true}) {
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text(msg, style: const TextStyle(color: Colors.white, fontSize: 14)),
+          child: Text(
+            msg,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
         ),
       ),
     ),
@@ -92,6 +95,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // No manual navigation here.
       // `AuthGate` listens to auth state and will swap
       // the UI to `DashboardShell` automatically.
+    } else if (state.errorMessage != null) {
+      _showToast(context, state.errorMessage!, isSuccess: false);
+    }
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    final success = await _auth.signInWithGoogle();
+
+    if (!mounted) return;
+
+    final state = _authState;
+    if (success && state.isVendor) {
+      _showToast(context, 'Login successful');
     } else if (state.errorMessage != null) {
       _showToast(context, state.errorMessage!, isSuccess: false);
     }
@@ -366,6 +382,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             setState(() => _showPassword = !_showPassword);
           },
           onSubmit: _handleLogin,
+          onGoogleSignIn: _handleGoogleLogin,
           onForgotPassword: () {
             setState(() {
               _view = _LoginView.forgotEmail;
@@ -408,7 +425,7 @@ class _FeatureList extends StatelessWidget {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.check, size: 16, color: Colors.white),
@@ -442,6 +459,7 @@ class _LoginFormView extends StatelessWidget {
     required this.isLoading,
     required this.onTogglePassword,
     required this.onSubmit,
+    required this.onGoogleSignIn,
     required this.onForgotPassword,
   });
 
@@ -452,6 +470,7 @@ class _LoginFormView extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onTogglePassword;
   final Future<void> Function() onSubmit;
+  final Future<void> Function() onGoogleSignIn;
   final VoidCallback onForgotPassword;
 
   @override
@@ -540,6 +559,55 @@ class _LoginFormView extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text('Sign in'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'or',
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: Divider(color: Colors.grey.shade300)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: isLoading ? null : onGoogleSignIn,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    side: BorderSide(color: Colors.grey.shade300, width: 2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.network(
+                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1200px-Google_%22G%22_logo.svg.png',
+                        height: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Continue with Google',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,8 +28,10 @@ class VendorAuthRepository {
     required String password,
   }) async {
     try {
-      return await _signInWithPasswordImpl(email: email, password: password)
-          .timeout(const Duration(seconds: 15));
+      return await _signInWithPasswordImpl(
+        email: email,
+        password: password,
+      ).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw AuthException('Connection timed out. Please check your network.');
     }
@@ -77,9 +80,7 @@ class VendorAuthRepository {
 
     if (membershipRow == null) {
       await _client.auth.signOut();
-      throw AuthException(
-        'Access denied. You are not a member of any vendor.',
-      );
+      throw AuthException('Access denied. You are not a member of any vendor.');
     }
 
     final vendorUser = VendorUser(
@@ -104,7 +105,9 @@ class VendorAuthRepository {
 
   /// Send forgot-password OTP email using vendor web API.
   Future<String?> sendForgotPasswordOtp({required String email}) async {
-    final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/forgot-password');
+    final uri = Uri.parse(
+      '${AppConfig.vendorApiBaseUrl}/api/auth/forgot-password',
+    );
 
     final response = await http.post(
       uri,
@@ -125,10 +128,7 @@ class VendorAuthRepository {
   }
 
   /// Verify OTP and receive a reset token for the password reset step.
-  Future<String> verifyOtp({
-    required String email,
-    required String otp,
-  }) async {
+  Future<String> verifyOtp({required String email, required String otp}) async {
     final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/verify-otp');
 
     final response = await http.post(
@@ -161,7 +161,9 @@ class VendorAuthRepository {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    final uri = Uri.parse('${AppConfig.vendorApiBaseUrl}/api/auth/reset-password');
+    final uri = Uri.parse(
+      '${AppConfig.vendorApiBaseUrl}/api/auth/reset-password',
+    );
 
     final response = await http.post(
       uri,
@@ -180,7 +182,8 @@ class VendorAuthRepository {
     }
 
     throw AuthException(
-      (body['error'] as String?) ?? 'Failed to reset password. Please try again.',
+      (body['error'] as String?) ??
+          'Failed to reset password. Please try again.',
     );
   }
 
@@ -241,5 +244,130 @@ class VendorAuthRepository {
 
     return (vendorUser, membership);
   }
-}
 
+  /// Google Sign-In using native google_sign_in package + Supabase signInWithIdToken.
+  Future<(VendorUser, VendorMembership)> signInWithGoogle() async {
+    const webClientId =
+        '975027764551-7cep6f7ma7ot9u9kevk69tvn2pp40b2j.apps.googleusercontent.com';
+
+    final googleSignIn = GoogleSignIn.instance;
+    await googleSignIn.initialize(serverClientId: webClientId);
+
+    final GoogleSignInAccount account;
+    try {
+      account = await googleSignIn.authenticate();
+    } catch (e) {
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('network_error')) {
+        throw AuthException(
+          'Network error. Please check your connection and try again.',
+        );
+      } else if (errorStr.contains('canceled') ||
+          errorStr.contains('cancelled')) {
+        throw AuthException('Google sign-in was canceled.');
+      }
+      throw AuthException('Google sign-in failed. Please try again.');
+    }
+
+    final auth = account.authentication;
+    final idToken = auth.idToken;
+
+    if (idToken == null) {
+      throw AuthException('Failed to obtain Google ID token');
+    }
+
+    final response = await _client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+    );
+
+    final authUser = response.user;
+    if (authUser == null) {
+      throw AuthException('Authentication failed');
+    }
+
+    // Ensure user record exists
+    await _ensureUserRecord();
+
+    // Look up user + membership
+    final results = await Future.wait([
+      _client
+          .from('users')
+          .select('id, email, role, full_name')
+          .eq('id', authUser.id)
+          .maybeSingle(),
+      _client
+          .from('vendor_members')
+          .select('id, vendor_id, role')
+          .eq('user_id', authUser.id)
+          .maybeSingle(),
+    ]);
+
+    final userRow = results[0];
+    final membershipRow = results[1];
+
+    if (userRow == null) {
+      await _client.auth.signOut();
+      throw AuthException('Account not found. Please contact support.');
+    }
+
+    if (userRow['role'] != 'vendor') {
+      await _client.auth.signOut();
+      throw AuthException('Access denied. This account is not a vendor.');
+    }
+
+    if (membershipRow == null) {
+      await _client.auth.signOut();
+      throw AuthException('Access denied. You are not a member of any vendor.');
+    }
+
+    final vendorUser = VendorUser(
+      id: userRow['id'] as String,
+      email: (userRow['email'] as String?) ?? authUser.email ?? '',
+      role: userRow['role'] as String,
+      fullName: (userRow['full_name'] as String?) ?? '',
+    );
+
+    final membership = VendorMembership(
+      id: membershipRow['id'] as String,
+      vendorId: membershipRow['vendor_id'] as String,
+      role: membershipRow['role'] as String,
+    );
+
+    return (vendorUser, membership);
+  }
+
+  Future<void> _ensureUserRecord() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    for (int attempt = 0; attempt < 5; attempt++) {
+      try {
+        final existing = await _client
+            .from('users')
+            .select('id')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (existing != null) return;
+      } catch (_) {}
+
+      if (attempt < 4) {
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+
+    try {
+      await _client.from('users').upsert({
+        'id': user.id,
+        'email': user.email,
+        'full_name':
+            user.userMetadata?['full_name'] ?? user.userMetadata?['name'] ?? '',
+        'role': 'vendor',
+        'is_email_verified': true,
+      });
+    } catch (e) {
+      // Ignore
+    }
+  }
+}
