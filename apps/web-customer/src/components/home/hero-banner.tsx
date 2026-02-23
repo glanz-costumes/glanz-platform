@@ -107,22 +107,23 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 >
                                     <div className="absolute inset-0">
                                         {banner.video ? (
-                                            <video
-                                                src={banner.video}
-                                                className="w-full h-full object-cover"
-                                                autoPlay
-                                                muted
-                                                loop
-                                                playsInline
-                                            />
+                                                <video
+                                                    src={banner.video}
+                                                    className="w-full h-full object-cover"
+                                                    autoPlay
+                                                    muted
+                                                    loop
+                                                    playsInline
+                                                    aria-hidden="true"
+                                                />
                                         ) : banner.image || banner.mobileImage ? (
                                             <Image
                                                 src={banner.mobileImage || banner.image || ""}
-                                                alt={banner.title || ""}
+                                                alt={banner.title || "Glanz Costumes Banner"}
                                                 fill
                                                 className="object-cover"
                                                 priority={index === 0}
-                                                sizes="100vw"
+                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1200px"
                                                 quality={90}
                                             />
                                         ) : (
@@ -200,7 +201,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                 ) : banner.image ? (
                                     <Image
                                         src={banner.image}
-                                        alt={banner.title || ""}
+                                        alt={banner.title || "Glanz Costumes Banner"}
                                         fill
                                         className="object-cover"
                                         priority={index === 0}
@@ -248,6 +249,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                     <div className="inline-block">
                                         <Button
                                             className="h-12 px-8 rounded-full bg-white text-black font-black text-sm shadow-xl hover:bg-gray-50 hover:scale-105 active:scale-95 transition-all duration-300 border-0 uppercase tracking-[0.15em]"
+                                            aria-label={currentBanner.ctaText || "Shop now"}
                                         >
                                             {currentBanner.ctaText || "Shop now"}
                                         </Button>

@@ -103,7 +103,7 @@ export function ReviewsSection() {
                     <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight font-playfair-custom">
                         What Our Customers Say
                     </h2>
-                    <p className="text-gray-500 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] mt-2">
+                    <p className="text-gray-600 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] mt-2">
                         Real experiences from our community
                     </p>
                 </div>
