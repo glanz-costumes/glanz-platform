@@ -8,6 +8,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
+import { fetchWithRetry } from "@/lib/http";
+
 
 type PaymentMethod = "razorpay" | "upi" | "card";
 
@@ -115,7 +117,7 @@ export default function PaymentContent() {
                 return;
             }
 
-            const response = await fetch("/api/orders", {
+            const response = await fetchWithRetry("/api/orders", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

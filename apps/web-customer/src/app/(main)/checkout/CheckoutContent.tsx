@@ -11,6 +11,8 @@ import { Address, AddressForm as AddressFormType, RazorpayPaymentResponse, Razor
 import { AddressStep } from "./_components/AddressStep";
 import { OrderSummary } from "./_components/OrderSummary";
 import { CheckoutSidebar } from "./_components/CheckoutSidebar";
+import { fetchWithRetry } from "@/lib/http";
+
 
 const initialFormData: AddressFormType = {
     type: "home",
@@ -179,7 +181,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         try {
             setLoadingMessage("Verifying Payment...");
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
-            const verifyResponse = await fetch(edgeFunctionUrl, {
+            const verifyResponse = await fetchWithRetry(edgeFunctionUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -259,7 +261,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
             const shipping = subtotal > 1999 ? 0 : 99;
             const totalAmount = subtotal + shipping;
 
-            const razorpayResponsePromise = fetch(edgeFunctionUrl, {
+            const razorpayResponsePromise = fetchWithRetry(edgeFunctionUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
