@@ -9,6 +9,7 @@ import { createAdminClient } from "@glanz/supabase-client";
 import { logOrderAuditEvent, OrderAuditAction } from "@/lib/audit-logger";
 import { calculateCommission } from "@/lib/commission-calculator";
 import { getCachedAdmin } from "@/lib/auth-cache";
+import { cancelRazorpayPaymentLink } from "@/lib/razorpay-client";
 // Reward system - disabled for MVP, can be enabled later
 // import { processOrderRewards } from "@/lib/reward-service";
 
@@ -344,6 +345,26 @@ export async function PATCH(
       }
 
       changes.status = { from: currentOrder.status, to: status };
+
+      // Cancel Razorpay payment link if order is cancelled
+      if (status === "cancelled") {
+        try {
+          const { data: payments } = await supabase
+            .from("payments")
+            .select("gateway_order_id")
+            .eq("order_id", id)
+            .eq("gateway", "razorpay")
+            .eq("status", "pending")
+            .maybeSingle();
+
+          if (payments?.gateway_order_id) {
+            await cancelRazorpayPaymentLink(payments.gateway_order_id);
+            console.log(`[Admin Order Cancelled] Razorpay payment link ${payments.gateway_order_id} cancelled for order ${id}`);
+          }
+        } catch (cancelError) {
+          console.error("Failed to cancel Razorpay payment link:", cancelError);
+        }
+      }
 
       // Reward points processing - DISABLED for MVP
       // TODO: Enable reward system later

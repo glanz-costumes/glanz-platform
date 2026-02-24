@@ -329,22 +329,23 @@ export default function ProductsPage() {
                     <ProductsEmpty hasFilters={hasActiveFilters} onClearFilters={handleClearFilters} />
                 ) : viewMode === "table" ? (
                     <React.Suspense fallback={<ProductsSkeleton />}>
-                        <ProductsTableLazy
-                            products={products}
-                            selectedProducts={selectedProducts}
-                            onSelectProduct={handleSelectProduct}
-                            onSelectAll={handleSelectAll}
-                            onEdit={(id) => router.push(`/dashboard/products/${id}`)}
-                            onDelete={(id) => {
-                                if (!deletingProduct) {
-                                    setDeleteConfirmId(id);
-                                }
-                            }}
-                            onStatusToggle={handleStatusToggle}
-                            onStockManage={handleOpenStockModal}
-                            formatCurrency={formatCurrency}
-                            formatDate={formatDate}
-                        />
+                            <ProductsTableLazy
+                                products={products}
+                                selectedProducts={selectedProducts}
+                                onSelectProduct={handleSelectProduct}
+                                onSelectAll={handleSelectAll}
+                                onEdit={(id) => router.push(`/dashboard/products/${id}`)}
+                                onDelete={(id) => {
+                                    if (!deletingProduct) {
+                                        setDeleteConfirmId(id);
+                                    }
+                                }}
+                                onStatusToggle={handleStatusToggle}
+                                onStockManage={handleOpenStockModal}
+                                formatCurrency={formatCurrency}
+                                formatDate={formatDate}
+                                updatingProductId={updatingStock}
+                            />
                     </React.Suspense>
                 ) : (
                     <div className="p-6">

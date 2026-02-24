@@ -7,6 +7,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createBrowserClient } from "@glanz/supabase-client";
@@ -21,6 +22,20 @@ const INDIAN_STATES = [
   "Delhi", "Jammu and Kashmir", "Ladakh"
 ];
 
+interface SavedAddress {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  address_line1: string;
+  address_line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  is_default: boolean;
+}
+
 interface Customer {
   id: string;
   email: string;
@@ -32,28 +47,11 @@ interface Vendor {
   id: string;
   store_name: string;
   email: string;
+  shipping_charge?: number;
+  free_shipping_threshold?: number;
 }
 
-interface Product {
-  id: string;
-  name: string;
-  base_price: number;
-  compare_at_price: number | null;
-  primary_image_url: string | null;
-  vendor: {
-    id: string;
-    store_name: string;
-  };
-  variants: Array<{
-    id: string;
-    name: string;
-    size: string | null;
-    color: string | null;
-    price: number;
-    compare_at_price: number | null;
-    image_url: string | null;
-  }>;
-}
+import { ProductPicker, type Product, type ProductVariant } from "@/components/orders/product-picker";
 
 interface OrderItem {
   product_id: string;
@@ -76,7 +74,10 @@ export default function CreateOrderPage() {
   const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
   const [customers, setCustomers] = React.useState<Customer[]>([]);
   const [customerSearch, setCustomerSearch] = React.useState("");
+  const [searchingCustomers, setSearchingCustomers] = React.useState(false);
   const [showCustomerDropdown, setShowCustomerDropdown] = React.useState(false);
+  const [customerAddresses, setCustomerAddresses] = React.useState<SavedAddress[]>([]);
+  const [showAddressDropdown, setShowAddressDropdown] = React.useState(false);
 
   // Step 2: Vendor
   const [selectedVendorId, setSelectedVendorId] = React.useState("");
@@ -84,8 +85,8 @@ export default function CreateOrderPage() {
 
   // Step 3: Products
   const [products, setProducts] = React.useState<Product[]>([]);
-  const [productSearch, setProductSearch] = React.useState("");
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
+  const [productsLoading, setProductsLoading] = React.useState(false);
 
   // Step 4: Shipping Address
   const [shippingAddress, setShippingAddress] = React.useState({
@@ -110,28 +111,47 @@ export default function CreateOrderPage() {
     return session?.access_token;
   };
 
-  // Fetch customers
-  React.useEffect(() => {
-    const fetchCustomers = async () => {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
+  // Fetch customers (initial or on search)
+  const fetchCustomers = React.useCallback(async (searchQuery = "") => {
+    try {
+      setSearchingCustomers(true);
+      const token = await getAuthToken();
+      if (!token) return;
 
-        const response = await fetch("/api/customers?limit=1000", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+      const url = searchQuery 
+        ? `/api/customers?search=${encodeURIComponent(searchQuery)}&limit=20` 
+        : "/api/customers?limit=100";
+        
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          setCustomers(data.customers || []);
-        }
-      } catch (error) {
-        console.error("Error fetching customers:", error);
+      if (response.ok) {
+        const data = await response.json();
+        setCustomers(data.customers || []);
       }
-    };
-
-    fetchCustomers();
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+    } finally {
+      setSearchingCustomers(false);
+    }
   }, []);
+
+  // Initial fetch
+  React.useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
+
+  // Debounced search
+  React.useEffect(() => {
+    if (!customerSearch || selectedCustomer) return;
+    
+    const timer = setTimeout(() => {
+      fetchCustomers(customerSearch);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [customerSearch, fetchCustomers, selectedCustomer]);
 
   // Fetch vendors
   React.useEffect(() => {
@@ -164,6 +184,7 @@ export default function CreateOrderPage() {
     }
 
     const fetchProducts = async () => {
+      setProductsLoading(true);
       try {
         const token = await getAuthToken();
         if (!token) return;
@@ -178,11 +199,21 @@ export default function CreateOrderPage() {
         }
       } catch (error) {
         console.error("Error fetching products:", error);
+      } finally {
+        setProductsLoading(false);
       }
     };
 
     fetchProducts();
   }, [selectedVendorId]);
+
+  // Derived values for totals
+  const currentVendor = vendors.find(v => v.id === selectedVendorId);
+  const subtotal = orderItems.reduce((sum, item) => sum + item.total_price, 0);
+  const shippingCharge = currentVendor?.shipping_charge ?? 0;
+  const freeShippingThreshold = currentVendor?.free_shipping_threshold ?? 0;
+  const shipping = subtotal > freeShippingThreshold ? 0 : shippingCharge;
+  const total = subtotal + shipping;
 
   // Update shipping address when customer is selected
   React.useEffect(() => {
@@ -192,8 +223,73 @@ export default function CreateOrderPage() {
         full_name: selectedCustomer.full_name || "",
         phone: selectedCustomer.phone || "",
       }));
+
+      // Fetch saved addresses for the customer
+      const fetchCustomerAddresses = async () => {
+        try {
+          const token = await getAuthToken();
+          if (!token) return;
+
+          const response = await fetch(`/api/customers/${selectedCustomer.id}/addresses`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            setCustomerAddresses(data.addresses || []);
+            
+            // If there's a default address, autofill it
+            const defaultAddress = data.addresses?.find((addr: SavedAddress) => addr.is_default);
+            if (defaultAddress) {
+              setShippingAddress({
+                full_name: defaultAddress.full_name,
+                phone: defaultAddress.phone || "",
+                address_line1: defaultAddress.address_line1,
+                address_line2: defaultAddress.address_line2 || "",
+                landmark: defaultAddress.landmark || "",
+                city: defaultAddress.city,
+                state: defaultAddress.state,
+                pincode: defaultAddress.pincode,
+                country: defaultAddress.country,
+              });
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching customer addresses:", error);
+        }
+      };
+
+      fetchCustomerAddresses();
+    } else {
+      setCustomerAddresses([]);
     }
   }, [selectedCustomer]);
+
+  // Pincode lookup
+  React.useEffect(() => {
+    const fetchPincodeDetails = async (pin: string) => {
+      if (pin.length !== 6) return;
+      try {
+        const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        const data = await response.json();
+
+        if (data?.[0]?.Status === "Success") {
+          const details = data[0].PostOffice[0];
+          setShippingAddress(prev => ({
+            ...prev,
+            city: details.District || details.Taluk || "",
+            state: details.State || "",
+          }));
+        }
+      } catch (err) {
+        console.error("Pincode fetch error:", err);
+      }
+    };
+
+    if (shippingAddress.pincode.length === 6) {
+      fetchPincodeDetails(shippingAddress.pincode);
+    }
+  }, [shippingAddress.pincode]);
 
   const handleSelectCustomer = (customer: Customer) => {
     setSelectedCustomer(customer);
@@ -208,21 +304,47 @@ export default function CreateOrderPage() {
     if (!value) {
       setSelectedCustomer(null);
       setSelectedCustomerId("");
+      fetchCustomers(); // Reset to initial list
     }
   };
 
-  const handleAddProduct = (product: Product, variantId?: string) => {
-    const variant = variantId ? product.variants.find(v => v.id === variantId) : null;
+
+
+  const handleAddProduct = (product: Product, variant?: ProductVariant) => {
     const unitPrice = variant ? variant.price : product.base_price;
+    const variantId = variant?.id || null;
+    const variantColor = product.colors?.find(c => 
+      (variant?.color_id && c.id === variant.color_id) || 
+      (variant?.color && c.color_name.toLowerCase() === variant.color.toLowerCase())
+    );
+    const colorImage = variantColor?.images?.[0]?.image_url;
+    const firstProductColorImage = product.colors?.[0]?.images?.[0]?.image_url;
+    
     const variantName = variant 
       ? [variant.size, variant.color].filter(Boolean).join(" / ") || null
       : null;
-    const imageUrl = variant?.image_url || product.primary_image_url;
+    
+    const imageUrl = variant?.image_url || 
+                    colorImage || 
+                    product.primary_image_url || 
+                    firstProductColorImage ||
+                    product.image_urls?.[0] || 
+                    null;
 
+    // Check stock availability
+    const availableStock = variant ? (variant.stock_quantity ?? 0) : (product.total_stock ?? 0);
+    
     // Check if item already exists
     const existingIndex = orderItems.findIndex(
-      item => item.product_id === product.id && item.variant_id === (variantId || null)
+      item => item.product_id === product.id && item.variant_id === variantId
     );
+
+    const currentQtyInOrder = existingIndex >= 0 ? orderItems[existingIndex].quantity : 0;
+    
+    if (currentQtyInOrder + 1 > availableStock) {
+      toast.error(`Out of stock! Only ${availableStock} units available.`);
+      return;
+    }
 
     if (existingIndex >= 0) {
       // Update quantity
@@ -237,7 +359,7 @@ export default function CreateOrderPage() {
         {
           product_id: product.id,
           product_name: product.name,
-          variant_id: variantId || null,
+          variant_id: variantId,
           variant_name: variantName,
           unit_price: unitPrice,
           quantity: 1,
@@ -246,6 +368,8 @@ export default function CreateOrderPage() {
         },
       ]);
     }
+
+    toast.success(`Added ${product.name}${variantName ? ` (${variantName})` : ""} to order`);
   };
 
   const handleRemoveItem = (index: number) => {
@@ -254,6 +378,18 @@ export default function CreateOrderPage() {
 
   const handleUpdateQuantity = (index: number, quantity: number) => {
     if (quantity < 1) return;
+    
+    const item = orderItems[index];
+    const product = products.find(p => p.id === item.product_id);
+    const variant = product?.variants?.find(v => v.id === item.variant_id);
+    
+    const availableStock = variant ? (variant.stock_quantity ?? 0) : (product?.total_stock ?? 0);
+    
+    if (quantity > availableStock) {
+      toast.error(`Stock limit reached! Only ${availableStock} units available.`);
+      return;
+    }
+
     const updatedItems = [...orderItems];
     updatedItems[index].quantity = quantity;
     updatedItems[index].total_price = updatedItems[index].unit_price * quantity;
@@ -312,7 +448,6 @@ export default function CreateOrderPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        // Display detailed error message
         const errorMessage = result.error || result.message || "Failed to create order";
         setError(errorMessage);
         throw new Error(errorMessage);
@@ -328,21 +463,10 @@ export default function CreateOrderPage() {
     }
   };
 
-  const filteredProducts = products.filter(p =>
-    p.name.toLowerCase().includes(productSearch.toLowerCase())
-  );
 
-  const filteredCustomers = customerSearch
-    ? customers.filter(c =>
-        c.full_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.email?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.phone?.includes(customerSearch)
-      )
-    : [];
+  const filteredCustomers = customers;
 
-  const subtotal = orderItems.reduce((sum, item) => sum + item.total_price, 0);
-  const shipping = subtotal > 1999 ? 0 : 99;
-  const total = subtotal + shipping;
+
 
   return (
     <div className="p-6 max-w-6xl mx-auto" style={{ color: "var(--admin-text)" }}>
@@ -404,14 +528,22 @@ export default function CreateOrderPage() {
               aria-label="Close"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
               </svg>
             </button>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form 
+        onSubmit={handleSubmit} 
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+            e.preventDefault();
+          }
+        }}
+        className="space-y-6"
+      >
         {/* Step 1: Customer Selection */}
         <div className="p-6 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
           <h2 className="text-lg font-semibold mb-4">1. Customer</h2>
@@ -428,7 +560,6 @@ export default function CreateOrderPage() {
                   if (customerSearch) setShowCustomerDropdown(true);
                 }}
                 onBlur={() => {
-                  // Delay to allow click on dropdown item
                   setTimeout(() => setShowCustomerDropdown(false), 200);
                 }}
                 className="w-full px-3 py-2 rounded-lg border text-sm"
@@ -436,8 +567,7 @@ export default function CreateOrderPage() {
                 required
               />
               
-              {/* Dropdown */}
-              {showCustomerDropdown && customerSearch && filteredCustomers.length > 0 && (
+              {showCustomerDropdown && customerSearch && (searchingCustomers || filteredCustomers.length > 0) && (
                 <div
                   className="absolute z-50 w-full mt-1 rounded-lg border shadow-lg max-h-60 overflow-y-auto"
                   style={{
@@ -445,7 +575,12 @@ export default function CreateOrderPage() {
                     background: "var(--admin-bg)",
                   }}
                 >
-                  {filteredCustomers.map((customer) => (
+                  {searchingCustomers && (
+                    <div className="p-4 text-center text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                      Searching...
+                    </div>
+                  )}
+                  {!searchingCustomers && filteredCustomers.map((customer) => (
                     <button
                       key={customer.id}
                       type="button"
@@ -455,7 +590,7 @@ export default function CreateOrderPage() {
                         background: "transparent",
                         borderColor: "var(--admin-border)",
                       }}
-                      onMouseDown={(e) => e.preventDefault()} // Prevent blur before click
+                      onMouseDown={(e) => e.preventDefault()}
                     >
                       <div className="font-medium">{customer.full_name}</div>
                       <div className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
@@ -466,21 +601,23 @@ export default function CreateOrderPage() {
                   ))}
                 </div>
               )}
-              
-              {showCustomerDropdown && customerSearch && filteredCustomers.length === 0 && (
+
+              {showCustomerDropdown && customerSearch && filteredCustomers.length === 0 && !searchingCustomers && (
                 <div
-                  className="absolute z-50 w-full mt-1 rounded-lg border p-4"
+                  className="absolute z-50 w-full mt-1 rounded-lg border p-4 shadow-lg text-sm"
                   style={{
                     borderColor: "var(--admin-border)",
                     background: "var(--admin-bg)",
                   }}
                 >
-                  <p className="text-sm text-center" style={{ color: "var(--admin-text-muted)" }}>
+                  <p className="text-center" style={{ color: "var(--admin-text-muted)" }}>
                     No customers found matching "{customerSearch}"
                   </p>
                 </div>
               )}
             </div>
+            
+
             
             {selectedCustomer && (
               <div className="mt-3 p-3 rounded-lg" style={{ background: "var(--admin-bg-secondary)" }}>
@@ -500,7 +637,7 @@ export default function CreateOrderPage() {
               value={selectedVendorId}
               onChange={(e) => {
                 setSelectedVendorId(e.target.value);
-                setOrderItems([]); // Clear order items when vendor changes
+                setOrderItems([]);
               }}
               className="w-full px-3 py-2 rounded-lg border text-sm"
               style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
@@ -521,65 +658,12 @@ export default function CreateOrderPage() {
           <div className="p-6 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
             <h2 className="text-lg font-semibold mb-4">3. Products</h2>
             
-            {/* Product Search */}
-            <div className="mb-4">
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border text-sm"
-                style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-              />
-            </div>
+            <ProductPicker 
+                products={products}
+                isLoading={productsLoading}
+                onSelectProduct={handleAddProduct}
+            />
 
-            {/* Products List */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 max-h-96 overflow-y-auto">
-              {filteredProducts.map((product) => (
-                <div
-                  key={product.id}
-                  className="p-4 rounded-lg border"
-                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-secondary)" }}
-                >
-                  {product.primary_image_url && (
-                    <img
-                      src={product.primary_image_url}
-                      alt={product.name}
-                      className="w-full h-32 object-cover rounded mb-2"
-                    />
-                  )}
-                  <h3 className="font-medium text-sm mb-1">{product.name}</h3>
-                  <p className="text-sm font-semibold mb-2">₹{product.base_price.toLocaleString("en-IN")}</p>
-                  
-                  {product.variants.length > 0 ? (
-                    <div className="space-y-2">
-                      {product.variants.map((variant) => (
-                        <button
-                          key={variant.id}
-                          type="button"
-                          onClick={() => handleAddProduct(product, variant.id)}
-                          className="w-full px-3 py-1.5 text-xs rounded border"
-                          style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                        >
-                          {variant.name || [variant.size, variant.color].filter(Boolean).join(" / ")} - ₹{variant.price.toLocaleString("en-IN")}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleAddProduct(product)}
-                      className="w-full px-3 py-1.5 text-xs rounded text-white"
-                      style={{ background: "var(--admin-secondary)" }}
-                    >
-                      Add to Order
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Order Items */}
             {orderItems.length > 0 && (
               <div className="border-t pt-4" style={{ borderColor: "var(--admin-border)" }}>
                 <h3 className="font-semibold mb-3">Order Items</h3>
@@ -590,25 +674,31 @@ export default function CreateOrderPage() {
                       className="flex items-center gap-4 p-3 rounded border"
                       style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-secondary)" }}
                     >
-                      {item.image_url && (
-                        <img
-                          src={item.image_url}
-                          alt={item.product_name}
-                          className="w-16 h-16 object-cover rounded"
-                        />
-                      )}
+                      <div className="w-16 h-16 rounded overflow-hidden flex-shrink-0 border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                        {item.image_url ? (
+                          <div className="relative w-full h-full">
+                            <Image
+                              src={item.image_url}
+                              alt={item.product_name}
+                              fill
+                              className="object-cover"
+                              unoptimized
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
+                            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                          </div>
+                        )}
+                      </div>
                       <div className="flex-1">
                         {item.product_id ? (
                           <Link
                             href={`/dashboard/products/${item.product_id}`}
                             className="font-medium text-sm hover:underline block transition-colors"
                             style={{ color: "var(--admin-secondary)" }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.opacity = "0.8";
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.opacity = "1";
-                            }}
                           >
                             {item.product_name}
                           </Link>
@@ -687,7 +777,7 @@ export default function CreateOrderPage() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-2">Address Line 1 *</label>
+                <label className="block text-sm font-medium mb-2">Street Address / Address Line 1 *</label>
                 <input
                   type="text"
                   value={shippingAddress.address_line1}
@@ -697,24 +787,17 @@ export default function CreateOrderPage() {
                   required
                 />
               </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-2">Address Line 2</label>
-                <input
-                  type="text"
-                  value={shippingAddress.address_line2}
-                  onChange={(e) => setShippingAddress({ ...shippingAddress, address_line2: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border text-sm"
-                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                />
-              </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Landmark</label>
+                <label className="block text-sm font-medium mb-2">Pincode *</label>
                 <input
                   type="text"
-                  value={shippingAddress.landmark}
-                  onChange={(e) => setShippingAddress({ ...shippingAddress, landmark: e.target.value })}
+                  value={shippingAddress.pincode}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, pincode: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+                  required
+                  pattern="[0-9]{6}"
+                  maxLength={6}
                 />
               </div>
               <div>
@@ -745,16 +828,24 @@ export default function CreateOrderPage() {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Pincode *</label>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium mb-2">Apartment, suite, etc. (Address Line 2)</label>
                 <input
                   type="text"
-                  value={shippingAddress.pincode}
-                  onChange={(e) => setShippingAddress({ ...shippingAddress, pincode: e.target.value })}
+                  value={shippingAddress.address_line2}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, address_line2: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
-                  required
-                  pattern="[0-9]{6}"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Landmark</label>
+                <input
+                  type="text"
+                  value={shippingAddress.landmark}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, landmark: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                 />
               </div>
             </div>
@@ -795,13 +886,22 @@ export default function CreateOrderPage() {
               <div className="border-t pt-4" style={{ borderColor: "var(--admin-border)" }}>
                 <h3 className="font-semibold mb-3">Order Summary</h3>
                 <div className="space-y-2">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between text-sm">
                     <span style={{ color: "var(--admin-text-muted)" }}>Subtotal:</span>
                     <span className="font-semibold">₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between text-sm">
                     <span style={{ color: "var(--admin-text-muted)" }}>Shipping:</span>
-                    <span className="font-semibold">₹{shipping.toLocaleString("en-IN")}</span>
+                    <div className="text-right">
+                      <span className="font-semibold">
+                        {shipping === 0 ? "FREE" : `₹${shipping.toLocaleString("en-IN")}`}
+                      </span>
+                      {shipping > 0 && currentVendor?.free_shipping_threshold && (
+                        <p className="text-[10px]" style={{ color: "var(--admin-text-muted)" }}>
+                          Free shipping on orders above ₹{currentVendor.free_shipping_threshold.toLocaleString("en-IN")}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   <div className="flex justify-between text-lg font-bold border-t pt-2" style={{ borderColor: "var(--admin-border)" }}>
                     <span>Total:</span>

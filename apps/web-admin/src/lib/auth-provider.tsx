@@ -38,24 +38,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkUser = async () => {
     try {
+      setIsLoading(true);
       const supabase = createBrowserClient();
       
-      const { data: { user: authUser } } = await supabase.auth.getUser();
+      console.log("[Auth] Checking session...");
+      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
       
+      if (authError) {
+        console.error("[Auth] getUser error:", authError.message);
+      }
+
       if (!authUser) {
+        console.log("[Auth] No active session found");
         setUser(null);
         setIsLoading(false);
         return;
       }
 
+      console.log("[Auth] Session found for:", authUser.email, " (ID:", authUser.id, ")");
+
       // Get user role from database
-      const { data: userData } = await supabase
+      const { data: userData, error: userError } = await supabase
         .from("users")
         .select("id, role, email, full_name")
         .eq("id", authUser.id)
         .single();
 
-      if (userData) {
+      if (userError) {
+        console.error("[Auth] Failed to fetch user data for", authUser.id, userError.message);
+        // If user record is missing, it's a critical error for admin panel
+        setUser(null);
+      } else if (userData) {
+        console.log("[Auth] User data loaded. Role:", userData.role);
         setUser({
           id: userData.id,
           email: userData.email,
@@ -63,10 +77,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           fullName: userData.full_name || "",
         });
       } else {
+        console.warn("[Auth] User record not found in database for", authUser.id);
         setUser(null);
       }
-    } catch (error) {
-      console.error("Auth check error:", error);
+    } catch (error: any) {
+      console.error("[Auth] checkUser exception:", error.message);
       setUser(null);
     } finally {
       setIsLoading(false);

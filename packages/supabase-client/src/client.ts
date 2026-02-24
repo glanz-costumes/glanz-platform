@@ -65,9 +65,12 @@ export function createBrowserClient(): SupabaseClient<Database> {
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+    
     // Use @supabase/ssr with cookie options for PKCE flow
     return createSSRBrowserClient<Database>(url, key, {
         cookieOptions: {
+            name: cookieName,
             // Ensure cookies work across the domain
             path: "/",
             // Use secure cookies in production only (allows localhost in dev)
@@ -102,6 +105,8 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+
     return createSSRServerClient<Database>(url, key, {
         cookies: {
             getAll() {
@@ -118,6 +123,9 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
                 }
             },
         },
+        cookieOptions: {
+            name: cookieName,
+        }
     }) as SupabaseClient<Database>;
 }
 

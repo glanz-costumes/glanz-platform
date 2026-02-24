@@ -47,7 +47,7 @@ export async function GET(
     // Select all vendor columns for full detail view
     const { data: vendor, error } = await supabase
       .from("vendors")
-      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, subscription_start_date, subscription_end_date, subscription_amount_paid, subscription_payment_reference, subscription_status, business_name, owner_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, created_at, updated_at")
+      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, subscription_start_date, subscription_end_date, subscription_amount_paid, subscription_payment_reference, subscription_status, business_name, owner_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, shipping_charge, free_shipping_threshold, created_at, updated_at")
       .eq("id", id)
       .single();
 
@@ -79,7 +79,8 @@ export async function PUT(
     const data = await request.json();
     const { 
       storeName, ownerName, phone, gstNumber, 
-      addressLine1, city, state, pincode 
+      addressLine1, city, state, pincode,
+      shippingCharge, freeShippingThreshold
     } = data;
 
     // Validate state if provided
@@ -98,6 +99,8 @@ export async function PUT(
         city: city || null,
         state: state || null,
         pincode: pincode || null,
+        shipping_charge: shippingCharge !== undefined ? shippingCharge : 0,
+        free_shipping_threshold: freeShippingThreshold !== undefined ? freeShippingThreshold : 0,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
@@ -177,17 +180,20 @@ export async function PATCH(
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const { status } = await request.json();
+    const { status, shippingCharge, freeShippingThreshold } = await request.json();
     
     const validStatuses = ["pending", "active", "suspended", "rejected", "inactive"];
-    if (!validStatuses.includes(status)) {
+    if (status && !validStatuses.includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
     const updateData: any = {
-      status,
       updated_at: new Date().toISOString(),
     };
+
+    if (status) updateData.status = status;
+    if (shippingCharge !== undefined) updateData.shipping_charge = shippingCharge;
+    if (freeShippingThreshold !== undefined) updateData.free_shipping_threshold = freeShippingThreshold;
 
     // Set approved_at and approved_by when activating
     if (status === "active") {

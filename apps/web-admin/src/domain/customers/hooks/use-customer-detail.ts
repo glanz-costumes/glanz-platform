@@ -130,6 +130,12 @@ export function useCustomerDetail({
         return;
       }
 
+      // GUARD: If customerId is "new", do not fetch details
+      if (customerId === "new") {
+        setLoading(false);
+        return;
+      }
+
       const data = await fetchCustomerDetailData(customerId, currentOrdersPage, ordersLimit, token);
 
       setCustomer(data.customer);
