@@ -10,7 +10,7 @@ import { createBrowserClient as createSSRBrowserClient } from "@supabase/ssr";
 import { createServerClient as createSSRServerClient } from "@supabase/ssr";
 // Database type - will be generated from Supabase schema
 // For now, using a generic type that matches our table structure
-type Database = Record<string, any>;
+type Database = any; // This is actually the intended use for a generic client that hasn't generated types yet
 import type { SupabaseClient } from "@supabase/supabase-js";
 // Type for Next.js cookies (compatible with both versions)
 type NextCookies = {
@@ -65,9 +65,12 @@ export function createBrowserClient(): SupabaseClient<Database> {
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+    
     // Use @supabase/ssr with cookie options for PKCE flow
     return createSSRBrowserClient<Database>(url, key, {
         cookieOptions: {
+            name: cookieName,
             // Ensure cookies work across the domain
             path: "/",
             // Use secure cookies in production only (allows localhost in dev)
@@ -102,7 +105,9 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
-    return createSSRServerClient(url, key, {
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+
+    return createSSRServerClient<Database>(url, key, {
         cookies: {
             getAll() {
                 return cookies.getAll();
@@ -110,7 +115,7 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
             setAll(cookiesToSet) {
                 try {
                     cookiesToSet.forEach(({ name, value, options }) => {
-                        cookies.set(name, value, options as Parameters<typeof cookies.set>[2]);
+                        cookies.set(name, value, options as any);
                     });
                 } catch {
                     // setAll may be called from Server Component which can't set cookies
@@ -118,6 +123,9 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
                 }
             },
         },
+        cookieOptions: {
+            name: cookieName,
+        }
     }) as SupabaseClient<Database>;
 }
 

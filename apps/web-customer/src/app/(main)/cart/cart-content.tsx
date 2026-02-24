@@ -28,7 +28,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
         fetchCart,
         isLoading,
     } = useCartStore();
-    const [vendorData, setVendorData] = useState<Record<string, { name: string; slug: string }>>({});
+    const [vendorData, setVendorData] = useState<Record<string, { name: string; slug: string; shippingCharge?: number; freeShippingThreshold?: number }>>({});
     const [isCheckingOut, setIsCheckingOut] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<string | null>(null);
     const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
@@ -165,7 +165,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
             const supabase = createBrowserClient();
             const { data, error } = await supabase
                 .from("vendors")
-                .select("id, store_name, store_slug")
+                .select("id, store_name, store_slug, shipping_charge, free_shipping_threshold")
                 .in("id", missingVendorIds);
 
             if (error || !data) {
@@ -177,7 +177,12 @@ export default function CartContent({ initialItems }: CartContentProps) {
             setVendorData((prev) => {
                 const next = { ...prev };
                 for (const vendor of data) {
-                    next[vendor.id] = { name: vendor.store_name, slug: vendor.store_slug };
+                    next[vendor.id] = { 
+                        name: vendor.store_name, 
+                        slug: vendor.store_slug,
+                        shippingCharge: vendor.shipping_charge,
+                        freeShippingThreshold: vendor.free_shipping_threshold
+                    };
                 }
                 return next;
             });
@@ -222,6 +227,8 @@ export default function CartContent({ initialItems }: CartContentProps) {
                     (group.vendorId === "unknown" ? "Other items" : "Seller"),
                 vendorSlug: dataFromCache?.slug,
                 subtotal: groupSubtotal,
+                shippingCharge: dataFromCache?.shippingCharge,
+                freeShippingThreshold: dataFromCache?.freeShippingThreshold,
             };
         });
     }, [visibleItems, vendorData]);
@@ -243,7 +250,11 @@ export default function CartContent({ initialItems }: CartContentProps) {
     // Calculations
     const selectedGroup = vendorGroups.find(g => g.vendorId === (selectedVendorId || vendorGroups[0]?.vendorId));
     const subtotal = selectedGroup ? selectedGroup.subtotal : 0;
-    const shipping = (subtotal > 1999 || subtotal === 0) ? 0 : 99;
+    const shippingCharge = selectedGroup?.shippingCharge;
+    const freeShippingThreshold = selectedGroup?.freeShippingThreshold;
+    
+    const isShippingLoading = shippingCharge === undefined;
+    const shipping = isShippingLoading ? 0 : (subtotal > (freeShippingThreshold ?? 0) || subtotal === 0) ? 0 : (shippingCharge ?? 0);
     const total = subtotal + shipping;
 
     if (!isInitialized) {
@@ -499,7 +510,9 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                 </div>
                                 <div className="flex justify-between text-xs sm:text-sm md:text-base text-gray-500 font-medium">
                                     <span>Shipping</span>
-                                    {shipping === 0 ? (
+                                    {isShippingLoading ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                    ) : shipping === 0 ? (
                                         <span className="text-green-600 font-bold uppercase tracking-wider text-[10px] sm:text-xs bg-green-50 px-2 py-0.5 rounded-full">FREE</span>
                                     ) : (
                                         <span className="font-bold text-gray-900">₹{shipping}</span>

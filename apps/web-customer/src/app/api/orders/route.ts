@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
                 // Get vendor details including subscription plan
                 const { data: vendor } = await supabaseAdmin
                     .from("vendors")
-                    .select("id, subscription_plan")
+                    .select("id, subscription_plan, shipping_charge, free_shipping_threshold")
                     .eq("id", firstProduct.vendor_id)
                     .single();
 
@@ -381,8 +381,10 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
         }
 
-        // Calculate shipping (apply GST on shipping if configured)
-        const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
+        // Calculate shipping using vendor-specific settings
+        const shippingThreshold = vendorData.free_shipping_threshold ?? 0;
+        const shippingCharge = vendorData.shipping_charge ?? 0;
+        const shippingAmount = totalInclusivePrice > shippingThreshold ? 0 : shippingCharge;
         let shippingTax = 0;
         if (taxConfig.vendor_tax_rules?.gst_on_shipping && shippingAmount > 0) {
             const shippingTaxRate = taxConfig.default_gst_rate / 100;
@@ -548,6 +550,7 @@ export async function POST(request: NextRequest) {
                         amount: totalAmount,
                         currency: "INR",
                         receipt: order.order_number,
+                        order_id: order.id,
                     }),
                 });
 

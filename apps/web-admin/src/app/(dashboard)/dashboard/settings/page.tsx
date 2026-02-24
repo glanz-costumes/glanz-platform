@@ -1591,7 +1591,7 @@ function GeneralSettingsTab({
                   type="number"
                   min="0"
                   step="1"
-                  value={s.free_shipping?.min_amount ?? 999}
+                  value={s.free_shipping?.min_amount ?? 0}
                   onChange={(e) => updateField("free_shipping.min_amount", parseInt(e.target.value) || 0)}
                   className="w-40 px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}

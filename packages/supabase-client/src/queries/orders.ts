@@ -37,7 +37,7 @@ export async function getOrders(
         let query = supabase
             .from("orders")
             .select("*")
-            .eq("user_id", userId)
+            .eq("customer_id", userId)
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
@@ -497,6 +497,42 @@ export async function getOrderDetails(
         };
     } catch (error) {
         console.error("Unexpected error in getOrderDetails:", error);
+        return {
+            data: null,
+            error: {
+                message: handleSupabaseError(error),
+            },
+        };
+    }
+}
+
+/**
+ * Get the customer email for an order (safe for unauthorized users)
+ *
+ * @param supabase - Supabase client instance
+ * @param orderId - Order ID
+ * @returns Email string or null
+ */
+export async function getOrderCustomerEmail(
+    supabase: SupabaseClient,
+    orderId: string
+): Promise<{ data: string | null; error: unknown }> {
+    try {
+        const { data, error } = await supabase.rpc("get_order_customer_email", {
+            p_order_id: orderId,
+        });
+
+        if (error) {
+            return {
+                data: null,
+                error: {
+                    message: handleSupabaseError(error),
+                },
+            };
+        }
+
+        return { data, error: null };
+    } catch (error) {
         return {
             data: null,
             error: {

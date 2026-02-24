@@ -24,7 +24,7 @@ export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductG
                         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight font-playfair-custom">
                             {title}
                         </h2>
-                        {subtitle && <p className="text-gray-500 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] mt-2">{subtitle}</p>}
+                        {subtitle && <p className="text-gray-600 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] mt-2">{subtitle}</p>}
                     </div>
                 </div>
 

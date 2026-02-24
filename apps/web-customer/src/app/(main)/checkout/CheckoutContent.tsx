@@ -11,6 +11,8 @@ import { Address, AddressForm as AddressFormType, RazorpayPaymentResponse, Razor
 import { AddressStep } from "./_components/AddressStep";
 import { OrderSummary } from "./_components/OrderSummary";
 import { CheckoutSidebar } from "./_components/CheckoutSidebar";
+import { fetchWithRetry } from "@/lib/http";
+
 
 const initialFormData: AddressFormType = {
     type: "home",
@@ -63,6 +65,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const [loadingMessage, setLoadingMessage] = React.useState("Initializing Secure Payment...");
     const [isMounted, setIsMounted] = React.useState(false);
     const [idempotencyKey] = React.useState(() => crypto.randomUUID());
+    const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
 
     React.useEffect(() => {
         setIsMounted(true);
@@ -135,6 +138,35 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         if (user) fetchAddresses(addresses.length > 0);
     }, [user, fetchAddresses, addresses.length]);
 
+    // Fetch Vendor Settings
+    React.useEffect(() => {
+        const fetchVendorSettings = async () => {
+            const vendorId = items[0]?.vendorId || cartItems[0]?.vendorId;
+            if (!vendorId) return;
+
+            try {
+                const supabase = createBrowserClient();
+                const { data, error } = await supabase
+                    .from("vendors")
+                    .select("shipping_charge, free_shipping_threshold")
+                    .eq("id", vendorId)
+                    .single();
+
+                if (error) throw error;
+                setVendorSettings({
+                    shippingCharge: data.shipping_charge ?? 0,
+                    freeShippingThreshold: data.free_shipping_threshold ?? 0,
+                });
+            } catch (err) {
+                console.error("Error fetching vendor settings:", err);
+            }
+        };
+
+        if (items.length > 0 || cartItems.length > 0) {
+            fetchVendorSettings();
+        }
+    }, [items, cartItems]);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { name, value, type } = e.target;
         if (type === "checkbox") {
@@ -179,7 +211,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         try {
             setLoadingMessage("Verifying Payment...");
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
-            const verifyResponse = await fetch(edgeFunctionUrl, {
+            const verifyResponse = await fetchWithRetry(edgeFunctionUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -255,11 +287,13 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
 
             // 3. Initiate Razorpay (Parallel with above)
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
-            const subtotal = getTotalPrice();
-            const shipping = subtotal > 1999 ? 0 : 99;
-            const totalAmount = subtotal + shipping;
+            const subtotalPrice = getTotalPrice();
+            const shipCharge = vendorSettings?.shippingCharge ?? 0;
+            const shipThreshold = vendorSettings?.freeShippingThreshold ?? 0;
+            const shippingAmount = (subtotalPrice > shipThreshold || subtotalPrice === 0) ? 0 : shipCharge;
+            const totalAmount = subtotalPrice + shippingAmount;
 
-            const razorpayResponsePromise = fetch(edgeFunctionUrl, {
+            const razorpayResponsePromise = fetchWithRetry(edgeFunctionUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -333,7 +367,10 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     }
 
     const subtotal = getTotalPrice();
-    const shipping = subtotal > 1999 ? 0 : 99;
+    const isShippingLoading = !vendorSettings;
+    const shippingCharge = vendorSettings?.shippingCharge ?? 0;
+    const shippingThreshold = vendorSettings?.freeShippingThreshold ?? 0;
+    const shipping = isShippingLoading ? 0 : (subtotal > shippingThreshold || subtotal === 0) ? 0 : shippingCharge;
     const totalDiscount = items.reduce((acc, item) => acc + ((item.originalPrice || item.price) - item.price) * item.quantity, 0);
     const total = subtotal + shipping;
 
@@ -386,6 +423,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         onPlaceOrder={handlePlaceOrder}
                         currentStep={currentStep}
                         selectedAddressId={selectedAddressId}
+                        isShippingLoading={isShippingLoading}
                     />
                 </div>
             </div>

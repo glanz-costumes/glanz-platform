@@ -114,6 +114,48 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
     }
   }, [orderId, fetchData]);
 
+  // Real-time synchronization
+  useEffect(() => {
+    if (!orderId) return;
+
+    const supabase = createBrowserClient();
+    
+    // Listen to changes in the orders table for this specific order
+    const orderChannel = supabase
+      .channel(`order-changes-${orderId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `id=eq.${orderId}`
+        },
+        () => {
+          console.log('[Realtime] Order changed, refetching...');
+          fetchData();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'payments',
+          filter: `order_id=eq.${orderId}`
+        },
+        () => {
+          console.log('[Realtime] Payment changed, refetching...');
+          fetchData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(orderChannel);
+    };
+  }, [orderId, fetchData]);
+
   const updateStatus = useCallback(async (data: {
     status: string;
     adminNotes?: string;

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ProductGrid } from "@/components/product-grid";
 import { formatProductsForListing } from "@/lib/product-utils";
 import { Product } from "@/components/product-card";
+import { fetchWithRetry } from "@/lib/http";
+
 
 const STORAGE_KEY = "recently_viewed_products";
 
@@ -26,7 +28,8 @@ export function RecentlyViewedSection() {
                 const slugs = recentlyViewed.map(p => p.slug);
                 
                 // Fetch products from database using API
-                const response = await fetch(`/api/products?slugs=${encodeURIComponent(JSON.stringify(slugs))}`);
+                const response = await fetchWithRetry(`/api/products?slugs=${encodeURIComponent(JSON.stringify(slugs))}`);
+
                 if (!response.ok) {
                     setIsLoading(false);
                     return;

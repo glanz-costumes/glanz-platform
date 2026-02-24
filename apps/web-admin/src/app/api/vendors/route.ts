@@ -239,10 +239,9 @@ export async function GET(request: NextRequest) {
         const cursorCreatedAt = searchParams.get("cursorCreatedAt");
         const cursorId = searchParams.get("cursorId");
 
-        // Build query - select only essential columns for list view
         let query = supabase
             .from("vendors")
-            .select("id, store_name, business_name, email, phone, status, subscription_plan, created_at, updated_at")
+            .select("id, store_name, business_name, email, phone, status, subscription_plan, shipping_charge, free_shipping_threshold, created_at, updated_at")
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .limit(limit + 1); // Fetch one extra to check if there's a next page

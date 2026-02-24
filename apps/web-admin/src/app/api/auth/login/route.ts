@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { createAdminClient, createClient } from "@glanz/supabase-client";
 import {
   getClientIP,
   checkRateLimit,
@@ -78,15 +78,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Authenticate with Supabase
-    const supabase = createAdminClient();
-    const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
+    // Authenticate with Supabase using anon client (public auth)
+    const publicClient = createClient();
+    const { data: authData, error: signInError } = await publicClient.auth.signInWithPassword({
       email,
       password,
     });
 
     if (signInError || !authData?.user) {
-      // Record failed attempt
+      // Use admin client for recording failed attempt (bypasses RLS)
+      const adminClient = createAdminClient();
       await recordLoginAttempt(
         email,
         ip,
@@ -114,24 +115,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check user role
-    const { data: userData, error: userError } = await supabase
+    // Check user role using admin client
+    const adminClient = createAdminClient();
+    const { data: userData, error: userError } = await adminClient
       .from("users")
       .select("id, role, email, full_name")
       .eq("id", authData.user.id)
       .single();
 
+    // List of super admins who should be automatically created/granted admin role
+    const SUPER_ADMINS = ["info@glanzcostumes.com", "pashokbabu.38@gmail.com"];
+    const isSuperAdmin = SUPER_ADMINS.includes(email.toLowerCase());
+
     if (userError || !userData) {
       // First-time admin - create user record
-      if (email === "info@glanzcostumes.com") {
-        await supabase.from("users").insert({
+      if (isSuperAdmin) {
+        await adminClient.from("users").insert({
           id: authData.user.id,
-          email: email,
+          email: email.toLowerCase(),
           role: "admin",
           full_name: "Super Admin",
         });
       } else {
-        await supabase.auth.signOut();
+        await publicClient.auth.signOut();
         await recordLoginAttempt(email, ip, false, "Access denied - user not found");
         return NextResponse.json(
           { error: "Access denied. Contact administrator." },
@@ -139,12 +145,20 @@ export async function POST(request: NextRequest) {
         );
       }
     } else if (userData.role !== "admin") {
-      await supabase.auth.signOut();
-      await recordLoginAttempt(email, ip, false, "Access denied - insufficient role");
-      return NextResponse.json(
-        { error: "Access denied. Super Admin only." },
-        { status: 403 }
-      );
+      // If it's a super admin but role is wrong in DB, fix it
+      if (isSuperAdmin) {
+        await adminClient
+          .from("users")
+          .update({ role: "admin" })
+          .eq("id", authData.user.id);
+      } else {
+        await publicClient.auth.signOut();
+        await recordLoginAttempt(email, ip, false, "Access denied - insufficient role");
+        return NextResponse.json(
+          { error: "Access denied. Super Admin only." },
+          { status: 403 }
+        );
+      }
     }
 
     // Success - record successful attempt and clear failed attempts
@@ -152,7 +166,7 @@ export async function POST(request: NextRequest) {
 
     // Log audit event
     try {
-      await supabase.from("audit_logs").insert({
+      await adminClient.from("audit_logs").insert({
         user_id: authData.user.id,
         action: "login_attempt",
         resource_type: "authentication",

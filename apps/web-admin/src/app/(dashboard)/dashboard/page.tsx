@@ -219,7 +219,7 @@ export default function DashboardPage() {
             .limit(5),
         ]);
 
-        const vendors = vendorsRes.data || [];
+        const vendors = (vendorsRes.data as { status: string }[]) || [];
         setStats({
           totalVendors: vendorsRes.count || 0,
           activeVendors: vendors.filter(v => v.status === "active").length,

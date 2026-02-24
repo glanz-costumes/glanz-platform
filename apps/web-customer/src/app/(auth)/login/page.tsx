@@ -45,6 +45,14 @@ function LoginContent() {
     // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
     const returnTo = searchParams.get("returnTo") || "/";
+    const viewParam = searchParams.get("view");
+
+    // Handle view param from URL
+    React.useEffect(() => {
+        if (viewParam === "forgot") {
+            setCurrentView("forgot-email");
+        }
+    }, [viewParam]);
 
     // Show error from URL params (OAuth callback errors)
     React.useEffect(() => {
@@ -117,6 +125,7 @@ function LoginContent() {
         e.preventDefault();
 
         try {
+            console.log("[Login] Sending OTP request for:", forgotEmail);
             setIsLoading(true);
 
             const response = await fetch("/api/auth/forgot-password", {
@@ -126,6 +135,7 @@ function LoginContent() {
             });
 
             const data = await response.json();
+            console.log("[Login] OTP API response:", data);
 
             if (!response.ok) {
                 toast.error(data.error || "Failed to send OTP");

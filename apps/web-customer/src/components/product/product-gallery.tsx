@@ -55,14 +55,14 @@ export function ProductGallery({ images }: ProductGalleryProps) {
     const moreCount = images.length - 5;
 
     return (
-        <div className="flex flex-col md:flex-row gap-6">
+        <div className="flex flex-col md:flex-row gap-6 md:h-[600px]">
             {/* Thumbnails (Desktop - Left Side) */}
-            <div className="hidden md:flex flex-col gap-3 w-24">
+            <div className="hidden md:flex flex-col gap-4 w-24 h-full">
                 {displayImages.map((img, idx) => (
-                    <div key={idx} className="relative group">
+                    <div key={idx} className="relative group flex-1 min-h-0">
                         <button
                             onClick={() => setActiveIndex(idx)}
-                            className={`relative w-24 aspect-[3/4] shrink-0 rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 ${
+                            className={`relative w-full h-full rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 ${
                                 activeIndex === idx
                                     ? "border-primary ring-4 ring-primary/10"
                                     : "border-neutral-100 hover:border-neutral-300"
@@ -101,10 +101,10 @@ export function ProductGallery({ images }: ProductGalleryProps) {
             {/* Main Display Area */}
             <div className="flex-1 flex flex-col gap-4 md:gap-6 relative group">
                 {/* Desktop View with Standard Gallery Dialog */}
-                <div className="hidden md:block">
+                <div className="hidden md:block h-full">
                     <Dialog>
                         <DialogTrigger asChild>
-                            <div className="relative flex-1 aspect-[3/4] rounded-3xl overflow-hidden group bg-neutral-50 shadow-sm border border-neutral-100 cursor-zoom-in">
+                            <div className="relative h-full rounded-3xl overflow-hidden group bg-neutral-50 shadow-sm border border-neutral-100 cursor-zoom-in">
                                 <Image
                                     src={images[activeIndex]}
                                     alt="Product Main View"

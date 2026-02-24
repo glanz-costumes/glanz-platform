@@ -299,7 +299,7 @@ export async function POST(request: NextRequest) {
     // Verify vendor exists and get subscription plan
     const { data: vendor, error: vendorError } = await supabase
       .from("vendors")
-      .select("id, store_name, subscription_plan, subscription_status")
+      .select("id, store_name, subscription_plan, subscription_status, shipping_charge, free_shipping_threshold")
       .eq("id", vendor_id)
       .single();
 
@@ -399,8 +399,11 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Calculate totals
-    const shippingAmount = totalInclusivePrice > 1999 ? 0 : 99;
+    // Calculate totals using vendor-specific shipping settings
+    const shippingThreshold = vendor.free_shipping_threshold ?? 0;
+    const shippingCharge = vendor.shipping_charge ?? 0;
+    
+    const shippingAmount = totalInclusivePrice > shippingThreshold ? 0 : shippingCharge;
     const discountAmount = 0;
     const totalAmount = totalInclusivePrice + shippingAmount - discountAmount;
 
@@ -483,19 +486,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: errorMessage, details: itemsError }, { status: 500 });
     }
 
-    // Create Razorpay payment link (admin uses Razorpay only)
+    // 5. Create payment record (Razorpay/online only in admin)
+    const paymentData: any = {
+      order_id: order.id,
+      amount: totalAmount,
+      status: PaymentStatus.PENDING,
+      gateway: paymentGateway,
+      payment_mode: "PRE-PAID",
+      payment_method: null,
+      gateway_order_id: null,
+    };
+
+    const { data: createdPayment, error: paymentError } = await supabase
+      .from("payments")
+      .insert(paymentData)
+      .select()
+      .single();
+
+    if (paymentError || !createdPayment) {
+      console.error("Payment creation error:", paymentError);
+      await supabase.from("order_items").delete().eq("order_id", order.id);
+      await supabase.from("orders").delete().eq("id", order.id);
+      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+    }
+
+    let payment = createdPayment;
     let paymentLinkId: string | null = null;
     let paymentLinkUrl: string | null = null;
-    
+
+    // 6. If Razorpay, create payment link and update payment record
     if (paymentGateway === PaymentGateway.RAZORPAY) {
       try {
-        // Create Razorpay Payment Link directly (Razorpay will send email/SMS automatically)
         const amountInPaise = Math.round(totalAmount * 100);
         const customerPhone = customer.phone || shipping_address.phone;
         const customerName = customer.full_name || "Customer";
         
         if (!customerPhone) {
-          // Rollback order and items
+          // Rollback payment as well
+          await supabase.from("payments").delete().eq("id", payment.id);
           await supabase.from("order_items").delete().eq("order_id", order.id);
           await supabase.from("orders").delete().eq("id", order.id);
           return NextResponse.json({ 
@@ -503,10 +531,9 @@ export async function POST(request: NextRequest) {
           }, { status: 400 });
         }
 
-        // Build callback URL (optional)
-        const callbackUrl = process.env.NEXT_PUBLIC_APP_URL 
-          ? `${process.env.NEXT_PUBLIC_APP_URL}/payment/success?orderId=${order.id}`
-          : undefined;
+        // Build callback URL pointing to the customer application
+        const customerAppUrl = process.env.NEXT_PUBLIC_CUSTOMER_APP_URL || "https://glanzcostumes.com";
+        const callbackUrl = `${customerAppUrl}/orders/${order.id}`;
 
         const paymentLinkResult = await createRazorpayPaymentLink(
           amountInPaise,
@@ -520,15 +547,7 @@ export async function POST(request: NextRequest) {
 
         if (!paymentLinkResult.success || !paymentLinkResult.paymentLink) {
           console.error("Failed to create Razorpay payment link:", paymentLinkResult.error);
-          console.error("Payment link creation details:", {
-            customerEmail: customer.email,
-            customerName: customerName,
-            customerPhone: customerPhone,
-            amountInPaise,
-            error: paymentLinkResult.error,
-            error_code: paymentLinkResult.error_code,
-          });
-          // Rollback order and items
+          await supabase.from("payments").delete().eq("id", payment.id);
           await supabase.from("order_items").delete().eq("order_id", order.id);
           await supabase.from("orders").delete().eq("id", order.id);
           return NextResponse.json({ 
@@ -539,16 +558,25 @@ export async function POST(request: NextRequest) {
         paymentLinkId = paymentLinkResult.payment_link_id;
         paymentLinkUrl = paymentLinkResult.short_url;
 
-        console.log("Razorpay payment link created successfully:", {
+        // Update payment record with gateway_order_id
+        const { data: updatedPayment, error: updateError } = await supabase
+          .from("payments")
+          .update({ gateway_order_id: paymentLinkId })
+          .eq("id", payment.id)
+          .select()
+          .single();
+        
+        if (!updateError && updatedPayment) {
+          payment = updatedPayment;
+        }
+
+        console.log("Razorpay payment link created and payment record updated:", {
           paymentLinkId,
           paymentLinkUrl,
-          customerEmail: customer.email,
-          customerPhone: customerPhone,
-          // Razorpay will automatically send email/SMS to customer
         });
       } catch (razorpayError: any) {
         console.error("Razorpay integration error:", razorpayError);
-        // Rollback order and items
+        await supabase.from("payments").delete().eq("id", payment.id);
         await supabase.from("order_items").delete().eq("order_id", order.id);
         await supabase.from("orders").delete().eq("id", order.id);
         return NextResponse.json({ 
@@ -557,33 +585,41 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create payment record (Razorpay/online only in admin)
-    const paymentData: any = {
-      order_id: order.id,
-      amount: totalAmount,
-      status: PaymentStatus.PENDING,
-      gateway: paymentGateway,
-      payment_mode: "PRE-PAID",
-      payment_method: null,
-    };
-    if (paymentLinkId) {
-      paymentData.gateway_order_id = paymentLinkId;
-    }
+    // 7. Save address to customer's permanent address book for future use
+    try {
+      // Check if similar address already exists to avoid duplicates
+      const { data: existingAddresses } = await supabase
+        .from("addresses")
+        .select("id")
+        .eq("user_id", customer_id)
+        .eq("address_line1", shippingAddressSnapshot.address_line1)
+        .eq("pincode", shippingAddressSnapshot.pincode)
+        .limit(1);
 
-    const { data: createdPayment, error: paymentError } = await supabase
-      .from("payments")
-      .insert(paymentData)
-      .select()
-      .single();
+      if (!existingAddresses || existingAddresses.length === 0) {
+        console.log("Saving new permanent address for customer:", customer_id);
+        
+        // Check if customer has any addresses to determine if this should be default
+        const { count: addressCount } = await supabase
+          .from("addresses")
+          .select("id", { count: 'exact', head: true })
+          .eq("user_id", customer_id);
 
-    let payment = null;
-    if (paymentError || !createdPayment) {
-      console.error("Payment creation error:", paymentError);
-      await supabase.from("order_items").delete().eq("order_id", order.id);
-      await supabase.from("orders").delete().eq("id", order.id);
-      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+        await supabase
+          .from("addresses")
+          .insert({
+            user_id: customer_id,
+            ...shippingAddressSnapshot,
+            is_active: true,
+            is_default: addressCount === 0 // Make default if it's their first address
+          });
+      } else {
+        console.log("Duplicate address found, skipping permanent save");
+      }
+    } catch (addrError) {
+      console.error("Failed to save permanent address (non-fatal):", addrError);
+      // We don't fail the order if just address saving fails
     }
-    payment = createdPayment;
 
     return NextResponse.json({
       success: true,

@@ -175,6 +175,38 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             if (status === "delivered" && !currentOrder.delivered_at && !delivered_at) {
                 updates.delivered_at = now;
             }
+
+            // Cancel Razorpay payment link if order is cancelled
+            if (status === "cancelled") {
+                try {
+                    const { data: payments } = await supabase
+                        .from("payments")
+                        .select("gateway_order_id")
+                        .eq("order_id", id)
+                        .eq("gateway", "razorpay")
+                        .eq("status", "pending")
+                        .maybeSingle();
+
+                    if (payments?.gateway_order_id) {
+                        const keyId = process.env.RAZORPAY_KEY_ID;
+                        const keySecret = process.env.RAZORPAY_KEY_SECRET;
+                        
+                        if (keyId && keySecret) {
+                            const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+                            await fetch(`https://api.razorpay.com/v1/payment_links/${payments.gateway_order_id}/cancel`, {
+                                method: "POST",
+                                headers: {
+                                    Authorization: `Basic ${auth}`,
+                                    "Content-Type": "application/json",
+                                },
+                            });
+                            console.log(`[Vendor Order Cancelled] Razorpay payment link ${payments.gateway_order_id} cancellation requested for order ${id}`);
+                        }
+                    }
+                } catch (cancelError) {
+                    console.error("Failed to cancel Razorpay payment link in vendor API:", cancelError);
+                }
+            }
         }
 
         // Handle tracking information

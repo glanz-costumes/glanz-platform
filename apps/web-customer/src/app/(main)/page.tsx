@@ -138,6 +138,7 @@ export default async function Home() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#25D366] text-white text-xs font-black uppercase tracking-[0.2em] rounded-full hover:scale-105 transition-all shadow-xl shadow-green-500/20"
+                                    aria-label="Contact bulk order team on WhatsApp"
                                 >
                                     <MessageSquare size={16} />
                                     WhatsApp Us
@@ -145,6 +146,7 @@ export default async function Home() {
                                 <a 
                                     href="tel:+919605943208"
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-white/80 backdrop-blur-md text-gray-900 border border-gray-200 text-xs font-black uppercase tracking-[0.2em] rounded-full hover:bg-white hover:scale-105 transition-all shadow-lg"
+                                    aria-label="Call us for a bulk order quote"
                                 >
                                     <Phone size={16} />
                                     Call for Quote
@@ -191,9 +193,9 @@ export default async function Home() {
 
                         {/* Restored Contact Info */}
                         <div className="mt-12 pt-8 border-t border-gray-100 flex flex-col items-center gap-4">
-                            <p className="text-gray-400 text-xs font-black uppercase tracking-[0.2em]">Immediate Assistance</p>
+                            <p className="text-gray-600 text-xs font-black uppercase tracking-[0.2em]">Immediate Assistance</p>
                             <div className="flex items-center gap-4 sm:gap-8">
-                                <a href="https://wa.me/919605943208" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-gray-600 hover:text-[#25D366] transition-colors text-sm font-bold whitespace-nowrap">
+                                <a href="https://wa.me/919605943208" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-gray-600 hover:text-[#25D366] transition-colors text-sm font-bold whitespace-nowrap" aria-label="Chat with support on WhatsApp">
                                     <MessageSquare size={18} className="text-[#25D366]" />
                                     WhatsApp
                                 </a>

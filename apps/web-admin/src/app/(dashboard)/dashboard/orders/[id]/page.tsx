@@ -719,7 +719,7 @@ export default function OrderDetailPage() {
   const primaryPayment = order.payments?.[0] || null;
   const isCOD = order.payment_method_at_order_time === "cod" || order.payment_method_at_order_time === "cash_on_delivery";
   const customerPaid = primaryPayment?.status === "completed" || isCOD;
-  const orderStatuses = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned", "refunded"];
+  const orderStatuses = ["pending", "placed", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned", "refunded"];
   const currentStatusIndex = orderStatuses.indexOf(order.status);
 
   return (
@@ -1015,6 +1015,38 @@ export default function OrderDetailPage() {
                 </div>
               ))}
             </div>
+
+            {/* Order Summary Breakdown */}
+            <div className="p-5 border-t" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+              <div className="max-w-xs ml-auto space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span style={{ color: "var(--admin-text-muted)" }}>Subtotal:</span>
+                  <span className="font-semibold" style={{ color: "var(--admin-text)" }}>
+                    {formatCurrency(order.subtotal + order.tax_amount)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span style={{ color: "var(--admin-text-muted)" }}>Shipping:</span>
+                  <span className="font-semibold" style={{ color: "var(--admin-text)" }}>
+                    {order.shipping_amount === 0 ? "FREE" : formatCurrency(order.shipping_amount)}
+                  </span>
+                </div>
+                {order.discount_amount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span style={{ color: "var(--admin-text-muted)" }}>Discount:</span>
+                    <span className="font-semibold text-green-600">
+                      -{formatCurrency(order.discount_amount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center pt-3 border-t" style={{ borderColor: "var(--admin-border)" }}>
+                  <span className="text-base font-bold" style={{ color: "var(--admin-text)" }}>Total:</span>
+                  <span className="text-xl font-bold" style={{ color: "var(--admin-secondary)" }}>
+                    {formatCurrency(order.total_amount)}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
         {/* 4. Payment Details - Verification Only */}
@@ -1175,17 +1207,22 @@ export default function OrderDetailPage() {
                     >
                       {status.charAt(0).toUpperCase() + status.slice(1)}
                     </p>
-                    {isCurrent && status === "pending" && order.created_at && (
+                    {status === "pending" && order.created_at && (
                       <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         {formatDate(order.created_at)}
                       </p>
                     )}
-                    {isCurrent && status === "shipped" && order.shipped_at && (
+                    {status === "placed" && primaryPayment?.paid_at && (
+                      <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                        {formatDate(primaryPayment.paid_at)}
+                      </p>
+                    )}
+                    {status === "shipped" && order.shipped_at && (
                       <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         {formatDate(order.shipped_at)}
                       </p>
                     )}
-                    {isCurrent && status === "delivered" && order.delivered_at && (
+                    {status === "delivered" && order.delivered_at && (
                       <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
                         {formatDate(order.delivered_at)}
                       </p>

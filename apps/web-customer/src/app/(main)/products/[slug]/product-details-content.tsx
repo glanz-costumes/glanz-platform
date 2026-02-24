@@ -319,7 +319,7 @@ export function ProductDetailsContent({
                 {/* Main Product Layout - Redesigned */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-start">
                     {/* Left: Gallery */}
-                    <div className="lg:sticky lg:top-8 self-start">
+                    <div className="lg:sticky lg:top-32 self-start">
                         <ProductGallery images={displayImages.length > 0 ? displayImages : (product.image_urls || [])} />
                     </div>
 

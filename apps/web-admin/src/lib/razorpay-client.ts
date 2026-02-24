@@ -255,3 +255,27 @@ export async function createRazorpayPaymentLink(
     };
   }
 }
+
+/**
+ * Cancel a Razorpay Payment Link
+ * @param paymentLinkId - Razorpay payment link ID
+ * @returns Success status
+ */
+export async function cancelRazorpayPaymentLink(paymentLinkId: string) {
+  try {
+    const razorpay = getRazorpayClient();
+    const result = await razorpay.paymentLink.cancel(paymentLinkId);
+
+    return {
+      success: true,
+      status: result.status,
+    };
+  } catch (error: any) {
+    console.error("Razorpay payment link cancellation error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to cancel payment link",
+      error_code: error.error?.code || error.statusCode || "UNKNOWN_ERROR",
+    };
+  }
+}

@@ -44,6 +44,7 @@ interface Vendor {
   bank_account_holder_name?: string | null;
   bank_name?: string | null;
   bank_upi?: string | null;
+
 }
 
 export default function EditVendorPage() {
@@ -71,7 +72,7 @@ export default function EditVendorPage() {
       const supabase = createBrowserClient();
       const { data, error } = await supabase
         .from("vendors")
-        .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, business_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, created_at, updated_at")
+        .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, business_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, shipping_charge, free_shipping_threshold, created_at, updated_at")
         .eq("id", vendorId)
         .single();
 
@@ -440,6 +441,8 @@ export default function EditVendorPage() {
               </div>
             </div>
           </div>
+
+
 
           {error && (
             <div className="p-3 rounded-lg text-sm" style={{ background: "var(--admin-error-light)", color: "var(--admin-error-dark)" }}>
