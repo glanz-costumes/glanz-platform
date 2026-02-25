@@ -354,6 +354,7 @@ export default function NewProductPage() {
       };
 
       await createProductMutation.mutateAsync(productData);
+      router.refresh();
       router.push("/dashboard/products");
       toast.success("Product created successfully");
     } catch {

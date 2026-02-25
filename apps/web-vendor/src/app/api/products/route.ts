@@ -5,6 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
 import { generateProductSlug, calculateTotalStock } from "@/domain/products";
 
@@ -332,6 +333,9 @@ export async function POST(request: NextRequest) {
             )
             .eq("id", product.id)
             .single();
+
+        // Revalidate the products list page
+        revalidatePath("/dashboard/products");
 
         return NextResponse.json({
             success: true,
