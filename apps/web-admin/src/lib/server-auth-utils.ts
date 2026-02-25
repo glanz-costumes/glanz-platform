@@ -221,7 +221,7 @@ export function validateCSRF(
   // Verify Origin header
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
-  const expectedOrigin = process.env.NEXT_PUBLIC_APP_URL || "";
+  const expectedOrigin = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
 
   if (origin && expectedOrigin && !origin.startsWith(expectedOrigin)) {
     return { valid: false, error: "Invalid origin" };
