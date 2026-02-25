@@ -178,7 +178,7 @@ serve(async (req) => {
             doc.setFontSize(14);
             doc.setFont("helvetica", "bold");
             doc.setTextColor(45, 51, 148);
-            doc.text("GLANZ COSTUMES", margin + 3, y + 10);
+            doc.text("GLANZ ECOMMERCE", margin + 3, y + 10);
         }
 
         doc.setFontSize(16);
@@ -206,7 +206,7 @@ serve(async (req) => {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
         let sellerY = y + 10;
-        doc.text(vendor?.store_name || "Glanz Costumes", margin + 3, sellerY);
+        doc.text(vendor?.store_name || "Glanz Ecommerce", margin + 3, sellerY);
         sellerY += 4;
         if (vendor?.address_line1) {
             doc.text(vendor.address_line1, margin + 3, sellerY);
@@ -418,11 +418,11 @@ serve(async (req) => {
         doc.setFont("helvetica", "normal");
         doc.setTextColor(100, 100, 100);
         doc.text("This is a computer generated invoice and does not require a signature.", margin, y);
-        doc.text("Thank you for shopping with Glanz Costumes!", margin, y + 4);
+        doc.text("Thank you for shopping with Glanz Ecommerce!", margin, y + 4);
 
         // Authorized Signatory (right side)
         doc.setTextColor(0, 0, 0);
-        doc.text("For Glanz Costumes", pageWidth - margin - 40, y);
+        doc.text("For Glanz Ecommerce", pageWidth - margin - 40, y);
         doc.text("Authorized Signatory", pageWidth - margin - 40, y + 10);
 
         const pdfOutput = doc.output("arraybuffer");

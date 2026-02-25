@@ -24,8 +24,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanz-costumes.verc
 
 export const metadata: Metadata = {
     metadataBase: new URL(siteUrl),
-    title: "Glanz Costumes | Premium Costume Collections | Fashion E-commerce",
-    description: "Premium Costume Collections - Discover exclusive costumes for every occasion",
+    title: "Glanz Ecommerce | Premium Collections | Fashion E-commerce",
+    description: "Premium Fashion Collections - Discover exclusive items for every occasion",
     manifest: "/manifest.json",
     alternates: {
         canonical: "/",

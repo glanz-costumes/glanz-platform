@@ -125,9 +125,25 @@ function LoginContent() {
         e.preventDefault();
 
         try {
-            console.log("[Login] Sending OTP request for:", forgotEmail);
+            console.log("[Login] handleSendOtp called for:", forgotEmail);
+            
+            // Basic validation before calling API
+            if (!forgotEmail || forgotEmail.trim() === "") {
+                console.warn("[Login] handleSendOtp: Empty email provided");
+                toast.error("Please enter your email address first");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(forgotEmail)) {
+                console.warn("[Login] handleSendOtp: Invalid email format:", forgotEmail);
+                toast.error("Please enter a valid email address");
+                return;
+            }
+
             setIsLoading(true);
 
+            console.log("[Login] Sending OTP request to /api/auth/forgot-password...");
             const response = await fetch("/api/auth/forgot-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -135,16 +151,20 @@ function LoginContent() {
             });
 
             const data = await response.json();
-            console.log("[Login] OTP API response:", data);
+            console.log("[Login] OTP API response status:", response.status);
+            console.log("[Login] OTP API response data:", data);
 
             if (!response.ok) {
+                console.error("[Login] OTP request failed:", data.error);
                 toast.error(data.error || "Failed to send OTP");
                 return;
             }
 
+            console.log("[Login] OTP sent successfully. Transitioning to OTP verification view.");
             toast.success("OTP sent! Please check your email.");
             setCurrentView("forgot-otp");
         } catch (err: unknown) {
+            console.error("[Login] Unexpected error in handleSendOtp:", err);
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
         } finally {
@@ -246,20 +266,37 @@ function LoginContent() {
     // Google sign-in handler
     const handleGoogleSignIn = async () => {
         try {
+            console.log("[Login] Initiating Google Sign-In...");
             setIsGoogleLoading(true);
             const supabase = createBrowserClient();
-            const { error } = await signInWithOAuth(supabase, "google");
+            
+            // Generate redirect URL with proper callback path
+            const redirectUrl = `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`;
+            console.log("[Login] Google Redirect URL:", redirectUrl);
+
+            const { data, error } = await signInWithOAuth(supabase, "google", redirectUrl);
 
             if (error) {
+                console.error("[Login] Google Sign-In error:", error);
                 toast.error((error as { message?: string }).message || "Failed to sign in with Google");
+                setIsGoogleLoading(false);
+            } else if (data?.url) {
+                console.log("[Login] Redirecting to Google OAuth URL...");
+                window.location.href = data.url;
             }
-            // If successful, the browser will redirect to Google OAuth
         } catch (err: unknown) {
+            console.error("[Login] Unexpected Google Sign-In error:", err);
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
-        } finally {
             setIsGoogleLoading(false);
         }
+    };
+
+    // View transition handlers
+    const goToForgotPassword = () => {
+        console.log("[Login] Transitioning to Forgot Password view. Email preserved:", email);
+        setForgotEmail(email); // Carry over typed email
+        setCurrentView("forgot-email");
     };
 
     // Resend OTP handler
@@ -540,7 +577,7 @@ function LoginContent() {
                                     </label>
                                     <button
                                         type="button"
-                                        onClick={() => setCurrentView("forgot-email")}
+                                        onClick={goToForgotPassword}
                                         className="text-sm text-(--primary) hover:underline cursor-pointer"
                                     >
                                         Forgot Password?

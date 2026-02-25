@@ -296,6 +296,9 @@ export interface Order extends BaseEntity {
     delivered_at?: string | null;
     tracking_number?: string | null;
     tracking_url?: string | null;
+    courier_partner_name?: string | null;
+    awb_id?: string | null;
+    courier_notes?: string | null;
 
     // Notes
     customer_notes?: string | null;

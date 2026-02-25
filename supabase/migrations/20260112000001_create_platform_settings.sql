@@ -226,7 +226,7 @@ VALUES (
             }
         },
         "from_email": "noreply@glanzcostumes.com",
-        "from_name": "Glanz Costumes",
+        "from_name": "Glanz Ecommerce",
         "reply_to": "support@glanzcostumes.com",
         "templates": {
             "order_confirmation": true,
@@ -247,7 +247,7 @@ INSERT INTO public.platform_settings (setting_key, setting_value, setting_type, 
 VALUES (
     'general_settings',
     '{
-        "platform_name": "Glanz Costumes",
+        "platform_name": "Glanz Ecommerce",
         "platform_logo_url": "",
         "support_email": "support@glanzcostumes.com",
         "support_phone": "",

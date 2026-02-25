@@ -34,6 +34,15 @@ interface VendorFinancial {
   pending_orders_count: number;
 }
 
+function parseFinancialResponse(data: any): VendorFinancial {
+  return {
+    vendor_owes: data?.pending?.vendor_owes ?? 0,
+    admin_owes: data?.pending?.admin_owes ?? 0,
+    net_amount: data?.pending?.net_amount ?? 0,
+    pending_orders_count: data?.pending?.orders_count ?? 0,
+  };
+}
+
 function StatusBadge({ status }: { status: string }) {
   const isActive = status === "active";
   return (
@@ -180,8 +189,8 @@ export default function VendorsPage() {
               headers: { "Authorization": `Bearer ${token}` },
             });
             if (response.ok) {
-              const financial = await response.json();
-              return { vendorId: vendor.id, financial };
+              const raw = await response.json();
+              return { vendorId: vendor.id, financial: parseFinancialResponse(raw) };
             }
           } catch (err) {
             console.error(`Failed to fetch financial for vendor ${vendor.id}:`, err);

@@ -1,11 +1,35 @@
-import { Resend } from "resend";
+/**
+ * Gmail SMTP Email Client for Web Customer
+ *
+ * Uses nodemailer to send emails via Gmail SMTP
+ * Replaces the previous Resend SDK implementation
+ */
 
-let _resend: Resend | null = null;
-function getResend(): Resend | null {
-  if (!process.env.RESEND_API_KEY) return null;
-  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
-  return _resend;
+import nodemailer from "nodemailer";
+
+// Lazy-initialized nodemailer transporter
+let _transporter: nodemailer.Transporter | null = null;
+
+function getTransporter(): nodemailer.Transporter {
+    if (!_transporter) {
+        const gmailUser = process.env.GMAIL_USER || "basechemical21@gmail.com";
+        const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || "bvarngsdckwztxbe";
+
+        console.log(`[EmailService-Customer] Configuring Gmail SMTP transporter`);
+        console.log(`[EmailService-Customer] Gmail User: ${gmailUser}`);
+
+        _transporter = nodemailer.createTransport({
+            service: "gmail",
+            auth: {
+                user: gmailUser,
+                pass: gmailAppPassword,
+            },
+        });
+    }
+    return _transporter;
 }
+
+const DEFAULT_FROM = process.env.GMAIL_FROM_EMAIL || process.env.GMAIL_USER || "basechemical21@gmail.com";
 
 export interface OrderItem {
     product_name: string;
@@ -37,13 +61,6 @@ export async function sendOrderEmail(
     shippingAmount?: number,
     trackingNumber?: string,
 ) {
-    if (!process.env.RESEND_API_KEY) {
-        console.warn("RESEND_API_KEY is not set. Skipping email.");
-        return;
-    }
-
-    const fromEmail = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
-
     // Brand Colors
     const primaryColor = "#2563eb";
     const backgroundColor = "#eef1fb";
@@ -95,13 +112,8 @@ export async function sendOrderEmail(
     });
 
     try {
-        const client = getResend();
-        if (!client) return;
-        const { data, error } = await client.emails.send({
-            from: `Glanz Costumes <${fromEmail}>`,
-            to: email,
-            subject: subject,
-            html: `
+        const transporter = getTransporter();
+        const htmlContent = `
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -273,9 +285,6 @@ export async function sendOrderEmail(
                     color: ${subtleTextColor};
                     border-top: 1px solid ${borderColor};
                 }
-                .social-links {
-                    margin-bottom: 20px;
-                }
                 .copyright {
                     margin-top: 20px;
                 }
@@ -393,15 +402,18 @@ export async function sendOrderEmail(
             </div>
         </body>
         </html>
-      `,
+      `;
+
+        const info = await transporter.sendMail({
+            from: `Glanz Costumes <${DEFAULT_FROM}>`,
+            to: email,
+            subject: subject,
+            html: htmlContent,
+            text: htmlContent.replace(/<[^>]*>/g, ""),
         });
 
-        if (error) {
-            console.error("Resend Email Error:", error);
-        } else {
-            console.log("Email sent successfully:", data?.id);
-        }
+        console.log("[EmailService-Customer] ✅ Order email sent successfully:", info.messageId);
     } catch (err) {
-        console.error("Failed to send email:", err);
+        console.error("[EmailService-Customer] ❌ Failed to send order email:", err);
     }
 }

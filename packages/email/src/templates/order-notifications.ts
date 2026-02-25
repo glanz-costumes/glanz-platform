@@ -29,6 +29,8 @@ export interface OrderEmailData {
     paymentMethod?: string;
     trackingNumber?: string;
     trackingUrl?: string;
+    courierPartner?: string;
+    awbId?: string;
     estimatedDeliveryDate?: string;
 }
 
@@ -69,7 +71,7 @@ export function getOrderCreatedEmailHtml(data: OrderEmailData): string {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order Confirmation - Glanz Costumes</title>
+    <title>Order Confirmation - Glanz Ecommerce</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
     <table role="presentation" style="width: 100%; border-collapse: collapse;">
@@ -159,11 +161,10 @@ export function getOrderCreatedEmailHtml(data: OrderEmailData): string {
                     <tr>
                         <td style="padding: 30px 40px; text-align: center; background-color: #f9fafb; border-radius: 0 0 8px 8px; border-top: 1px solid #e5e7eb;">
                             <p style="margin: 0 0 10px; color: #6b7280; font-size: 14px;">
-                                Thank you for shopping with <strong style="color: #2563eb;">Glanz Costumes</strong>
-!
+                                Thank you for shopping with <strong style="color: #2563eb;">Glanz Ecommerce</strong>!
                             </p>
                             <p style="margin: 0; color: #9ca3af; font-size: 12px;">
-                                © ${new Date().getFullYear()} Glanz Costumes. All rights reserved.
+                                © ${new Date().getFullYear()} Glanz Ecommerce. All rights reserved.
                             </p>
                         </td>
                     </tr>
@@ -188,7 +189,7 @@ export function getOrderCreatedEmailText(data: OrderEmailData): string {
         .join("\n");
 
     return `
-Order Confirmed - Glanz Costumes
+Order Confirmed - Glanz Ecommerce
 
 Hello ${data.customerName || "Customer"},
 
@@ -213,9 +214,9 @@ Phone: ${data.shippingAddress.phone}
 
 We'll send you another email when your order ships. If you have any questions, please contact us.
 
-Thank you for shopping with Glanz Costumes!
+Thank you for shopping with Glanz Ecommerce!
 
-© ${new Date().getFullYear()} Glanz Costumes. All rights reserved.
+© ${new Date().getFullYear()} Glanz Ecommerce. All rights reserved.
     `.trim();
 }
 
@@ -239,7 +240,7 @@ export function getOrderStatusUpdateEmailHtml(data: OrderEmailData, status: stri
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order Update - Glanz Costumes</title>
+    <title>Order Update - Glanz Ecommerce</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
     <table role="presentation" style="width: 100%; border-collapse: collapse;">
@@ -270,6 +271,8 @@ export function getOrderStatusUpdateEmailHtml(data: OrderEmailData, status: stri
                                 <p style="margin: 0 0 16px; color: #374151; font-size: 16px;">
                                     <strong style="color: ${statusColor}; text-transform: uppercase;">${status}</strong>
                                 </p>
+                                ${data.courierPartner ? `<p style="margin: 0 0 8px; color: #6b7280; font-size: 14px;"><strong>Courier:</strong> ${data.courierPartner}</p>` : ""}
+                                ${data.awbId ? `<p style="margin: 0 0 8px; color: #6b7280; font-size: 14px;"><strong>AWB ID:</strong> ${data.awbId}</p>` : ""}
                                 ${data.trackingNumber ? `<p style="margin: 0 0 8px; color: #6b7280; font-size: 14px;"><strong>Tracking Number:</strong> ${data.trackingNumber}</p>` : ""}
                                 ${data.trackingUrl ? `<p style="margin: 0 0 8px; color: #6b7280; font-size: 14px;"><strong>Tracking URL:</strong> <a href="${data.trackingUrl}" style="color: ${statusColor}; text-decoration: none;">${data.trackingUrl}</a></p>` : ""}
                                 ${data.estimatedDeliveryDate ? `<p style="margin: 0; color: #6b7280; font-size: 14px;"><strong>Estimated Delivery:</strong> ${data.estimatedDeliveryDate}</p>` : ""}
@@ -285,11 +288,10 @@ export function getOrderStatusUpdateEmailHtml(data: OrderEmailData, status: stri
                     <tr>
                         <td style="padding: 30px 40px; text-align: center; background-color: #f9fafb; border-radius: 0 0 8px 8px; border-top: 1px solid #e5e7eb;">
                             <p style="margin: 0 0 10px; color: #6b7280; font-size: 14px;">
-                                Thank you for shopping with <strong style="color: #2563eb;">Glanz Costumes</strong>
-!
+                                Thank you for shopping with <strong style="color: #2563eb;">Glanz Ecommerce</strong>!
                             </p>
                             <p style="margin: 0; color: #9ca3af; font-size: 12px;">
-                                © ${new Date().getFullYear()} Glanz Costumes. All rights reserved.
+                                © ${new Date().getFullYear()} Glanz Ecommerce. All rights reserved.
                             </p>
                         </td>
                     </tr>
@@ -307,19 +309,19 @@ export function getOrderStatusUpdateEmailHtml(data: OrderEmailData, status: stri
  */
 export function getOrderStatusUpdateEmailText(data: OrderEmailData, status: string, statusMessage: string): string {
     return `
-${statusMessage} - Glanz Costumes
+${statusMessage} - Glanz Ecommerce
 
 Hello ${data.customerName || "Customer"},
 
 Your order ${data.orderNumber} status has been updated.
 
 ORDER STATUS: ${status.toUpperCase()}
-${data.trackingNumber ? `Tracking Number: ${data.trackingNumber}\n` : ""}${data.trackingUrl ? `Tracking URL: ${data.trackingUrl}\n` : ""}${data.estimatedDeliveryDate ? `Estimated Delivery: ${data.estimatedDeliveryDate}\n` : ""}
+${data.courierPartner ? `Courier: ${data.courierPartner}\n` : ""}${data.awbId ? `AWB ID: ${data.awbId}\n` : ""}${data.trackingNumber ? `Tracking Number: ${data.trackingNumber}\n` : ""}${data.trackingUrl ? `Tracking URL: ${data.trackingUrl}\n` : ""}${data.estimatedDeliveryDate ? `Estimated Delivery: ${data.estimatedDeliveryDate}\n` : ""}
 
 If you have any questions, please contact us.
 
-Thank you for shopping with Glanz Costumes!
+Thank you for shopping with Glanz Ecommerce!
 
-© ${new Date().getFullYear()} Glanz Costumes. All rights reserved.
+© ${new Date().getFullYear()} Glanz Ecommerce. All rights reserved.
     `.trim();
 }

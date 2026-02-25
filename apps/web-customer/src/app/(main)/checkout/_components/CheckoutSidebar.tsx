@@ -45,7 +45,7 @@ export function CheckoutSidebar({
                     <div className="p-6 sm:p-8 space-y-6">
                         <div className="space-y-4">
                             <div className="flex justify-between text-sm sm:text-base">
-                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal</span>
+                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal (GST Included)</span>
                                 <span className="font-black text-gray-900">₹{formatPrice(subtotal)}</span>
                             </div>
                             {totalDiscount > 0 && (

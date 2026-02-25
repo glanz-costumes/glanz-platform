@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
 import { getCachedAdmin } from "@/lib/auth-cache";
+import { sendOrderStatusUpdateEmail, type OrderEmailData } from "@glanz/email";
 
 async function verifyAdmin(request: NextRequest, supabase: ReturnType<typeof createAdminClient>) {
   const auth = await getCachedAdmin(request, supabase);
@@ -77,6 +78,70 @@ export async function POST(
     if (updateOrderError) {
       console.error("Mark payment paid – update order error:", updateOrderError);
       // Payment already updated; still return success
+    } else {
+      // Trigger confirmation email
+      (async () => {
+        try {
+          const { data: orderData, error: orderFetchError } = await supabase
+            .from("orders")
+            .select(`
+              *,
+              customer:users!orders_customer_id_fkey(full_name, email)
+            `)
+            .eq("id", payment.order_id)
+            .single();
+          
+          if (orderFetchError || !orderData?.customer?.email) {
+            console.error("[Email] Failed to fetch order/customer for confirmation email:", orderFetchError);
+            return;
+          }
+
+          const { data: orderItems } = await supabase
+            .from("order_items")
+            .select("*")
+            .eq("order_id", payment.order_id);
+
+          const { data: shippingAddr } = await supabase
+            .from("addresses")
+            .select("*")
+            .eq("id", orderData.shipping_address_id)
+            .single();
+
+          const emailData: OrderEmailData = {
+            orderNumber: orderData.order_number,
+            customerName: orderData.customer.full_name || "Customer",
+            customerEmail: orderData.customer.email,
+            orderDate: new Date(orderData.created_at).toLocaleDateString("en-IN", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+            totalAmount: Number(orderData.total_amount),
+            items: (orderItems || []).map((item: any) => ({
+              productName: item.product_name,
+              variantName: item.variant_name || undefined,
+              quantity: item.quantity,
+              unitPrice: Number(item.unit_price),
+              totalPrice: Number(item.total_price),
+            })),
+            shippingAddress: {
+              fullName: shippingAddr?.full_name || (orderData.shipping_address as any)?.full_name || orderData.customer?.full_name || "Customer",
+              addressLine1: shippingAddr?.address_line1 || (orderData.shipping_address as any)?.address_line1 || "",
+              addressLine2: shippingAddr?.address_line2 || (orderData.shipping_address as any)?.address_line2 || "",
+              city: shippingAddr?.city || (orderData.shipping_address as any)?.city || "",
+              state: shippingAddr?.state || (orderData.shipping_address as any)?.state || "",
+              pincode: shippingAddr?.pincode || (orderData.shipping_address as any)?.pincode || "",
+              country: shippingAddr?.country || (orderData.shipping_address as any)?.country || "India",
+              phone: shippingAddr?.phone || (orderData.shipping_address as any)?.phone || "",
+            },
+          };
+
+          const emailResult = await sendOrderStatusUpdateEmail(emailData, "confirmed");
+          console.log(`[Email] Payment marked paid - Order Confirmed email sent for ${payment.order_id}:`, emailResult);
+        } catch (emailErr) {
+          console.error("[Email] Error in manual payment confirmation email block:", emailErr);
+        }
+      })();
     }
 
     return NextResponse.json({

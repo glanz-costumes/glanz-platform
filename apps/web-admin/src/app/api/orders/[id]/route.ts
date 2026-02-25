@@ -10,6 +10,7 @@ import { logOrderAuditEvent, OrderAuditAction } from "@/lib/audit-logger";
 import { calculateCommission } from "@/lib/commission-calculator";
 import { getCachedAdmin } from "@/lib/auth-cache";
 import { cancelRazorpayPaymentLink } from "@/lib/razorpay-client";
+import { sendOrderStatusUpdateEmail, type OrderEmailData } from "@glanz/email";
 // Reward system - disabled for MVP, can be enabled later
 // import { processOrderRewards } from "@/lib/reward-service";
 
@@ -625,6 +626,90 @@ export async function PATCH(
           settlement_id: currentOrder.settlement_id,
         }
       );
+    }
+
+    // Send status update email to customer if status changed (non-blocking)
+    if (status && status !== currentOrder.status) {
+      console.log(`[AdminAPI] Status changed from ${currentOrder.status} to ${status}. Triggering email...`);
+      
+      (async () => {
+        try {
+          const targetEmail = order?.customer?.email;
+          
+          if (!targetEmail) {
+            console.warn(`[Email] No destination email found for order ${id}. Status: ${status}. Customer object:`, order?.customer);
+            return;
+          }
+
+          // Fetch order items for email
+          const { data: orderItems } = await supabase
+            .from("order_items")
+            .select("product_name, variant_name, quantity, unit_price, total_price")
+            .eq("order_id", id);
+
+          // Get shipping address from order's JSONB field or from addresses table
+          let shippingAddr = null;
+          if (order.shipping_address_id) {
+            const { data: addrData, error: shippingError } = await supabase
+              .from("addresses")
+              .select("*")
+              .eq("id", order.shipping_address_id)
+              .single();
+            
+            if (shippingError) {
+              console.error(`[Email] Failed to fetch shipping address for order ${id}:`, shippingError);
+            } else {
+              shippingAddr = addrData;
+            }
+          }
+
+          const emailData: OrderEmailData = {
+            orderNumber: order.order_number || id,
+            customerName: order.customer?.full_name || "Customer",
+            customerEmail: targetEmail,
+            orderDate: new Date(order.created_at).toLocaleDateString("en-IN", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+            totalAmount: Number(order.total_amount),
+            items: (orderItems || []).map((item: any) => ({
+              productName: item.product_name,
+              variantName: item.variant_name || undefined,
+              quantity: item.quantity,
+              unitPrice: Number(item.unit_price),
+              totalPrice: Number(item.total_price),
+            })),
+            shippingAddress: {
+              fullName: shippingAddr?.full_name || (order.shipping_address as any)?.full_name || order.customer?.full_name || "Customer",
+              addressLine1: shippingAddr?.address_line1 || (order.shipping_address as any)?.address_line1 || "",
+              addressLine2: shippingAddr?.address_line2 || (order.shipping_address as any)?.address_line2 || "",
+              city: shippingAddr?.city || (order.shipping_address as any)?.city || "",
+              state: shippingAddr?.state || (order.shipping_address as any)?.state || "",
+              pincode: shippingAddr?.pincode || (order.shipping_address as any)?.pincode || "",
+              country: shippingAddr?.country || (order.shipping_address as any)?.country || "India",
+              phone: shippingAddr?.phone || (order.shipping_address as any)?.phone || "",
+            },
+            trackingNumber: order.tracking_number || undefined,
+            trackingUrl: order.tracking_url || undefined,
+            courierPartner: order.courier_partner_name || undefined,
+            awbId: order.awb_id || undefined,
+            estimatedDeliveryDate: order.estimated_delivery_date
+              ? new Date(order.estimated_delivery_date).toLocaleDateString("en-IN", {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })
+              : undefined,
+          };
+
+          console.log(`[Email] Sending status update (${status}) email to ${targetEmail} for order ${id}`);
+          const emailResult = await sendOrderStatusUpdateEmail(emailData, status);
+          console.log(`[Email] Status update email result for ${id}:`, emailResult);
+        } catch (emailError) {
+          console.error(`[Admin PATCH /api/orders/${id}] Error in email async block:`, emailError);
+        }
+      })();
     }
 
     return NextResponse.json({ success: true, order });

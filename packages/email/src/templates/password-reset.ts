@@ -7,7 +7,10 @@
 /**
  * Generate HTML email for password reset OTP
  */
-export function getPasswordResetEmailHtml(otp: string): string {
+/**
+ * Generate HTML email for password reset OTP
+ */
+export function getPasswordResetEmailHtml(otp: string, appName: string = "Vendor Portal"): string {
     return `
 <!DOCTYPE html>
 <html lang="en">
@@ -39,7 +42,7 @@ export function getPasswordResetEmailHtml(otp: string): string {
                     </tr>
                 </table>
                 <h1 style="margin: 20px 0 0 0; font-size: 24px; font-weight: 600; color: #ffffff;">
-                    Vendor Portal
+                    ${appName}
                 </h1>
             </td>
         </tr>
@@ -96,7 +99,7 @@ export function getPasswordResetEmailHtml(otp: string): string {
                     <tr>
                         <td style="text-align: center;">
                             <p style="margin: 0 0 10px 0; font-size: 13px; color: #64748b;">
-                                This is an automated message from Glanz Vendor Portal
+                                This is an automated message from Glanz ${appName}
                             </p>
                             <p style="margin: 0; font-size: 12px; color: #94a3b8;">
                                 © ${new Date().getFullYear()} Glanz. All rights reserved.
@@ -120,10 +123,11 @@ export function getPasswordResetEmailHtml(otp: string): string {
 /**
  * Generate plain text email for password reset OTP (fallback)
  */
-export function getPasswordResetEmailText(otp: string): string {
+export function getPasswordResetEmailText(otp: string, appName: string = "Vendor Portal"): string {
+    const upperAppName = appName.toUpperCase();
     return `
-GLANZ VENDOR PORTAL
-====================
+GLANZ ${upperAppName}
+${"=".repeat(6 + upperAppName.length)}
 
 Reset Your Password
 --------------------
@@ -137,7 +141,7 @@ Your Verification Code: ${otp}
 If you didn't request this password reset, please ignore this email or contact support if you have concerns.
 
 ---
-This is an automated message from Glanz Vendor Portal
+This is an automated message from Glanz ${appName}
 © ${new Date().getFullYear()} Glanz. All rights reserved.
 `;
 }

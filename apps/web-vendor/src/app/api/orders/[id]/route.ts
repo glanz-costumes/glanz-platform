@@ -297,65 +297,74 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
         // Send status update email if status changed (non-blocking - fire and forget)
         if (status && status !== currentOrder.status) {
+            console.log(`[OrderAPI] Status changed from ${currentOrder.status} to ${status}. Triggering email...`);
+            
             // Don't await - send email asynchronously to not block the response
             (async () => {
                 try {
                     const adminClient = createAdminClient();
                     
-                    // Fetch customer and shipping address for email
-                    const { data: customerData } = await adminClient
+                    // Fetch customer data for reliable email information
+                    const { data: customerData, error: customerError } = await adminClient
                         .from("users")
                         .select("email, full_name")
                         .eq("id", updatedOrder.customer_id)
                         .single();
 
-                    const { data: addressData } = await adminClient
-                        .from("addresses")
-                        .select("*")
-                        .eq("id", updatedOrder.shipping_address_id)
-                        .single();
+                    if (customerError) {
+                        console.error(`[Email] Failed to fetch customer data for order ${id}:`, customerError);
+                    }
 
-                    if (customerData?.email) {
+                    // Get shipping address from order's snapshot or addresses table
+                    let shippingAddr = null;
+                    if (updatedOrder.shipping_address_id) {
+                        const { data: addr, error: addrError } = await adminClient
+                            .from("addresses")
+                            .select("*")
+                            .eq("id", updatedOrder.shipping_address_id)
+                            .single();
+                        
+                        if (addrError) {
+                            console.error(`[Email] Failed to fetch address record for order ${id}:`, addrError);
+                        } else {
+                            shippingAddr = addr;
+                        }
+                    }
+
+                    const targetEmail = customerData?.email || updatedOrder.customer?.email;
+                    
+                    if (targetEmail) {
                         const emailData: OrderEmailData = {
                             orderNumber: updatedOrder.order_number,
-                            customerName: customerData.full_name || "Customer",
-                            customerEmail: customerData.email,
+                            customerName: customerData?.full_name || updatedOrder.customer?.full_name || "Customer",
+                            customerEmail: targetEmail,
                             orderDate: new Date(updatedOrder.created_at).toLocaleDateString("en-IN", {
                                 year: "numeric",
                                 month: "long",
                                 day: "numeric",
                             }),
-                            totalAmount: updatedOrder.total_amount,
-                            items: updatedOrder.order_items?.map((item: { product_name?: string; variant_name?: string; quantity?: number; unit_price?: unknown; total_price?: unknown }) => ({
+                            totalAmount: Number(updatedOrder.total_amount),
+                            items: updatedOrder.order_items?.map((item: any) => ({
                                 productName: item.product_name,
                                 variantName: item.variant_name || undefined,
                                 quantity: item.quantity,
-                                unitPrice: parseFloat(String(item.unit_price ?? 0)),
-                                totalPrice: parseFloat(String(item.total_price ?? 0)),
+                                unitPrice: Number(item.unit_price),
+                                totalPrice: Number(item.total_price),
                             })) || [],
-                            shippingAddress: addressData
-                                ? {
-                                      fullName: addressData.full_name,
-                                      phone: addressData.phone,
-                                      addressLine1: addressData.address_line1,
-                                      addressLine2: addressData.address_line2 || undefined,
-                                      landmark: addressData.landmark || undefined,
-                                      city: addressData.city,
-                                      state: addressData.state,
-                                      pincode: addressData.pincode,
-                                      country: addressData.country,
-                                  }
-                                : {
-                                      fullName: "N/A",
-                                      phone: "N/A",
-                                      addressLine1: "N/A",
-                                      city: "N/A",
-                                      state: "N/A",
-                                      pincode: "N/A",
-                                      country: "N/A",
-                                  },
+                            shippingAddress: {
+                                fullName: shippingAddr?.full_name || (updatedOrder.shipping_address as any)?.full_name || updatedOrder.customer?.full_name || "Customer",
+                                addressLine1: shippingAddr?.address_line1 || (updatedOrder.shipping_address as any)?.address_line1 || "",
+                                addressLine2: shippingAddr?.address_line2 || (updatedOrder.shipping_address as any)?.address_line2 || "",
+                                city: shippingAddr?.city || (updatedOrder.shipping_address as any)?.city || "",
+                                state: shippingAddr?.state || (updatedOrder.shipping_address as any)?.state || "",
+                                pincode: shippingAddr?.pincode || (updatedOrder.shipping_address as any)?.pincode || "",
+                                country: shippingAddr?.country || (updatedOrder.shipping_address as any)?.country || "India",
+                                phone: shippingAddr?.phone || (updatedOrder.shipping_address as any)?.phone || "",
+                            },
                             trackingNumber: updatedOrder.tracking_number || undefined,
                             trackingUrl: updatedOrder.tracking_url || undefined,
+                            courierPartner: updatedOrder.courier_partner_name || undefined,
+                            awbId: updatedOrder.awb_id || undefined,
                             estimatedDeliveryDate: updatedOrder.estimated_delivery_date
                                 ? new Date(updatedOrder.estimated_delivery_date).toLocaleDateString("en-IN", {
                                       year: "numeric",
@@ -365,12 +374,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                                 : undefined,
                         };
 
+                        console.log(`[Email] Sending status update (${status}) email to ${targetEmail} for order ${id}`);
                         const emailResult = await sendOrderStatusUpdateEmail(emailData, status);
-                        if (emailResult.success) {
-                            console.log(`[PATCH /api/orders/${id}] Status update email sent successfully for status: ${status}`);
-                        } else {
-                            console.error(`[PATCH /api/orders/${id}] Failed to send status update email:`, emailResult.error);
-                        }
+                        console.log(`[Email] Status update email result for ${id}:`, emailResult);
+                    } else {
+                        console.warn(`[Email] No destination email found for order ${id}. Status: ${status}`);
                     }
                 } catch (emailError) {
                     console.error(`[PATCH /api/orders/${id}] Error sending status update email:`, emailError);

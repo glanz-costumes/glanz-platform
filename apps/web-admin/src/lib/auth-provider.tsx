@@ -45,7 +45,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
       
       if (authError) {
-        console.error("[Auth] getUser error:", authError.message);
+        // "Auth session missing!" is expected when no user is logged in — not a real error
+        if (authError.message !== "Auth session missing!") {
+          console.error("[Auth] getUser error:", authError.message);
+        }
       }
 
       if (!authUser) {

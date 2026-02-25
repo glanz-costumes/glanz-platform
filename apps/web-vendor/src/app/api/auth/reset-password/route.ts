@@ -5,45 +5,11 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createBrowserClient, createAdminClient } from "@glanz/supabase-client";
-
-// Helper to validate environment variables
-function validateEnv() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !anonKey) {
-        console.error("[Reset Password] Missing Supabase env vars:", {
-            hasUrl: !!supabaseUrl,
-            hasAnonKey: !!anonKey,
-        });
-        return {
-            ok: false,
-            error: "Server configuration error. Please contact support.",
-            status: 500,
-        };
-    }
-
-    if (!serviceRoleKey) {
-        console.error("[Reset Password] Missing SUPABASE_SERVICE_ROLE_KEY");
-        return {
-            ok: false,
-            error: "Server configuration error. Please contact support.",
-            status: 500,
-        };
-    }
-
-    return { ok: true };
-}
+import { createAdminClient } from "@glanz/supabase-client";
 
 export async function POST(request: NextRequest) {
     try {
-        // Validate environment variables first
-        const envCheck = validateEnv();
-        if (!envCheck.ok) {
-            return NextResponse.json({ error: envCheck.error }, { status: envCheck.status });
-        }
+        const supabase = createAdminClient();
 
         const body = await request.json().catch(() => ({}));
         const { resetToken, password, confirmPassword } = body;
@@ -74,9 +40,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Password must be at least 8 characters long" }, { status: 400 });
         }
 
-        const supabase = createBrowserClient();
-
         // Fetch the reset token
+
         const { data: tokenData, error: tokenError } = await supabase
             .from("password_reset_tokens")
             .select("*")
@@ -84,24 +49,17 @@ export async function POST(request: NextRequest) {
             .eq("used", false)
             .single();
 
-        if (tokenError) {
-            console.error("[Reset Password] Token lookup error:", {
-                message: tokenError.message,
-                code: tokenError.code,
-                details: tokenError.details,
-            });
+        if (tokenError || !tokenData) {
+            console.error(`[VendorResetPasswordAPI] Token lookup error for ${resetToken}:`, tokenError || "No data");
             return NextResponse.json({ error: "Invalid or expired reset token" }, { status: 400 });
         }
 
-        if (!tokenData) {
-            console.error("[Reset Password] Token not found:", resetToken);
-            return NextResponse.json({ error: "Invalid or expired reset token" }, { status: 400 });
-        }
+
 
         // Check if token has expired
         const expiresAt = new Date(tokenData.expires_at);
         if (expiresAt < new Date()) {
-            console.error("[Reset Password] Token expired:", {
+            console.error("[VendorResetPasswordAPI] Token expired:", {
                 tokenId: tokenData.id,
                 expiresAt: tokenData.expires_at,
                 now: new Date().toISOString(),
@@ -111,45 +69,25 @@ export async function POST(request: NextRequest) {
         }
 
         // Get user by email
+
         const { data: userData, error: userError } = await supabase
             .from("users")
-            .select("id")
-            .eq("email", tokenData.email)
+            .select("id, email")
+            .eq("email", tokenData.email.toLowerCase())
             .single();
 
-        if (userError) {
-            console.error("[Reset Password] User lookup error:", {
-                message: userError.message,
-                code: userError.code,
-                email: tokenData.email,
-            });
+        if (userError || !userData) {
+            console.error(`[VendorResetPasswordAPI] User lookup error for ${tokenData.email}:`, userError || "User not found");
             return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
 
-        if (!userData) {
-            console.error("[Reset Password] User not found for email:", tokenData.email);
-            return NextResponse.json({ error: "User not found" }, { status: 404 });
-        }
+
 
         // Update password using admin client
-        let adminClient;
-        try {
-            adminClient = createAdminClient();
-        } catch (adminError) {
-            console.error("[Reset Password] Failed to create admin client:", {
-                error: adminError instanceof Error ? adminError.message : String(adminError),
-                stack: adminError instanceof Error ? adminError.stack : undefined,
-            });
-            return NextResponse.json(
-                { error: "Server configuration error. Please contact support." },
-                { status: 500 }
-            );
-        }
-
-        const { error: updateError } = await adminClient.auth.admin.updateUserById(userData.id, { password });
+        const { error: updateError } = await supabase.auth.admin.updateUserById(userData.id, { password });
 
         if (updateError) {
-            console.error("[Reset Password] Failed to update password:", {
+            console.error("[VendorResetPasswordAPI] Failed to update password:", {
                 message: updateError.message,
                 status: updateError.status,
                 userId: userData.id,
@@ -164,7 +102,7 @@ export async function POST(request: NextRequest) {
             .eq("id", tokenData.id);
 
         if (markUsedError) {
-            console.warn("[Reset Password] Failed to mark token as used (non-critical):", {
+            console.warn("[VendorResetPasswordAPI] Failed to mark token as used (non-critical):", {
                 message: markUsedError.message,
                 tokenId: tokenData.id,
             });
@@ -176,7 +114,7 @@ export async function POST(request: NextRequest) {
             message: "Password reset successfully. You can now login with your new password.",
         });
     } catch (error) {
-        console.error("[Reset Password] Unexpected error:", {
+        console.error("[VendorResetPasswordAPI] Unexpected error:", {
             error: error instanceof Error ? error.message : String(error),
             stack: error instanceof Error ? error.stack : undefined,
         });
