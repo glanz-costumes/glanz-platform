@@ -22,6 +22,7 @@ import {
     RefreshCcw,
     Clock,
     Loader2,
+    ExternalLink,
 } from "lucide-react";
 
 import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
@@ -722,6 +723,60 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 })}
                             </div>
 
+                            {/* Tracking Information */}
+                            {(order.tracking_number || order.awb_id) && (order.status === 'shipped' || order.status === 'delivered') && (
+                                <div className="mt-8 pt-6 border-t border-gray-100">
+                                    <div className="bg-[#0424be]/[0.02] rounded-3xl border border-gray-100 p-5 sm:p-6">
+                                        <div className="flex items-center gap-4 mb-6">
+                                            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
+                                                <Truck className="w-6 h-6 text-[#0424be]" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-base sm:text-lg font-black text-gray-900 uppercase tracking-widest font-playfair-custom">Tracking Information</h4>
+                                                <p className="text-[10px] font-bold text-gray-400 capitalize tracking-tight mt-0.5">Stay updated on your shipment delivery status</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                                            {order.tracking_number && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Tracking Number</span>
+                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.tracking_number}</span>
+                                                </div>
+                                            )}
+                                            {order.awb_id && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">AWB ID</span>
+                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.awb_id}</span>
+                                                </div>
+                                            )}
+                                            {order.courier_partner_name && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Courier Partner</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <Package className="w-4 h-4 text-gray-400" />
+                                                        <span className="text-sm sm:text-base font-bold text-gray-900 capitalize">{order.courier_partner_name}</span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {order.tracking_url && (
+                                                <div className="flex flex-col justify-end">
+                                                    <a 
+                                                        href={order.tracking_url} 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center justify-center gap-2 px-6 h-12 bg-gray-900 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-[#0424be] transition-all shadow-xl shadow-gray-200 hover:shadow-[#0424be]/20 hover:scale-[1.02] w-full sm:w-fit"
+                                                    >
+                                                        Track Package
+                                                        <ExternalLink className="w-4 h-4" />
+                                                    </a>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Pay Now Button for Pending Orders */}
                             {localStatus === "pending" && !order.payments?.some(p => p.status === 'completed') && (
                                 <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100">
@@ -990,7 +1045,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 )}
 
                                 <div className="flex justify-between text-sm sm:text-base">
-                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal</span>
+                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal (GST Included)</span>
                                     <span className="font-black text-gray-900">₹{orderItemsPrice.toFixed(2)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm sm:text-base">

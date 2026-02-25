@@ -19,12 +19,10 @@ let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter(): nodemailer.Transporter {
     if (!transporter) {
-        const gmailUser = process.env.GMAIL_USER || "rentorent2025@gmail.com";
-        const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || "hmeifdekknmytezq";
+        const gmailUser = process.env.GMAIL_USER || "basechemical21@gmail.com";
+        const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || "bvar ngsd ckwz txbe";
 
-        console.log(`[EmailService] Configuring Gmail SMTP transporter`);
-        console.log(`[EmailService] Gmail User: ${gmailUser}`);
-        console.log(`[EmailService] App Password configured: ${gmailAppPassword ? "YES (" + gmailAppPassword.length + " chars)" : "NO"}`);
+
 
         transporter = nodemailer.createTransport({
             service: "gmail",
@@ -38,7 +36,7 @@ function getTransporter(): nodemailer.Transporter {
 }
 
 // Default sender email - Gmail requires the "from" to match the authenticated user
-const DEFAULT_FROM = process.env.GMAIL_FROM_EMAIL || process.env.GMAIL_USER || "rentorent2025@gmail.com";
+const DEFAULT_FROM = process.env.GMAIL_FROM_EMAIL || process.env.GMAIL_USER || "basechemical21@gmail.com";
 
 export interface SendEmailOptions {
     to: string;
@@ -57,10 +55,7 @@ export async function sendEmail(options: SendEmailOptions) {
     try {
         const mailTransporter = getTransporter();
 
-        console.log(`[EmailService] ===== SENDING EMAIL =====`);
-        console.log(`[EmailService] To: ${to}`);
-        console.log(`[EmailService] Subject: ${subject}`);
-        console.log(`[EmailService] From: ${from}`);
+
 
         const mailOptions = {
             from,
@@ -72,9 +67,7 @@ export async function sendEmail(options: SendEmailOptions) {
 
         const info = await mailTransporter.sendMail(mailOptions);
 
-        console.log(`[EmailService] ✅ Email sent successfully!`);
-        console.log(`[EmailService] MessageID: ${info.messageId}`);
-        console.log(`[EmailService] Response: ${info.response}`);
+
         return { success: true, messageId: info.messageId };
     } catch (error) {
         console.error("[EmailService] ❌ FAILED to send email!");
@@ -89,10 +82,10 @@ export async function sendEmail(options: SendEmailOptions) {
 /**
  * Send password reset OTP email
  */
-export async function sendPasswordResetOTP(email: string, otp: string) {
-    const subject = "Reset Your Password - Glanz Costumes";
-    const html = getPasswordResetEmailHtml(otp);
-    const text = getPasswordResetEmailText(otp);
+export async function sendPasswordResetOTP(email: string, otp: string, appName?: string) {
+    const subject = `Reset Your Password - Glanz Ecommerce`;
+    const html = getPasswordResetEmailHtml(otp, appName);
+    const text = getPasswordResetEmailText(otp, appName);
 
     return sendEmail({
         to: email,
@@ -106,7 +99,7 @@ export async function sendPasswordResetOTP(email: string, otp: string) {
  * Send order confirmation email
  */
 export async function sendOrderConfirmationEmail(data: OrderEmailData) {
-    const subject = `Order Confirmed - ${data.orderNumber} - Glanz Costumes`;
+    const subject = `Order Confirmed - ${data.orderNumber} - Glanz Ecommerce`;
     const html = getOrderCreatedEmailHtml(data);
     const text = getOrderCreatedEmailText(data);
 
@@ -136,7 +129,7 @@ export async function sendOrderStatusUpdateEmail(
     };
 
     const statusMessage = statusMessages[status.toLowerCase()] || "Order Status Updated";
-    const subject = `${statusMessage} - ${data.orderNumber} - Glanz Costumes`;
+    const subject = `${statusMessage} - ${data.orderNumber} - Glanz Ecommerce`;
     const html = getOrderStatusUpdateEmailHtml(data, status, statusMessage);
     const text = getOrderStatusUpdateEmailText(data, status, statusMessage);
 

@@ -23,6 +23,12 @@ export function HeaderUserActions({
 }: HeaderUserActionsProps) {
     const router = useRouter();
     const { user, isLoading: authLoading } = useAuth();
+    
+    // Debug log to trace auth state
+    if (typeof window !== "undefined") {
+        console.log(`[HeaderUserActions] user: ${user?.id || "NONE"}, loading: ${authLoading}`);
+    }
+
     const cartItemCount = useCartStore((state) => state.items.length);
     const wishlistItemCount = useWishlistStore((state) => state.items.length);
 
