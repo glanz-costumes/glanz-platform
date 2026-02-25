@@ -156,6 +156,7 @@ export function useCreateProductMutation() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            queryClient.resetQueries({ queryKey: productKeys.lists() });
         },
         onError: (error: any) => {
             toast.error(error.message || "Failed to create product");
@@ -175,6 +176,7 @@ export function useUpdateProductMutation() {
         },
         onSuccess: (updatedProduct, variables) => {
             queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+            queryClient.resetQueries({ queryKey: productKeys.lists() });
             queryClient.setQueryData(productKeys.detail(variables.id), updatedProduct);
         },
         onError: (error: any) => {
@@ -195,6 +197,7 @@ export function useDeleteProductMutation() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: productKeys.all });
+            queryClient.resetQueries({ queryKey: productKeys.all });
         },
         onError: (error: any) => {
             toast.error(error.message || "Failed to delete product");
