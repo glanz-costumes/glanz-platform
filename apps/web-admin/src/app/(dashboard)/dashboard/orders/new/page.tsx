@@ -90,6 +90,7 @@ export default function CreateOrderPage() {
 
   // Step 4: Shipping Address
   const [shippingAddress, setShippingAddress] = React.useState({
+    id: "", // Added ID to track saved address selection
     full_name: "",
     phone: "",
     address_line1: "",
@@ -242,6 +243,7 @@ export default function CreateOrderPage() {
             const defaultAddress = data.addresses?.find((addr: SavedAddress) => addr.is_default);
             if (defaultAddress) {
               setShippingAddress({
+                id: defaultAddress.id,
                 full_name: defaultAddress.full_name,
                 phone: defaultAddress.phone || "",
                 address_line1: defaultAddress.address_line1,
@@ -753,7 +755,84 @@ export default function CreateOrderPage() {
         {/* Step 4: Shipping Address */}
         {selectedCustomerId && (
           <div className="p-6 rounded-lg border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
-            <h2 className="text-lg font-semibold mb-4">4. Shipping Address</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">4. Shipping Address</h2>
+              
+              {customerAddresses.length > 0 && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddressDropdown(!showAddressDropdown)}
+                    className="text-xs px-3 py-1.5 rounded border font-medium flex items-center gap-2 hover:bg-opacity-10 transition-colors"
+                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-secondary)" }}
+                  >
+                    <span>Use Saved Address</span>
+                    <svg className={`w-3 h-3 transition-transform ${showAddressDropdown ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+
+                  {showAddressDropdown && (
+                    <div 
+                      className="absolute right-0 mt-1 z-50 w-72 rounded-lg border shadow-lg max-h-60 overflow-y-auto"
+                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
+                    >
+                      {customerAddresses.map((addr) => (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => {
+                            setShippingAddress({
+                              id: addr.id,
+                              full_name: addr.full_name,
+                              phone: addr.phone || "",
+                              address_line1: addr.address_line1,
+                              address_line2: addr.address_line2 || "",
+                              landmark: addr.landmark || "",
+                              city: addr.city,
+                              state: addr.state,
+                              pincode: addr.pincode,
+                              country: addr.country,
+                            });
+                            setShowAddressDropdown(false);
+                            toast.success("Address selected");
+                          }}
+                          className="w-full text-left p-3 border-b last:border-0 hover:bg-opacity-50 transition-colors"
+                          style={{ borderColor: "var(--admin-border)" }}
+                        >
+                          <div className="font-medium text-xs mb-1">{addr.full_name} {addr.is_default && <span className="text-[10px] px-1 rounded bg-green-100 text-green-700 ml-1">Default</span>}</div>
+                          <div className="text-[10px]" style={{ color: "var(--admin-text-muted)" }}>
+                            {addr.address_line1}, {addr.city}, {addr.state} - {addr.pincode}
+                          </div>
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShippingAddress({
+                            id: "",
+                            full_name: selectedCustomer?.full_name || "",
+                            phone: selectedCustomer?.phone || "",
+                            address_line1: "",
+                            address_line2: "",
+                            landmark: "",
+                            city: "",
+                            state: "",
+                            pincode: "",
+                            country: "India",
+                          });
+                          setShowAddressDropdown(false);
+                        }}
+                        className="w-full text-left p-3 text-xs font-medium bg-gray-50 text-blue-600 hover:bg-gray-100"
+                      >
+                        + Add New Address
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Full Name *</label>

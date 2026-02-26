@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
-import { Heart, ShoppingCart, Star } from "lucide-react";
+import { Heart, ShoppingCart, Star, ImageIcon } from "lucide-react";
 import { getEstimatedDeliveryDate } from "@/lib/utils";
 
 // Variant info for single-variant quick add
@@ -55,6 +55,8 @@ interface ProductCardProps {
 function ProductCardInner({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
+    const [imgError, setImgError] = useState(false);
+    const [isImgLoading, setIsImgLoading] = useState(true);
     const isOutOfStock = product.inStock === false;
 
     const { user, isLoading: isAuthLoading } = useAuth();
@@ -133,20 +135,35 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                         });
                     }}
                 >
-                    <Image
-                        src={product.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
-                        alt={product.name}
-                        fill
-                        loading="lazy"
-                        sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 20vw"
-                        className={`object-cover transition-transform duration-500 ${
-                            isHovered ? "scale-105" : "scale-100"
-                        }`}
-                        onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            target.src = "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
-                        }}
-                    />
+                    <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100 group-hover:bg-gray-200 transition-colors duration-500">
+                        {product.image ? (
+                            <Image
+                                src={imgError ? "" : product.image}
+                                alt={product.name}
+                                fill
+                                className={`object-cover transition-all duration-700 group-hover:scale-110 ${
+                                    imgError ? "opacity-0" : "opacity-100"
+                                }`}
+                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                                onLoad={() => setIsImgLoading(false)}
+                                onError={() => setImgError(true)}
+                                priority={product.isFeatured}
+                            />
+                        ) : (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">No Image</span>
+                            </div>
+                        )}
+
+                        {/* Error State Placeholder */}
+                        {imgError && product.image && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2 bg-gray-100">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">Image Unavailable</span>
+                            </div>
+                        )}
+                    </div>
                 </Link>
 
                 {/* Internal Rating Badge - Extremely Compact */}

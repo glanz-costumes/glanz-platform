@@ -8,6 +8,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
 import type { OrderUpdateInput } from "@/domain/orders";
@@ -129,6 +131,67 @@ export default function OrderDetailPage() {
 
     const { data: order, isLoading: loading, error } = useOrderQuery(orderId);
     const updateOrderMutation = useUpdateOrderMutation();
+    const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+
+    const payment = React.useMemo(() => {
+        if (!order?.payments || order.payments.length === 0) return null;
+        // Prioritize completed online payments
+        const onlinePayment = order.payments.find(p => 
+            p.status === 'completed' && p.gateway !== 'cash_on_delivery'
+        );
+        if (onlinePayment) return onlinePayment;
+
+        // Fallback to any completed
+        const completedPayment = order.payments.find(p => p.status === 'completed');
+        if (completedPayment) return completedPayment;
+
+        return order.payments[0];
+    }, [order?.payments]);
+
+    // Generate and download invoice on-demand
+    const generateInvoice = async () => {
+        try {
+            setIsGeneratingInvoice(true);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ order_id: orderId }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                toast.error(errorData.error || "Failed to generate invoice");
+                return;
+            }
+
+            // Get PDF blob
+            const blob = await response.blob();
+            const pdfUrl = URL.createObjectURL(blob);
+
+            // Trigger download
+            const link = document.createElement("a");
+            link.href = pdfUrl;
+            link.download = `Invoice-${order?.order_number || "draft"}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Open in new tab
+            setTimeout(() => {
+                window.open(pdfUrl, "_blank");
+            }, 100);
+
+            toast.success("Invoice downloaded!");
+        } catch (err) {
+            console.error("Invoice generation error:", err);
+            toast.error("Failed to generate invoice");
+        } finally {
+            setIsGeneratingInvoice(false);
+        }
+    };
 
     // Handle order update
     const handleUpdate = async (updates: OrderUpdateInput) => {
@@ -205,7 +268,28 @@ export default function OrderDetailPage() {
                         <p className="text-gray-500 text-sm">Placed on {formatDate(order.created_at)}</p>
                     </div>
                 </div>
-                <OrderStatusBadge status={order.status} size="lg" />
+                <div className="flex flex-wrap items-center gap-3">
+                    {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
+                        <button
+                            onClick={generateInvoice}
+                            disabled={isGeneratingInvoice}
+                            className="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white hover:shadow-sm transition-all disabled:opacity-50"
+                        >
+                            {isGeneratingInvoice ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                                    <span>Preparing Invoice...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Download className="w-4 h-4 text-gray-500" />
+                                    <span>Download Invoice</span>
+                                </>
+                            )}
+                        </button>
+                    )}
+                    <OrderStatusBadge status={order.status} size="lg" />
+                </div>
             </div>
 
             {/* Main Content */}
@@ -313,37 +397,37 @@ export default function OrderDetailPage() {
 
                     {/* Payment Info */}
                     <Card title="Payment Information">
-                        {order.payments?.[0] ? (
+                        {payment ? (
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Status</span>
-                                    <PaymentStatusBadge status={order.payments[0].status} />
+                                    <PaymentStatusBadge status={payment.status} />
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Gateway</span>
                                     <span className="font-medium text-gray-900 capitalize">
-                                        {order.payments[0].gateway.replace(/_/g, " ")}
+                                        {payment.gateway.replace(/_/g, " ")}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Amount</span>
                                     <span className="font-medium text-gray-900">
-                                        {formatCurrency(order.payments[0].amount)}
+                                        {formatCurrency(payment.amount)}
                                     </span>
                                 </div>
-                                {order.payments[0].transaction_id && (
+                                {payment.transaction_id && (
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-500">Transaction ID</span>
                                         <span className="font-mono text-sm text-gray-600">
-                                            {order.payments[0].transaction_id}
+                                            {payment.transaction_id}
                                         </span>
                                     </div>
                                 )}
-                                {order.payments[0].paid_at && (
+                                {payment.paid_at && (
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-500">Paid At</span>
                                         <span className="text-gray-600">
-                                            {formatDate(order.payments[0].paid_at)}
+                                            {formatDate(payment.paid_at)}
                                         </span>
                                     </div>
                                 )}

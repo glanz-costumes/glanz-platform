@@ -8,21 +8,21 @@ export function CuratedCollections() {
         {
             title: "Wedding Season",
             subtitle: "ETHNIC & ELEGANT",
-            image: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1974&auto=format&fit=crop",
+            image: "/images/collections/wedding.jpg", // Suggested local path
             href: "/products?category=ethnic-wear",
             badge: "TRENDING"
         },
         {
             title: "Festival Specials",
             subtitle: "VIBRANT COLORS",
-            image: "https://images.unsplash.com/photo-1543007630-9710e4a00a20?q=80&w=2070&auto=format&fit=crop",
+            image: "/images/collections/festival.jpg",
             href: "/products?deals=true",
             badge: "UP TO 40% OFF"
         },
         {
             title: "Classic Essentials",
             subtitle: "TIMELESS STYLE",
-            image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=1974&auto=format&fit=crop",
+            image: "/images/collections/classics.jpg",
             href: "/products?sort=popularity",
             badge: "MUST HAVE"
         }
@@ -41,21 +41,27 @@ export function CuratedCollections() {
                 </div>
 
                 <div className="flex gap-4 sm:gap-6 overflow-x-auto pb-8 snap-x no-scrollbar">
-                    {/* Collection Cards - Pilled appearance */}
-                    {[1, 2, 3, 4, 5].map((i) => (
+                    {/* Collection Cards */}
+                    {collections.map((collection, i) => (
                         <div key={i} className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] lg:min-w-[20%] lg:w-[20%] snap-start">
-                             <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden group shadow-lg">
-                                <Image
-                                    src={`https://images.unsplash.com/photo-${1500000000000 + i * 10000}?q=80&w=2000&auto=format&fit=crop`}
-                                    alt="Summer Fest Collection"
-                                    fill
-                                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                                />
+                             <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden group shadow-lg bg-gray-100">
+                                {collection.image ? (
+                                    <Image
+                                        src={collection.image}
+                                        alt={collection.title}
+                                        fill
+                                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                                    />
+                                ) : (
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <span className="text-gray-400 text-xs">No Image</span>
+                                    </div>
+                                )}
                                 <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent" />
                                 <div className="absolute inset-x-0 bottom-0 p-6 text-center">
-                                    <h3 className="text-white font-bold text-lg mb-4">Summer Fest</h3>
+                                    <h3 className="text-white font-bold text-lg mb-4">{collection.title}</h3>
                                     <Link 
-                                        href="/products"
+                                        href={collection.href}
                                         className="inline-block px-6 py-2 bg-white text-gray-900 text-xs font-black uppercase tracking-widest rounded-full shadow-xl hover:bg-gray-100 transition-colors"
                                     >
                                         Explore

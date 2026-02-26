@@ -26,6 +26,12 @@ export function formatProduct(p: any): FormattedProduct {
     // Calculate total stock across all variants
     const totalStock = variants.reduce((sum: number, v: { stock_quantity: number }) => sum + (v.stock_quantity || 0), 0);
 
+    // Find fallback image from product_colors if root images are missing
+    const colorImage = p.product_colors?.length > 0
+        ? p.product_colors.flatMap((c: any) => c.product_color_images || [])
+            .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url
+        : null;
+
     return {
         id: p.id,
         productId: p.id,
@@ -35,7 +41,8 @@ export function formatProduct(p: any): FormattedProduct {
         image:
             p.primary_image_url ||
             p.image_urls?.[0] ||
-            "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+            colorImage ||
+            "",
         category: p.categories?.name || "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
@@ -83,7 +90,7 @@ export function formatProductsForListing(products: any[]): FormattedProduct[] {
                     name: `${p.name} - ${color.color_name}`,
                     price: Number(p.base_price),
                     originalPrice: p.compare_at_price ? Number(p.compare_at_price) : undefined,
-                    image: colorImage || p.primary_image_url || p.image_urls?.[0] || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+                    image: colorImage || p.primary_image_url || p.image_urls?.[0] || "",
                     category: p.categories?.name || undefined,
                     slug: `${p.slug}?color=${color.color_slug}`,
                     isNew: new Date(p.created_at) > thirtyDaysAgo,

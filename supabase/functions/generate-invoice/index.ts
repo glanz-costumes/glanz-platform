@@ -87,7 +87,12 @@ serve(async (req) => {
         // Fetch order with vendor
         const { data: order, error: orderError } = await supabase
             .from("orders")
-            .select("*, vendor:vendors(*)")
+            .select(`
+                *,
+                vendor:vendors(*),
+                customer:users(*),
+                shipping_address:addresses(*)
+            `)
             .eq("id", order_id)
             .single();
 
@@ -98,16 +103,37 @@ serve(async (req) => {
             });
         }
 
-        // Check payment status
-        const { data: payment } = await supabase
+        // Check payment status or order status for billability
+        // Try to get the latest completed payment, but fallback to any payment if order is shipped/delivered
+        let { data: payment } = await supabase
             .from("payments")
             .select("*")
             .eq("order_id", order_id)
             .eq("status", "completed")
-            .single();
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
         if (!payment) {
-            return new Response(JSON.stringify({ error: "Payment not completed" }), {
+            // If no completed payment, check if it's a COD or Delivered order
+            const { data: anyPayment } = await supabase
+                .from("payments")
+                .select("*")
+                .eq("order_id", order_id)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            
+            payment = anyPayment;
+        }
+
+        // List of statuses that are allowed to generate an invoice even if payment isn't marked "completed"
+        // (e.g. delivered COD orders, shipped orders)
+        const billableStatuses = ["placed", "confirmed", "processing", "shipped", "delivered"];
+        const isBillable = billableStatuses.includes(order.status);
+
+        if (!payment && !isBillable) {
+            return new Response(JSON.stringify({ error: "Payment not completed and order is not in a billable state" }), {
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
                 status: 400,
             });
@@ -126,7 +152,7 @@ serve(async (req) => {
             });
         }
 
-        const { data: customer } = await supabase.from("users").select("*").eq("id", order.customer_id).single();
+        const { data: customer } = await supabase.from("users").select("*").eq("id", order.customer_id).maybeSingle();
 
         const vendor = order.vendor;
         const shippingAddress = order.shipping_address || {};
@@ -137,7 +163,7 @@ serve(async (req) => {
             invoiceNumber = generateInvoiceNumber();
             await supabase.from("orders").update({ invoice_number: invoiceNumber }).eq("id", order_id);
         }
-        const invoiceDate = payment.created_at || new Date().toISOString();
+        const invoiceDate = (payment && payment.created_at) || order.created_at || new Date().toISOString();
 
         // Create PDF (A4 Portrait - like Flipkart) with compression
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
@@ -162,22 +188,28 @@ serve(async (req) => {
         // Logo/Brand
         if (LOGO_BASE64) {
             try {
-                doc.addImage(LOGO_BASE64, "PNG", margin + 3, y + 2, 16, 16, undefined, "FAST");
-                doc.setFontSize(12);
+                const imgProps = doc.getImageProperties(LOGO_BASE64);
+                const logoHeight = 14;
+                const aspect = imgProps.width / imgProps.height;
+                const logoWidth = aspect * logoHeight;
+                doc.addImage(LOGO_BASE64, "PNG", margin + 3, y + 2, logoWidth, logoHeight, undefined, "FAST");
+                
+                doc.setFontSize(14); 
                 doc.setFont("helvetica", "bold");
-                doc.setTextColor(45, 51, 148);
-                doc.text("GLANZ", margin + 22, y + 10);
+                doc.setTextColor(218, 61, 52); // Brand Red (#da3d34)
+                // Force brand red specifically for GLANZ text
+                doc.text("GLANZ", margin + 3 + logoWidth + 4, y + 2 + (logoHeight / 2), { baseline: "middle" }); 
             } catch (e) {
                 // Fallback to text
-                doc.setFontSize(14);
+                doc.setFontSize(16);
                 doc.setFont("helvetica", "bold");
-                doc.setTextColor(45, 51, 148);
+                doc.setTextColor(218, 61, 52); // Brand Red
                 doc.text("GLANZ", margin + 3, y + 10);
             }
         } else {
-            doc.setFontSize(14);
+            doc.setFontSize(16);
             doc.setFont("helvetica", "bold");
-            doc.setTextColor(45, 51, 148);
+            doc.setTextColor(218, 61, 52); // Brand Red
             doc.text("GLANZ ECOMMERCE", margin + 3, y + 10);
         }
 
@@ -240,7 +272,7 @@ serve(async (req) => {
         }
         if (shippingAddress.city || shippingAddress.state) {
             doc.text(
-                `${shippingAddress.city || ""}, ${shippingAddress.state || ""} - ${shippingAddress.postal_code || ""}`,
+                `${shippingAddress.city || ""}, ${shippingAddress.state || ""} - ${shippingAddress.pincode || ""}`,
                 margin + halfWidth + 3,
                 buyerY
             );

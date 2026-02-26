@@ -284,65 +284,8 @@ export async function PATCH(
         updateData.delivered_at = now;
         changes.delivered_at = { from: currentOrder.delivered_at ?? null, to: now };
         
-        // For COD orders, mark payment as completed when order is delivered
-        const isCOD = currentOrder.payment_method_at_order_time === "cod" || 
-                     currentOrder.payment_method_at_order_time === "cash_on_delivery";
-        
-        if (isCOD) {
-          // For COD orders, check if payment record exists
-          // If not, create it with completed status (payment was collected at delivery)
-          // If it exists, update it to completed
-          const { data: existingPayment } = await supabase
-            .from("payments")
-            .select("id, status")
-            .eq("order_id", id)
-            .eq("gateway", "cash_on_delivery")
-            .maybeSingle();
-          
-          if (!existingPayment) {
-            // Create payment record with completed status (vendor collected cash at delivery)
-            const { error: paymentCreateError } = await supabase
-              .from("payments")
-              .insert({
-                order_id: id,
-                amount: currentOrder.total_amount,
-                status: "completed",
-                gateway: "cash_on_delivery",
-                payment_mode: "POST-PAID",
-                payment_method: "COD",
-                paid_at: now,
-                created_at: now,
-                updated_at: now,
-              });
-            
-            if (paymentCreateError) {
-              console.error("Failed to create COD payment record:", paymentCreateError);
-              // Don't fail the order update if payment creation fails, but log it
-            } else {
-              changes.payment_status = { from: null, to: "completed" };
-              console.log(`[COD Order Delivered] Order ${currentOrder.order_number}: Vendor collected cash payment of ₹${currentOrder.total_amount}. Payment record created with completed status.`);
-            }
-          } else {
-            // Update existing payment record to completed
-            const { error: paymentUpdateError } = await supabase
-              .from("payments")
-              .update({
-                status: "completed",
-                paid_at: now,
-                updated_at: now,
-              })
-              .eq("order_id", id)
-              .eq("gateway", "cash_on_delivery");
-            
-            if (paymentUpdateError) {
-              console.error("Failed to update COD payment status:", paymentUpdateError);
-              // Don't fail the order update if payment update fails, but log it
-            } else {
-              changes.payment_status = { from: existingPayment.status || "pending", to: "completed" };
-              console.log(`[COD Order Delivered] Order ${currentOrder.order_number}: Vendor collected cash payment of ₹${currentOrder.total_amount}. Payment status updated to completed.`);
-            }
-          }
-        }
+        // COD logic removed as per user request (COD not used in platform)
+        console.log(`[Admin Order Delivered] Order ${currentOrder.order_number}: Delivery recorded.`);
       }
 
       changes.status = { from: currentOrder.status, to: status };
