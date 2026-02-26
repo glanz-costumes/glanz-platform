@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getRelatedProducts } from "@/services/products";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { formatProduct } from "@/lib/product-utils";
 
 const STORAGE_KEY = "recently_viewed_products";
 
@@ -47,16 +48,7 @@ export function PersonalizedRecommendations() {
                 }, 8);
 
                 // Map to UI Product type
-                const formatted: Product[] = related.map(p => ({
-                    id: p.id,
-                    name: p.name,
-                    price: p.base_price,
-                    originalPrice: p.compare_at_price || undefined,
-                    image: p.primary_image_url || p.image_urls?.[0] || "",
-                    category: p.categories?.name,
-                    slug: p.slug,
-                    inStock: true, // Simplified
-                }));
+                const formatted: Product[] = related.map(p => formatProduct(p));
 
                 setProducts(formatted.filter(p => !recentlyViewed.some(rv => rv.id === p.id)));
             } catch (error) {

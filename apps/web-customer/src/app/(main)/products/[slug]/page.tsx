@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: ProductDetailProps): Promise<
         const productImage =
             product.primary_image_url ||
             (product.image_urls && product.image_urls[0]) ||
-            "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+            "";
 
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
         const productUrl = `${siteUrl}/products/${slug}`;

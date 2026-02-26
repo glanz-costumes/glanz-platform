@@ -117,36 +117,35 @@ export default function OrderDetailPage() {
           logoImg.src = logoUrl;
         });
 
-        // Logo: 28px height max = 7.4mm
-        const logoMaxHeight = 7.4;
+        // Logo: 14mm height max (increased for visibility)
+        const logoMaxHeight = 14.0;
         logoHeight = Math.min((logoImg.height / logoImg.width) * logoMaxHeight, logoMaxHeight);
         const logoWidth = (logoImg.width / logoImg.height) * logoHeight;
         doc.addImage(logoImg, "PNG", margin, yPosition, logoWidth, logoHeight);
         
-        // INVOICE title: 20px, weight 700, color #111827
-        doc.setFontSize(fontSize20);
+        // Brand name next to logo: "GLANZ" (matching customer/vendor side)
+        doc.setFontSize(14); 
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-        doc.text("INVOICE", margin, yPosition + logoHeight + spacing8);
-        headerMaxY = yPosition + logoHeight + spacing8;
+        doc.setTextColor(218, 61, 52); // Brand Red (#da3d34)
+        // Center text vertically relative to the logo (logo middle is yPosition + logoHeight/2)
+        doc.text("GLANZ", margin + logoWidth + 4, yPosition + (logoHeight / 2), { baseline: "middle" }); 
+        
+        headerMaxY = yPosition + logoHeight;
       } catch (logoError) {
         console.warn("Could not load logo:", logoError);
-        // Fallback: "Glanz" text in 16px bold (12pt)
-        doc.setFontSize(12);
+        // Fallback: "GLANZ" text
+        doc.setFontSize(16);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
-        doc.text("Glanz", margin, yPosition);
-        // INVOICE title
-        doc.setFontSize(fontSize20);
-        doc.text("INVOICE", margin, yPosition + spacing16);
-        headerMaxY = yPosition + spacing16;
+        doc.setTextColor(218, 61, 52); // Brand Red
+        doc.text("GLANZ", margin, yPosition + 7);
+        headerMaxY = yPosition + 12;
       }
 
       // RIGHT: Metadata block (compact 2-column key/value list, right-aligned)
       const headerRightX = pageWidth - margin;
       const metadataStartY = headerStartY;
       let metadataY = metadataStartY;
-      const metadataRowSpacing = 1.6; // 6-8px between rows (1.6mm = ~6px)
+      const metadataRowSpacing = 9.0; // Increased spacing to prevent overlap
       
       // Invoice Number
       doc.setFontSize(fontSize11);
@@ -157,7 +156,7 @@ export default function OrderDetailPage() {
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
       doc.text(order.order_number, headerRightX, metadataY + 4, { align: "right" });
-      metadataY += 4 + metadataRowSpacing;
+      metadataY += metadataRowSpacing;
 
       // Invoice Date
       doc.setFontSize(fontSize11);
@@ -168,7 +167,7 @@ export default function OrderDetailPage() {
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
       doc.text(formatInvoiceDate(order.created_at), headerRightX, metadataY + 4, { align: "right" });
-      metadataY += 4 + metadataRowSpacing;
+      metadataY += metadataRowSpacing;
 
       // Order ID
       doc.setFontSize(fontSize11);
@@ -179,7 +178,7 @@ export default function OrderDetailPage() {
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
       doc.text(order.order_number, headerRightX, metadataY + 4, { align: "right" });
-      metadataY += 4 + metadataRowSpacing;
+      metadataY += metadataRowSpacing;
 
       // Payment Method
       const paymentMethodForHeader = order.payment_method_at_order_time;
@@ -197,7 +196,7 @@ export default function OrderDetailPage() {
       doc.setFontSize(fontSize12);
       doc.setTextColor(colorPrimary[0], colorPrimary[1], colorPrimary[2]);
       doc.text(paymentMethodDisplayForHeader, headerRightX, metadataY + 4, { align: "right" });
-      metadataY += 4 + metadataRowSpacing;
+      metadataY += metadataRowSpacing;
 
       // Order Type
       const orderType = paymentMethodForHeader === "cod" || paymentMethodForHeader === "cash_on_delivery" ? "COD" : "UPI";

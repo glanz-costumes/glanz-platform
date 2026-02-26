@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Search, X, Download, Info } from "lucide-react";
+import { Search, X, Download, Info, Loader2 } from "lucide-react";
 // import { Plus } from "lucide-react"; // Commented out - order creation disabled
 import { useOrdersQuery, useOrdersStatsQuery, usePrefetchOrdersNextPage } from "@/lib/hooks/use-orders-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
@@ -69,6 +69,7 @@ export default function OrdersPage() {
     const [page, setPage] = React.useState(1);
     const [sortBy, setSortBy] = React.useState<"created_at" | "total_amount" | "order_number">("created_at");
     const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc");
+    const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<string | null>(null);
 
     const [debouncedSearch, setDebouncedSearch] = React.useState<string | undefined>(undefined);
     
@@ -173,29 +174,24 @@ export default function OrdersPage() {
     // Handle invoice download
     const handleDownloadInvoice = async (orderId: string, orderNumber: string) => {
         try {
-            const token = await getAuthToken();
-            const response = await fetch(`/api/orders/${orderId}/invoice`, {
+            setDownloadingInvoiceId(orderId);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
+                method: "POST",
                 headers: {
-                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
                 },
+                body: JSON.stringify({ order_id: orderId }),
             });
 
-            // Check content type first to determine if it's an error or PDF
-            const contentType = response.headers.get("content-type") || "";
-            
-            if (!response.ok || !contentType.includes("application/pdf")) {
+            if (!response.ok) {
                 // Try to get error message from response
                 let errorMessage = "Failed to download invoice";
                 try {
-                    // Clone response to read it without consuming the stream
-                    const responseClone = response.clone();
-                    const errorData = await responseClone.json();
+                    const errorData = await response.json();
                     errorMessage = errorData.error || errorData.details || errorMessage;
-                    console.error("Invoice API error:", errorData);
                 } catch (parseError) {
-                    // If response is not JSON, use status text
-                    errorMessage = response.statusText || `HTTP ${response.status}: ${response.statusText}`;
-                    console.error("Failed to parse error response:", parseError);
+                    errorMessage = response.statusText || `HTTP ${response.status}`;
                 }
                 throw new Error(errorMessage);
             }
@@ -203,9 +199,9 @@ export default function OrdersPage() {
             // Get PDF blob
             const blob = await response.blob();
             
-            // Verify blob is not empty
-            if (blob.size === 0) {
-                throw new Error("Received empty PDF file");
+            // Verify blob is valid
+            if (blob.size === 0 || blob.type !== "application/pdf") {
+                throw new Error("Received invalid or empty PDF file");
             }
 
             const url = window.URL.createObjectURL(blob);
@@ -222,6 +218,8 @@ export default function OrdersPage() {
             console.error("Invoice download error:", error);
             const errorMessage = error instanceof Error ? error.message : "Failed to download invoice";
             toast.error(errorMessage);
+        } finally {
+            setDownloadingInvoiceId(null);
         }
     };
 
@@ -577,11 +575,17 @@ export default function OrdersPage() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => handleDownloadInvoice(order.id, order.order_number)}
-                                                                disabled={!isInvoiceReady(order)}
+                                                                disabled={!isInvoiceReady(order) || downloadingInvoiceId === order.id}
                                                                 className="gap-1"
                                                             >
-                                                                <Download className="w-4 h-4" />
-                                                                <span className="hidden sm:inline">Download</span>
+                                                                {downloadingInvoiceId === order.id ? (
+                                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                                ) : (
+                                                                    <Download className="w-4 h-4" />
+                                                                )}
+                                                                <span className="hidden sm:inline">
+                                                                    {downloadingInvoiceId === order.id ? "Downloading..." : "Download"}
+                                                                </span>
                                                             </Button>
                                                         </span>
                                                     </TooltipTrigger>
@@ -650,11 +654,15 @@ export default function OrdersPage() {
                                                                 e.stopPropagation();
                                                                 handleDownloadInvoice(order.id, order.order_number);
                                                             }}
-                                                            disabled={!isInvoiceReady(order)}
-                                                            className="gap-1"
+                                                            disabled={!isInvoiceReady(order) || downloadingInvoiceId === order.id}
+                                                            className="gap-1 px-3"
                                                         >
-                                                            <Download className="w-4 h-4" />
-                                                            Invoice
+                                                            {downloadingInvoiceId === order.id ? (
+                                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                            ) : (
+                                                                <Download className="w-3.5 h-3.5" />
+                                                            )}
+                                                            <span>{downloadingInvoiceId === order.id ? "..." : "Invoice"}</span>
                                                         </Button>
                                                     </span>
                                                 </TooltipTrigger>
