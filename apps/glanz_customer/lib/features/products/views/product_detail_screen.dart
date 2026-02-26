@@ -303,7 +303,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   @override
   Widget build(BuildContext context) {
     final product = _product;
-    final price = _selectedVariant?.price ?? product.basePrice;
+    final price = product.basePrice;
+    final compareAtPrice = product.compareAtPrice;
 
     final totalStock = product.variants.fold<int>(
       0,
@@ -423,11 +424,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                         const SizedBox(height: 8),
 
                         // -- PRICE (matching web: ₹ separated, green OFF badge) --
-                        _buildPriceSection(
-                          price,
-                          _selectedVariant?.compareAtPrice ??
-                              product.compareAtPrice,
-                        ),
+                        _buildPriceSection(price, compareAtPrice),
 
                         // -- STOCK URGENCY --
                         if (showStockWarning) ...[

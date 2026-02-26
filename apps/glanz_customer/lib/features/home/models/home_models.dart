@@ -703,13 +703,9 @@ class ListingItem {
 
   String? get displayImage => color?.primaryImageUrl ?? product.displayImageUrl;
 
-  double get price => product.variants.isNotEmpty
-      ? product.variants.first.price
-      : product.basePrice;
+  double get price => product.basePrice;
 
-  double? get comparePrice => product.variants.isNotEmpty
-      ? product.variants.first.compareAtPrice ?? product.compareAtPrice
-      : product.compareAtPrice;
+  double? get comparePrice => product.compareAtPrice;
 }
 
 /// Aggregated home data used by the controller/state.

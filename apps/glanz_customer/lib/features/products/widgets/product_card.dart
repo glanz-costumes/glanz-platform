@@ -33,17 +33,9 @@ class ProductCard extends ConsumerStatefulWidget {
   String get effectiveName => item?.displayName ?? effectiveProduct.name;
   String? get effectiveImage =>
       item?.displayImage ?? effectiveProduct.displayImageUrl;
-  double get effectivePrice =>
-      item?.price ??
-      (effectiveProduct.variants.isNotEmpty
-          ? effectiveProduct.variants.first.price
-          : effectiveProduct.basePrice);
+  double get effectivePrice => item?.price ?? effectiveProduct.basePrice;
   double? get effectiveComparePrice =>
-      item?.comparePrice ??
-      (effectiveProduct.variants.isNotEmpty
-          ? effectiveProduct.variants.first.compareAtPrice ??
-                effectiveProduct.compareAtPrice
-          : effectiveProduct.compareAtPrice);
+      item?.comparePrice ?? effectiveProduct.compareAtPrice;
 
   @override
   ConsumerState<ProductCard> createState() => _ProductCardState();
