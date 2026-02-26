@@ -47,7 +47,7 @@ export function CuratedCollections() {
                              <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden group shadow-lg">
                                 <Image
                                     src={`https://images.unsplash.com/photo-${1500000000000 + i * 10000}?q=80&w=2000&auto=format&fit=crop`}
-                                    alt="Collection"
+                                    alt="Summer Fest Collection"
                                     fill
                                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                                 />

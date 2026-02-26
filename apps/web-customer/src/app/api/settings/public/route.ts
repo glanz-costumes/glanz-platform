@@ -42,7 +42,7 @@ export async function GET() {
             // Return empty defaults if no settings exist yet
             return NextResponse.json({
                 announcement: { enabled: false, text: "", link: "" },
-                free_shipping: { enabled: false, min_amount: 999, text: "" },
+                free_shipping: { enabled: false, min_amount: 0, text: "" },
             });
         }
 
@@ -56,7 +56,7 @@ export async function GET() {
             },
             free_shipping: {
                 enabled: settings?.free_shipping?.enabled || false,
-                min_amount: settings?.free_shipping?.min_amount || 999,
+                min_amount: settings?.free_shipping?.min_amount || 0,
                 text: settings?.free_shipping?.text || "",
             },
         });
@@ -64,7 +64,7 @@ export async function GET() {
         console.error("Public settings error:", error);
         return NextResponse.json({
             announcement: { enabled: false, text: "", link: "" },
-            free_shipping: { enabled: false, min_amount: 999, text: "" },
+            free_shipping: { enabled: false, min_amount: 0, text: "" },
         });
     }
 }

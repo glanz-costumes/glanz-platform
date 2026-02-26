@@ -421,7 +421,14 @@ export function useAuth() {
     const signOutMutation = useSignOut();
 
     // Combine loading states
-    const isLoading = store.isLoading || sessionQuery.isLoading || (userQuery.isLoading && !store.isInitialized);
+    // isLoading should be true if:
+    // 1. The store is explicitly loading
+    // 2. The session query is loading (first time)
+    // 3. We have a session but the user profile is still loading and hasn't been initialized in store
+    const isLoading = 
+        store.isLoading || 
+        sessionQuery.isLoading || 
+        (!!sessionQuery.data?.user && userQuery.isLoading && !store.user);
 
     // Computed values
     const isAuthenticated = !!(store.user && store.session);

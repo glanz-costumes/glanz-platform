@@ -60,6 +60,7 @@ export {
     getVendorOrders,
     getUserOrderItems,
     getOrderDetails,
+    getOrderCustomerEmail,
 } from "./queries/orders";
 
 // Query helpers - Vendors

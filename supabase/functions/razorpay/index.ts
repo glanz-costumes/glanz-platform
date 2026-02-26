@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Razorpay from "npm:razorpay";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
@@ -37,12 +38,13 @@ serve(async (req) => {
         const { action, ...payload } = await req.json();
 
         if (action === "create_order") {
-            const { amount, currency = "INR", receipt } = payload;
+            const { amount, currency = "INR", receipt, order_id } = payload;
 
             const order = await razorpay.orders.create({
                 amount: Math.round(amount * 100), // Razorpay expects amount in paise
                 currency,
                 receipt,
+                notes: order_id ? { order_id } : {},
             });
 
             return new Response(JSON.stringify(order), {

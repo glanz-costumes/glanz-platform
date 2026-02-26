@@ -31,7 +31,7 @@ export function UtilityBar() {
     const freeShippingText = settings?.free_shipping?.enabled
         ? (settings.free_shipping.text || "Free Shipping on orders above ₹{amount}").replace(
               "{amount}",
-              String(settings.free_shipping.min_amount || 999)
+              String(settings.free_shipping.min_amount || 0)
           )
         : "Free Shipping";
 

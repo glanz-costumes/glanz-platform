@@ -13,6 +13,7 @@ interface CheckoutSidebarProps {
     onPlaceOrder: () => void;
     currentStep: number;
     selectedAddressId: string | null;
+    isShippingLoading?: boolean;
 }
 
 export function CheckoutSidebar({
@@ -24,6 +25,7 @@ export function CheckoutSidebar({
     onPlaceOrder,
     currentStep,
     selectedAddressId,
+    isShippingLoading,
 }: CheckoutSidebarProps) {
     const isStep2 = currentStep === 2;
     const canPlaceOrder = isStep2 && selectedAddressId && !processing;
@@ -43,7 +45,7 @@ export function CheckoutSidebar({
                     <div className="p-6 sm:p-8 space-y-6">
                         <div className="space-y-4">
                             <div className="flex justify-between text-sm sm:text-base">
-                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal</span>
+                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal (GST Included)</span>
                                 <span className="font-black text-gray-900">₹{formatPrice(subtotal)}</span>
                             </div>
                             {totalDiscount > 0 && (
@@ -58,9 +60,13 @@ export function CheckoutSidebar({
                             </div>
                             <div className="flex justify-between text-sm sm:text-base">
                                 <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges</span>
-                                <span className="font-black text-gray-900">
-                                    {shipping === 0 ? "FREE" : `₹${formatPrice(shipping)}`}
-                                </span>
+                                {isShippingLoading ? (
+                                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                    <span className="font-black text-gray-900">
+                                        {shipping === 0 ? "FREE" : `₹${formatPrice(shipping)}`}
+                                    </span>
+                                )}
                             </div>
                         </div>
 

@@ -22,6 +22,7 @@ import {
     RefreshCcw,
     Clock,
     Loader2,
+    ExternalLink,
 } from "lucide-react";
 
 import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
@@ -32,6 +33,7 @@ import { PaymentGateway } from "@glanz/contracts";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { createBrowserClient } from "@glanz/supabase-client";
 
 // Razorpay types
 interface RazorpayPaymentResponse {
@@ -109,7 +111,8 @@ interface OrderDetail extends Order {
         address_line2?: string;
         city: string;
         state: string;
-        postal_code: string;
+        pincode: string;
+        postal_code?: string;
         country: string;
         type: string;
     };
@@ -131,6 +134,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     const [loadingMessage, setLoadingMessage] = React.useState("Initializing Secure Payment...");
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
     const [timeLeft, setTimeLeft] = React.useState<string | null>(null);
+    const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
+    const [isShippingLoading, setIsShippingLoading] = React.useState(false);
 
     // Countdown Timer for Pending Orders
     React.useEffect(() => {
@@ -159,6 +164,53 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
         return () => clearInterval(timer);
     }, [order.status, order.created_at]);
+
+    // Fetch Vendor Settings for dynamic shipping calculation
+    React.useEffect(() => {
+        const fetchVendorSettings = async () => {
+            if (order.status !== "pending") return;
+            
+            const vendorId = order.vendor_id;
+            if (!vendorId) return;
+
+            try {
+                setIsShippingLoading(true);
+                const { createBrowserClient } = await import("@glanz/supabase-client");
+                const supabase = createBrowserClient();
+                const { data, error } = await supabase
+                    .from("vendors")
+                    .select("shipping_charge, free_shipping_threshold")
+                    .eq("id", vendorId)
+                    .single();
+
+                if (error) throw error;
+                setVendorSettings({
+                    shippingCharge: data.shipping_charge ?? 0,
+                    freeShippingThreshold: data.free_shipping_threshold ?? 0,
+                });
+            } catch (err) {
+                console.error("Error fetching vendor settings:", err);
+            } finally {
+                setIsShippingLoading(false);
+            }
+        };
+
+        fetchVendorSettings();
+    }, [order.id, order.status, order.vendor_id]);
+
+    // Dynamic Calculations for Pending Orders
+    const subtotal = Number(order.subtotal || 0);
+    const orderItemsPrice = order.items.reduce((acc, item) => acc + (item.total_price || 0), 0);
+    
+    // If pending, we recalculate based on latest vendor settings to fix any legacy ₹99 issues
+    const isPending = order.status === "pending";
+    const currentShippingCharge = isPending && vendorSettings 
+        ? (orderItemsPrice > vendorSettings.freeShippingThreshold ? 0 : vendorSettings.shippingCharge)
+        : Number(order.shipping_amount || 0);
+    
+    const currentTotal = isPending && vendorSettings
+        ? orderItemsPrice + currentShippingCharge - Number(order.discount_amount || 0)
+        : Number(order.total_amount || 0);
 
     // We use the initial reviews passed from the server
     const orderReviews = initialReviews;
@@ -281,6 +333,22 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                 setLoadingMessage("Initializing Secure Payment...");
                 setIsProcessingPayment(true);
 
+                // Update order in database with latest totals before payment
+                // This preserves "what was paid" in historical records
+                const supabase = createBrowserClient();
+                const { error: updateError } = await supabase
+                    .from('orders')
+                    .update({
+                        shipping_amount: currentShippingCharge,
+                        total_amount: currentTotal
+                    })
+                    .eq('id', order.id);
+
+                if (updateError) {
+                    console.error("Order sync error:", updateError);
+                    // Continue anyway, but total might mismatch if RPC fix didn't catch it
+                }
+
                 // Create a new Razorpay order for the pending order
                 const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
                 
@@ -293,7 +361,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     },
                     body: JSON.stringify({
                         action: "create_order",
-                        amount: Number(order.total_amount),
+                        amount: currentTotal, // Edge function will multiply by 100
                         currency: "INR",
                         receipt: order.order_number || order.id,
                     }),
@@ -315,7 +383,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                 const options: RazorpayOptions = {
                     key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-                    amount: razorpayOrder.amount, // Use amount exactly as returned from RP
+                    amount: razorpayOrder.amount, // Use amount from response, which is already currentTotal * 100
                     currency: "INR",
                     name: "Glanz Platform",
                     description: `Order ${order.order_number}`,
@@ -594,7 +662,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 2. Order Status (Below Main Item) */}
                         <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
-                            <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Order Status</h3>
+                            <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-4 sm:mb-5 border-b border-gray-100 pb-4">Order Status</h3>
 
                             <div className="relative pl-2">
                                 {statusSteps.map((step, idx) => {
@@ -654,6 +722,60 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     );
                                 })}
                             </div>
+
+                            {/* Tracking Information */}
+                            {(order.tracking_number || order.awb_id) && (order.status === 'shipped' || order.status === 'delivered') && (
+                                <div className="mt-8 pt-6 border-t border-gray-100">
+                                    <div className="bg-[#0424be]/[0.02] rounded-3xl border border-gray-100 p-5 sm:p-6">
+                                        <div className="flex items-center gap-4 mb-6">
+                                            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center">
+                                                <Truck className="w-6 h-6 text-[#0424be]" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-base sm:text-lg font-black text-gray-900 uppercase tracking-widest font-playfair-custom">Tracking Information</h4>
+                                                <p className="text-[10px] font-bold text-gray-400 capitalize tracking-tight mt-0.5">Stay updated on your shipment delivery status</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                                            {order.tracking_number && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Tracking Number</span>
+                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.tracking_number}</span>
+                                                </div>
+                                            )}
+                                            {order.awb_id && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">AWB ID</span>
+                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.awb_id}</span>
+                                                </div>
+                                            )}
+                                            {order.courier_partner_name && (
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Courier Partner</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <Package className="w-4 h-4 text-gray-400" />
+                                                        <span className="text-sm sm:text-base font-bold text-gray-900 capitalize">{order.courier_partner_name}</span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {order.tracking_url && (
+                                                <div className="flex flex-col justify-end">
+                                                    <a 
+                                                        href={order.tracking_url} 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center justify-center gap-2 px-6 h-12 bg-gray-900 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-[#0424be] transition-all shadow-xl shadow-gray-200 hover:shadow-[#0424be]/20 hover:scale-[1.02] w-full sm:w-fit"
+                                                    >
+                                                        Track Package
+                                                        <ExternalLink className="w-4 h-4" />
+                                                    </a>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Pay Now Button for Pending Orders */}
                             {localStatus === "pending" && !order.payments?.some(p => p.status === 'completed') && (
@@ -802,11 +924,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                     <div className="space-y-4 sm:space-y-6">
                         {/* 1. Shipping Address */}
                         <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
-                            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                            <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5 border-b border-gray-100 pb-4">
                                 <div className="p-2 sm:p-3 bg-blue-50 rounded-xl text-blue-600">
                                     <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Shipping Address</h3>
+                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight shadow-blue-500/10">Shipping Address</h3>
                             </div>
                             <div className="pl-8 sm:pl-11">
                                 <p className="font-black text-xs sm:text-sm text-gray-900 mb-1">{shippingName}</p>
@@ -820,7 +942,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     )}
                                     <br />
                                     {order.shipping_address?.city}, {order.shipping_address?.state} -{" "}
-                                    {order.shipping_address?.postal_code}
+                                    {order.shipping_address?.pincode || order.shipping_address?.postal_code}
                                     <br />
                                     {order.shipping_address?.country}
                                 </p>
@@ -833,11 +955,11 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
                         {/* 2. Payment Information */}
                         <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 p-6 sm:p-8">
-                            <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                            <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5 border-b border-gray-100 pb-4">
                                 <div className="p-2 sm:p-3 bg-purple-50 rounded-xl text-purple-600">
                                     <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
                                 </div>
-                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight mb-6 sm:mb-8 border-b border-gray-100 pb-4">Payment Information</h3>
+                                <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight">Payment Information</h3>
                             </div>
                             <div className="pl-8 sm:pl-11 space-y-2 sm:space-y-3">
                                 <div className="flex justify-between text-xs sm:text-sm">
@@ -922,36 +1044,32 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     <div className="border-t border-gray-100 my-2"></div>
                                 )}
 
-                                <div className="flex justify-between text-gray-600">
-                                    <span>Subtotal</span>
-                                    <span className="font-medium text-gray-900">{order.subtotal || 0}</span>
+                                <div className="flex justify-between text-sm sm:text-base">
+                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal (GST Included)</span>
+                                    <span className="font-black text-gray-900">₹{orderItemsPrice.toFixed(2)}</span>
                                 </div>
-                                <div className="flex justify-between text-gray-600">
-                                    <span>Shipping</span>
-                                    {order.shipping_amount > 0 ? (
-                                        <span className="font-medium text-gray-900">
-                                            {order.shipping_amount.toFixed(2)}
+                                <div className="flex justify-between text-sm sm:text-base">
+                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges</span>
+                                    {isShippingLoading ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                    ) : currentShippingCharge > 0 ? (
+                                        <span className="font-black text-gray-900">
+                                            ₹{currentShippingCharge.toFixed(2)}
                                         </span>
                                     ) : (
-                                        <span className="text-green-600 font-medium">Free</span>
+                                        <span className="text-green-600 font-black">FREE</span>
                                     )}
                                 </div>
-                                {order.tax_amount > 0 && (
-                                    <div className="flex justify-between text-gray-600">
-                                        <span>Tax</span>
-                                        <span className="font-medium text-gray-900">{order.tax_amount.toFixed(2)}</span>
+                                {Number(order.discount_amount) > 0 && (
+                                    <div className="flex justify-between text-sm sm:text-base">
+                                        <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Total Discount</span>
+                                        <span className="font-black text-green-600">-₹{Number(order.discount_amount).toFixed(2)}</span>
                                     </div>
                                 )}
-                                {order.discount_amount > 0 && (
-                                    <div className="flex justify-between text-green-600">
-                                        <span>Discount</span>
-                                        <span>-{order.discount_amount.toFixed(2)}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-gray-200 mt-2 sm:mt-3">
-                                    <span className="font-bold text-sm sm:text-base text-gray-900">Total</span>
-                                    <span className="font-bold text-lg sm:text-xl text-[#312e81]">
-                                        {order.total_amount.toFixed(2)}
+                                <div className="flex justify-between items-center pt-4 sm:pt-6 border-t border-gray-100 mt-4 sm:mt-6">
+                                    <span className="font-black text-[10px] uppercase tracking-[0.3em] text-gray-500">Total Pay</span>
+                                    <span className="font-black text-lg sm:text-2xl text-primary">
+                                        ₹{currentTotal.toFixed(2)}
                                     </span>
                                 </div>
                             </div>

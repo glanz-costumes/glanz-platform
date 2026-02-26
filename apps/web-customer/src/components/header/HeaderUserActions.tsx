@@ -23,6 +23,12 @@ export function HeaderUserActions({
 }: HeaderUserActionsProps) {
     const router = useRouter();
     const { user, isLoading: authLoading } = useAuth();
+    
+    // Debug log to trace auth state
+    if (typeof window !== "undefined") {
+        console.log(`[HeaderUserActions] user: ${user?.id || "NONE"}, loading: ${authLoading}`);
+    }
+
     const cartItemCount = useCartStore((state) => state.items.length);
     const wishlistItemCount = useWishlistStore((state) => state.items.length);
 
@@ -90,24 +96,34 @@ export function HeaderUserActions({
                             setShowAccountMenu(!showAccountMenu);
                         }
                     }}
-                    className="p-2.5 text-gray-600 hover:text-primary rounded-full transition-all duration-200 cursor-pointer"
+                    className={`transition-all duration-200 cursor-pointer flex items-center justify-center ${
+                        user 
+                            ? "w-10 h-10 rounded-full bg-primary/10 text-primary hover:bg-primary/20" 
+                            : "p-2.5 text-gray-600 hover:text-primary rounded-full hover:bg-gray-50"
+                    }`}
                     aria-label="Account Menu"
                     aria-expanded={showAccountMenu}
                     aria-haspopup="true"
                 >
-                    <svg
-                        className="w-5 h-5 lg:w-6 lg:h-6"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                        />
-                    </svg>
+                    {user ? (
+                        <span className="text-sm font-bold uppercase">
+                            {user.fullName ? user.fullName.charAt(0) : user.email.charAt(0)}
+                        </span>
+                    ) : (
+                        <svg
+                            className="w-5 h-5 lg:w-6 lg:h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                            />
+                        </svg>
+                    )}
                 </button>
 
                 {/* Account Dropdown Menu */}

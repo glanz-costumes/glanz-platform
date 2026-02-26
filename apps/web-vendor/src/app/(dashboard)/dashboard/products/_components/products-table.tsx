@@ -34,6 +34,7 @@ interface ProductsTableProps {
     onStockManage: (product: Product) => void;
     formatCurrency: (n: number) => string;
     formatDate: (date: string | Date) => string;
+    updatingProductId?: string | null;
 }
 
 export const ProductsTable = React.memo(function ProductsTable({
@@ -47,6 +48,7 @@ export const ProductsTable = React.memo(function ProductsTable({
     onStockManage,
     formatCurrency,
     formatDate,
+    updatingProductId,
 }: ProductsTableProps) {
     const router = useRouter();
     const allSelected = products.length > 0 && products.every((p) => selectedProducts.has(p.id));
@@ -85,6 +87,7 @@ export const ProductsTable = React.memo(function ProductsTable({
                             product.total_stock !== null &&
                             product.total_stock > 0 &&
                             product.total_stock <= product.low_stock_threshold;
+                        const isUpdating = updatingProductId === product.id;
 
                         return (
                             <TableRow
@@ -167,15 +170,20 @@ export const ProductsTable = React.memo(function ProductsTable({
                                 {/* Inventory */}
                                 <TableCell>
                                     {product.track_inventory ? (
-                                        <div className="text-sm">
-                                            {isOutOfStock ? (
+                                        <div className="text-sm min-h-[32px] flex items-center">
+                                            {isUpdating ? (
+                                                <div className="flex items-center gap-2 text-muted-foreground">
+                                                    <div className="w-3 h-3 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                                                    <span className="text-[10px] font-medium">Syncing...</span>
+                                                </div>
+                                            ) : isOutOfStock ? (
                                                 <Badge variant="destructive">Out of stock</Badge>
                                             ) : isLowStock ? (
                                                 <Badge variant="outline" className="border-yellow-500 text-yellow-700">
                                                     Low stock ({product.total_stock || 0})
                                                 </Badge>
                                             ) : (
-                                                <span>In stock: {product.total_stock || 0}</span>
+                                                <span className="font-medium">In stock: {product.total_stock || 0}</span>
                                             )}
                                         </div>
                                     ) : (

@@ -18,8 +18,9 @@
         "SUPABASE_SERVICE_ROLE_KEY",
         "MAX_CART_ITEMS",
         "MAX_WISHLIST_ITEMS",
-        "RESEND_API_KEY",
-        "RESEND_FROM_EMAIL"
+        "GMAIL_USER",
+        "GMAIL_APP_PASSWORD",
+        "GMAIL_FROM_EMAIL"
       ]
     },
     "lint": {},

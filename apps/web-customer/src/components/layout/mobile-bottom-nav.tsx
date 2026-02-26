@@ -72,10 +72,22 @@ export function MobileBottomNav() {
                             aria-current={isActive ? "page" : undefined}
                         >
                             <div className="relative">
-                                <Icon 
-                                    size={20} 
-                                    className={`${isActive ? "fill-primary/10 stroke-[2.5px]" : "stroke-[2px]"}`}
-                                />
+                                {item.label === "Account" && user ? (
+                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all duration-200 ${
+                                        isActive 
+                                            ? "bg-primary text-white border-primary shadow-sm" 
+                                            : "bg-gray-100 text-gray-600 border-gray-200"
+                                    }`}>
+                                        <span className="text-[10px] font-bold uppercase leading-none">
+                                            {user.fullName ? user.fullName.charAt(0) : user.email.charAt(0)}
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <Icon 
+                                        size={20} 
+                                        className={`${isActive ? "fill-primary/10 stroke-[2.5px]" : "stroke-[2px]"}`}
+                                    />
+                                )}
                                 {item.badge && (
                                     <span className="absolute -top-1.5 -right-2 min-w-[15px] h-3.5 flex items-center justify-center bg-primary text-white text-[8px] font-black rounded-full px-1 border border-white shadow-sm ring-1 ring-primary/10">
                                         {item.badge}

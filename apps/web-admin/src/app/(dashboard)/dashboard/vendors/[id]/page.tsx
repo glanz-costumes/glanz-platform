@@ -10,6 +10,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { ShippingSettingsDialog } from "@/components/vendors/shipping-settings-dialog";
+import { Settings } from "lucide-react";
 
 type TabId = "overview" | "orders";
 
@@ -54,6 +56,8 @@ interface Vendor {
   rating_count?: number | null;
   approved_at?: string | null;
   approved_by?: string | null;
+  shipping_charge: number;
+  free_shipping_threshold: number;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -118,6 +122,7 @@ export default function VendorDetailPage() {
   const [orders, setOrders] = React.useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
+  const [isShippingDialogOpen, setIsShippingDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     setActiveTab(validTab);
@@ -295,13 +300,23 @@ export default function VendorDetailPage() {
             </span>
           </div>
         </div>
-        <Link
-          href={`/dashboard/vendors/${vendor.id}/edit`}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 shrink-0"
-          style={{ background: "var(--admin-secondary)" }}
-        >
-          Edit Vendor
-        </Link>
+        <div className="flex gap-2 shrink-0">
+          <button
+            onClick={() => setIsShippingDialogOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border transition-all hover:bg-black/5"
+            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+          >
+            <Settings className="w-4 h-4" />
+            Edit Shipping
+          </button>
+          <Link
+            href={`/dashboard/vendors/${vendor.id}/edit`}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90"
+            style={{ background: "var(--admin-secondary)" }}
+          >
+            Edit Vendor
+          </Link>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -462,6 +477,8 @@ export default function VendorDetailPage() {
           )}
           <DetailRow label="Products" value={vendor.total_products != null ? String(vendor.total_products) : null} />
           <DetailRow label="Rating" value={vendor.rating_average != null ? `${vendor.rating_average} (${vendor.rating_count ?? 0} reviews)` : null} />
+          <DetailRow label="Shipping Charge" value={`₹${vendor.shipping_charge}`} />
+          <DetailRow label="Free Threshold" value={`₹${vendor.free_shipping_threshold}`} />
           <DetailRow label="Created" value={formatDate(vendor.created_at)} />
           <DetailRow label="Last Updated" value={formatDate(vendor.updated_at)} />
         </DetailSection>
@@ -538,6 +555,15 @@ export default function VendorDetailPage() {
           )}
         </div>
       )}
+
+      <ShippingSettingsDialog
+        open={isShippingDialogOpen}
+        onClose={() => setIsShippingDialogOpen(false)}
+        onSuccess={fetchData}
+        vendorId={vendor.id}
+        initialShippingCharge={vendor.shipping_charge}
+        initialFreeShippingThreshold={vendor.free_shipping_threshold}
+      />
     </div>
   );
 }

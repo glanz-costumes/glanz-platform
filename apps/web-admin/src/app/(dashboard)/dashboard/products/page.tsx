@@ -18,9 +18,14 @@ interface Product {
   total_stock: number | null;
   is_active: boolean;
   primary_image_url: string | null;
+  image_urls?: string[] | null;
+  colors?: Array<{
+    images: Array<{ image_url: string }>;
+  }>;
   vendor: { id: string; store_name: string; email: string } | null;
   category: { id: string; name: string } | null;
-  variants: Array<{ stock_quantity: number }>;
+  variants: Array<{ stock_quantity: number; color_id: string | null }>;
+  low_stock_threshold?: number | null;
 }
 
 interface Vendor {
@@ -43,12 +48,28 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
-function stockSummary(product: Product): string {
-  if (product.variants && product.variants.length > 0) {
-    const total = product.variants.reduce((s, v) => s + (v.stock_quantity || 0), 0);
-    return `${total} (${product.variants.length} var)`;
+function StockIndicator({ product }: { product: Product }) {
+  const stock = product.total_stock ?? 0;
+  const isOutOfStock = stock === 0;
+  const isLowStock = !isOutOfStock && stock !== null && stock <= (product.low_stock_threshold || 5);
+
+  if (isOutOfStock) {
+    return (
+      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 uppercase">
+        Out of stock
+      </span>
+    );
   }
-  return String(product.total_stock ?? 0);
+
+  if (isLowStock) {
+    return (
+      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+        Low stock ({stock})
+      </span>
+    );
+  }
+
+  return <span className="text-sm font-medium">{stock}</span>;
 }
 
 export default function AdminProductsPage() {
@@ -232,22 +253,33 @@ export default function AdminProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: "var(--admin-border)" }}>
-                {products.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-3">
-                      {p.primary_image_url ? (
-                        <div className="relative w-12 h-12 rounded overflow-hidden bg-gray-100">
-                          <Image src={p.primary_image_url} alt="" fill className="object-cover" sizes="48px" />
+                {products.map((p) => {
+                  // Robust image fallback logic
+                  const firstColorImage = p.colors?.[0]?.images?.[0]?.image_url;
+                  const displayImage = p.primary_image_url || 
+                                     (p.image_urls && p.image_urls.length > 0 ? p.image_urls[0] : null) || 
+                                     firstColorImage;
+
+                  return (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3">
+                        <div className="relative w-12 h-12 rounded overflow-hidden bg-gray-50 border" style={{ borderColor: "var(--admin-border)" }}>
+                          {displayImage ? (
+                            <Image src={displayImage} alt="" fill className="object-cover" sizes="48px" unoptimized />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center" style={{ color: "var(--admin-text-muted)" }}>
+                              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-medium">{p.name}</td>
+                      </td>
+                      <td className="px-4 py-3 font-medium">{p.name}</td>
                     <td className="px-4 py-3 text-sm">{p.vendor?.store_name ?? "—"}</td>
                     <td className="px-4 py-3 text-sm">{p.category?.name ?? "—"}</td>
                     <td className="px-4 py-3">{formatCurrency(p.base_price)}</td>
-                    <td className="px-4 py-3">{stockSummary(p)}</td>
+                    <td className="px-4 py-3"><StockIndicator product={p} /></td>
                     <td className="px-4 py-3">
                       <span
                         className="px-2 py-1 rounded text-xs font-medium"
@@ -269,7 +301,8 @@ export default function AdminProductsPage() {
                       </Link>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

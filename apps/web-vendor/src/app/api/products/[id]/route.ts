@@ -243,10 +243,6 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         if (meta_title !== undefined) updates.meta_title = meta_title?.trim() || null;
         if (meta_description !== undefined) updates.meta_description = meta_description?.trim() || null;
 
-        if (variants !== undefined) {
-            updates.total_stock = calculateTotalStock(variants);
-        }
-
         // 2. Perform Product Update
         const { data: product, error: updateError } = await supabase
             .from("products")

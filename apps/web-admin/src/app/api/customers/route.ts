@@ -24,11 +24,12 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "50");
 
-    // Build query - get users with role 'customer' or no role (default customers)
+    // Build query - include all users except admins and vendors
     let query = supabase
       .from("users")
       .select("*", { count: "exact" })
-      .or("role.eq.customer,role.is.null")
+      .not("role", "eq", "admin")
+      .not("role", "eq", "vendor")
       .order("created_at", { ascending: false });
 
     if (search) {
@@ -93,79 +94,3 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Create a new customer
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = createAdminClient();
-    
-    // OPTIMIZED: Use cached auth (60s TTL)
-    const auth = await getCachedAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
-
-    const body = await request.json();
-    const { email, password, full_name, phone } = body;
-
-    // Validate required fields
-    if (!email || !password || !full_name) {
-      return NextResponse.json({ error: "Email, password, and full name are required" }, { status: 400 });
-    }
-
-    // Validate password length
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
-    }
-
-    // Check if email already exists
-    const { data: existingUser } = await supabase
-      .from("users")
-      .select("id, email")
-      .eq("email", email.toLowerCase())
-      .single();
-
-    if (existingUser) {
-      return NextResponse.json({ error: "Email already exists" }, { status: 400 });
-    }
-
-    // Create auth user
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email: email.toLowerCase(),
-      password,
-      email_confirm: true,
-    });
-
-    if (authError || !authData.user) {
-      console.error("Auth user creation error:", authError);
-      return NextResponse.json({ error: "Failed to create user account" }, { status: 500 });
-    }
-
-    // Create user record
-    const { data: user, error: userError } = await supabase
-      .from("users")
-      .insert({
-        id: authData.user.id,
-        email: email.toLowerCase(),
-        full_name: full_name.trim(),
-        phone: phone?.trim() || null,
-        role: "customer",
-      })
-      .select()
-      .single();
-
-    if (userError) {
-      console.error("User record creation error:", userError);
-      // Attempt to delete auth user if user record creation fails
-      await supabase.auth.admin.deleteUser(authData.user.id);
-      return NextResponse.json({ error: "Failed to create user record" }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      customer: user,
-    });
-  } catch (error: any) {
-    console.error("Create customer API error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
-  }
-}

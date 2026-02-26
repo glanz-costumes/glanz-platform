@@ -6,14 +6,14 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 17.4s
+✓ Compiled successfully in 13.1s
   Running TypeScript ...
   Collecting page data using 11 workers ...
   Generating static pages using 11 workers (0/36) ...
   Generating static pages using 11 workers (9/36) 
   Generating static pages using 11 workers (18/36) 
   Generating static pages using 11 workers (27/36) 
-✓ Generating static pages using 11 workers (36/36) in 1430.2ms
+✓ Generating static pages using 11 workers (36/36) in 1303.7ms
   Finalizing page optimization ...
 
 Route (app)
@@ -26,6 +26,7 @@ Route (app)
 ├ ƒ /api/categories/[id]
 ├ ƒ /api/customers
 ├ ƒ /api/customers/[id]
+├ ƒ /api/customers/[id]/addresses
 ├ ƒ /api/orders
 ├ ƒ /api/orders/[id]
 ├ ƒ /api/orders/[id]/invoice

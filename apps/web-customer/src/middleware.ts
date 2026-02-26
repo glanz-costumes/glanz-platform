@@ -129,6 +129,9 @@ export async function middleware(request: NextRequest) {
                 });
             },
         },
+        cookieOptions: {
+            name: process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME,
+        }
     });
 
     const isProtectedRoute = matchesRoute(pathname, protectedRoutes);
@@ -150,7 +153,9 @@ export async function middleware(request: NextRequest) {
         }
 
         // Auth routes: redirect authenticated users to home
-        if (isAuthRoute && user) {
+        // Bypass if 'switch=true' is present (allows switching accounts)
+        const isSwitching = request.nextUrl.searchParams.get("switch") === "true";
+        if (isAuthRoute && user && !isSwitching) {
             // Check if there's a returnTo parameter
             const returnTo = request.nextUrl.searchParams.get("returnTo");
             const redirectUrl = new URL(returnTo || "/", request.url);

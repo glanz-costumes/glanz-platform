@@ -1,0 +1,70 @@
+﻿
+> web-admin@0.1.0 build
+> next build
+
+Γû▓ Next.js 16.1.1 (Turbopack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+Γ£ô Compiled successfully in 4.2s
+  Running TypeScript ...
+node.exe : Failed to compile.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" 
+"C:\Users\Durai Murugan\AppData\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpeci 
+   fied: (Failed to compile.:String)   
+  [], RemoteException
+    + FullyQualifiedErrorId : NativeCo 
+   mmandError
+ 
+
+./src/app/(dashboard)/dashboard/page.ts
+x:225:41
+Type error: Parameter 'v' implicitly 
+has an 'any' type.
+
+[0m [90m 223 |[39m         
+setStats({
+ [90m 224 |[39m           
+totalVendors[33m:[39m 
+vendorsRes[33m.[39mcount 
+[33m||[39m [35m0[39m[33m,[39m
+[31m[1m>[22m[39m[90m 225 |[39m   
+        activeVendors[33m:[39m 
+vendors[33m.[39mfilter(v 
+[33m=>[39m v[33m.[39mstatus 
+[33m===[39m [32m"active"[39m)[33m.
+[39mlength[33m,[39m
+ [90m     |[39m                      
+                   [31m[1m^[22m[39m
+ [90m 226 |[39m           
+suspendedVendors[33m:[39m 
+vendors[33m.[39mfilter(v 
+[33m=>[39m v[33m.[39mstatus 
+[33m===[39m [32m"suspended"[39m)[3
+3m.[39mlength[33m,[39m
+ [90m 227 |[39m           
+totalProducts[33m:[39m 
+productsRes[33m.[39mcount 
+[33m||[39m [35m0[39m[33m,[39m
+ [90m 228 |[39m           
+totalOrders[33m:[39m 
+ordersRes[33m.[39mcount [33m||[39m 
+[35m0[39m[33m,[39m[0m
+Next.js build worker exited with code: 
+1 and signal: null
+npm error Lifecycle script `build` 
+failed with error:
+npm error code 1
+npm error path D:\personal\glanz-platfo
+rm\apps\web-admin
+npm error workspace web-admin@0.1.0
+npm error location D:\personal\glanz-pl
+atform\apps\web-admin
+npm error command failed
+npm error command 
+C:\WINDOWS\system32\cmd.exe /d /s /c 
+next build

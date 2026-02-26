@@ -52,7 +52,13 @@ export async function GET(
           phone,
           status
         ),
-        category:categories(id, name)
+        category:categories(id, name),
+        colors:product_colors(
+          id,
+          color_name,
+          color_slug,
+          images:product_color_images(image_url, sort_order)
+        )
       `)
       .eq("id", id)
       .single();
@@ -63,8 +69,9 @@ export async function GET(
 
     const { data: variants } = await supabase
       .from("product_variants")
-      .select("id, product_id, sku, name, size, color, style, material, price, compare_at_price, stock_quantity, is_available, image_url, is_deleted")
+      .select("id, product_id, sku, name, size, color, color_id, style, material, price, compare_at_price, stock_quantity, is_available, image_url, is_deleted")
       .eq("product_id", id)
+      .eq("is_deleted", false)
       .order("created_at", { ascending: true });
 
     return NextResponse.json({

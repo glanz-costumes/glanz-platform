@@ -5,25 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { createBrowserClient } from "@glanz/supabase-client";
-
-// Create admin client for password update (requires service role key)
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
-    if (!serviceRoleKey) {
-        throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
-    }
-
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
-        },
-    });
-}
+import { createAdminClient } from "@glanz/supabase-client";
 
 export async function POST(request: NextRequest) {
     try {
@@ -44,9 +26,10 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Password must be at least 8 characters long" }, { status: 400 });
         }
 
-        const supabase = createBrowserClient();
+        const supabase = createAdminClient();
 
         // Fetch the reset token
+
         const { data: tokenData, error: tokenError } = await supabase
             .from("password_reset_tokens")
             .select("*")
@@ -55,8 +38,11 @@ export async function POST(request: NextRequest) {
             .single();
 
         if (tokenError || !tokenData) {
+            console.error(`[ResetPasswordAPI] Token error or not found:`, tokenError || "No data");
             return NextResponse.json({ error: "Invalid or expired reset token" }, { status: 400 });
         }
+
+
 
         // Check if token has expired
         const expiresAt = new Date(tokenData.expires_at);
@@ -67,19 +53,22 @@ export async function POST(request: NextRequest) {
         }
 
         // Get user by email
+
         const { data: userData, error: userError } = await supabase
             .from("users")
-            .select("id")
-            .eq("email", tokenData.email)
+            .select("id, email")
+            .eq("email", tokenData.email.toLowerCase())
             .single();
 
         if (userError || !userData) {
+            console.error(`[ResetPasswordAPI] User lookup failed for ${tokenData.email}:`, userError || "User not found in 'users' table");
             return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
 
+
+
         // Update password using admin client
-        const adminClient = createAdminClient();
-        const { error: updateError } = await adminClient.auth.admin.updateUserById(userData.id, { password });
+        const { error: updateError } = await supabase.auth.admin.updateUserById(userData.id, { password });
 
         if (updateError) {
             console.error("Failed to update password:", updateError);

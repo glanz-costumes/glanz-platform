@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createBrowserClient } from "@glanz/supabase-client";
+import { createAdminClient } from "@glanz/supabase-client";
 
 export async function POST(request: NextRequest) {
     try {
@@ -16,9 +16,10 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Email and OTP are required" }, { status: 400 });
         }
 
-        const supabase = createBrowserClient();
+        const supabase = createAdminClient();
 
         // Fetch the token from database
+
         const { data: tokenData, error: tokenError } = await supabase
             .from("password_reset_tokens")
             .select("*")
@@ -28,8 +29,11 @@ export async function POST(request: NextRequest) {
             .single();
 
         if (tokenError || !tokenData) {
+            console.error(`[VendorVerifyOtpAPI] Invalid OTP or token lookup failed for ${email}:`, tokenError || "No matching token found");
             return NextResponse.json({ error: "Invalid or expired OTP" }, { status: 400 });
         }
+
+
 
         // Check if token has expired
         const expiresAt = new Date(tokenData.expires_at);

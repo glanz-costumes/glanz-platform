@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Shield } from "lucide-react";
+import { Shield, Loader2 } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useAuth } from "@/hooks/use-auth";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { formatPrice } from "@/lib/formatters";
 import { toast } from "sonner";
+import { fetchWithRetry } from "@/lib/http";
+
 
 type PaymentMethod = "razorpay" | "upi" | "card";
 
@@ -45,10 +47,14 @@ export default function PaymentContent() {
     const [selectedAddress, setSelectedAddress] = React.useState<Address | null>(null);
     const [isLoading, setIsLoading] = React.useState(true);
     const [isPlacingOrder, setIsPlacingOrder] = React.useState(false);
+    const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
 
     // Calculations
     const subtotal = getTotalPrice();
-    const shipping = subtotal > 1000 ? 0 : 99;
+    const shippingCharge = vendorSettings?.shippingCharge ?? 0;
+    const shippingThreshold = vendorSettings?.freeShippingThreshold ?? 0;
+    const isShippingLoading = !vendorSettings;
+    const shipping = isShippingLoading ? 0 : (subtotal > (vendorSettings?.freeShippingThreshold ?? 0) || subtotal === 0) ? 0 : (vendorSettings?.shippingCharge ?? 0);
     const total = subtotal + shipping;
     const totalDiscount = items.reduce((acc, item) => {
         const original = item.originalPrice || item.price;
@@ -98,6 +104,35 @@ export default function PaymentContent() {
         }
     }, [user, addressId, router]);
 
+    // Fetch Vendor Settings
+    React.useEffect(() => {
+        const fetchVendorSettings = async () => {
+            const vendorId = items[0]?.vendorId;
+            if (!vendorId) return;
+
+            try {
+                const supabase = createBrowserClient();
+                const { data, error } = await supabase
+                    .from("vendors")
+                    .select("shipping_charge, free_shipping_threshold")
+                    .eq("id", vendorId)
+                    .single();
+
+                if (error) throw error;
+                setVendorSettings({
+                    shippingCharge: data.shipping_charge ?? 0,
+                    freeShippingThreshold: data.free_shipping_threshold ?? 0,
+                });
+            } catch (err) {
+                console.error("Error fetching vendor settings:", err);
+            }
+        };
+
+        if (items.length > 0) {
+            fetchVendorSettings();
+        }
+    }, [items]);
+
     const handlePlaceOrder = async () => {
         if (!selectedPayment || !selectedAddress || !user) return;
 
@@ -115,7 +150,7 @@ export default function PaymentContent() {
                 return;
             }
 
-            const response = await fetch("/api/orders", {
+            const response = await fetchWithRetry("/api/orders", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -268,9 +303,13 @@ export default function PaymentContent() {
                                 </div>
                                 <div className="flex justify-between items-center text-gray-900">
                                     <span className="text-sm">Delivery Charges</span>
-                                    <span className="text-green-600 font-medium">
-                                        {shipping === 0 ? "Free" : `₹${shipping}`}
-                                    </span>
+                                    {isShippingLoading ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                                    ) : (
+                                        <span className="text-green-600 font-medium">
+                                            {shipping === 0 ? "Free" : `₹${shipping}`}
+                                        </span>
+                                    )}
                                 </div>
 
                                 <div className="border-t border-dashed border-gray-200 my-4"></div>

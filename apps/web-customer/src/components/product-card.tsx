@@ -191,6 +191,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                             inStock: product.inStock !== false,
                         });
                     }}
+                    aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
                     className={`absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md shadow-lg transition-all z-20 ${
                         isWishlisted ? "bg-primary text-white" : "bg-white/80 backdrop-blur-md text-gray-900 hover:bg-white"
                     }`}
@@ -217,7 +218,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                         ₹{product.price.toLocaleString()}
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
-                        <span className="text-[9px] sm:text-xs font-medium text-gray-500 line-through">
+                        <span className="text-[9px] sm:text-xs font-medium text-gray-600 line-through">
                             ₹{product.originalPrice.toLocaleString()}
                         </span>
                     )}

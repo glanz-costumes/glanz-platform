@@ -59,7 +59,13 @@ export async function GET(request: NextRequest) {
           store_name,
           email
         ),
-        category:categories(id, name)
+        category:categories(id, name),
+        colors:product_colors(
+          id,
+          color_name,
+          color_slug,
+          images:product_color_images(image_url, sort_order)
+        )
       `, { count: "exact" })
       .eq("is_deleted", false)
       .order("created_at", { ascending: false });
@@ -94,7 +100,7 @@ export async function GET(request: NextRequest) {
     if (productIds.length > 0) {
       const { data: variantsData } = await supabase
         .from("product_variants")
-        .select("id, product_id, sku, name, size, color, price, stock_quantity, is_available, image_url")
+        .select("id, product_id, sku, name, size, color, color_id, price, stock_quantity, is_available, image_url")
         .in("product_id", productIds)
         .eq("is_deleted", false);
 
