@@ -47,8 +47,8 @@ final _shellNavigatorCategoryKey = GlobalKey<NavigatorState>(
 final _shellNavigatorWishlistKey = GlobalKey<NavigatorState>(
   debugLabel: 'shellWishlist',
 );
-final _shellNavigatorCartKey = GlobalKey<NavigatorState>(
-  debugLabel: 'shellCart',
+final _shellNavigatorOrdersKey = GlobalKey<NavigatorState>(
+  debugLabel: 'shellOrders',
 );
 final _shellNavigatorAccountKey = GlobalKey<NavigatorState>(
   debugLabel: 'shellAccount',
@@ -164,7 +164,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 2: Wishlist
+          // Branch 2: Orders
+          StatefulShellBranch(
+            navigatorKey: _shellNavigatorOrdersKey,
+            routes: [
+              GoRoute(
+                path: '/orders',
+                name: OrdersScreen.routeName,
+                builder: (context, state) => const OrdersScreen(),
+              ),
+            ],
+          ),
+          // Branch 3: Wishlist
           StatefulShellBranch(
             navigatorKey: _shellNavigatorWishlistKey,
             routes: [
@@ -172,25 +183,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: '/wishlist',
                 name: WishlistScreen.routeName,
                 builder: (context, state) => const WishlistScreen(),
-              ),
-            ],
-          ),
-          // Branch 3: Cart
-          StatefulShellBranch(
-            navigatorKey: _shellNavigatorCartKey,
-            routes: [
-              GoRoute(
-                path: '/cart',
-                name: CartScreen.routeName,
-                builder: (context, state) => const CartScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'checkout',
-                    name: CheckoutScreen.routeName,
-                    parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const CheckoutScreen(),
-                  ),
-                ],
               ),
             ],
           ),
@@ -238,12 +230,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
 
-      // Orders (full-screen, no bottom nav)
+      // Cart (full-screen, no bottom nav — accessed from header icon)
       GoRoute(
-        path: '/orders',
-        name: OrdersScreen.routeName,
+        path: '/cart',
+        name: CartScreen.routeName,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const OrdersScreen(),
+        builder: (context, state) => const CartScreen(),
+      ),
+
+      // Checkout (full-screen, no bottom nav)
+      GoRoute(
+        path: '/checkout',
+        name: CheckoutScreen.routeName,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CheckoutScreen(),
       ),
 
       // Order Detail (full-screen, no bottom nav)

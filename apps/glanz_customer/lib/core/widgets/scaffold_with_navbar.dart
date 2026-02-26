@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../theme/app_theme.dart';
+import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/cart/controllers/cart_controller.dart';
 import '../../features/cart/views/cart_screen.dart';
 import '../../features/wishlist/controllers/wishlist_controller.dart';
+import '../theme/app_theme.dart';
 import 'delivery_address_bar.dart';
 
 class ScaffoldWithNavBar extends ConsumerWidget {
@@ -26,6 +29,7 @@ class ScaffoldWithNavBar extends ConsumerWidget {
     final wishlistCount = ref.watch(wishlistIdsProvider).length;
     final cartCount =
         ref.watch(cartControllerProvider).value?.items.length ?? 0;
+    final user = ref.watch(authControllerProvider).value;
 
     return Scaffold(
       body: SafeArea(
@@ -109,47 +113,95 @@ class ScaffoldWithNavBar extends ConsumerWidget {
         onDestinationSelected: (index) => _onTap(context, index),
         destinations: [
           const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(LucideIcons.home),
+            selectedIcon: Icon(LucideIcons.home),
             label: 'Home',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.category_outlined),
-            selectedIcon: Icon(Icons.category),
-            label: 'Category',
+            icon: Icon(LucideIcons.layoutGrid),
+            selectedIcon: Icon(LucideIcons.layoutGrid),
+            label: 'Categories',
+          ),
+          const NavigationDestination(
+            icon: Icon(LucideIcons.package),
+            selectedIcon: Icon(LucideIcons.package),
+            label: 'Orders',
           ),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: wishlistCount > 0,
               label: Text('$wishlistCount'),
-              child: const Icon(Icons.favorite_outline),
+              child: const Icon(LucideIcons.heart),
             ),
             selectedIcon: Badge(
               isLabelVisible: wishlistCount > 0,
               label: Text('$wishlistCount'),
-              child: const Icon(Icons.favorite),
+              child: const Icon(LucideIcons.heart),
             ),
             label: 'Wishlist',
           ),
           NavigationDestination(
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart),
-            ),
-            label: 'Cart',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: user != null
+                ? _UserInitialIcon(
+                    initial: _getUserInitial(user),
+                    isActive: false,
+                  )
+                : const Icon(LucideIcons.user),
+            selectedIcon: user != null
+                ? _UserInitialIcon(
+                    initial: _getUserInitial(user),
+                    isActive: true,
+                  )
+                : const Icon(LucideIcons.user),
             label: 'Account',
           ),
         ],
+      ),
+    );
+  }
+
+  String _getUserInitial(User user) {
+    final fullName = user.userMetadata?['full_name'] as String?;
+    if (fullName != null && fullName.isNotEmpty) {
+      return fullName[0].toUpperCase();
+    }
+    final email = user.email;
+    if (email != null && email.isNotEmpty) {
+      return email[0].toUpperCase();
+    }
+    return 'U';
+  }
+}
+
+class _UserInitialIcon extends StatelessWidget {
+  const _UserInitialIcon({required this.initial, required this.isActive});
+
+  final String initial;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    const primary = Color(0xFF2E338E);
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isActive ? primary : const Color(0xFFF3F4F6),
+        border: Border.all(
+          color: isActive ? primary : const Color(0xFFE5E7EB),
+          width: 2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: isActive ? Colors.white : const Color(0xFF4B5563),
+          height: 1,
+        ),
       ),
     );
   }

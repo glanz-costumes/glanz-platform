@@ -52,6 +52,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   // Additional Data
   List<ProductReview> _reviews = [];
   List<ProductWithVariants> _vendorProducts = [];
+  List<ProductWithVariants> _similarProducts = [];
   List<ProductWithVariants> _recentlyViewed = [];
 
   // Pulse animation for stock warning
@@ -184,13 +185,22 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
         repo.getProductReviews(productId),
         if (vendorId != null)
           repo.getVendorProducts(vendorId: vendorId, excludeId: productId),
+        if (_product.category?.id != null)
+          repo.getRelatedProducts(
+            categoryId: _product.category!.id,
+            excludeId: productId,
+          ),
       ]);
 
       if (mounted) {
+        int idx = 0;
         setState(() {
-          _reviews = results[0] as List<ProductReview>;
-          if (vendorId != null && results.length > 1) {
-            _vendorProducts = results[1] as List<ProductWithVariants>;
+          _reviews = results[idx++] as List<ProductReview>;
+          if (vendorId != null) {
+            _vendorProducts = results[idx++] as List<ProductWithVariants>;
+          }
+          if (_product.category?.id != null && idx < results.length) {
+            _similarProducts = results[idx++] as List<ProductWithVariants>;
           }
         });
       }
@@ -565,6 +575,21 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           ProductHorizontalList(
                             products: _vendorProducts.take(3).toList(),
                           ),
+                          const SizedBox(height: 28),
+                        ],
+
+                        // -- SIMILAR PRODUCTS (You May Also Like) --
+                        if (_similarProducts.isNotEmpty) ...[
+                          const Text(
+                            'You May Also Like',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF111827),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ProductHorizontalList(products: _similarProducts),
                           const SizedBox(height: 28),
                         ],
 
