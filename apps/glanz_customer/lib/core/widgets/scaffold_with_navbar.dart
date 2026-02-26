@@ -93,7 +93,7 @@ class ScaffoldWithNavBar extends ConsumerWidget {
                       child: const Icon(Icons.shopping_cart_outlined, size: 22),
                     ),
                     color: Colors.grey.shade700,
-                    onPressed: () => context.go(CartScreen.routeName),
+                    onPressed: () => context.push(CartScreen.routeName),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 40,

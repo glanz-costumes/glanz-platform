@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../cart/controllers/cart_controller.dart';
+import '../../checkout/data/payment_service.dart';
 import '../controllers/orders_controller.dart';
+import '../data/email_service.dart';
 import '../models/order_detail_models.dart';
 
 const _primary = Color(0xFF2E338E);
@@ -78,24 +84,268 @@ class OrderDetailScreen extends ConsumerWidget {
   }
 }
 
-class _OrderDetailContent extends ConsumerWidget {
+class _OrderDetailContent extends ConsumerStatefulWidget {
   const _OrderDetailContent({required this.order});
 
   final OrderDetail order;
 
+  @override
+  ConsumerState<_OrderDetailContent> createState() =>
+      _OrderDetailContentState();
+}
+
+class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
+  late String _currentStatus;
+  Duration? _timeLeft;
+  Timer? _timer;
+  bool _isProcessingPayment = false;
+  String _loadingMessage = 'Initializing Secure Payment...';
+
+  double? _vendorShippingCharge;
+  double? _vendorFreeShippingThreshold;
+  bool _isLoadingVendorSettings = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentStatus = widget.order.status;
+    if (_isRetryable && !_isPaymentCompleted) {
+      _fetchVendorSettings();
+      _startTimer();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_OrderDetailContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.order.status != oldWidget.order.status) {
+      setState(() {
+        _currentStatus = widget.order.status;
+      });
+      // Restart timer if it transitioned back to retryable or was updated
+      if (_isRetryable && !_isPaymentCompleted && _timer == null) {
+        _fetchVendorSettings();
+        _startTimer();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  bool get _isPending => _currentStatus.toLowerCase() == 'pending';
+
+  bool get _isRetryable =>
+      (_isPending || _currentStatus.toLowerCase() == 'failed') &&
+      !_isPaymentCompleted;
+
+  bool get _isPaymentCompleted =>
+      widget.order.payment?.status.toLowerCase() == 'completed' ||
+      widget.order.payment?.status.toLowerCase() == 'captured';
+
+  void _startTimer() {
+    _calculateTimeLeft();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _calculateTimeLeft();
+    });
+  }
+
+  void _calculateTimeLeft() {
+    final createdAt = widget.order.createdAt;
+    final now = DateTime.now();
+    const thirtyMinutes = Duration(minutes: 30);
+    final expirationTime = createdAt.add(thirtyMinutes);
+    final difference = expirationTime.difference(now);
+
+    if (difference.isNegative) {
+      if (mounted) {
+        setState(() {
+          _timeLeft = Duration.zero;
+          _timer?.cancel();
+        });
+      }
+    } else {
+      if (mounted) {
+        setState(() {
+          _timeLeft = difference;
+        });
+      }
+    }
+  }
+
+  Future<void> _fetchVendorSettings() async {
+    final vendorId = widget.order.vendorId;
+    if (vendorId == null) return;
+
+    setState(() => _isLoadingVendorSettings = true);
+
+    try {
+      final response = await Supabase.instance.client
+          .from('vendors')
+          .select('shipping_charge, free_shipping_threshold')
+          .eq('id', vendorId)
+          .single();
+
+      if (mounted) {
+        setState(() {
+          _vendorShippingCharge = (response['shipping_charge'] as num?)
+              ?.toDouble();
+          _vendorFreeShippingThreshold =
+              (response['free_shipping_threshold'] as num?)?.toDouble();
+          _isLoadingVendorSettings = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching vendor settings: $e');
+      if (mounted) setState(() => _isLoadingVendorSettings = false);
+    }
+  }
+
+  double get _currentShippingCharge {
+    if (_isRetryable && _vendorFreeShippingThreshold != null) {
+      final subtotal = widget.order.subtotal;
+      return subtotal > _vendorFreeShippingThreshold!
+          ? 0
+          : (_vendorShippingCharge ?? AppConfig.shippingCharge);
+    }
+    return widget.order.shippingAmount;
+  }
+
+  double get _currentTotalAmount {
+    if (_isRetryable && _vendorFreeShippingThreshold != null) {
+      return widget.order.subtotal +
+          _currentShippingCharge -
+          widget.order.discountAmount;
+    }
+    return widget.order.totalAmount;
+  }
+
+  Future<void> _handlePayNow() async {
+    if (_timeLeft == Duration.zero) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment window has expired. Order will be cancelled.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isProcessingPayment = true;
+      _loadingMessage = 'Initializing Secure Payment...';
+    });
+
+    try {
+      final supabase = Supabase.instance.client;
+      final paymentService = ref.read(paymentServiceProvider);
+
+      // 1. Sync latest totals to DB if pending
+      await supabase
+          .from('orders')
+          .update({
+            'shipping_amount': _currentShippingCharge,
+            'total_amount': _currentTotalAmount,
+          })
+          .eq('id', widget.order.id);
+
+      // 2. Create Razorpay order via Edge Function
+      setState(() => _loadingMessage = 'Creating Payment Order...');
+      final razorpayOrderId = await paymentService.createRazorpayOrder(
+        amount: _currentTotalAmount,
+        receipt: widget.order.orderNumber ?? widget.order.id,
+      );
+
+      // 3. Open Razorpay checkout
+      setState(() => _loadingMessage = 'Opening Checkout...');
+      final paymentResult = await paymentService.openCheckout(
+        razorpayOrderId: razorpayOrderId,
+        amount: _currentTotalAmount,
+        customerName: widget.order.shippingAddress?.fullName ?? 'Customer',
+        customerEmail: supabase.auth.currentUser?.email ?? '',
+        customerPhone: widget.order.shippingAddress?.phone ?? '',
+        orderId: widget.order.orderNumber,
+      );
+
+      if (!paymentResult.success) {
+        throw Exception(
+          paymentResult.errorMessage ?? 'Payment was not completed',
+        );
+      }
+
+      // 4. Verify payment via Edge Function
+      setState(() => _loadingMessage = 'Verifying Payment...');
+      final verified = await paymentService.verifyPayment(
+        razorpayOrderId: paymentResult.razorpayOrderId!,
+        razorpayPaymentId: paymentResult.razorpayPaymentId!,
+        razorpaySignature: paymentResult.razorpaySignature!,
+        orderId: widget.order.id,
+      );
+
+      if (mounted) {
+        if (verified) {
+          setState(() {
+            _currentStatus = 'placed';
+            _isProcessingPayment = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Payment Successful!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          // Refresh order detail
+          ref.invalidate(orderDetailProvider(widget.order.id));
+          // Send confirmation email (fire and forget)
+          ref
+              .read(emailServiceProvider)
+              .sendOrderConfirmationEmail(widget.order.id);
+        } else {
+          throw Exception(
+            'Payment verification failed. Please contact support.',
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isProcessingPayment = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Payment Failed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        // Explicitly update status to failed in DB
+        try {
+          await Supabase.instance.client
+              .from('orders')
+              .update({'status': 'failed'})
+              .eq('id', widget.order.id);
+        } catch (dbErr) {
+          debugPrint('Silent error updating status to failed: $dbErr');
+        }
+        // Refresh order detail in case backend updated status to failed
+        ref.invalidate(orderDetailProvider(widget.order.id));
+      }
+    }
+  }
+
   bool get _isCancellable {
-    final s = order.status.toLowerCase();
+    final s = widget.order.status.toLowerCase();
     return s == 'pending' || s == 'placed' || s == 'confirmed';
   }
 
   bool get _canReorder {
-    final s = order.status.toLowerCase();
+    final s = widget.order.status.toLowerCase();
     return s == 'delivered' || s == 'cancelled' || s == 'returned';
   }
 
   bool get _canReturn {
-    final s = order.status.toLowerCase();
-    return s == 'delivered' && order.items.any((i) => !i.isReturned);
+    final s = widget.order.status.toLowerCase();
+    return s == 'delivered' && widget.order.items.any((i) => !i.isReturned);
   }
 
   void _showCancelDialog(BuildContext context, WidgetRef ref) {
@@ -118,8 +368,8 @@ class _OrderDetailContent extends ConsumerWidget {
               try {
                 await ref
                     .read(orderItemsProvider.notifier)
-                    .cancelOrder(order.id);
-                ref.invalidate(orderDetailProvider(order.id));
+                    .cancelOrder(widget.order.id);
+                ref.invalidate(orderDetailProvider(widget.order.id));
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -149,7 +399,7 @@ class _OrderDetailContent extends ConsumerWidget {
 
   Future<void> _handleReorder(BuildContext context, WidgetRef ref) async {
     var addedCount = 0;
-    for (final item in order.items) {
+    for (final item in widget.order.items) {
       try {
         await ref
             .read(cartControllerProvider.notifier)
@@ -176,61 +426,101 @@ class _OrderDetailContent extends ConsumerWidget {
       return;
     }
 
-    final partial = addedCount < order.items.length;
+    final partial = addedCount < widget.order.items.length;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           partial
-              ? '$addedCount of ${order.items.length} items added to cart'
+              ? '$addedCount of ${widget.order.items.length} items added to cart'
               : 'All items added to cart',
         ),
         backgroundColor: Colors.green,
         action: SnackBarAction(
           label: 'VIEW CART',
           textColor: Colors.white,
-          onPressed: () => context.go('/cart'),
+          onPressed: () => context.push('/cart'),
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Main content card (order header + items + summary) ──
-          _buildMainCard(),
-          const SizedBox(height: 16),
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Pending payment banner ──
+              if (_isRetryable) ...[
+                _buildPendingPaymentBanner(),
+                const SizedBox(height: 16),
+              ],
 
-          // ── Status stepper ──
-          _buildStatusStepper(),
-          const SizedBox(height: 16),
+              // ── Main content card (order header + items + summary) ──
+              _buildMainCard(),
+              const SizedBox(height: 16),
 
-          // ── Info grid: Shipping + Payment ──
-          _buildShippingAndPayment(),
-          const SizedBox(height: 16),
+              // ── Status stepper ──
+              _buildStatusStepper(),
+              const SizedBox(height: 16),
 
-          // ── Tracking ──
-          if (order.trackingNumber != null) ...[
-            _buildTrackingCard(),
-            const SizedBox(height: 16),
-          ],
+              // ── Info grid: Shipping + Payment ──
+              _buildShippingAndPayment(),
+              const SizedBox(height: 16),
 
-          // ── Invoice download ──
-          if (order.invoiceUrl != null && order.invoiceUrl!.isNotEmpty) ...[
-            _buildInvoiceButton(),
-            const SizedBox(height: 16),
-          ],
+              // ── Tracking ──
+              if (widget.order.trackingNumber != null) ...[
+                _buildTrackingCard(),
+                const SizedBox(height: 16),
+              ],
 
-          // ── Action buttons ──
-          _buildActionButtons(context, ref),
+              // ── Invoice download ──
+              if (widget.order.invoiceUrl != null &&
+                  widget.order.invoiceUrl!.isNotEmpty) ...[
+                _buildInvoiceButton(),
+                const SizedBox(height: 16),
+              ],
 
-          const SizedBox(height: 32),
-        ],
-      ),
+              // ── Action buttons ──
+              _buildActionButtons(context, ref),
+
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+        if (_isProcessingPayment)
+          Container(
+            color: Colors.white.withValues(alpha: 0.5),
+            child: Center(
+              child: Card(
+                elevation: 8,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(color: _primary),
+                      const SizedBox(height: 20),
+                      Text(
+                        _loadingMessage,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: _primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -239,8 +529,9 @@ class _OrderDetailContent extends ConsumerWidget {
   // ─────────────────────────────────────────────────────────
 
   Widget _buildMainCard() {
+    final order = widget.order;
     final dateStr = DateFormat('d MMMM yyyy').format(order.createdAt);
-    final statusColor = _getStatusColor(order.status);
+    final statusColor = _getStatusColor(_currentStatus);
 
     return Container(
       decoration: BoxDecoration(
@@ -274,7 +565,7 @@ class _OrderDetailContent extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '#${order.orderNumber ?? order.id.substring(0, 8).toUpperCase()}',
+                        '#${order.orderNumber ?? (order.id.length >= 8 ? order.id.substring(0, 8).toUpperCase() : order.id.toUpperCase())}',
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -338,8 +629,8 @@ class _OrderDetailContent extends ConsumerWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        order.status[0].toUpperCase() +
-                            order.status.substring(1).toLowerCase(),
+                        _currentStatus[0].toUpperCase() +
+                            _currentStatus.substring(1).toLowerCase(),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -377,6 +668,7 @@ class _OrderDetailContent extends ConsumerWidget {
   }
 
   Widget _buildItemRow(OrderItemDetail item) {
+    final fmt = NumberFormat('#,##,###', 'en_IN');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
@@ -469,7 +761,7 @@ class _OrderDetailContent extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '₹${NumberFormat('#,##,###', 'en_IN').format(item.totalPrice)}',
+                '₹${fmt.format(item.totalPrice)}',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -478,7 +770,7 @@ class _OrderDetailContent extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '₹${NumberFormat('#,##,###', 'en_IN').format(item.unitPrice)} each',
+                '₹${fmt.format(item.unitPrice)} each',
                 style: TextStyle(fontSize: 11, color: Colors.grey.shade400),
               ),
             ],
@@ -489,93 +781,169 @@ class _OrderDetailContent extends ConsumerWidget {
   }
 
   Widget _buildPriceSummary() {
+    final fmt = NumberFormat('#,##,###.00', 'en_IN');
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade100),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Order Summary',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: _textDark,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _summaryRow(
-            'Subtotal',
-            '₹${NumberFormat('#,##,###', 'en_IN').format(order.subtotal)}',
-          ),
-          if (order.shippingAmount > 0)
-            _summaryRow(
-              'Shipping',
-              '₹${NumberFormat('#,##,###', 'en_IN').format(order.shippingAmount)}',
-            )
-          else
-            _summaryRow('Shipping', 'Free', isGreen: true),
-          if (order.taxAmount > 0)
-            _summaryRow('Tax (GST)', '₹${order.taxAmount.toStringAsFixed(2)}'),
-          if (order.discountAmount > 0)
-            _summaryRow(
-              'Discount',
-              '-₹${NumberFormat('#,##,###', 'en_IN').format(order.discountAmount)}',
-              isGreen: true,
-            ),
+          // Title
           Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Divider(height: 1, color: Colors.grey.shade200),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Price Details',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: _textDark,
+              ),
+            ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Total',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: _textDark,
-                ),
+          Divider(height: 1, color: Colors.grey.shade100),
+          const SizedBox(height: 12),
+
+          // Individual item lines
+          ...widget.order.items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${item.productName}${item.quantity > 1 ? ' (x${item.quantity})' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    '₹${fmt.format(item.totalPrice)}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _textDark,
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                '₹${NumberFormat('#,##,###', 'en_IN').format(order.totalAmount)}',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: _deepIndigo,
+            ),
+          ),
+
+          if (widget.order.items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Divider(height: 1, color: Colors.grey.shade100),
+            ),
+
+          // Subtotal (GST Included)
+          _priceRow(
+            'PRICE SUBTOTAL (GST INCLUDED)',
+            '₹${fmt.format(widget.order.subtotal)}',
+          ),
+
+          // Shipping
+          _priceRow(
+            'SHIPPING CHARGES',
+            _currentShippingCharge > 0
+                ? '₹${fmt.format(_currentShippingCharge)}'
+                : 'FREE',
+            valueColor: _currentShippingCharge > 0
+                ? _textDark
+                : Colors.green.shade600,
+            isLoading: _isLoadingVendorSettings && _isRetryable,
+          ),
+
+          // Discount
+          if (widget.order.discountAmount > 0)
+            _priceRow(
+              'TOTAL DISCOUNT',
+              '-₹${fmt.format(widget.order.discountAmount)}',
+              valueColor: Colors.green.shade600,
+            ),
+
+          // Total Pay
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Column(
+              children: [
+                Divider(height: 1, color: Colors.grey.shade100),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'TOTAL PAY',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2.5,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                    Text(
+                      '₹${fmt.format(_currentTotalAmount)}',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: _primary,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _summaryRow(String label, String value, {bool isGreen = false}) {
+  Widget _priceRow(
+    String label,
+    String value, {
+    Color? valueColor,
+    bool isLoading = false,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-          ),
-          Text(
-            value,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: isGreen ? Colors.green.shade600 : _textDark,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: Colors.grey.shade500,
             ),
           ),
+          if (isLoading)
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2, color: _primary),
+            )
+          else
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                color: valueColor ?? _textDark,
+              ),
+            ),
         ],
       ),
     );
@@ -586,8 +954,8 @@ class _OrderDetailContent extends ConsumerWidget {
   // ─────────────────────────────────────────────────────────
 
   Widget _buildStatusStepper() {
-    final steps = _getStatusSteps(order.status);
-    final currentIndex = _getCurrentStepIndex(order.status);
+    final steps = _getStatusSteps(_currentStatus);
+    final currentIndex = _getCurrentStepIndex(_currentStatus);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -614,11 +982,11 @@ class _OrderDetailContent extends ConsumerWidget {
             final isCurrent = index == currentIndex;
             final isLast = index == steps.length - 1;
             final isCancelled =
-                order.status.toLowerCase() == 'cancelled' &&
+                widget.order.status.toLowerCase() == 'cancelled' &&
                 steps[index] == 'Cancelled';
             final isFailed =
-                order.status.toLowerCase() == 'failed' &&
-                steps[index] == 'Failed';
+                widget.order.status.toLowerCase() == 'failed' &&
+                steps[index] == 'Payment Failed';
 
             final stepColor = isCancelled || isFailed
                 ? Colors.red
@@ -719,16 +1087,17 @@ class _OrderDetailContent extends ConsumerWidget {
   Widget _buildShippingAndPayment() {
     return Column(
       children: [
-        if (order.shippingAddress != null) _buildShippingAddress(),
-        if (order.shippingAddress != null && order.payment != null)
+        if (widget.order.shippingAddress != null) _buildShippingAddress(),
+        if (widget.order.shippingAddress != null &&
+            widget.order.payment != null)
           const SizedBox(height: 12),
-        if (order.payment != null) _buildPaymentInfo(),
+        if (widget.order.payment != null) _buildPaymentInfo(),
       ],
     );
   }
 
   Widget _buildShippingAddress() {
-    final addr = order.shippingAddress!;
+    final addr = widget.order.shippingAddress!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -796,7 +1165,7 @@ class _OrderDetailContent extends ConsumerWidget {
   }
 
   Widget _buildPaymentInfo() {
-    final payment = order.payment!;
+    final payment = widget.order.payment!;
     final payStatusColor =
         payment.status.toLowerCase() == 'completed' ||
             payment.status.toLowerCase() == 'captured'
@@ -930,20 +1299,20 @@ class _OrderDetailContent extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            order.trackingNumber!,
+            widget.order.trackingNumber!,
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: _primary,
             ),
           ),
-          if (order.trackingUrl != null) ...[
+          if (widget.order.trackingUrl != null) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () => launchUrl(
-                  Uri.parse(order.trackingUrl!),
+                  Uri.parse(widget.order.trackingUrl!),
                   mode: LaunchMode.externalApplication,
                 ),
                 icon: const Icon(Icons.open_in_new, size: 16),
@@ -977,15 +1346,15 @@ class _OrderDetailContent extends ConsumerWidget {
       height: 50,
       child: OutlinedButton.icon(
         onPressed: () async {
-          final url = Uri.parse(order.invoiceUrl!);
+          final url = Uri.parse(widget.order.invoiceUrl!);
           if (await canLaunchUrl(url)) {
             await launchUrl(url, mode: LaunchMode.externalApplication);
           }
         },
         icon: const Icon(Icons.receipt_long_outlined, color: _primary),
         label: Text(
-          order.invoiceNumber != null
-              ? 'Download Invoice #${order.invoiceNumber}'
+          widget.order.invoiceNumber != null
+              ? 'Download Invoice #${widget.order.invoiceNumber}'
               : 'Download Invoice',
           style: const TextStyle(color: _primary, fontWeight: FontWeight.w600),
         ),
@@ -1006,6 +1375,31 @@ class _OrderDetailContent extends ConsumerWidget {
   Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
+        // Cancel Order button
+        if (_isCancellable)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () => _showCancelDialog(context, ref),
+                icon: const Icon(Icons.close, size: 20),
+                label: const Text(
+                  'Cancel Order',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: const BorderSide(color: Colors.red),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         // Reorder / Buy Again button
         if (_canReorder)
           Padding(
@@ -1039,7 +1433,7 @@ class _OrderDetailContent extends ConsumerWidget {
               height: 50,
               child: OutlinedButton.icon(
                 onPressed: () {
-                  context.pushNamed('return-request', extra: order);
+                  context.pushNamed('return-request', extra: widget.order);
                 },
                 icon: const Icon(
                   Icons.assignment_return_outlined,
@@ -1093,7 +1487,7 @@ class _OrderDetailContent extends ConsumerWidget {
             icon: const Icon(Icons.arrow_forward, size: 20),
             label: const Text(
               'Continue Shopping',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: _deepIndigo,
@@ -1104,6 +1498,104 @@ class _OrderDetailContent extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildPendingPaymentBanner() {
+    final String timeStr = _timeLeft != null
+        ? '${_timeLeft!.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_timeLeft!.inSeconds.remainder(60).toString().padLeft(2, '0')}'
+        : '30:00';
+
+    final isExpired = _timeLeft == Duration.zero;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.green.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.green.shade100),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.timer_outlined,
+                  color: Colors.green.shade700,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PAYMENT PENDING',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.green.shade700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isExpired
+                          ? 'This payment window has expired.'
+                          : 'Complete your payment within $timeStr to avoid order cancellation.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isExpired ? Colors.red : Colors.green.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (!isExpired) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: _isProcessingPayment ? null : _handlePayNow,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isLoadingVendorSettings
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        'PAY NOW',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1172,20 +1664,22 @@ class _OrderDetailContent extends ConsumerWidget {
   }
 
   int _getCurrentStepIndex(String status) {
+    status = status.toLowerCase();
     final steps = _getStatusSteps(status);
     final statusMap = {
       'pending': 0,
+      'failed': 2,
       'placed': 1,
       'confirmed': 2,
       'packed': 3,
+      'processing': 3,
       'shipped': 4,
       'delivered': 5,
       'cancelled': 2,
-      'failed': 2,
       'returned': 5,
       'refunded': 6,
     };
-    final index = statusMap[status.toLowerCase()] ?? 0;
+    final index = statusMap[status] ?? 0;
     return index.clamp(0, steps.length - 1);
   }
 
@@ -1193,20 +1687,22 @@ class _OrderDetailContent extends ConsumerWidget {
     switch (stepName.toLowerCase()) {
       case 'pending':
       case 'placed':
-        return DateFormat('MMM d, yyyy').format(order.createdAt);
+        return DateFormat('MMM d, yyyy').format(widget.order.createdAt);
       case 'shipped':
-        if (order.shippedAt != null) {
-          return DateFormat('MMM d, yyyy').format(order.shippedAt!);
+        if (widget.order.shippedAt != null) {
+          return DateFormat('MMM d, yyyy').format(widget.order.shippedAt!);
         }
         return null;
       case 'delivered':
-        if (order.deliveredAt != null) {
-          return DateFormat('MMM d, yyyy').format(order.deliveredAt!);
+        if (widget.order.deliveredAt != null) {
+          return DateFormat('MMM d, yyyy').format(widget.order.deliveredAt!);
         }
-        if (order.estimatedDeliveryDate != null) {
-          return 'Est: ${order.estimatedDeliveryDate}';
+        if (widget.order.estimatedDeliveryDate != null) {
+          return 'Est: ${widget.order.estimatedDeliveryDate}';
         }
         return null;
+      case 'awaiting payment':
+        return DateFormat('MMM d, yyyy').format(widget.order.createdAt);
       default:
         return null;
     }

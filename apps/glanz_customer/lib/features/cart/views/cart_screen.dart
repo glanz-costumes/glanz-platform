@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../products/views/vendor_store_screen.dart';
 import '../controllers/cart_controller.dart';
 import '../models/cart_models.dart';
+import '../../../core/config/app_config.dart';
 
 const _primary = Color(0xFF2E338E);
 final _currencyFormat = NumberFormat('#,##,###', 'en_IN');
@@ -39,67 +41,84 @@ class CartScreen extends ConsumerWidget {
   // ──── EMPTY CART ────
   Widget _buildEmptyCart(BuildContext context) {
     return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.grey.shade50,
-                ),
-                child: Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 40,
-                  color: Colors.grey.shade300,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Your cart is empty',
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.grey.shade900,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                "Looks like you haven't added\nanything to your cart yet.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade500,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: () => context.go('/'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 4,
-                    shadowColor: _primary.withValues(alpha: 0.3),
-                  ),
-                  child: const Text(
-                    'Start Shopping',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
+      child: Stack(
+        children: [
+          // Back Button
+          Positioned(
+            top: 8,
+            left: 8,
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.black87),
+              onPressed: () =>
+                  context.canPop() ? context.pop() : context.go('/'),
+            ),
           ),
-        ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.grey.shade50,
+                    ),
+                    child: Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 40,
+                      color: Colors.grey.shade300,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Your cart is empty',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade900,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Looks like you haven't added\nanything to your cart yet.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade500,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: () => context.go('/'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 4,
+                        shadowColor: _primary.withValues(alpha: 0.3),
+                      ),
+                      child: const Text(
+                        'Start Shopping',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -139,32 +158,46 @@ class CartScreen extends ConsumerWidget {
           ),
         ),
         padding: EdgeInsets.fromLTRB(
-          16,
-          MediaQuery.of(context).padding.top + 16,
+          8,
+          MediaQuery.of(context).padding.top + 8,
           16,
           16,
         ),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Shopping Cart',
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                color: Colors.grey.shade900,
-                height: 1,
-              ),
+            IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.black87),
+              onPressed: () =>
+                  context.canPop() ? context.pop() : context.go('/'),
             ),
-            const SizedBox(height: 6),
-            Text(
-              '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                color: Colors.grey.shade500,
-                letterSpacing: 1.5,
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 8),
+                  Text(
+                    'Shopping Cart',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade900,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '$itemCount ${itemCount == 1 ? 'ITEM' : 'ITEMS'} SELECTED',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade500,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -657,18 +690,69 @@ class _CartItemTile extends ConsumerWidget {
 // ────────────────────────────────────────────────────
 // ORDER SUMMARY PANEL (matching web's summary card)
 // ────────────────────────────────────────────────────
-class _OrderSummaryPanel extends StatelessWidget {
+class _OrderSummaryPanel extends ConsumerStatefulWidget {
   const _OrderSummaryPanel({required this.cart});
 
   final Cart cart;
 
   @override
+  ConsumerState<_OrderSummaryPanel> createState() => _OrderSummaryPanelState();
+}
+
+class _OrderSummaryPanelState extends ConsumerState<_OrderSummaryPanel> {
+  double? _shippingCharge;
+  double? _freeShippingThreshold;
+  bool _isLoadingSettings = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchVendorSettings();
+  }
+
+  @override
+  void didUpdateWidget(_OrderSummaryPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cart.items.firstOrNull?.product?.vendorId !=
+        oldWidget.cart.items.firstOrNull?.product?.vendorId) {
+      _fetchVendorSettings();
+    }
+  }
+
+  Future<void> _fetchVendorSettings() async {
+    final vendorId = widget.cart.items.firstOrNull?.product?.vendorId;
+    if (vendorId == null) return;
+
+    setState(() => _isLoadingSettings = true);
+
+    try {
+      final response = await Supabase.instance.client
+          .from('vendors')
+          .select('shipping_charge, free_shipping_threshold')
+          .eq('id', vendorId)
+          .single();
+
+      if (mounted) {
+        setState(() {
+          _shippingCharge = (response['shipping_charge'] as num?)?.toDouble();
+          _freeShippingThreshold = (response['free_shipping_threshold'] as num?)
+              ?.toDouble();
+          _isLoadingSettings = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching vendor settings: $e');
+      if (mounted) setState(() => _isLoadingSettings = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final subtotal = cart.calculatedTotal;
-    const double freeShippingThreshold = 1999;
-    const double shippingCharge = 99;
-    final bool freeShipping =
-        subtotal >= freeShippingThreshold || subtotal == 0;
+    final subtotal = widget.cart.calculatedTotal;
+    final double freeShippingThreshold =
+        _freeShippingThreshold ?? AppConfig.freeShippingThreshold;
+    final double shippingCharge = _shippingCharge ?? AppConfig.shippingCharge;
+    final bool freeShipping = subtotal > freeShippingThreshold || subtotal == 0;
     final double shipping = freeShipping ? 0 : shippingCharge;
     final double total = subtotal + shipping;
 
@@ -743,7 +827,16 @@ class _OrderSummaryPanel extends StatelessWidget {
                     color: Colors.grey.shade500,
                   ),
                 ),
-                if (freeShipping)
+                if (_isLoadingSettings)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: _primary,
+                    ),
+                  )
+                else if (freeShipping)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -765,7 +858,7 @@ class _OrderSummaryPanel extends StatelessWidget {
                   )
                 else
                   Text(
-                    '₹$shippingCharge',
+                    '₹${shippingCharge.round()}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -840,7 +933,7 @@ class _OrderSummaryPanel extends StatelessWidget {
               height: 56,
               child: FilledButton(
                 onPressed: () {
-                  context.push('/cart/checkout');
+                  context.push('/checkout');
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: _primary,

@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../cart/models/cart_models.dart';
 import '../models/order_models.dart';
 
@@ -26,16 +25,15 @@ class CheckoutRepository {
     required Cart cart,
     required OrderAddress address,
     required String paymentMethod,
+    required double shippingAmount,
+    required double totalAmount,
     String? shippingAddressId,
   }) async {
     if (_userId == null) throw Exception('Not logged in');
     if (cart.items.isEmpty) throw Exception('Cart is empty');
 
-    // Calculate amounts
+    // Subtotal from cart
     final subtotal = cart.calculatedTotal;
-    final freeShipping = subtotal >= AppConfig.freeShippingThreshold;
-    final shippingAmount = freeShipping ? 0.0 : AppConfig.shippingCharge;
-    final totalAmount = subtotal + shippingAmount;
 
     // Get vendor_id from the first product
     final vendorId = cart.items.first.product?.vendorId;
@@ -95,9 +93,6 @@ class CheckoutRepository {
     );
 
     final result = response as Map<String, dynamic>;
-
-    // Clear cart after successful order creation
-    await _client.from('cart_items').delete().eq('user_id', _userId!);
 
     return OrderResult(
       orderId: result['order_id'] as String,

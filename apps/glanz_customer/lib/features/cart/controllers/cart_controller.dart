@@ -104,4 +104,24 @@ class CartController extends AsyncNotifier<Cart?> {
       state = AsyncValue.data(rollback);
     }
   }
+
+  Future<void> clear() async {
+    final current = state.value;
+    if (current == null) return;
+
+    // Optimistic: empty locally
+    state = AsyncValue.data(Cart(userId: current.userId, items: []));
+
+    try {
+      await _repository.clearCart(current.userId);
+      // Ensure it's officially empty
+      state = const AsyncValue.data(null);
+      // Force reload to get definitive null state from server
+      ref.invalidateSelf();
+    } catch (e) {
+      // Rollback on error
+      final rollback = await _fetchCart();
+      state = AsyncValue.data(rollback);
+    }
+  }
 }

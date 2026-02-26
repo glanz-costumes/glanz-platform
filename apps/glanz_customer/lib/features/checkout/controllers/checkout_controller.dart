@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../cart/controllers/cart_controller.dart';
+import '../../orders/data/email_service.dart';
 import '../data/checkout_repository.dart';
 import '../data/payment_service.dart';
 import '../models/order_models.dart';
@@ -16,6 +17,7 @@ final checkoutControllerProvider =
 class CheckoutController extends AsyncNotifier<void> {
   late CheckoutRepository _repository;
   late PaymentService _paymentService;
+  late EmailService _emailService;
 
   /// Stores the last successful order result for navigation to confirmation.
   OrderResult? lastOrderResult;
@@ -24,12 +26,15 @@ class CheckoutController extends AsyncNotifier<void> {
   Future<void> build() async {
     _repository = ref.watch(checkoutRepositoryProvider);
     _paymentService = ref.watch(paymentServiceProvider);
+    _emailService = ref.watch(emailServiceProvider);
   }
 
   /// Place an order. Creates order → opens Razorpay payment → verifies.
   Future<void> placeOrder({
     required OrderAddress address,
     required String paymentMethod,
+    required double shippingAmount,
+    required double totalAmount,
     String? shippingAddressId,
   }) async {
     state = const AsyncValue.loading();
@@ -44,28 +49,28 @@ class CheckoutController extends AsyncNotifier<void> {
         cart: cartState,
         address: address,
         paymentMethod: 'razorpay',
+        shippingAmount: shippingAmount,
+        totalAmount: totalAmount,
         shippingAddressId: shippingAddressId,
       );
 
+      // Clear cart (both server and local) immediately so items don't persist if payment is aborted
+      await ref.read(cartControllerProvider.notifier).clear();
+
       // 2. Process Razorpay payment
-      await _processRazorpayPayment(orderResult, address);
+      await _processRazorpayPayment(orderResult, address, totalAmount);
 
       // 3. Store result for confirmation screen
       lastOrderResult = orderResult;
-
-      // 4. Refresh cart (now empty)
-      ref.invalidate(cartControllerProvider);
     });
   }
 
   Future<void> _processRazorpayPayment(
     OrderResult orderResult,
     OrderAddress address,
+    double total,
   ) async {
     final user = Supabase.instance.client.auth.currentUser;
-    final subtotal =
-        ref.read(cartControllerProvider).value?.calculatedTotal ?? 0;
-    final total = subtotal >= 1999 ? subtotal : subtotal + 99;
 
     // Create Razorpay order via Edge Function
     final razorpayOrderId = await _paymentService.createRazorpayOrder(
@@ -100,5 +105,8 @@ class CheckoutController extends AsyncNotifier<void> {
     if (!verified) {
       throw Exception('Payment verification failed. Please contact support.');
     }
+
+    // 4. Send confirmation email (fire and forget)
+    _emailService.sendOrderConfirmationEmail(orderResult.orderId);
   }
 }

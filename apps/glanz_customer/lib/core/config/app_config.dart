@@ -16,7 +16,7 @@ class AppConfig {
   // Razorpay configuration
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
-    defaultValue: 'rzp_test_S257DPqdDVyAHk',
+    defaultValue: 'rzp_live_SIjwzUnCFjlFur',
   );
 
   // App information
@@ -28,6 +28,10 @@ class AppConfig {
   static const double shippingCharge = 99;
 
   // API configuration
+  static const String customerApiUrl = String.fromEnvironment(
+    'CUSTOMER_API_URL',
+    defaultValue: 'https://customer.glanzcostumes.com',
+  );
   static const Duration apiTimeout = Duration(seconds: 30);
 
   // Storage keys

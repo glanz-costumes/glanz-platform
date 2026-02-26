@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../address/data/address_repository.dart';
 import '../../address/models/address_model.dart';
 import '../../cart/controllers/cart_controller.dart';
@@ -40,6 +42,43 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _zipController = TextEditingController();
   final _stateController = TextEditingController();
 
+  double? _shippingCharge;
+  double? _freeShippingThreshold;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchVendorSettings();
+    });
+  }
+
+  Future<void> _fetchVendorSettings() async {
+    final cart = ref.read(cartControllerProvider).value;
+    if (cart == null || cart.items.isEmpty) return;
+
+    final vendorId = cart.items.first.product?.vendorId;
+    if (vendorId == null) return;
+
+    try {
+      final response = await Supabase.instance.client
+          .from('vendors')
+          .select('shipping_charge, free_shipping_threshold')
+          .eq('id', vendorId)
+          .single();
+
+      if (mounted) {
+        setState(() {
+          _shippingCharge = (response['shipping_charge'] as num?)?.toDouble();
+          _freeShippingThreshold = (response['free_shipping_threshold'] as num?)
+              ?.toDouble();
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching vendor settings: $e');
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -74,7 +113,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  void _submitOrder() async {
+  void _submitOrder(double shippingAmount, double totalAmount) async {
     // If using new address, validate form
     if (_useNewAddress || _selectedAddress == null) {
       if (!_formKey.currentState!.validate()) return;
@@ -91,15 +130,40 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     final address = _buildOrderAddress();
-    final addressId = (!_useNewAddress && _selectedAddress != null)
-        ? _selectedAddress!.id
-        : null;
+    String? addressId;
+
+    if (!_useNewAddress && _selectedAddress != null) {
+      addressId = _selectedAddress!.id;
+    } else {
+      // Save new address to addresses table for future use
+      try {
+        final savedAddress = await ref
+            .read(addressRepositoryProvider)
+            .addAddress(
+              fullName: _nameController.text.trim(),
+              phone: _phoneController.text.trim(),
+              addressLine1: _addressController.text.trim(),
+              city: _cityController.text.trim(),
+              state: _stateController.text.trim(),
+              pincode: _zipController.text.trim(),
+              isDefault: true, // First address or new preferred
+            );
+        addressId = savedAddress.id;
+        // Refresh address list for future checkouts
+        ref.invalidate(addressListProvider);
+      } catch (e) {
+        // Don't block order if address save fails — proceed anyway
+        debugPrint('Failed to save address: $e');
+      }
+    }
 
     await ref
         .read(checkoutControllerProvider.notifier)
         .placeOrder(
           address: address,
           paymentMethod: _paymentMethod,
+          shippingAmount: shippingAmount,
+          totalAmount: totalAmount,
           shippingAddressId: addressId,
         );
   }
@@ -139,16 +203,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cart = ref.watch(cartControllerProvider).value;
 
     if (cart == null || cart.items.isEmpty) {
+      if (isLoading) {
+        return const Scaffold(
+          backgroundColor: Colors.white,
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
       return Scaffold(
-        appBar: AppBar(title: const Text('Checkout')),
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: const Text(
+            'Checkout',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black87,
+          elevation: 0,
+        ),
         body: const Center(child: Text('Your cart is empty')),
       );
     }
 
     final subtotal = cart.calculatedTotal;
-    const double freeShippingThreshold = 1999;
-    const double shippingCharge = 99;
-    final bool freeShipping = subtotal >= freeShippingThreshold;
+    final double freeShippingThreshold =
+        _freeShippingThreshold ?? AppConfig.freeShippingThreshold;
+    final double shippingCharge = _shippingCharge ?? AppConfig.shippingCharge;
+    final bool freeShipping = subtotal > freeShippingThreshold;
     final double shipping = freeShipping ? 0 : shippingCharge;
     final double total = subtotal + shipping;
 
@@ -189,7 +269,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
 
               const SizedBox(height: 40),
-              _buildActionButton(isLoading: isLoading, total: total),
+              _buildActionButton(
+                isLoading: isLoading,
+                shipping: shipping,
+                total: total,
+              ),
 
               // Secure checkout message
               const SizedBox(height: 16),
@@ -517,7 +601,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ? Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Icon(
+                    errorBuilder: (context, error, stackTrace) => Icon(
                       Icons.image_outlined,
                       color: Colors.grey.shade300,
                       size: 20,
@@ -1230,7 +1314,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildActionButton({required bool isLoading, required double total}) {
+  Widget _buildActionButton({
+    required bool isLoading,
+    required double shipping,
+    required double total,
+  }) {
     final bool isStep1 = _currentStep == 1;
     final bool canContinue = _selectedAddress != null || _useNewAddress;
 
@@ -1260,7 +1348,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     }
                     setState(() => _currentStep = 2);
                   }
-                : _submitOrder,
+                : () => _submitOrder(shipping, total),
             style: FilledButton.styleFrom(
               backgroundColor: (isStep1 && !canContinue)
                   ? Colors.grey.shade200

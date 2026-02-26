@@ -120,7 +120,7 @@ class AccountScreen extends ConsumerWidget {
                   _MenuTile(
                     icon: Icons.shopping_bag_outlined,
                     title: 'MY CART',
-                    onTap: () => context.go('/cart'),
+                    onTap: () => context.push('/cart'),
                   ),
                   _divider(),
                   _MenuTile(

@@ -280,7 +280,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     if (!requireAuth(context, ref, message: 'Please login to buy this product'))
       return;
     _addToCart();
-    context.go(CartScreen.routeName);
+    context.push(CartScreen.routeName);
   }
 
   void _shareProduct(String text) async {
@@ -331,7 +331,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             isWishlisted: isWishlisted,
             onAddToCart: _addToCart,
             onBuyNow: _buyNow,
-            onGoToCart: () => context.go(CartScreen.routeName),
+            onGoToCart: () => context.push(CartScreen.routeName),
             onToggleWishlist: () {
               if (!requireAuth(
                 context,

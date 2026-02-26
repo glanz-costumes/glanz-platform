@@ -172,7 +172,7 @@ class ProductsScreen extends ConsumerWidget {
             label: Text('$count'),
             child: const Icon(Icons.shopping_cart_outlined),
           ),
-          onPressed: () => context.go(CartScreen.routeName),
+          onPressed: () => context.push(CartScreen.routeName),
         );
       },
     );
