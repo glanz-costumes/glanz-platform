@@ -117,7 +117,7 @@ class _OrderDetailContent extends ConsumerWidget {
               Navigator.pop(ctx);
               try {
                 await ref
-                    .read(ordersControllerProvider.notifier)
+                    .read(orderItemsProvider.notifier)
                     .cancelOrder(order.id);
                 ref.invalidate(orderDetailProvider(order.id));
                 if (context.mounted) {

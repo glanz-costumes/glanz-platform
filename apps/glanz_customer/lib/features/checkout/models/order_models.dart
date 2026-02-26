@@ -100,23 +100,53 @@ class OrderItemSummary {
   final String id;
   final String productName;
   final String? productImageUrl;
+  final String? variantName;
   final int quantity;
+  final double unitPrice;
   final double totalPrice;
 
   const OrderItemSummary({
     required this.id,
     required this.productName,
     this.productImageUrl,
+    this.variantName,
     required this.quantity,
+    required this.unitPrice,
     required this.totalPrice,
   });
 
   factory OrderItemSummary.fromJson(Map<String, dynamic> json) {
+    // Resolve image with fallback chain matching web:
+    // variant.image_url → product_image_url → product.primary_image_url → product.image_urls[0]
+    String? imageUrl = json['product_image_url'] as String?;
+
+    if (imageUrl == null || imageUrl.isEmpty) {
+      final variant = json['variant'] as Map<String, dynamic>?;
+      if (variant != null) {
+        imageUrl = variant['image_url'] as String?;
+      }
+    }
+
+    if (imageUrl == null || imageUrl.isEmpty) {
+      final product = json['product'] as Map<String, dynamic>?;
+      if (product != null) {
+        imageUrl = product['primary_image_url'] as String?;
+        if (imageUrl == null || imageUrl.isEmpty) {
+          final imageUrls = product['image_urls'] as List<dynamic>?;
+          if (imageUrls != null && imageUrls.isNotEmpty) {
+            imageUrl = imageUrls.first as String?;
+          }
+        }
+      }
+    }
+
     return OrderItemSummary(
       id: json['id'] as String,
       productName: json['product_name'] as String? ?? 'Product',
-      productImageUrl: json['product_image_url'] as String?,
+      productImageUrl: imageUrl,
+      variantName: json['variant_name'] as String?,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      unitPrice: (json['unit_price'] as num?)?.toDouble() ?? 0,
       totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0,
     );
   }

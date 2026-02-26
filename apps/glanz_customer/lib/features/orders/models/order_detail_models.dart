@@ -140,6 +140,79 @@ class OrderItemDetail {
   });
 
   factory OrderItemDetail.fromJson(Map<String, dynamic> json) {
+    // Resolve image with full fallback chain
+    String? imageUrl;
+    final variant = json['variant'] as Map<String, dynamic>?;
+    final product = json['product'] as Map<String, dynamic>?;
+
+    // 1. Variant image_url
+    imageUrl = variant?['image_url'] as String?;
+
+    // 2. Color-specific gallery image
+    if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
+      final colorToMatch = variant?['color'] as String?;
+      final productColors = product['product_colors'] as List<dynamic>?;
+
+      // 2a. Match by variant color
+      if (colorToMatch != null && productColors != null) {
+        for (final pc in productColors) {
+          final cm = pc as Map<String, dynamic>;
+          if ((cm['color_name'] as String?)?.toLowerCase() ==
+              colorToMatch.toLowerCase()) {
+            final imgs = cm['product_color_images'] as List<dynamic>?;
+            if (imgs != null && imgs.isNotEmpty) {
+              final sorted = List<Map<String, dynamic>>.from(imgs)
+                ..sort(
+                  (a, b) => ((a['sort_order'] as num?) ?? 0).compareTo(
+                    (b['sort_order'] as num?) ?? 0,
+                  ),
+                );
+              imageUrl = sorted.first['image_url'] as String?;
+              break;
+            }
+          }
+        }
+      }
+
+      // 2b. Fallback: any first color image
+      if ((imageUrl == null || imageUrl.isEmpty) &&
+          productColors != null &&
+          productColors.isNotEmpty) {
+        for (final pc in productColors) {
+          final cm = pc as Map<String, dynamic>;
+          final imgs = cm['product_color_images'] as List<dynamic>?;
+          if (imgs != null && imgs.isNotEmpty) {
+            final sorted = List<Map<String, dynamic>>.from(imgs)
+              ..sort(
+                (a, b) => ((a['sort_order'] as num?) ?? 0).compareTo(
+                  (b['sort_order'] as num?) ?? 0,
+                ),
+              );
+            imageUrl = sorted.first['image_url'] as String?;
+            if (imageUrl != null && imageUrl.isNotEmpty) break;
+          }
+        }
+      }
+    }
+
+    // 3. Snapshot from order_items
+    if (imageUrl == null || imageUrl.isEmpty) {
+      imageUrl = json['product_image_url'] as String?;
+    }
+
+    // 4. Product primary_image_url
+    if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
+      imageUrl = product['primary_image_url'] as String?;
+    }
+
+    // 5. Product image_urls[0]
+    if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
+      final urls = product['image_urls'] as List<dynamic>?;
+      if (urls != null && urls.isNotEmpty) {
+        imageUrl = urls.first as String?;
+      }
+    }
+
     return OrderItemDetail(
       id: json['id'] as String,
       orderId: json['order_id'] as String,
@@ -147,7 +220,7 @@ class OrderItemDetail {
       variantId: json['variant_id'] as String,
       productName: json['product_name'] as String? ?? 'Product',
       variantName: json['variant_name'] as String?,
-      productImageUrl: json['product_image_url'] as String?,
+      productImageUrl: imageUrl,
       unitPrice: (json['unit_price'] as num?)?.toDouble() ?? 0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0,
