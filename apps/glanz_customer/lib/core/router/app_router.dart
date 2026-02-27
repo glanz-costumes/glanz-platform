@@ -85,18 +85,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
       final isLoggedIn = authState.value != null;
-      final isAuthRoute = state.uri.path.startsWith('/auth');
+      final path = state.uri.path;
+      final isAuthRoute = path.startsWith('/auth');
+
+      debugPrint(
+        'ROUTER: redirect check - path: $path, isLoggedIn: $isLoggedIn, isAuth: $isAuthRoute',
+      );
 
       final isProtectedRoute =
-          state.uri.path.startsWith('/checkout') ||
-          state.uri.path.startsWith('/account') ||
-          state.uri.path.startsWith('/orders') ||
-          state.uri.path.startsWith('/order-detail') ||
-          state.uri.path.startsWith('/addresses') ||
-          state.uri.path.startsWith('/profile') ||
-          state.uri.path.startsWith('/settings') ||
-          (state.uri.path.startsWith('/wishlist') &&
-              state.uri.path != '/wishlist');
+          path.startsWith('/checkout') ||
+          path.startsWith('/account') ||
+          path.startsWith('/orders') ||
+          path.startsWith('/order-detail') ||
+          path.startsWith('/addresses') ||
+          path.startsWith('/profile') ||
+          path.startsWith('/settings') ||
+          (path.startsWith('/wishlist') && path != '/wishlist');
 
       if (isProtectedRoute && !isLoggedIn) {
         return '/auth/sign-in';
@@ -144,18 +148,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         name: ProductDetailScreen.routeName,
                         parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) {
+                          ProductWithVariants convert(dynamic data) {
+                            if (data is ProductWithVariants) return data;
+                            if (data is Map<String, dynamic>) {
+                              return ProductWithVariants.fromJson(data);
+                            }
+                            // Fallback for safety
+                            throw 'Invalid product data type: ${data.runtimeType}';
+                          }
+
                           if (state.extra is Map<String, dynamic>) {
                             final extra = state.extra as Map<String, dynamic>;
                             return ProductDetailScreen(
-                              product: extra['product'] as ProductWithVariants,
+                              product: convert(extra['product']),
                               initialColorId:
                                   extra['initialColorId'] as String?,
                               initialVariantId:
                                   extra['initialVariantId'] as String?,
                             );
                           }
-                          final product = state.extra as ProductWithVariants;
-                          return ProductDetailScreen(product: product);
+                          return ProductDetailScreen(
+                            product: convert(state.extra),
+                          );
                         },
                       ),
                     ],
@@ -222,6 +236,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: VendorStoreScreen.routeName,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
+          if (state.extra is! Map<String, dynamic>) {
+            throw 'VendorStoreScreen expects a Map<String, dynamic> extra';
+          }
           final extra = state.extra as Map<String, dynamic>;
           return VendorStoreScreen(
             vendorId: extra['vendorId'] as String,
@@ -263,8 +280,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: ReturnRequestScreen.routeName,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
-          final order = state.extra as OrderDetail;
-          return ReturnRequestScreen(order: order);
+          if (state.extra is OrderDetail) {
+            return ReturnRequestScreen(order: state.extra as OrderDetail);
+          }
+          if (state.extra is Map<String, dynamic>) {
+            return ReturnRequestScreen(
+              order: OrderDetail.fromJson(state.extra as Map<String, dynamic>),
+            );
+          }
+          throw 'ReturnRequestScreen expects OrderDetail or Map extra';
         },
       ),
 

@@ -47,7 +47,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      // GoRouter redirect handles navigation to home
+
+      // Explicitly navigate home as a safeguard if GoRouter redirect is delayed
+      if (mounted) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/');
+        }
+      }
     } else {
       final state = ref.read(authControllerProvider);
       if (state.hasError) {
@@ -252,7 +260,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               .read(authControllerProvider.notifier)
                               .signInWithGoogle();
                           if (!mounted) return;
-                          if (!success) {
+                          if (success) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Login successful!'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/');
+                            }
+                          } else {
                             final state = ref.read(authControllerProvider);
                             if (state.hasError) {
                               ScaffoldMessenger.of(context).showSnackBar(
