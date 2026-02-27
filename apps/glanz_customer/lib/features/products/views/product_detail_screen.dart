@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -261,7 +262,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     return cart.items.any((item) => item.variantId == _selectedVariant!.id);
   }
 
-  Future<void> _addToCart() async {
+  Future<void> _addToCart({bool showMessage = true}) async {
     if (!requireAuth(context, ref, message: 'Please login to add items to bag'))
       return;
     if (_selectedVariant == null) return;
@@ -274,25 +275,43 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
           quantity: _quantity,
         );
 
-    if (mounted) {
+    if (mounted && showMessage) {
       final price = _product.basePrice;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      // Wipe the entire queue and current snackbar for instant feedback
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+
+      messenger.showSnackBar(
         SnackBar(
           content: Text('${_product.name} (₹${price.round()}) added to bag'),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           action: SnackBarAction(
             label: 'VIEW BAG',
             onPressed: () => context.push(CartScreen.routeName),
           ),
         ),
       );
+
+      // Manual fallback to ensure it is removed after 1.5 seconds if auto-dismiss fails
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) {
+          messenger.clearSnackBars();
+        }
+      });
     }
   }
 
   void _buyNow() async {
     if (!requireAuth(context, ref, message: 'Please login to buy this product'))
       return;
-    await _addToCart();
+    // Don't show "Added to bag" message since we're navigating to cart immediately
+    await _addToCart(showMessage: false);
     if (mounted) context.push(CartScreen.routeName);
   }
 
