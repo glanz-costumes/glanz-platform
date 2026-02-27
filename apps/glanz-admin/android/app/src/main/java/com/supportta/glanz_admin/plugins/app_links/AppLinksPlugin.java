@@ -1,4 +1,4 @@
-package com.llfbandit.app_links;
+package com.supportta.glanz_admin.plugins.app_links;
 
 import android.content.Context;
 import androidx.annotation.NonNull;

@@ -1,4 +1,4 @@
-package com.example.glanz_admin
+package com.supportta.glanz_admin
 
 import io.flutter.embedding.android.FlutterActivity
 
