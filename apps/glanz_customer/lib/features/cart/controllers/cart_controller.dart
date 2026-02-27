@@ -33,18 +33,13 @@ class CartController extends AsyncNotifier<Cart?> {
     required String variantId,
     required int quantity,
   }) async {
-    final cart = state.value;
-    if (cart == null) return;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return;
 
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      // The following lines seem to be a copy-paste error from a different context (e.g., checkout).
-      // Applying them as-is would introduce undefined variables and incorrect logic for addItem.
-      // Keeping the original logic for addItem as it's correct for adding items to cart.
-      // If the intention was to modify the cart item structure or add new fields,
-      // please provide a clear and correct diff for that.
       await _repository.addToCart(
-        userId: cart.userId,
+        userId: userId,
         productId: productId,
         variantId: variantId,
         quantity: quantity,

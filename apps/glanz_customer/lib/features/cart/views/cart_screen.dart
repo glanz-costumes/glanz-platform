@@ -471,6 +471,16 @@ class _CartItemTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
+                          '${item.quantity} x ₹${_currencyFormat.format(item.price.round())}',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.grey.shade500,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
                           '₹${_currencyFormat.format((item.price * item.quantity).round())}',
                           style: const TextStyle(
                             fontSize: 16,

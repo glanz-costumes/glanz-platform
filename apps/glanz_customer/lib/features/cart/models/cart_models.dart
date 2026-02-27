@@ -109,7 +109,13 @@ class CartItem {
     );
   }
 
-  double get price => variant?.price ?? 0.0;
+  double get price {
+    // Prioritize product.basePrice to match ProductCard and ProductDetailScreen.
+    final bPrice = product?.basePrice ?? 0.0;
+    final vPrice = variant?.price ?? 0.0;
+    return bPrice > 0 ? bPrice : vPrice;
+  }
+
   String get name => product?.name ?? 'Unknown Product';
 
   /// Color-aware image resolution matching web logic:

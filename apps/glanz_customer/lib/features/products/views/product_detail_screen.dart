@@ -161,7 +161,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       final repo = ref.read(productsRepositoryProvider);
 
       final fullProduct = await repo.getProductBySlug(_product.slug);
-
       if (fullProduct != null && mounted) {
         setState(() {
           _product = fullProduct;
@@ -262,25 +261,39 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     return cart.items.any((item) => item.variantId == _selectedVariant!.id);
   }
 
-  void _addToCart() {
+  Future<void> _addToCart() async {
     if (!requireAuth(context, ref, message: 'Please login to add items to bag'))
       return;
     if (_selectedVariant == null) return;
 
-    ref
+    await ref
         .read(cartControllerProvider.notifier)
         .addItem(
           productId: _product.id,
           variantId: _selectedVariant!.id,
           quantity: _quantity,
         );
+
+    if (mounted) {
+      final price = _product.basePrice;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${_product.name} (₹${price.round()}) added to bag'),
+          action: SnackBarAction(
+            label: 'VIEW BAG',
+            onPressed: () => context.push(CartScreen.routeName),
+          ),
+        ),
+      );
+    }
   }
 
-  void _buyNow() {
+  void _buyNow() async {
     if (!requireAuth(context, ref, message: 'Please login to buy this product'))
       return;
-    _addToCart();
-    context.push(CartScreen.routeName);
+    await _addToCart();
+    if (mounted) context.push(CartScreen.routeName);
   }
 
   void _shareProduct(String text) async {
@@ -303,8 +316,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   @override
   Widget build(BuildContext context) {
     final product = _product;
-    final price = product.basePrice;
-    final compareAtPrice = product.compareAtPrice;
+
+    // Use product.basePrice as the primary source of truth.
+    // This ensures consistency with ProductCard and honors recent vendor updates.
+    final price = product.basePrice > 0
+        ? product.basePrice
+        : (_selectedVariant?.price ?? 0);
+
+    final vComparePrice = _selectedVariant?.compareAtPrice ?? 0;
+    final compareAtPrice = (vComparePrice > 0)
+        ? vComparePrice
+        : product.compareAtPrice;
 
     final totalStock = product.variants.fold<int>(
       0,
@@ -316,9 +338,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final showStockWarning =
         !isOutOfStock && selectedStock > 0 && selectedStock <= 5;
 
-    // Watch cart state for isInCart
-    ref.watch(cartControllerProvider);
+    // Watch cart state for isInCart and loading
+    final cartState = ref.watch(cartControllerProvider);
     final isInCart = _isInCart;
+    final isCartLoading = cartState.isLoading;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -330,6 +353,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
             isOutOfStock: isOutOfStock,
             isInCart: isInCart,
             isWishlisted: isWishlisted,
+            isLoading: isCartLoading,
             onAddToCart: _addToCart,
             onBuyNow: _buyNow,
             onGoToCart: () => context.push(CartScreen.routeName),
