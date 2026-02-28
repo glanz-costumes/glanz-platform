@@ -448,6 +448,67 @@ export default function NewProductPage() {
 
   const [currentStep, setCurrentStep] = React.useState(0);
 
+  const validColorNames = React.useMemo(
+    () => colors.map((c) => c.name.trim()).filter(Boolean),
+    [colors],
+  );
+
+  const validDefinedSizes = React.useMemo(
+    () => definedSizes.map((s) => s.trim()).filter(Boolean),
+    [definedSizes],
+  );
+
+  const hasColorOrSizeDefinition =
+    validColorNames.length > 0 || validDefinedSizes.length > 0;
+
+  const hasRequiredBasicsForNext = React.useMemo(() => {
+    return (
+      name.trim().length > 0 &&
+      shortDescription.trim().length > 0 &&
+      categoryId.trim().length > 0 &&
+      gender.length > 0 &&
+      ageGroup.length > 0
+    );
+  }, [name, shortDescription, categoryId, gender, ageGroup]);
+
+  const requiresMatrixForSeo =
+    validColorNames.length > 1 || validDefinedSizes.length > 1;
+
+  const hasCompleteMatrix = React.useMemo(() => {
+    const normalizedVariants = variants.filter(
+      (v) =>
+        (v.color || "").trim() !== "" ||
+        (v.size || "").trim() !== "" ||
+        (v.material || "").trim() !== "" ||
+        (v.style || "").trim() !== "",
+    );
+
+    if (normalizedVariants.length === 0) return false;
+
+    const matrixColors = validColorNames.length > 0 ? validColorNames : [""];
+    const matrixSizes = validDefinedSizes.length > 0 ? validDefinedSizes : [""];
+
+    const variantKeys = new Set(
+      normalizedVariants.map(
+        (v) =>
+          `${(v.color || "").trim().toLowerCase()}|${(v.size || "")
+            .trim()
+            .toLowerCase()}`,
+      ),
+    );
+
+    for (const color of matrixColors) {
+      for (const size of matrixSizes) {
+        const key = `${color.trim().toLowerCase()}|${size.trim().toLowerCase()}`;
+        if (!variantKeys.has(key)) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }, [variants, validColorNames, validDefinedSizes]);
+
   // Auto-enable variants if colors or sizes are selected in Step 1
   React.useEffect(() => {
     if (currentStep === 2 && (colors.length > 0 || definedSizes.length > 0)) {
@@ -458,7 +519,38 @@ export default function NewProductPage() {
   }, [currentStep, colors.length, definedSizes.length, hasVariants]);
 
   const goToStep = (index: number) => {
-    setCurrentStep(Math.min(Math.max(index, 0), steps.length - 1));
+    const target = Math.min(Math.max(index, 0), steps.length - 1);
+
+    if (target > 0 && !hasRequiredBasicsForNext) {
+      if (!name.trim()) {
+        toast.error("Product name is mandatory before continuing");
+      } else if (!shortDescription.trim()) {
+        toast.error("Short description is mandatory before continuing");
+      } else if (!categoryId.trim()) {
+        toast.error("Category selection is mandatory before continuing");
+      } else if (gender.length === 0) {
+        toast.error("Select at least one gender before continuing");
+      } else if (ageGroup.length === 0) {
+        toast.error("Select at least one age group before continuing");
+      }
+
+      setCurrentStep(0);
+      return;
+    }
+
+    if (target > 1 && !hasColorOrSizeDefinition) {
+      toast.error("Add at least one Product Color or one Defined Size before Pricing & Variants");
+      setCurrentStep(1);
+      return;
+    }
+
+    if (target > 2 && requiresMatrixForSeo && !hasCompleteMatrix) {
+      toast.error("Generate complete variant matrix before moving to SEO");
+      setCurrentStep(2);
+      return;
+    }
+
+    setCurrentStep(target);
   };
 
   const handleCancel = async () => {
@@ -579,7 +671,12 @@ export default function NewProductPage() {
               size="sm"
               className="px-3 py-1.5 text-xs font-medium bg-[var(--admin-secondary)] hover:bg-[var(--admin-secondary-dark,#1d3d74)] text-white border-none shadow-sm disabled:opacity-60"
               onClick={() => goToStep(currentStep + 1)}
-              disabled={currentStep === steps.length - 1}
+              disabled={
+                currentStep === steps.length - 1 ||
+                (currentStep === 0 && !hasRequiredBasicsForNext) ||
+                (currentStep === 1 && !hasColorOrSizeDefinition) ||
+                (currentStep === 2 && requiresMatrixForSeo && !hasCompleteMatrix)
+              }
             >
               Next
             </Button>
@@ -593,7 +690,9 @@ export default function NewProductPage() {
           {currentStep === 1 && (
           <Card>
             <CardHeader>
-              <CardTitle>Color-specific Gallery</CardTitle>
+              <CardTitle>
+                Color-specific Gallery <span className="text-destructive">*</span>
+              </CardTitle>
               <CardDescription>
                 Add colors and upload up to 5 images for each. These images will swap automatically when a customer picks a color.
               </CardDescription>
@@ -601,7 +700,9 @@ export default function NewProductPage() {
             <CardContent className="space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Product Colors</h3>
+                  <h3 className="text-sm font-medium">
+                    Product Colors <span className="text-destructive">*</span>
+                  </h3>
                   <Button
                     type="button"
                     variant="outline"
@@ -690,7 +791,9 @@ export default function NewProductPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Short description</label>
+                <label className="text-sm font-medium">
+                  Short description <span className="text-destructive">*</span>
+                </label>
                 <Input
                   value={shortDescription}
                   onChange={(e) => setShortDescription(e.target.value)}
@@ -784,7 +887,9 @@ export default function NewProductPage() {
           {currentStep === 1 && (
             <Card className="mt-6">
               <CardHeader>
-                <CardTitle>Defined Sizes</CardTitle>
+                <CardTitle>
+                  Defined Sizes <span className="text-destructive">*</span>
+                </CardTitle>
                 <CardDescription>Enter the available sizes for this product (e.g. S, M, L, XL).</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -886,7 +991,7 @@ export default function NewProductPage() {
                         setHasVariants(true);
                       }}
                     />
-                    <span>Variants are mandatory</span>
+                    <span>Variants are mandatory <span className="text-destructive">*</span></span>
                   </label>
                 }
               >
@@ -1145,7 +1250,9 @@ export default function NewProductPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Gender</label>
+                <label className="text-sm font-medium">
+                  Gender <span className="text-destructive">*</span>
+                </label>
                 <div className="flex flex-wrap gap-3">
                   {["male", "female", "unisex"].map((g) => (
                     <label
@@ -1170,7 +1277,9 @@ export default function NewProductPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Age group</label>
+                <label className="text-sm font-medium">
+                  Age group <span className="text-destructive">*</span>
+                </label>
                 <div className="flex flex-wrap gap-3">
                   {["child", "teen", "adult"].map((a) => (
                     <label
