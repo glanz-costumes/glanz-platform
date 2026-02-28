@@ -19,7 +19,7 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
     // However, for the LIST itself, we use local state to support infinite scroll.
     // Caveat: If we remove an item via store action (ProductCard likely calls store.removeItem or toggleWishlist),
     // we need to reflect that in our local list.
-    const { items: storeItems, isInWishlist } = useWishlistStore();
+    const { items: storeItems, isInWishlist, validateWishlist } = useWishlistStore();
 
     // Infinite scroll state
     const [items, setItems] = useState<WishlistItem[]>(initialItems);
@@ -38,7 +38,8 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
             setHasMore(initialItems.length >= ITEMS_PER_PAGE);
         }
         isFirstRun.current = false;
-    }, [initialItems]);
+        validateWishlist();
+    }, [initialItems, validateWishlist]);
 
     // Handle removal sync:
     // When an item is removed from the global store (e.g. by clicking heart on ProductCard),

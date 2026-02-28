@@ -400,6 +400,13 @@ export function ProductDetailsContent({
                                         <span className="text-xs text-gray-400 font-medium">No ratings yet</span>
                                     )}
                                 </div>
+
+                                {/* Mobile Short Description */}
+                                {product.short_description && (
+                                    <p className="text-xs text-gray-600 leading-relaxed line-clamp-2">
+                                        {product.short_description}
+                                    </p>
+                                )}
                                 <div className="flex flex-wrap items-baseline gap-2">
                                     <div className="flex items-baseline gap-0.5">
                                         <span className="text-base font-semibold text-gray-700">₹</span>
@@ -576,7 +583,7 @@ export function ProductDetailsContent({
                                     <div className="flex items-center gap-3">
                                         <div className="relative w-20 h-24 rounded-lg overflow-hidden border border-neutral-100 shrink-0">
                                             <Image
-                                                src={product.primary_image_url || product.image_urls?.[0] || ""}
+                                                src={product.primary_image_url || product.image_urls?.[0] || (displayImages.length > 0 ? displayImages[0] : "")}
                                                 alt={product.name}
                                                 fill
                                                 className="object-cover"

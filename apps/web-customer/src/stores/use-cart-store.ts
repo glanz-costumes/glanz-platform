@@ -56,6 +56,7 @@ interface CartState {
     isLoading: boolean;
     isInitialized: boolean;
     setInitialized: (val: boolean) => void;
+    validateInventory: () => Promise<void>;
 }
 
 const MAX_CART_ITEMS = parseInt(process.env.MAX_CART_ITEMS || "15");
@@ -222,9 +223,28 @@ export const useCartStore = create<CartState>()(
 
                 // Transform to local CartItem format
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const items: CartItem[] = cartItems.map((dbItem: any) => {
+                const items: CartItem[] = (cartItems || []).map((dbItem: any) => {
                     const product = dbItem.product;
                     const variant = dbItem.variant;
+
+                    // If product is missing (deleted or not found), mark as unavailable
+                    if (!product || product.is_deleted) {
+                        return {
+                            id: dbItem.variant_id,
+                            productId: dbItem.product_id,
+                            variantId: dbItem.variant_id,
+                            vendorId: dbItem.vendor_id,
+                            vendorName: dbItem.vendor_name || "Unknown Seller",
+                            name: dbItem.name || "Unavailable Product",
+                            price: dbItem.price || 0,
+                            image: "",
+                            slug: "",
+                            quantity: dbItem.quantity,
+                            stock: 0,
+                            isAvailable: false,
+                            synced: true,
+                        };
+                    }
 
                     // Resolve image: 
                     // 1. Variant image_url
@@ -246,8 +266,7 @@ export const useCartStore = create<CartState>()(
                     }
 
                     if (!resolvedImage) {
-                        resolvedImage = product.primary_image_url || product.image_urls?.[0] || 
-                                       "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+                        resolvedImage = product.primary_image_url || product.image_urls?.[0] || "";
                     }
 
                     const stock = variant
@@ -273,13 +292,48 @@ export const useCartStore = create<CartState>()(
                         slug: product.slug,
                         synced: true,
                         stock: stock,
-                        // Product must be active. 
+                        // Product must be active and not deleted. 
                         // If variant exists, it's available if either the flag is true OR it has actual stock.
-                        isAvailable: product.is_active && (!variant || variant.is_available || stock > 0),
+                        isAvailable: product.is_active && !product.is_deleted && (!variant || (variant.is_available && !variant.is_deleted)),
                     };
                 });
 
                 set({ items, isLoading: false });
+            },
+
+            validateInventory: async () => {
+                const state = get();
+                if (state.items.length === 0) return;
+
+                const productIds = Array.from(new Set(state.items.map(i => i.productId)));
+                
+                try {
+                    const response = await fetch("/api/products/validate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ids: productIds }),
+                    });
+
+                    if (!response.ok) throw new Error("Validation failed");
+
+                    const { products: validationMap } = await response.json();
+                    
+                    set(state => ({
+                        items: state.items.map(item => {
+                            const validation = validationMap[item.productId];
+                            if (!validation) {
+                                return { ...item, isAvailable: false };
+                            }
+                            return { 
+                                ...item, 
+                                isAvailable: validation.isValid,
+                                slug: validation.slug || item.slug 
+                            };
+                        })
+                    }));
+                } catch (error) {
+                    console.error("Cart validation failed:", error);
+                }
             },
 
             mergeLocalWithRemote: async () => {

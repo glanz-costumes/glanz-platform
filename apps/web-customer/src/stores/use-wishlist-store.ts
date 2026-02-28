@@ -31,6 +31,7 @@ interface WishlistState {
     // DB Sync
     fetchWishlist: () => Promise<void>;
     mergeLocalWithRemote: () => Promise<void>;
+    validateWishlist: () => Promise<void>;
 }
 
 export const useWishlistStore = create<WishlistState>()(
@@ -170,10 +171,24 @@ export const useWishlistStore = create<WishlistState>()(
 
                 // Transform to local WishlistItem format with proper image resolution
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const items: WishlistItem[] = wishlistItems.map((dbItem: any) => {
+                const items: WishlistItem[] = (wishlistItems || []).map((dbItem: any) => {
                     const product = dbItem.product;
                     const colorId = dbItem.product_color_id;
                     
+                    if (!product || product.is_deleted) {
+                        return {
+                            id: `${dbItem.product_id}-${colorId || "default"}`,
+                            productId: dbItem.product_id,
+                            name: "Unavailable Product",
+                            price: 0,
+                            image: "",
+                            slug: "",
+                            colorId: colorId || undefined,
+                            inStock: false,
+                            synced: true,
+                        };
+                    }
+
                     // Resolve image: color-specific > any color fallback > primary > first image_url
                     const currentColor = colorId && product.product_colors
                         ? product.product_colors.find((c: any) => c.id === colorId)
@@ -187,7 +202,7 @@ export const useWishlistStore = create<WishlistState>()(
                                          firstColorWithImage?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url ||
                                          product.primary_image_url || 
                                          product.image_urls?.[0] || 
-                                         "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+                                         "";
                     
                     const colorName = colorId && product.product_colors
                         ? product.product_colors.find((c: any) => c.id === colorId)?.color_name
@@ -203,12 +218,47 @@ export const useWishlistStore = create<WishlistState>()(
                         slug: product.slug,
                         colorId: colorId || undefined,
                         colorName: colorName,
-                        inStock: product.total_stock > 0,
+                        inStock: product.total_stock > 0 && !product.is_deleted && product.is_active,
                         synced: true,
                     };
                 });
 
                 set({ items });
+            },
+
+            validateWishlist: async () => {
+                const state = get();
+                if (state.items.length === 0) return;
+
+                const productIds = Array.from(new Set(state.items.map(i => i.productId)));
+                
+                try {
+                    const response = await fetch("/api/products/validate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ids: productIds }),
+                    });
+
+                    if (!response.ok) throw new Error("Validation failed");
+
+                    const { products: validationMap } = await response.json();
+                    
+                    set(state => ({
+                        items: state.items.map(item => {
+                            const validation = validationMap[item.productId];
+                            if (!validation) {
+                                return { ...item, inStock: false };
+                            }
+                            return { 
+                                ...item, 
+                                inStock: validation.isValid,
+                                slug: validation.slug || item.slug 
+                            };
+                        })
+                    }));
+                } catch (error) {
+                    console.error("Wishlist validation failed:", error);
+                }
             },
 
             mergeLocalWithRemote: async () => {

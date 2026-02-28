@@ -32,17 +32,16 @@ export function formatProduct(p: any): FormattedProduct {
             .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url
         : null;
 
+    const rawImage = colorImage || p.primary_image_url || p.image_urls?.[0] || "";
+    const image = rawImage.includes("unsplash.com") ? "" : rawImage;
+
     return {
         id: p.id,
         productId: p.id,
         name: p.name,
         price: Number(p.base_price),
         originalPrice: p.compare_at_price ? Number(p.compare_at_price) : undefined,
-        image:
-            p.primary_image_url ||
-            p.image_urls?.[0] ||
-            colorImage ||
-            "",
+        image: image,
         category: p.categories?.name || "New Arrival",
         slug: p.slug,
         isNew: new Date(p.created_at) > thirtyDaysAgo,
@@ -82,7 +81,9 @@ export function formatProductsForListing(products: any[]): FormattedProduct[] {
                     ? availableColorVariants.length > 0 
                     : variants.some((v: any) => v.stock_quantity > 0);
 
-                const colorImage = color.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url;
+                const colorThumb = color.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url;
+                const rawColorImage = colorThumb || p.primary_image_url || p.image_urls?.[0] || "";
+                const finalImage = rawColorImage.includes("unsplash.com") ? "" : rawColorImage;
 
                 return {
                     id: `${p.id}-${color.id}`,
@@ -90,7 +91,7 @@ export function formatProductsForListing(products: any[]): FormattedProduct[] {
                     name: `${p.name} - ${color.color_name}`,
                     price: Number(p.base_price),
                     originalPrice: p.compare_at_price ? Number(p.compare_at_price) : undefined,
-                    image: colorImage || p.primary_image_url || p.image_urls?.[0] || "",
+                    image: finalImage,
                     category: p.categories?.name || undefined,
                     slug: `${p.slug}?color=${color.color_slug}`,
                     isNew: new Date(p.created_at) > thirtyDaysAgo,

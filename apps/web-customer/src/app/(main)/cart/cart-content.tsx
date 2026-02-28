@@ -26,6 +26,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
         getTotalPrice,
         setCheckoutItems,
         fetchCart,
+        validateInventory,
         isLoading,
     } = useCartStore();
     const [vendorData, setVendorData] = useState<Record<string, { name: string; slug: string; shippingCharge?: number; freeShippingThreshold?: number }>>({});
@@ -102,7 +103,9 @@ export default function CartContent({ initialItems }: CartContentProps) {
             useCartStore.setState({ items: initialItems });
             hydratedRef.current = true;
         }
-    }, [initialItems]);
+        // Also validate inventory on mount to catch any recent deletions
+        validateInventory();
+    }, [initialItems, validateInventory]);
 
     // Pagination state (Visual only)
     const [page, setPage] = useState(1);
@@ -405,7 +408,7 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                 className="relative w-20 h-28 sm:w-28 sm:h-36 md:w-32 md:h-40 shrink-0 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200/50"
                                             >
                                                     <Image
-                                                        src={item.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
+                                                        src={item.image || ""}
                                                         alt={item.name}
                                                         fill
                                                         sizes="128px"
@@ -430,6 +433,17 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                         </button>
                                                     </div>
+                                                    {!item.isAvailable && (
+                                                        <div className="mt-1.5 flex items-center gap-1.5">
+                                                            <span className="px-1.5 py-0.5 bg-red-50 text-red-600 text-[10px] font-black uppercase tracking-widest rounded-md border border-red-100 flex items-center gap-1">
+                                                                <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                                                                </svg>
+                                                                Unavailable
+                                                            </span>
+                                                            <span className="text-[10px] font-medium text-red-400">This item is no longer available</span>
+                                                        </div>
+                                                    )}
                                                     <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5">
                                                         {[
                                                             item.size && <span key="size" className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-primary/70 bg-primary/5 px-2 py-0.5 rounded-md">Size: <span className="text-gray-900">{item.size}</span></span>,
@@ -444,10 +458,11 @@ export default function CartContent({ initialItems }: CartContentProps) {
 
                                                 <div className="flex items-center justify-between mt-auto">
                                                     {/* Quantity Control */}
-                                                    <div className="flex items-center border border-gray-200 rounded-lg h-7 sm:h-8 overflow-hidden">
+                                                    <div className={`flex items-center border border-gray-200 rounded-lg h-7 sm:h-8 overflow-hidden ${!item.isAvailable ? "opacity-30 grayscale pointer-events-none" : ""}`}>
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, -1); }}
-                                                            className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            disabled={!item.isAvailable}
+                                                            className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors disabled:opacity-50"
                                                             aria-label="Decrease quantity"
                                                         >
                                                             <Minus className="w-3 h-3" />
@@ -457,7 +472,8 @@ export default function CartContent({ initialItems }: CartContentProps) {
                                                         </span>
                                                         <button 
                                                             onClick={(e) => { e.stopPropagation(); updateQuantity(item.id, 1); }}
-                                                            className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors"
+                                                            disabled={!item.isAvailable}
+                                                            className="w-7 sm:w-8 h-full flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-50 transition-colors disabled:opacity-50"
                                                             aria-label="Increase quantity"
                                                         >
                                                             <Plus className="w-3 h-3" />
