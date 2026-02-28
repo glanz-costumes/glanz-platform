@@ -80,7 +80,7 @@ export async function GET(request: NextRequest, context: RouteParams) {
                 `
                 *,
                 category:categories(id, name, slug),
-                colors:product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                colors:product_colors(id, color_name, color_slug, images:product_color_images(id, image_url, sort_order)),
                 sizes:product_sizes(id, size_name, sort_order),
                 variants:product_variants(*)
             `

@@ -186,6 +186,15 @@ export default function ProductsPage() {
         setStockManageProduct(product);
     };
 
+    const handlePrefetchProductDetail = React.useCallback(
+        (productId: string) => {
+            if (!productId) return;
+            prefetchProduct(productId);
+            router.prefetch(`/dashboard/products/${productId}`);
+        },
+        [prefetchProduct, router]
+    );
+
     const handleCloseStockModal = () => {
         setStockManageProduct(null);
     };
@@ -193,10 +202,15 @@ export default function ProductsPage() {
     const handleStockSave = async (updates: { variantId?: string; stock: number }[]) => {
         if (!stockManageProduct) return;
         const productId = stockManageProduct.id;
+        const hasVariantInventory = (stockManageProduct.variants?.length ?? 0) > 0;
+        const updatesToApply = hasVariantInventory
+            ? updates.filter((update) => Boolean(update.variantId))
+            : updates.filter((update) => !update.variantId);
+
         const applyStockUpdates = (product: Product): Product => {
             let nextProduct = { ...product };
 
-            for (const update of updates) {
+            for (const update of updatesToApply) {
                 if (update.variantId) {
                     nextProduct = {
                         ...nextProduct,
@@ -246,7 +260,7 @@ export default function ProductsPage() {
             handleCloseStockModal();
 
             await Promise.all(
-                updates.map((update) => {
+                updatesToApply.map((update) => {
                     if (update.variantId) {
                         return ProductsService.updateVariant(productId, update.variantId, {
                             stock_quantity: update.stock,
@@ -267,7 +281,16 @@ export default function ProductsPage() {
                     return {
                         ...oldData,
                         products: oldData.products.map((product: Product) =>
-                            product.id === productId ? { ...product, ...refreshedProduct } : product
+                            product.id === productId
+                                ? {
+                                      ...product,
+                                      total_stock: refreshedProduct.total_stock,
+                                      track_inventory: refreshedProduct.track_inventory,
+                                      low_stock_threshold: refreshedProduct.low_stock_threshold,
+                                      variants: refreshedProduct.variants,
+                                      updated_at: refreshedProduct.updated_at,
+                                  }
+                                : product
                         ),
                     };
                 });
@@ -340,33 +363,24 @@ export default function ProductsPage() {
     const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
 
     return (
-        <div className="space-y-6 pb-8">
+        <div className="space-y-5 pb-8">
             {/* Page Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <h1 className="text-2xl md:text-[40px] md:leading-[1.1] font-semibold" style={{ color: "var(--admin-text)" }}>
                         Products
                     </h1>
                     <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
                         Manage your catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
-                        {selectedProducts.size} selected
-                    </span>
-                    <Button
-                        asChild
-                        className="h-9"
-                        style={{ background: "var(--admin-secondary)", color: "#fff" }}
-                    >
-                        <Link href="/dashboard/products/new">Add product</Link>
-                    </Button>
-                </div>
             </div>
 
             {/* Main Content Card */}
-            <Card className="overflow-visible">
+            <Card
+                className="overflow-hidden rounded-2xl"
+                style={{ borderColor: "var(--admin-border)", boxShadow: "var(--admin-shadow-sm)" }}
+            >
                 {/* Toolbar */}
                 <ProductsToolbar
                     search={search}
@@ -410,6 +424,7 @@ export default function ProductsPage() {
                                 onSelectProduct={handleSelectProduct}
                                 onSelectAll={handleSelectAll}
                                 onEdit={(id) => router.push(`/dashboard/products/${id}`)}
+                                onPrefetchDetail={handlePrefetchProductDetail}
                                 onDelete={(id) => {
                                     if (!deletingProduct) {
                                         setDeleteConfirmId(id);
@@ -431,6 +446,7 @@ export default function ProductsPage() {
                                     product={product}
                                     formatCurrency={formatCurrency}
                                     onEdit={() => router.push(`/dashboard/products/${product.id}`)}
+                                    onPrefetchDetail={() => handlePrefetchProductDetail(product.id)}
                                     onDelete={() => {
                                         if (!deletingProduct) {
                                             setDeleteConfirmId(product.id);
@@ -506,6 +522,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
     product,
     formatCurrency,
     onEdit,
+    onPrefetchDetail,
     onDelete,
     onStatusToggle,
     onStockManage,
@@ -513,6 +530,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
     product: Product;
     formatCurrency: (n: number) => string;
     onEdit: () => void;
+    onPrefetchDetail: () => void;
     onDelete: () => void;
     onStatusToggle: () => void;
     onStockManage: () => void;
@@ -521,8 +539,8 @@ const ProductGridCard = React.memo(function ProductGridCard({
         (sum, variant) => sum + (variant.stock_quantity || 0),
         0
     );
-    const usesVariantInventory = product.listing_mode === "split_by_color" && (product.variants?.length ?? 0) > 0;
-    const effectiveStock = usesVariantInventory
+    const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+    const effectiveStock = hasVariantInventory
         ? variantStock
         : (product.total_stock || 0);
 
@@ -575,8 +593,12 @@ const ProductGridCard = React.memo(function ProductGridCard({
             <div className="p-4">
                 <Link
                     href={`/dashboard/products/${product.id}`}
+                    prefetch
                     className="font-medium text-sm mb-1 truncate hover:underline block"
                     style={{ color: "var(--admin-text)" }}
+                    onMouseEnter={onPrefetchDetail}
+                    onFocus={onPrefetchDetail}
+                    onTouchStart={onPrefetchDetail}
                 >
                     {product.name}
                 </Link>
@@ -607,6 +629,9 @@ const ProductGridCard = React.memo(function ProductGridCard({
                 <div className="flex items-center gap-2">
                     <button
                         onClick={onEdit}
+                        onMouseEnter={onPrefetchDetail}
+                        onFocus={onPrefetchDetail}
+                        onTouchStart={onPrefetchDetail}
                         className="flex-1 px-3 py-1.5 text-xs font-medium text-white rounded transition-colors hover:opacity-90"
                         style={{ background: "var(--admin-secondary)" }}
                     >

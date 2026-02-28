@@ -19,7 +19,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     React.useEffect(() => {
         if (!isLoading && !isVendor) {
-            router.push("/login");
+            router.replace("/login");
         }
     }, [isLoading, isVendor, router]);
 
