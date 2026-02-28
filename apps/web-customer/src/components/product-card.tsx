@@ -58,6 +58,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
     const [imgError, setImgError] = useState(false);
     const [isImgLoading, setIsImgLoading] = useState(true);
     const isOutOfStock = product.inStock === false;
+    const isUnavailable = product.isActive === false;
 
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
@@ -89,6 +90,11 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
             return;
         }
 
+        if (isUnavailable) {
+            toast.error("This product is no longer available");
+            return;
+        }
+
         // Single variant - add directly to cart
         const variant = product.singleVariant;
         const variantLabel = `${variant.color || "Default"}${variant.size && variant.size !== "One Size" ? ` / ${variant.size}` : ""}`;
@@ -107,7 +113,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
             quantity: 1,
             slug: product.slug,
             stock: variant.stock,
-            isAvailable: product.isActive !== false,
+            isAvailable: !isUnavailable,
         });
 
         if (success) {
@@ -183,9 +189,14 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                             New
                         </span>
                     )}
-                    {isOutOfStock && (
+                    {isOutOfStock && !isUnavailable && (
                         <span className="px-1.5 py-0.5 bg-gray-500 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
                             Out of Stock
+                        </span>
+                    )}
+                    {isUnavailable && (
+                        <span className="px-1.5 py-0.5 bg-red-600 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Unavailable
                         </span>
                     )}
                 </div>
@@ -223,7 +234,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                     href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
                     className="block w-full group/title"
                 >
-                    <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight">
+                    <h3 className={`text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight ${isUnavailable ? "opacity-40" : ""}`}>
                         {product.name}
                         {product.colorName ? ` - ${product.colorName}` : ""}
                     </h3>

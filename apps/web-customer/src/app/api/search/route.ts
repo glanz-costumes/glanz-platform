@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
         id: c.id,
         name: c.name,
         slug: c.slug,
-        image: c.image_url || "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=400",
+        image: (c.image_url?.includes("unsplash.com") ? "" : c.image_url) || "",
     }));
 
     return NextResponse.json({ products, categories });

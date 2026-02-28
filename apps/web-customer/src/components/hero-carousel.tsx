@@ -26,7 +26,7 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
             : [
                   {
                       id: "default-1",
-                      image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop",
+                      image: "",
                       title: "Welcome to Glanz Costumes",
                       subtitle: "Discover our exclusive collection",
                   },

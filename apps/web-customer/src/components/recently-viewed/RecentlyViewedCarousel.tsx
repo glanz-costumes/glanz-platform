@@ -16,20 +16,60 @@ export function RecentlyViewedCarousel({ excludeSlug }: { excludeSlug?: string }
     });
 
     useEffect(() => {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
+        const loadAndValidate = async () => {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (!stored) {
+                    setIsLoading(false);
+                    return;
+                }
+
                 let recentlyViewed: Product[] = JSON.parse(stored);
+                // Basic cleanup
+                recentlyViewed = recentlyViewed.filter(p => p.image && !p.image.includes("unsplash.com"));
+
                 if (excludeSlug) {
                     recentlyViewed = recentlyViewed.filter((p) => p.slug !== excludeSlug);
                 }
+
+                if (recentlyViewed.length === 0) {
+                    setProducts([]);
+                    setIsLoading(false);
+                    return;
+                }
+
+                // Initial set for quick display
                 setProducts(recentlyViewed);
+
+                // Background validation
+                const productIds = recentlyViewed.map(p => String(p.productId || p.id));
+                const response = await fetch("/api/products/validate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ids: productIds }),
+                });
+
+                if (response.ok) {
+                    const { products: validationMap } = await response.json();
+                    const validatedProducts = recentlyViewed.filter(p => {
+                        const validation = validationMap[String(p.productId || p.id)];
+                        return validation?.isValid;
+                    });
+
+                    // Only update if something was removed
+                    if (validatedProducts.length !== recentlyViewed.length) {
+                        setProducts(validatedProducts);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(validatedProducts));
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to load and validate recently viewed products:", error);
+            } finally {
+                setIsLoading(false);
             }
-        } catch (error) {
-            console.error("Failed to load recently viewed products:", error);
-        } finally {
-            setIsLoading(false);
-        }
+        };
+
+        loadAndValidate();
     }, [excludeSlug]);
 
     if (isLoading) {
@@ -76,7 +116,7 @@ export function RecentlyViewedCarousel({ excludeSlug }: { excludeSlug?: string }
                 {/* Scroll Container */}
                 <div
                     ref={scrollContainerRef}
-                    className="flex overflow-x-auto pb-2 md:pb-3 scrollbar-hide gap-4 md:gap-6 snap-x snap-mandatory scroll-smooth"
+                    className="flex overflow-x-auto pb-2 md:pb-3 scrollbar-hide hide-scrollbar gap-4 md:gap-6 snap-x snap-mandatory scroll-smooth"
                 >
                     {products.map((product) => (
                         <div key={product.id} className="w-[160px] md:w-[220px] shrink-0 snap-start">

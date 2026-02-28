@@ -47,10 +47,16 @@ export async function generateMetadata({ params }: ProductDetailProps): Promise<
                 ? product.description.slice(0, 160)
                 : `Shop ${product.name} at Glanz Costumes. Premium quality costumes and accessories.`);
 
+        // Extract first color image if available
+        const colorImage = (product as any).product_colors?.length > 0
+            ? (product as any).product_colors.flatMap((c: any) => c.product_color_images || [])
+                .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url
+            : null;
+
         const productImage =
-            product.primary_image_url ||
-            (product.image_urls && product.image_urls[0]) ||
-            "";
+            [product.primary_image_url, (product.image_urls && product.image_urls?.[0]), colorImage]
+                .filter(Boolean)
+                .find((img: string) => !img.includes("unsplash.com")) || "";
 
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glanzcostumes.com";
         const productUrl = `${siteUrl}/products/${slug}`;
@@ -134,7 +140,7 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
             try {
                 return await supabase
                     .from("products")
-                    .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug)")
+                    .select("id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, total_stock, created_at, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order))")
                     .eq("vendor_id", product.vendor_id)
                     .eq("is_active", true)
                     .eq("is_deleted", false)
@@ -207,16 +213,22 @@ export default async function ProductDetailsPage({ params }: ProductDetailProps)
         }
     }
 
-    // Combine images: Primary image first, then image_urls
-    const allImages = [...(product.primary_image_url ? [product.primary_image_url] : []), ...(product.image_urls || [])];
+    // Combine images: Primary image first, then color images, then other image_urls
+    const colorImages = (product as any).product_colors?.flatMap((c: any) => 
+        (c.product_color_images || []).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
+            .map((img: any) => img.image_url)
+    ) || [];
 
-    // Ensure unique images and filter empty strings
-    const uniqueImages = Array.from(new Set(allImages)).filter(Boolean);
+    const allImages = [
+        ...(product.primary_image_url ? [product.primary_image_url] : []), 
+        ...colorImages,
+        ...(product.image_urls || [])
+    ];
 
-    // If no images, use fallback
-    if (uniqueImages.length === 0) {
-        uniqueImages.push("https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop");
-    }
+    // Ensure unique images and filter empty strings/unsplash
+    const uniqueImages = Array.from(new Set(allImages))
+        .filter(Boolean)
+        .filter((img: string) => !img.includes("unsplash.com"));
 
     // Update product with combined images for the UI
     const productWithImages = {

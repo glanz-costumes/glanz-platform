@@ -39,7 +39,7 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
             : [
                   {
                       id: "default-1",
-                      image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop",
+                      image: "",
                       title: "Premium Costumes",
                       subtitle: "Starting from ₹999",
                       ctaText: "Shop now",
