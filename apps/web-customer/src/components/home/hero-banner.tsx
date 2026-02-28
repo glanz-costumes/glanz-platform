@@ -117,14 +117,15 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                                     aria-hidden="true"
                                                 />
                                         ) : banner.image || banner.mobileImage ? (
-                                            <Image
+                                             <Image
                                                 src={banner.mobileImage || banner.image || ""}
                                                 alt={banner.title || "Glanz Costumes Banner"}
                                                 fill
                                                 className="object-cover"
                                                 priority={index === 0}
+                                                {...(index === 0 ? { fetchPriority: "high" } : {})}
                                                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1200px"
-                                                quality={90}
+                                                quality={75}
                                             />
                                         ) : (
                                             <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black" />
@@ -144,9 +145,9 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                             <div className="p-6 w-full flex justify-between items-end">
                                 <div className="flex-1">
                                     {currentBanner.title && (
-                                        <h1 className="text-white font-black text-2xl leading-tight mb-4 drop-shadow-lg font-playfair-custom tracking-tight">
+                                        <h2 className="text-white font-black text-2xl leading-tight mb-4 drop-shadow-lg font-playfair-custom tracking-tight">
                                             {currentBanner.title}
-                                        </h1>
+                                        </h2>
                                     )}
                                     {currentBanner.ctaText && (
                                         <div className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.15em] shadow-xl active:scale-95 transition-all pointer-events-auto">
@@ -199,14 +200,15 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
                                         playsInline
                                     />
                                 ) : banner.image ? (
-                                    <Image
+                                     <Image
                                         src={banner.image}
                                         alt={banner.title || "Glanz Costumes Banner"}
                                         fill
                                         className="object-cover"
                                         priority={index === 0}
+                                        {...(index === 0 ? { fetchPriority: "high" } : {})}
                                         sizes="100vw"
-                                        quality={95}
+                                        quality={75}
                                     />
                                 ) : (
                                     <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-black" />
@@ -232,9 +234,9 @@ export function HeroBanner({ banners = [] }: HeroBannerProps) {
  
                             <div className="space-y-6">
                                 {currentBanner.title && (
-                                    <h1 className="text-4xl lg:text-4xl xl:text-5xl font-black leading-[1.05] text-white drop-shadow-2xl font-playfair-custom tracking-tight">
+                                    <h2 className="text-4xl lg:text-4xl xl:text-5xl font-black leading-[1.05] text-white drop-shadow-2xl font-playfair-custom tracking-tight">
                                         {currentBanner.title}
-                                    </h1>
+                                    </h2>
                                 )}
  
                                 {currentBanner.subtitle && (

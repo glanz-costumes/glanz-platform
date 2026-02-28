@@ -126,9 +126,9 @@ export default async function Home() {
                                 <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
                                 <span className="text-primary text-[10px] font-black tracking-[0.2em] uppercase">Premium Concierge</span>
                             </div>
-                            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-playfair-custom text-gray-900 mb-6 leading-tight tracking-tight">
+                            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-playfair-custom text-gray-900 mb-6 leading-tight tracking-tight">
                                 Planning a <span className="text-primary italic">Large Event?</span>
-                            </h2>
+                            </h1>
                             <p className="text-gray-600 text-base sm:text-lg mb-10 leading-relaxed font-medium max-w-xl mx-auto lg:mx-0">
                                 From corporate galas to grand school productions, our dedicated bulk order team ensures your event is dressed to perfection with exclusive pricing and personalized styling.
                             </p>
