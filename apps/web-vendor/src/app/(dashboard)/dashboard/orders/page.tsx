@@ -255,28 +255,7 @@ export default function OrdersPage() {
     return (
         <TooltipProvider>
             <div className="space-y-6 pb-8">
-            <Card className="overflow-hidden" style={{ borderColor: "var(--admin-border)" }}>
-                <CardContent className="p-5 md:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                                Orders
-                            </h1>
-                            <p className="text-sm mt-0.5 text-muted-foreground">
-                                View and manage customer orders
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-warning-light)", color: "var(--admin-warning-dark)" }}>
-                                {stats.pending} pending
-                            </span>
-                            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-success-light)", color: "var(--admin-success-dark)" }}>
-                                {formatCurrency(stats.revenueAfterCommission)} net
-                            </span>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Orders</h1>
 
             {/* Stats row */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">

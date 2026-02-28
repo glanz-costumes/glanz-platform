@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Product } from "@/stores/use-products-store";
 import {
     Table,
@@ -29,6 +28,7 @@ interface ProductsTableProps {
     onSelectProduct: (id: string) => void;
     onSelectAll: (selected: boolean) => void;
     onEdit: (id: string) => void;
+    onPrefetchDetail: (id: string) => void;
     onDelete: (id: string) => void;
     onStatusToggle: (product: Product) => void;
     onStockManage: (product: Product) => void;
@@ -43,6 +43,7 @@ export const ProductsTable = React.memo(function ProductsTable({
     onSelectProduct,
     onSelectAll,
     onEdit,
+    onPrefetchDetail,
     onDelete,
     onStatusToggle,
     onStockManage,
@@ -50,7 +51,6 @@ export const ProductsTable = React.memo(function ProductsTable({
     formatDate,
     updatingProductId,
 }: ProductsTableProps) {
-    const router = useRouter();
     const allSelected = products.length > 0 && products.every((p) => selectedProducts.has(p.id));
     const someSelected = products.some((p) => selectedProducts.has(p.id));
 
@@ -74,7 +74,7 @@ export const ProductsTable = React.memo(function ProductsTable({
                     <TableHead>Inventory</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Updated</TableHead>
-                    <TableHead className="w-12"></TableHead>
+                    <TableHead className="w-[150px]"></TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -83,8 +83,8 @@ export const ProductsTable = React.memo(function ProductsTable({
                             (sum, variant) => sum + (variant.stock_quantity || 0),
                             0
                         );
-                        const usesVariantInventory = product.listing_mode === "split_by_color" && (product.variants?.length ?? 0) > 0;
-                        const effectiveStock = usesVariantInventory
+                        const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+                        const effectiveStock = hasVariantInventory
                             ? variantStock
                             : (product.total_stock || 0);
                         const isSelected = selectedProducts.has(product.id);
@@ -112,9 +112,9 @@ export const ProductsTable = React.memo(function ProductsTable({
 
                                 {/* Product */}
                                 <TableCell>
-                                    <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex items-center gap-3 min-w-0 py-1">
                                         {/* Thumbnail with fallback */}
-                                        <div className="relative w-12 h-16 rounded-md overflow-hidden flex-shrink-0 bg-muted border">
+                                        <div className="relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-muted border">
                                             {(() => {
                                                 const thumb = product.primary_image_url || 
                                                             product.colors?.[0]?.images?.[0]?.image_url || 
@@ -144,8 +144,12 @@ export const ProductsTable = React.memo(function ProductsTable({
                                         <div className="min-w-0 flex-1">
                                             <Link
                                                 href={`/dashboard/products/${product.id}`}
+                                                prefetch
                                                 className="font-medium text-sm truncate hover:underline block"
                                                 onClick={(e) => e.stopPropagation()}
+                                                onMouseEnter={() => onPrefetchDetail(product.id)}
+                                                onFocus={() => onPrefetchDetail(product.id)}
+                                                onTouchStart={() => onPrefetchDetail(product.id)}
                                             >
                                                 {product.name}
                                             </Link>
@@ -163,7 +167,14 @@ export const ProductsTable = React.memo(function ProductsTable({
                                 {/* Listing & Status */}
                                 <TableCell>
                                     <div className="space-y-1">
-                                        <Badge variant={product.is_active ? "default" : "secondary"} className="h-5 text-[10px]">
+                                        <Badge
+                                            className="h-6 px-2.5 text-[11px] font-medium rounded-full"
+                                            style={{
+                                                background: product.is_active ? "#18181b" : "var(--admin-bg)",
+                                                color: product.is_active ? "#fff" : "var(--admin-text-muted)",
+                                                borderColor: "transparent",
+                                            }}
+                                        >
                                             {product.is_active ? "Active" : "Draft"}
                                         </Badge>
                                         <div className="text-[10px] font-medium text-muted-foreground capitalize">
@@ -215,15 +226,18 @@ export const ProductsTable = React.memo(function ProductsTable({
                                 <TableCell>
                                     <div className="flex items-center justify-end gap-1">
                                         <button
-                                            className="px-2.5 py-1 text-xs rounded-md border transition-colors hover:bg-accent"
+                                            className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
                                             style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                            onMouseEnter={() => onPrefetchDetail(product.id)}
+                                            onFocus={() => onPrefetchDetail(product.id)}
+                                            onTouchStart={() => onPrefetchDetail(product.id)}
                                             onClick={() => onEdit(product.id)}
                                         >
                                             Edit
                                         </button>
                                         {product.track_inventory === true && (
                                             <button
-                                                className="px-2.5 py-1 text-xs rounded-md border transition-colors hover:bg-accent"
+                                                className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
                                                 style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
                                                 onClick={() => onStockManage(product)}
                                             >

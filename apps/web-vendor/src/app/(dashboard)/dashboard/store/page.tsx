@@ -383,23 +383,25 @@ export default function MyStorePage() {
 
             {/* Tabs */}
             <div className="sticky top-0 z-10 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-bg-card)] p-1.5 overflow-x-auto">
-                {tabs.map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors whitespace-nowrap ${
-                                activeTab === tab.id
-                                    ? "bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]"
-                                    : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
-                            }`}
-                        >
-                            <Icon className="w-4 h-4" />
-                            {tab.label}
-                        </button>
-                    );
-                })}
+                <div className="flex items-center gap-1.5 min-w-max">
+                    {tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        return (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors whitespace-nowrap ${
+                                    activeTab === tab.id
+                                        ? "bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]"
+                                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                                }`}
+                            >
+                                <Icon className="w-4 h-4" />
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
             <div className="grid gap-6">

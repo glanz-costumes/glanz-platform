@@ -110,7 +110,7 @@ export default function NewProductPage() {
 
   // Variants
   const [variants, setVariants] = React.useState<VariantForm[]>([]);
-  const [hasVariants, setHasVariants] = React.useState(false);
+  const [hasVariants, setHasVariants] = React.useState(true);
   const [variantColorsInput, setVariantColorsInput] = React.useState("");
   const [variantSizesInput, setVariantSizesInput] = React.useState("");
   const [baseStock, setBaseStock] = React.useState("0");
@@ -145,19 +145,80 @@ export default function NewProductPage() {
       toast.error("Please select at least one age group");
       return false;
     }
+
+    const validColors = colors
+      .map((c) => c.name.trim())
+      .filter(Boolean);
+    const validSizes = definedSizes
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (validColors.length === 0 && validSizes.length === 0) {
+      toast.error("Please define at least one product color or one product size");
+      return false;
+    }
+
+    if (!hasVariants || variants.length === 0) {
+      toast.error("At least one product variant is mandatory");
+      return false;
+    }
+
+    const normalizedVariants = variants.filter(
+      (v) =>
+        (v.color || "").trim() !== "" ||
+        (v.size || "").trim() !== "" ||
+        (v.material || "").trim() !== "" ||
+        (v.style || "").trim() !== "",
+    );
+
+    if (normalizedVariants.length === 0) {
+      toast.error("At least one non-empty variant is required");
+      return false;
+    }
+
+    const matrixColors = validColors.length > 0 ? validColors : [""];
+    const matrixSizes = validSizes.length > 0 ? validSizes : [""];
+    const requiredMatrixCount = matrixColors.length * matrixSizes.length;
+
+    if (requiredMatrixCount >= 2) {
+      const variantKeys = new Set(
+        normalizedVariants.map(
+          (v) =>
+            `${(v.color || "").trim().toLowerCase()}|${(v.size || "")
+              .trim()
+              .toLowerCase()}`,
+        ),
+      );
+
+      for (const color of matrixColors) {
+        for (const size of matrixSizes) {
+          const key = `${color.trim().toLowerCase()}|${size.trim().toLowerCase()}`;
+          if (!variantKeys.has(key)) {
+            toast.error(
+              "Variant matrix is required for multiple combinations. Please use Generate Matrix.",
+            );
+            return false;
+          }
+        }
+      }
+    }
+
     return true;
   };
 
   const validateVariants = (): boolean => {
-    if (!hasVariants || variants.length === 0) return true;
+    if (!hasVariants || variants.length === 0) {
+      toast.error("At least one product variant is mandatory");
+      return false;
+    }
 
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i];
       const variantNum = i + 1;
 
-      if (!v.size && !v.color && !v.material && !v.style) {
+      if (!v.size && !v.color) {
         toast.error(
-          `Variant ${variantNum}: At least one of Size, Color, Material, or Style is required`,
+          `Variant ${variantNum}: At least one of Size or Color is required`,
         );
         return false;
       }
@@ -820,13 +881,12 @@ export default function NewProductPage() {
                   <label className="inline-flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={hasVariants}
-                      onCheckedChange={(checked) => {
-                        const value = checked === true;
-                        setHasVariants(value);
-                        if (value && variants.length === 0) addVariant();
+                      disabled
+                      onCheckedChange={() => {
+                        setHasVariants(true);
                       }}
                     />
-                    <span>This product has variants</span>
+                    <span>Variants are mandatory</span>
                   </label>
                 }
               >

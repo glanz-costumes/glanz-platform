@@ -29,18 +29,18 @@ export function StockManagementModal({
     onSave,
     updating,
 }: StockManagementModalProps) {
-    const usesVariantInventory = product.listing_mode === "split_by_color" && (product.variants?.length ?? 0) > 0;
+    const hasVariantInventory = (product.variants?.length ?? 0) > 0;
 
     const getInitialStocks = React.useCallback(() => {
         return (
-            usesVariantInventory
+            hasVariantInventory
                 ? (product.variants?.reduce((acc, variant) => {
                       acc[variant.id] = variant.stock_quantity || 0;
                       return acc;
                   }, {} as Record<string, number>) || { base: product.total_stock || 0 })
                 : { base: product.total_stock || 0 }
         );
-    }, [product, usesVariantInventory]);
+    }, [product, hasVariantInventory]);
 
     // Local state to track changes for all variants
     const [stocks, setStocks] = React.useState<Record<string, number>>(getInitialStocks);
@@ -96,7 +96,7 @@ export function StockManagementModal({
         );
     }
 
-    const hasVariants = usesVariantInventory;
+    const hasVariants = hasVariantInventory;
 
     return (
         <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
@@ -109,15 +109,22 @@ export function StockManagementModal({
                 <div className={cn("space-y-4 py-2", hasVariants && "overflow-y-auto pr-2")}>
                     {hasVariants ? (
                         <div className="space-y-3">
-                            {product.variants!.map((variant) => (
+                            {product.variants!.map((variant, index) => {
+                                const variantTitle =
+                                    variant.name?.trim() ||
+                                    [variant.color, variant.size].filter(Boolean).join(" / ") ||
+                                    variant.sku ||
+                                    `Variant ${index + 1}`;
+
+                                return (
                                 <div key={variant.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card">
                                     <div className="min-w-0 flex-1">
                                         <div className="text-sm font-semibold truncate">
-                                            {variant.name || `Variant ${variant.sku || ""}`}
+                                            {variantTitle}
                                         </div>
                                         <div className="text-[10px] uppercase font-bold text-muted-foreground flex gap-2">
-                                            {variant.color && <span>{variant.color}</span>}
-                                            {variant.size && <span>{variant.size}</span>}
+                                            {variant.color && <span>Color: {variant.color}</span>}
+                                            {variant.size && <span>Size: {variant.size}</span>}
                                             {variant.sku && <span>SKU: {variant.sku}</span>}
                                         </div>
                                     </div>
@@ -150,7 +157,8 @@ export function StockManagementModal({
                                         </Button>
                                     </div>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="space-y-4 py-4">
