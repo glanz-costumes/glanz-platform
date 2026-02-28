@@ -110,7 +110,10 @@ export function useDashboardQuery() {
             };
         },
         enabled: !!vendorId,
-        staleTime: 30 * 1000, // 30 seconds (dashboard updates frequently)
+        staleTime: 2 * 60 * 1000,
         gcTime: 5 * 60 * 1000, // 5 minutes
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchOnMount: false,
     });
 }

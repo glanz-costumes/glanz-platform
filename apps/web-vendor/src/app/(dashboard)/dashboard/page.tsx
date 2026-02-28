@@ -215,15 +215,46 @@ export default function DashboardPage() {
 
     return (
         <div className="space-y-8">
-            {/* Page header: greeting + short description */}
-            <header className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    {getGreeting()}, {displayName}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                    Here's what's happening with your store today.
-                </p>
-            </header>
+            <Card className="overflow-hidden border" style={{ borderColor: "var(--admin-border)" }}>
+                <CardContent className="p-5 md:p-6">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div className="space-y-1">
+                            <h1 className="text-2xl font-semibold tracking-tight">
+                                {getGreeting()}, {displayName}
+                            </h1>
+                            <p className="text-sm text-muted-foreground">
+                                Here's what's happening with your store today.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
+                                    {stats.activeProducts} active products
+                                </span>
+                                <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-warning-light)", color: "var(--admin-warning-dark)" }}>
+                                    {stats.pendingOrders} pending orders
+                                </span>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button asChild variant="outline" className="h-9">
+                                <Link href="/dashboard/products/new" prefetch>
+                                    <Package className="w-4 h-4 mr-1.5" />
+                                    Add product
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                className="h-9"
+                                style={{ background: "var(--admin-secondary)", color: "#fff" }}
+                            >
+                                <Link href="/dashboard/orders/create" prefetch>
+                                    <Plus className="w-4 h-4 mr-1.5" />
+                                    Create order
+                                </Link>
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* Primary stats: at a glance */}
             <section aria-labelledby="stats-overview">
@@ -385,7 +416,7 @@ export default function DashboardPage() {
 
                 {/* Quick actions */}
                 <div className="lg:col-span-2">
-                    <Card className="h-full">
+                    <Card className="h-full lg:sticky lg:top-6">
                         <CardHeader>
                             <CardTitle>Quick actions</CardTitle>
                         </CardHeader>
@@ -401,7 +432,10 @@ export default function DashboardPage() {
                                         <span className="p-2 rounded-lg bg-white/20 mr-3">
                                             <Plus className="w-5 h-5" />
                                         </span>
-                                        <span className="text-left">Create order</span>
+                                        <span className="text-left">
+                                            <span className="block font-medium">Create order</span>
+                                            <span className="block text-xs opacity-90">Fast checkout entry</span>
+                                        </span>
                                     </Link>
                                 </Button>
 
@@ -419,7 +453,10 @@ export default function DashboardPage() {
                                         >
                                             <Package className="w-5 h-5" style={{ color: "var(--admin-secondary)" }} />
                                         </span>
-                                        <span className="font-medium">Add product</span>
+                                        <span className="text-left">
+                                            <span className="block font-medium">Add product</span>
+                                            <span className="block text-xs text-muted-foreground">List a new item quickly</span>
+                                        </span>
                                     </Link>
                                 </Button>
 
@@ -428,7 +465,10 @@ export default function DashboardPage() {
                                         <span className="p-2 rounded-lg bg-muted mr-3">
                                             <ShoppingCart className="w-5 h-5 text-muted-foreground" />
                                         </span>
-                                        <span className="font-medium">Manage orders</span>
+                                        <span className="text-left">
+                                            <span className="block font-medium">Manage orders</span>
+                                            <span className="block text-xs text-muted-foreground">Track status and fulfillment</span>
+                                        </span>
                                     </Link>
                                 </Button>
 

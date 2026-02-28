@@ -15,7 +15,8 @@ function makeQueryClient() {
             queries: {
                 staleTime: 2 * 60 * 1000, // 2 min – instant back/forward and pagination
                 gcTime: 10 * 60 * 1000, // 10 min
-                retry: 1,
+                // Avoid retry storms on unstable/blocked networks
+                retry: 0,
                 refetchOnWindowFocus: false,
                 refetchOnMount: false,
                 refetchOnReconnect: false,

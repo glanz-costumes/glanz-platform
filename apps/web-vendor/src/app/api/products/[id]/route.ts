@@ -189,6 +189,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             theme,
             tags,
             track_inventory,
+            total_stock,
             low_stock_threshold,
             is_active,
             is_featured,
@@ -237,6 +238,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         if (theme !== undefined) updates.theme = theme || [];
         if (tags !== undefined) updates.tags = tags || [];
         if (track_inventory !== undefined) updates.track_inventory = track_inventory;
+        if (total_stock !== undefined) updates.total_stock = Math.max(0, Number(total_stock) || 0);
         if (low_stock_threshold !== undefined) updates.low_stock_threshold = low_stock_threshold || 5;
         if (is_active !== undefined) updates.is_active = is_active;
         if (is_featured !== undefined) updates.is_featured = is_featured;
