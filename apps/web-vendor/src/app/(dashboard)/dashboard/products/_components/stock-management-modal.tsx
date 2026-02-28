@@ -29,11 +29,25 @@ export function StockManagementModal({
     onSave,
     updating,
 }: StockManagementModalProps) {
+    const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+
+    const getInitialStocks = React.useCallback(() => {
+        return (
+            hasVariantInventory
+                ? (product.variants?.reduce((acc, variant) => {
+                      acc[variant.id] = variant.stock_quantity || 0;
+                      return acc;
+                  }, {} as Record<string, number>) || { base: product.total_stock || 0 })
+                : { base: product.total_stock || 0 }
+        );
+    }, [product, hasVariantInventory]);
+
     // Local state to track changes for all variants
-    const [stocks, setStocks] = React.useState<Record<string, number>>(
-        product.variants?.reduce((acc, v) => ({ ...acc, [v.id]: v.stock_quantity || 0 }), {}) || 
-        { ["base"]: product.total_stock || 0 }
-    );
+    const [stocks, setStocks] = React.useState<Record<string, number>>(getInitialStocks);
+
+    React.useEffect(() => {
+        setStocks(getInitialStocks());
+    }, [getInitialStocks]);
 
     const handleUpdateStock = (id: string, value: number) => {
         setStocks(prev => ({
@@ -82,7 +96,7 @@ export function StockManagementModal({
         );
     }
 
-    const hasVariants = product.variants && product.variants.length > 0;
+    const hasVariants = hasVariantInventory;
 
     return (
         <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
@@ -95,15 +109,22 @@ export function StockManagementModal({
                 <div className={cn("space-y-4 py-2", hasVariants && "overflow-y-auto pr-2")}>
                     {hasVariants ? (
                         <div className="space-y-3">
-                            {product.variants!.map((variant) => (
+                            {product.variants!.map((variant, index) => {
+                                const variantTitle =
+                                    variant.name?.trim() ||
+                                    [variant.color, variant.size].filter(Boolean).join(" / ") ||
+                                    variant.sku ||
+                                    `Variant ${index + 1}`;
+
+                                return (
                                 <div key={variant.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card">
                                     <div className="min-w-0 flex-1">
                                         <div className="text-sm font-semibold truncate">
-                                            {variant.name || `Variant ${variant.sku || ""}`}
+                                            {variantTitle}
                                         </div>
                                         <div className="text-[10px] uppercase font-bold text-muted-foreground flex gap-2">
-                                            {variant.color && <span>{variant.color}</span>}
-                                            {variant.size && <span>{variant.size}</span>}
+                                            {variant.color && <span>Color: {variant.color}</span>}
+                                            {variant.size && <span>Size: {variant.size}</span>}
                                             {variant.sku && <span>SKU: {variant.sku}</span>}
                                         </div>
                                     </div>
@@ -121,7 +142,7 @@ export function StockManagementModal({
                                         <Input
                                             type="number"
                                             className="w-16 h-8 text-center text-sm font-bold p-1"
-                                            value={stocks[variant.id]}
+                                            value={stocks[variant.id] ?? 0}
                                             onChange={(e) => handleUpdateStock(variant.id, parseInt(e.target.value) || 0)}
                                             disabled={updating}
                                         />
@@ -136,7 +157,8 @@ export function StockManagementModal({
                                         </Button>
                                     </div>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="space-y-4 py-4">
@@ -153,7 +175,7 @@ export function StockManagementModal({
                                 </Button>
                                 <Input
                                     type="number"
-                                    value={stocks["base"]}
+                                    value={stocks["base"] ?? 0}
                                     onChange={(e) => handleUpdateStock("base", parseInt(e.target.value) || 0)}
                                     className="w-24 text-center text-2xl font-bold h-12"
                                     disabled={updating}
@@ -185,7 +207,7 @@ export function StockManagementModal({
                     )}
                 </div>
 
-                <DialogFooter className="mt-4 gap-2 sm:gap-0">
+                <DialogFooter className="mt-4 gap-2 sm:gap-2 sm:justify-end">
                     <Button variant="outline" onClick={onClose} disabled={updating}>
                         Cancel
                     </Button>

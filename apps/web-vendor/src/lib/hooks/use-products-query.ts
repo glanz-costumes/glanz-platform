@@ -43,9 +43,11 @@ export function useProductsQuery(filters: ProductFilters = {}) {
             });
         },
         enabled: !!vendorId,
-        staleTime: 0, // Fresh data on every mount/navigation
+        staleTime: 2 * 60 * 1000, // Keep list stable for 2 minutes to prevent over-fetching
         gcTime: 5 * 60 * 1000,
-        refetchOnWindowFocus: true, // Refetch when coming back to the tab
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchOnMount: false,
         placeholderData: (previousData) => previousData,
     });
 }
@@ -92,9 +94,11 @@ export function useProductQuery(productId: string) {
             return await ProductsService.getProduct(productId);
         },
         enabled: !!vendorId && !!productId,
-        staleTime: 0,
+        staleTime: 2 * 60 * 1000,
         gcTime: 5 * 60 * 1000,
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchOnMount: false,
     });
 }
 

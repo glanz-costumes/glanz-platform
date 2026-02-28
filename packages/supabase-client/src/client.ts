@@ -32,7 +32,10 @@ type NextCookies = {
  * Get Supabase URL from environment variables
  */
 function getSupabaseUrl(): string {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://dekelkpmdmskcewkwmqb.supabase.co";
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!url) {
+        throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL environment variable");
+    }
     return url;
 }
 
@@ -40,10 +43,10 @@ function getSupabaseUrl(): string {
  * Get Supabase anon key from environment variables
  */
 function getSupabaseAnonKey(): string {
-    const key =
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRla2Vsa3BtZG1za2Nld2t3bXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjcwMjAzMjYsImV4cCI6MjA4MjU5NjMyNn0.xskf2l6wZaMiPB_TmiTb8vSJ9KSBdxO0oERZ43w9rPw";
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+    if (!key) {
+        throw new Error("Missing NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY) environment variable");
+    }
     return key;
 }
 

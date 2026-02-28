@@ -161,6 +161,7 @@ export async function POST(request: NextRequest) {
             theme,
             tags,
             track_inventory,
+            total_stock,
             low_stock_threshold,
             is_active,
             meta_title,
@@ -191,8 +192,11 @@ export async function POST(request: NextRequest) {
             existingSlugs?.map((p) => p.slug) || []
         );
 
-        // Calculate total stock from variants if provided
-        const totalStock = calculateTotalStock(variants);
+        // Calculate total stock from variants when available, otherwise use provided base stock
+        const totalStock =
+            variants && Array.isArray(variants) && variants.length > 0
+                ? calculateTotalStock(variants)
+                : Math.max(0, Number(total_stock) || 0);
 
         // Create product
         const { data: product, error: productError } = await supabase

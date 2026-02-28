@@ -48,27 +48,21 @@ export function ProductsToolbar({
     selectedCount,
 }: ProductsToolbarProps) {
     return (
-        <div
-            className="sticky top-0 z-10 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b"
-            style={{
-                background: "var(--admin-bg-card)",
-                borderColor: "var(--admin-border)",
-            }}
-        >
-            <div className="px-4 py-3 space-y-3">
+        <div className="border-b" style={{ borderColor: "var(--admin-border)" }}>
+            <div className="px-4 py-4 space-y-4">
                 {/* Main Toolbar */}
-                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                <div className="flex flex-col xl:flex-row gap-3 items-start xl:items-center">
                     {/* Left: Search and Filters */}
-                    <div className="flex-1 flex flex-col sm:flex-row gap-3 min-w-0">
+                    <div className="flex-1 flex flex-col lg:flex-row gap-3 min-w-0 w-full">
                         {/* Search */}
-                        <div className="relative flex-1 max-w-[380px]">
+                        <div className="relative w-full lg:max-w-[340px]">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 type="text"
                                 placeholder="Search products..."
                                 value={search}
                                 onChange={(e) => onSearchChange(e.target.value)}
-                                className="pl-9"
+                                className="pl-9 h-10"
                             />
                         </div>
 
@@ -79,7 +73,7 @@ export function ProductsToolbar({
                                 onStatusFilterChange(value === "all" ? "" : value)
                             }
                         >
-                            <SelectTrigger className="min-w-[160px]">
+                            <SelectTrigger className="h-10 min-w-[135px] lg:min-w-[150px]">
                                 <SelectValue placeholder="All status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -90,7 +84,7 @@ export function ProductsToolbar({
                         </Select>
 
                         {/* Category Filter */}
-                        <div className="min-w-[180px]">
+                        <div className="min-w-[160px] lg:min-w-[180px]">
                             <SearchableCategorySelect
                                 categories={categories}
                                 value={categoryFilter}
@@ -106,7 +100,7 @@ export function ProductsToolbar({
                                 onListingModeFilterChange(value === "all" ? "" : value)
                             }
                         >
-                            <SelectTrigger className="min-w-[150px]">
+                            <SelectTrigger className="h-10 min-w-[135px] lg:min-w-[150px]">
                                 <SelectValue placeholder="Listing Mode" />
                             </SelectTrigger>
                             <SelectContent>
@@ -121,7 +115,7 @@ export function ProductsToolbar({
                             value={sortOrder}
                             onValueChange={onSortOrderChange}
                         >
-                            <SelectTrigger className="min-w-[150px]">
+                            <SelectTrigger className="h-10 min-w-[140px] lg:min-w-[150px]">
                                 <SelectValue placeholder="Sort by" />
                             </SelectTrigger>
                             <SelectContent>
@@ -147,22 +141,24 @@ export function ProductsToolbar({
                     </div>
 
                     {/* Right: View Toggle and Add Button */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 self-end xl:self-auto">
                         {/* View Toggle */}
-                        <div className="flex items-center gap-1 p-1 rounded-md border">
+                        <div className="flex items-center gap-1 p-1 rounded-xl border" style={{ borderColor: "var(--admin-border)" }}>
                             <Button
-                                variant={viewMode === "table" ? "secondary" : "ghost"}
+                                variant="ghost"
                                 size="icon"
                                 onClick={() => onViewModeChange("table")}
                                 title="Table view"
+                                className={viewMode === "table" ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : ""}
                             >
                                 <Table2 className="w-4 h-4" />
                             </Button>
                             <Button
-                                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                                variant="ghost"
                                 size="icon"
                                 onClick={() => onViewModeChange("grid")}
                                 title="Grid view"
+                                className={viewMode === "grid" ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : ""}
                             >
                                 <LayoutGrid className="w-4 h-4" />
                             </Button>
@@ -176,7 +172,7 @@ export function ProductsToolbar({
                         >
                             <Link href="/dashboard/products/new">
                                 <Plus className="w-4 h-4" />
-                                <span>Add product</span>
+                                <span>Add Product</span>
                             </Link>
                         </Button>
                     </div>
@@ -185,16 +181,13 @@ export function ProductsToolbar({
                 {/* Info Bar */}
                 <div className="flex items-center justify-between text-sm" style={{ color: "var(--admin-text-muted)" }}>
                     <span>
-                        {selectedCount > 0 ? (
-                            <span className="font-medium" style={{ color: "var(--admin-text)" }}>
-                                {selectedCount} selected
-                            </span>
-                        ) : (
-                            <span>
-                                Showing {productCount} {productCount === 1 ? "product" : "products"}
-                            </span>
-                        )}
+                        Showing {productCount} {productCount === 1 ? "product" : "products"}
                     </span>
+                    {selectedCount > 0 && (
+                        <span className="font-medium" style={{ color: "var(--admin-text)" }}>
+                            {selectedCount} selected
+                        </span>
+                    )}
                 </div>
             </div>
         </div>

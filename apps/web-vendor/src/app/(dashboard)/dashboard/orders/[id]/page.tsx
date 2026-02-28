@@ -67,9 +67,9 @@ function Card({
     className?: string;
 }) {
     return (
-        <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`}>
-            <div className="px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50">
-                <h3 className="font-semibold text-gray-900">{title}</h3>
+        <div className={`rounded-xl border overflow-hidden ${className}`} style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+            <div className="px-4 sm:px-5 py-3 border-b" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                <h3 className="font-semibold" style={{ color: "var(--admin-text)" }}>{title}</h3>
             </div>
             <div className="p-4 sm:p-5">{children}</div>
         </div>
@@ -81,17 +81,17 @@ function OrderDetailSkeleton() {
     return (
         <div className="animate-pulse space-y-6">
             <div className="flex items-center gap-4">
-                <div className="h-8 w-32 bg-gray-200 rounded" />
-                <div className="h-6 w-24 bg-gray-200 rounded-full" />
+                <div className="h-8 w-32 rounded" style={{ background: "var(--admin-border-light)" }} />
+                <div className="h-6 w-24 rounded-full" style={{ background: "var(--admin-border-light)" }} />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
-                    <div className="h-48 bg-gray-200 rounded-xl" />
-                    <div className="h-64 bg-gray-200 rounded-xl" />
+                    <div className="h-48 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
+                    <div className="h-64 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
                 </div>
                 <div className="space-y-6">
-                    <div className="h-48 bg-gray-200 rounded-xl" />
-                    <div className="h-64 bg-gray-200 rounded-xl" />
+                    <div className="h-48 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
+                    <div className="h-64 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
                 </div>
             </div>
         </div>
@@ -101,7 +101,7 @@ function OrderDetailSkeleton() {
 // Error state
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
     return (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+        <div className="rounded-xl border p-12 text-center" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
                 <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -112,11 +112,12 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
                     />
                 </svg>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">Failed to load order</h3>
-            <p className="text-gray-500 mb-4">{message}</p>
+            <h3 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>Failed to load order</h3>
+            <p className="mb-4" style={{ color: "var(--admin-text-muted)" }}>{message}</p>
             <button
                 onClick={onRetry}
-                className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 text-white font-medium rounded-lg hover:opacity-90"
+                style={{ background: "var(--admin-secondary)" }}
             >
                 Try Again
             </button>
@@ -230,12 +231,13 @@ export default function OrderDetailPage() {
 
     if (!order) {
         return (
-            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">Order not found</h3>
-                <p className="text-gray-500 mb-4">The order you&apos;re looking for doesn&apos;t exist.</p>
+            <div className="rounded-xl border p-12 text-center" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+                <h3 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>Order not found</h3>
+                <p className="mb-4" style={{ color: "var(--admin-text-muted)" }}>The order you&apos;re looking for doesn&apos;t exist.</p>
                 <Link
                     href="/dashboard/orders"
-                    className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+                    className="px-4 py-2 text-white font-medium rounded-lg hover:opacity-90"
+                    style={{ background: "var(--admin-secondary)" }}
                 >
                     Back to Orders
                 </Link>
@@ -246,49 +248,56 @@ export default function OrderDetailPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => router.push("/dashboard/orders")}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                        <svg className="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="rounded-xl border p-5 md:p-6" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => router.push("/dashboard/orders")}
+                            className="p-2 rounded-lg transition-colors"
+                            style={{ color: "var(--admin-text-muted)" }}
+                        >
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                                 strokeWidth={2}
                                 d="M15 19l-7-7 7-7"
                             />
-                        </svg>
-                    </button>
-                    <div>
-                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-                            Order #{order.order_number}
-                        </h1>
-                        <p className="text-gray-500 text-sm">Placed on {formatDate(order.created_at)}</p>
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
-                        <button
-                            onClick={generateInvoice}
-                            disabled={isGeneratingInvoice}
-                            className="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-white hover:shadow-sm transition-all disabled:opacity-50"
-                        >
-                            {isGeneratingInvoice ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                                    <span>Preparing Invoice...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Download className="w-4 h-4 text-gray-500" />
-                                    <span>Download Invoice</span>
-                                </>
-                            )}
+                            </svg>
                         </button>
-                    )}
-                    <OrderStatusBadge status={order.status} size="lg" />
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
+                                Order #{order.order_number}
+                            </h1>
+                            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Placed on {formatDate(order.created_at)}</p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "rgba(59,130,246,.12)", color: "var(--admin-info)" }}>
+                            {formatCurrency(order.total_amount)}
+                        </span>
+                        {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
+                            <button
+                                onClick={generateInvoice}
+                                disabled={isGeneratingInvoice}
+                                className="inline-flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium transition-all disabled:opacity-50"
+                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                            >
+                                {isGeneratingInvoice ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--admin-secondary)" }} />
+                                        <span>Preparing Invoice...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Download className="w-4 h-4" style={{ color: "var(--admin-text-muted)" }} />
+                                        <span>Download Invoice</span>
+                                    </>
+                                )}
+                            </button>
+                        )}
+                        <OrderStatusBadge status={order.status} size="lg" />
+                    </div>
                 </div>
             </div>
 
@@ -461,7 +470,7 @@ export default function OrderDetailPage() {
                 </div>
 
                 {/* Right Column - Actions */}
-                <div className="space-y-6">
+                <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
                     {/* Order Timeline */}
                     <Card title="Order Timeline">
                         <OrderTimeline order={order} />

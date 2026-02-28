@@ -44,27 +44,34 @@ export default function MembersPage() {
     return (
         <div>
             {/* Page Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
-                        Team Members
-                    </h1>
-                    <p style={{ color: "var(--admin-text-muted)" }}>
-                        Manage who can access and manage your store ({members.length} members)
-                    </p>
+            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-bg-card)] p-5 md:p-6 mb-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
+                            Team Members
+                        </h1>
+                        <p style={{ color: "var(--admin-text-muted)" }}>
+                            Manage who can access and manage your store ({members.length} members)
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
+                            Your role: {currentUserRole || "member"}
+                        </span>
+                        {isOwner && (
+                            <button
+                                onClick={() => setShowAddModal(true)}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white"
+                                style={{ background: "var(--admin-secondary)" }}
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                </svg>
+                                Add Member
+                            </button>
+                        )}
+                    </div>
                 </div>
-                {isOwner && (
-                    <button
-                        onClick={() => setShowAddModal(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white"
-                        style={{ background: "var(--admin-secondary)" }}
-                    >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                        Add Member
-                    </button>
-                )}
             </div>
 
             {/* Role Info Banner */}
@@ -95,36 +102,47 @@ export default function MembersPage() {
 
             {/* Members List */}
             {isLoading ? (
-                <div className="flex items-center justify-center h-64">
-                    <div
-                        className="w-8 h-8 border-4 rounded-full animate-spin"
-                        style={{
-                            borderTopColor: "var(--admin-secondary)",
-                            borderRightColor: "var(--admin-border)",
-                            borderBottomColor: "var(--admin-border)",
-                            borderLeftColor: "var(--admin-border)",
-                        }}
-                    />
+                <div className="rounded-xl overflow-hidden border" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+                    <div className="px-6 py-4 border-b" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                        <div className="h-4 w-36 rounded animate-pulse" style={{ background: "var(--admin-border-light)" }} />
+                    </div>
+                    <div className="divide-y" style={{ borderColor: "var(--admin-border)" }}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <div key={i} className="px-6 py-4 flex items-center justify-between gap-4 animate-pulse">
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <div className="w-10 h-10 rounded-full" style={{ background: "var(--admin-border-light)" }} />
+                                    <div className="space-y-2 min-w-0 flex-1">
+                                        <div className="h-4 w-40 rounded" style={{ background: "var(--admin-border-light)" }} />
+                                        <div className="h-3 w-52 rounded" style={{ background: "var(--admin-border-light)" }} />
+                                    </div>
+                                </div>
+                                <div className="h-6 w-20 rounded-full" style={{ background: "var(--admin-border-light)" }} />
+                                <div className="h-4 w-20 rounded" style={{ background: "var(--admin-border-light)" }} />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             ) : members.length === 0 ? (
                 <div
-                    className="rounded-xl p-12 text-center"
-                    style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
+                    className="rounded-xl p-12 text-center border"
+                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}
                 >
-                    <svg
-                        className="w-16 h-16 mx-auto mb-4"
-                        style={{ color: "var(--admin-text-muted)" }}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                        />
-                    </svg>
+                    <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "var(--admin-bg)" }}>
+                        <svg
+                            className="w-7 h-7"
+                            style={{ color: "var(--admin-text-muted)" }}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                            />
+                        </svg>
+                    </div>
                     <h3 className="text-lg font-semibold mb-2" style={{ color: "var(--admin-text)" }}>
                         No team members yet
                     </h3>
@@ -146,8 +164,8 @@ export default function MembersPage() {
                 </div>
             ) : (
                 <div
-                    className="rounded-xl overflow-hidden"
-                    style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}
+                    className="rounded-xl overflow-hidden border"
+                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}
                 >
                     <table className="w-full">
                         <thead style={{ background: "var(--admin-bg)" }}>

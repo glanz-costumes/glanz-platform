@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     {/* Main Content with Suspense for better loading states */}
                     <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
                         <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
-                            <div className="p-4 md:p-6">
+                            <div className="mx-auto w-full max-w-[1600px] px-4 py-4 md:px-6 md:py-6">
                                 <Suspense fallback={<DashboardLoading />}>
                                     {children}
                                 </Suspense>
