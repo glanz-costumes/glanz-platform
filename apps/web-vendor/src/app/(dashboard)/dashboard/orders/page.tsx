@@ -255,28 +255,28 @@ export default function OrdersPage() {
     return (
         <TooltipProvider>
             <div className="space-y-6 pb-8">
-            {/* Page header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                        Orders
-                    </h1>
-                    <p className="text-sm mt-0.5 text-muted-foreground">
-                        View and manage customer orders
-                    </p>
-                </div>
-                {/* Order creation disabled - orders can only be created from customer side */}
-                {/* <Button
-                    asChild
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
-                    style={{ background: "var(--admin-secondary)", color: "#fff" }}
-                >
-                    <Link href="/dashboard/orders/create">
-                        <Plus className="w-4 h-4" />
-                        <span>Create order</span>
-                    </Link>
-                </Button> */}
-            </div>
+            <Card className="overflow-hidden" style={{ borderColor: "var(--admin-border)" }}>
+                <CardContent className="p-5 md:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+                                Orders
+                            </h1>
+                            <p className="text-sm mt-0.5 text-muted-foreground">
+                                View and manage customer orders
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-warning-light)", color: "var(--admin-warning-dark)" }}>
+                                {stats.pending} pending
+                            </span>
+                            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-success-light)", color: "var(--admin-success-dark)" }}>
+                                {formatCurrency(stats.revenueAfterCommission)} net
+                            </span>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* Stats row */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -321,7 +321,7 @@ export default function OrdersPage() {
             </div>
 
             {/* Filters */}
-            <Card>
+            <Card className="sticky top-0 z-10 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                 <CardContent className="p-4">
                     <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
                         {/* Search */}
@@ -389,22 +389,22 @@ export default function OrdersPage() {
             {loading ? (
                 <div className="space-y-3">
                     {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <Card key={i} className="p-5">
+                        <Card key={i} className="p-5 border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
                             <CardContent className="p-0">
                                 <div className="flex items-center gap-4">
-                                    <Skeleton className="h-5 w-28" />
-                                    <Skeleton className="h-4 flex-1 max-w-[200px]" />
-                                    <Skeleton className="h-4 w-20" />
-                                    <Skeleton className="h-6 w-16 ml-auto" />
+                                    <Skeleton className="h-5 w-28" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-4 flex-1 max-w-[200px]" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-4 w-20" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-6 w-16 ml-auto" style={{ background: "var(--admin-border-light)" }} />
                                 </div>
                             </CardContent>
                         </Card>
                     ))}
                 </div>
             ) : orders.length === 0 ? (
-                <Card className="p-12 text-center">
+                <Card className="p-12 text-center border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
                     <CardContent>
-                        <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-muted">
+                        <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "var(--admin-bg)" }}>
                             <svg className="w-7 h-7 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                             </svg>

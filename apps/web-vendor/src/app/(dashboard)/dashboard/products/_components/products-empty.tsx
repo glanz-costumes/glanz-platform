@@ -12,8 +12,10 @@ interface ProductsEmptyProps {
 
 export function ProductsEmpty({ hasFilters, onClearFilters }: ProductsEmptyProps) {
     return (
-        <div className="flex flex-col items-center justify-center py-16 px-4">
-            <Package className="w-16 h-16 mb-4 text-muted-foreground" />
+        <div className="flex flex-col items-center justify-center py-16 px-4 rounded-xl border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
+            <div className="w-14 h-14 rounded-full mb-4 flex items-center justify-center" style={{ background: "var(--admin-bg)" }}>
+                <Package className="w-7 h-7 text-muted-foreground" />
+            </div>
             <h3 className="text-lg font-semibold mb-2">
                 {hasFilters ? "No products match your filters" : "No products yet"}
             </h3>

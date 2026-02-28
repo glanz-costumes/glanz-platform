@@ -10,13 +10,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useUpdateVariantMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
+import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { toast } from "@/stores/use-toast-store";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Product } from "@/domain/products";
+import { ProductsService } from "@/domain/products";
 import { ProductsToolbar } from "./_components/products-toolbar";
 import { ProductsTable } from "./_components/products-table";
 import { ProductsEmpty } from "./_components/products-empty";
@@ -66,7 +67,6 @@ export default function ProductsPage() {
     
     // Mutations
     const updateProductMutation = useUpdateProductMutation();
-    const updateVariantMutation = useUpdateVariantMutation();
     const deleteProductMutation = useDeleteProductMutation();
 
     const filters = React.useMemo(
@@ -192,30 +192,93 @@ export default function ProductsPage() {
 
     const handleStockSave = async (updates: { variantId?: string; stock: number }[]) => {
         if (!stockManageProduct) return;
-        
-        setUpdatingStock(stockManageProduct.id);
-        try {
-            // Process each update
-            const updatePromises = updates.map(update => {
+        const productId = stockManageProduct.id;
+        const applyStockUpdates = (product: Product): Product => {
+            let nextProduct = { ...product };
+
+            for (const update of updates) {
                 if (update.variantId) {
-                    return updateVariantMutation.mutateAsync({
-                        productId: stockManageProduct.id,
-                        variantId: update.variantId,
-                        updates: { stock_quantity: update.stock }
-                    });
+                    nextProduct = {
+                        ...nextProduct,
+                        variants: (nextProduct.variants || []).map((variant) =>
+                            variant.id === update.variantId
+                                ? { ...variant, stock_quantity: update.stock }
+                                : variant
+                        ),
+                    };
                 } else {
-                    return updateProductMutation.mutateAsync({
-                        id: stockManageProduct.id,
-                        updates: { total_stock: update.stock }
-                    });
+                    nextProduct = {
+                        ...nextProduct,
+                        total_stock: update.stock,
+                    };
                 }
+            }
+
+            if ((nextProduct.variants?.length ?? 0) > 0) {
+                const recalculatedTotal = (nextProduct.variants || []).reduce(
+                    (sum, variant) => sum + (variant.stock_quantity || 0),
+                    0
+                );
+                nextProduct = { ...nextProduct, total_stock: recalculatedTotal };
+            }
+
+            return nextProduct;
+        };
+
+        const previousDetail = queryClient.getQueryData(productKeys.detail(productId));
+        const previousListEntries = queryClient.getQueriesData({ queryKey: productKeys.lists() });
+        
+        setUpdatingStock(productId);
+        try {
+            const optimisticProduct = applyStockUpdates(stockManageProduct);
+
+            queryClient.setQueryData(productKeys.detail(productId), optimisticProduct);
+            queryClient.setQueriesData({ queryKey: productKeys.lists() }, (oldData: any) => {
+                if (!oldData || !Array.isArray(oldData.products)) return oldData;
+                return {
+                    ...oldData,
+                    products: oldData.products.map((product: Product) =>
+                        product.id === productId ? { ...product, ...optimisticProduct } : product
+                    ),
+                };
             });
 
-            await Promise.all(updatePromises);
-            
             handleCloseStockModal();
+
+            await Promise.all(
+                updates.map((update) => {
+                    if (update.variantId) {
+                        return ProductsService.updateVariant(productId, update.variantId, {
+                            stock_quantity: update.stock,
+                        });
+                    }
+
+                    return ProductsService.updateProduct(productId, {
+                        total_stock: update.stock,
+                    });
+                })
+            );
+
+            const refreshedProduct = await ProductsService.getProduct(productId);
+            if (refreshedProduct) {
+                queryClient.setQueryData(productKeys.detail(productId), refreshedProduct);
+                queryClient.setQueriesData({ queryKey: productKeys.lists() }, (oldData: any) => {
+                    if (!oldData || !Array.isArray(oldData.products)) return oldData;
+                    return {
+                        ...oldData,
+                        products: oldData.products.map((product: Product) =>
+                            product.id === productId ? { ...product, ...refreshedProduct } : product
+                        ),
+                    };
+                });
+            }
+
             toast.success("Stock updated successfully");
         } catch (error) {
+            queryClient.setQueryData(productKeys.detail(productId), previousDetail);
+            previousListEntries.forEach(([queryKey, queryData]) => {
+                queryClient.setQueryData(queryKey, queryData);
+            });
             console.error("Stock update error:", error);
             toast.error("Failed to update stock");
         } finally {
@@ -279,14 +342,26 @@ export default function ProductsPage() {
     return (
         <div className="space-y-6 pb-8">
             {/* Page Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
                         Products
                     </h1>
                     <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                        Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
+                        Manage your catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
                     </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "var(--admin-secondary-light)", color: "var(--admin-secondary)" }}>
+                        {selectedProducts.size} selected
+                    </span>
+                    <Button
+                        asChild
+                        className="h-9"
+                        style={{ background: "var(--admin-secondary)", color: "#fff" }}
+                    >
+                        <Link href="/dashboard/products/new">Add product</Link>
+                    </Button>
                 </div>
             </div>
 
@@ -442,6 +517,14 @@ const ProductGridCard = React.memo(function ProductGridCard({
     onStatusToggle: () => void;
     onStockManage: () => void;
 }) {
+    const variantStock = (product.variants || []).reduce(
+        (sum, variant) => sum + (variant.stock_quantity || 0),
+        0
+    );
+    const usesVariantInventory = product.listing_mode === "split_by_color" && (product.variants?.length ?? 0) > 0;
+    const effectiveStock = usesVariantInventory
+        ? variantStock
+        : (product.total_stock || 0);
 
     return (
         <div
@@ -500,6 +583,9 @@ const ProductGridCard = React.memo(function ProductGridCard({
                 <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
                     {product.category?.name || "Uncategorized"}
                 </p>
+                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                    Variants: {product.variants?.length ?? 0}
+                </p>
                 <div className="flex items-center justify-between mb-3">
                     <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
                         {formatCurrency(product.base_price)}
@@ -510,7 +596,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
                             className="text-xs transition-colors hover:opacity-80 underline"
                             style={{ color: "var(--admin-secondary)" }}
                         >
-                            {product.total_stock || 0} in stock
+                            {effectiveStock} in stock
                         </button>
                     ) : (
                         <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>

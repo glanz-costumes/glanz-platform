@@ -208,6 +208,7 @@ export default function EditProductPage() {
     setAgeGroup(product.age_group || []);
     setTags((product.tags || []).join(", "));
     setTrackInventory(product.track_inventory ?? true);
+    setBaseStock((product.total_stock ?? 0).toString());
     setLowStockThreshold(product.low_stock_threshold?.toString() || "5");
     setIsActive(product.is_active ?? true);
     setMetaTitle(product.meta_title || "");
@@ -432,6 +433,9 @@ export default function EditProductPage() {
             .map((t) => t.trim())
             .filter(Boolean),
           track_inventory: trackInventory,
+          total_stock: hasVariants && variants.length > 0
+            ? variants.reduce((sum, v) => sum + (parseInt(v.stock_quantity) || 0), 0)
+            : parseInt(baseStock) || 0,
           low_stock_threshold: parseInt(lowStockThreshold) || 5,
           is_active: isActive,
           listing_mode: listingMode,
@@ -504,43 +508,48 @@ export default function EditProductPage() {
   return (
     <TooltipProvider>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="rounded-full"
-            onClick={handleCancel}
-            disabled={isSubmitting}
-            aria-label="Back to products"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">
-              Edit product: {product?.name}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Update product details, manage variants and color galleries.
-            </p>
+      <div className="rounded-xl border bg-[var(--admin-bg-card)] border-[var(--admin-border)] p-4 md:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+              aria-label="Back to products"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight">
+                Edit product: {product?.name}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Update product details, manage variants and color galleries.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleCancel} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            Save changes
-          </Button>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]">
+              Step {currentStep + 1} of {steps.length}
+            </span>
+            <Button variant="outline" onClick={handleCancel} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Save changes
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Horizontal stepper */}
-      <div className="mt-2 mb-2 flex flex-col gap-2">
-        <div className="rounded-xl border bg-background px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+      <div className="mt-2 mb-2 flex flex-col gap-2 sticky top-0 z-10">
+        <div className="rounded-xl border bg-background/95 backdrop-blur px-3 py-2 flex items-center justify-between gap-2 shadow-sm" style={{ borderColor: "var(--admin-border)" }}>
           {steps.map((step, index) => {
             const isActive = currentStep === index;
             const isCompleted = index < currentStep;
