@@ -376,7 +376,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                         ),
                         padding: const EdgeInsets.all(8),
                         child: Image.network(
-                          'https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png',
+                          'https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png',
                           fit: BoxFit.contain,
                         ),
                       ),
@@ -751,7 +751,7 @@ class _VendorSidebar extends StatelessWidget {
                   ),
                   padding: const EdgeInsets.all(8),
                   child: Image.network(
-                    'https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png',
+                    'https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png',
                     fit: BoxFit.contain,
                   ),
                 ),

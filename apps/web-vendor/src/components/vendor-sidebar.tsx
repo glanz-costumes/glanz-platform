@@ -230,7 +230,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
                             <Image
-                                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                                 alt="Glanz Logo"
                                 width={40}
                                 height={40}
@@ -412,7 +412,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
             <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
                     <Image
-                        src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                        src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"
                         width={32}
                         height={32}

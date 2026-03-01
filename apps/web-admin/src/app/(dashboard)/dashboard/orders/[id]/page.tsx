@@ -107,7 +107,7 @@ export default function OrderDetailPage() {
       // LEFT: Logo + INVOICE title
       let logoHeight = 0;
       try {
-        const logoUrl = "https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png";
+        const logoUrl = "https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png";
         const logoImg = new Image();
         logoImg.crossOrigin = "anonymous";
         

@@ -211,7 +211,7 @@ export default function LoginPage() {
           <div>
             <div className="flex items-center justify-center w-14 h-14 rounded-full mb-6 overflow-hidden bg-white">
               <img
-                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                 alt="Glanz"
                 className="w-full h-full object-contain p-1.5"
               />

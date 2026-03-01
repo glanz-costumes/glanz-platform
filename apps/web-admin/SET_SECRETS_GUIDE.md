@@ -16,7 +16,7 @@
 
    **Secret 1:**
    - **Name**: `DB_URL`
-   - **Value**: `https://dekelkpmdmskcewkwmqb.supabase.co`
+   - **Value**: `https://api.glanzcostumes.com`
    - Click **Save**
 
    **Secret 2:**
@@ -35,7 +35,7 @@
 
    **Secret 1:**
    - **Name**: `DB_URL`
-   - **Value**: `https://dekelkpmdmskcewkwmqb.supabase.co`
+   - **Value**: `https://api.glanzcostumes.com`
    - Click **Save**
 
    **Secret 2:**
@@ -60,7 +60,7 @@ cd "c:\Supportta Projects\Glanz Costumes\glanz-platform\apps\web-admin"
 $env:SUPABASE_ACCESS_TOKEN="your_sbp_token_here"
 
 # Set secrets for all functions
-npx supabase secrets set DB_URL=https://dekelkpmdmskcewkwmqb.supabase.co --project-ref nprkkrillxhgedgiajtc
+npx supabase secrets set DB_URL=https://api.glanzcostumes.com --project-ref nprkkrillxhgedgiajtc
 npx supabase secrets set SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRla2Vsa3BtZG1za2Nld2t3bXFiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NzAyMDMyNiwiZXhwIjoyMDgyNTk2MzI2fQ.5MoHKZF3GDyvRRJ25rOFEWGSX0DRKdIuDq3vP53BG84 --project-ref nprkkrillxhgedgiajtc
 ```
 

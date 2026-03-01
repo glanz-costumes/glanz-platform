@@ -288,7 +288,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               padding: const EdgeInsets.all(7),
               child: Image.network(
-                'https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png',
+                'https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png',
                 fit: BoxFit.contain,
               ),
             ),
