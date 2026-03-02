@@ -36,8 +36,10 @@ interface UseCustomerDetailReturn {
  */
 async function getAuthToken(): Promise<string | null> {
   const supabase = createBrowserClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
   const { data: { session } } = await supabase.auth.getSession();
-  return session?.access_token || null;
+  if (userError || !user || !session?.access_token) return null;
+  return session?.access_token || null; // Added this line back to ensure a return value
 }
 
 /**

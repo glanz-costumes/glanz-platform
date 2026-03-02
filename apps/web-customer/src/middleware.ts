@@ -141,11 +141,10 @@ export async function middleware(request: NextRequest) {
     // or to refresh the session for Server Components
     if (isProtectedRoute || isAuthRoute || pathname === "/") {
         // Get the current user session
-        const { data: { session } } = await supabase.auth.getSession();
-        const user = session?.user;
+        const { data: { user: authUser } } = await supabase.auth.getUser();
 
         // Protected routes: redirect unauthenticated users to login
-        if (isProtectedRoute && !user) {
+        if (isProtectedRoute && !authUser) {
             const loginUrl = new URL("/login", request.url);
             // Store the original URL to redirect back after login
             loginUrl.searchParams.set("returnTo", pathname);
@@ -155,7 +154,7 @@ export async function middleware(request: NextRequest) {
         // Auth routes: redirect authenticated users to home
         // Bypass if 'switch=true' is present (allows switching accounts)
         const isSwitching = request.nextUrl.searchParams.get("switch") === "true";
-        if (isAuthRoute && user && !isSwitching) {
+        if (isAuthRoute && authUser && !isSwitching) {
             // Check if there's a returnTo parameter
             const returnTo = request.nextUrl.searchParams.get("returnTo");
             const redirectUrl = new URL(returnTo || "/", request.url);

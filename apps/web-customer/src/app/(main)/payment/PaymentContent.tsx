@@ -140,11 +140,11 @@ export default function PaymentContent() {
             setIsPlacingOrder(true);
             const supabase = createBrowserClient();
 
-            // Get current session for token
-            const {
-                data: { session },
-            } = await supabase.auth.getSession();
-            if (!session) {
+            // Get current session for token and user for security
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            const { data: { session } } = await supabase.auth.getSession();
+            
+            if (userError || !user || !session) {
                 toast.error("Please log in again");
                 router.push("/login?redirect=/checkout");
                 return;

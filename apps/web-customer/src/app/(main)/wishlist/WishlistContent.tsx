@@ -167,12 +167,14 @@ export default function WishlistContent({ initialItems }: WishlistContentProps) 
                     <>
                         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
                             {items.map((item) => {
+                                /*
                                 console.log(`[Wishlist] Rendering item: ${item.name}`, {
                                     productId: item.productId,
                                     colorId: item.colorId,
                                     image: item.image,
                                     id: item.id
                                 });
+                                */
                                 return (
                                     <ProductCard
                                         key={item.id}

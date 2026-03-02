@@ -429,13 +429,13 @@ export async function getOrderDetails(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<{ data: any | null; error: unknown }> {
     try {
-        console.log("Fetching order details (via joined filter):", id);
+        // console.log("Fetching order details (via joined filter):", id);
 
         // 1. Fetch Order Base
         const { data: orderData, error: orderError } = await supabase.from("orders").select("*").eq("id", id).single();
 
         if (orderError || !orderData) {
-            console.error("Error fetching order base:", orderError);
+            // console.error("Error fetching order base:", orderError);
             return {
                 data: null,
                 error: {
@@ -460,19 +460,21 @@ export async function getOrderDetails(
             const { data: allUserItems, error: userItemsError } = await getUserOrderItems(supabase, userId);
 
             if (userItemsError) {
-                console.error("Error fetching user items for detail:", userItemsError);
+                // console.error("Error fetching user items for detail:", userItemsError);
             } else if (allUserItems) {
                 // Filter for items belonging to this order
                 // Handle both direct order_id and nested order structure just in case
                 itemsData = allUserItems.filter(
                     (item: any) => item.order_id === id || (item.order && item.order.id === id)
                 );
+                /*
                 console.log(
                     `[getOrderDetails] Found ${itemsData.length} items for order ${id} via getUserOrderItems fallback.`
                 );
+                */
             }
         } else {
-            console.error("Could not determine user ID for order items fetch");
+            // console.error("Could not determine user ID for order items fetch");
         }
         // 3. Fetch Shipping Address separately
         let shippingAddress = null;
@@ -496,7 +498,7 @@ export async function getOrderDetails(
             error: null,
         };
     } catch (error) {
-        console.error("Unexpected error in getOrderDetails:", error);
+        // console.error("Unexpected error in getOrderDetails:", error);
         return {
             data: null,
             error: {

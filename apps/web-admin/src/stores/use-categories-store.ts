@@ -89,8 +89,9 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     fetchAllCategories: async () => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) return;
+            if (userError || !user || !session?.access_token) return;
             const res = await fetch("/api/categories?all=true&limit=500", {
                 headers: { Authorization: `Bearer ${session.access_token}` },
             });
@@ -108,8 +109,9 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
 
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) {
+            if (userError || !user || !session?.access_token) {
                 set({ loading: false });
                 return;
             }
@@ -139,8 +141,9 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     getCategory: async (id: string) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) return null;
+            if (userError || !user || !session?.access_token) return null;
             const res = await fetch(`/api/categories/${id}`, {
                 headers: { Authorization: `Bearer ${session.access_token}` },
             });
@@ -156,10 +159,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     addCategory: async (categoryData: Partial<Category>) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch("/api/categories", {
                 method: "POST",
@@ -185,10 +189,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     updateCategory: async (id: string, updates: Partial<Category>) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "PATCH",
@@ -220,10 +225,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     deleteCategory: async (id: string) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "DELETE",

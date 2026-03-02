@@ -26,7 +26,7 @@ export function HeaderUserActions({
     
     // Debug log to trace auth state
     if (typeof window !== "undefined") {
-        console.log(`[HeaderUserActions] user: ${user?.id || "NONE"}, loading: ${authLoading}`);
+        // console.log(`[HeaderUserActions] user: ${user?.id || "NONE"}, loading: ${authLoading}`);
     }
 
     const cartItemCount = useCartStore((state) => state.items.length);
