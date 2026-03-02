@@ -17,30 +17,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
     return (
-        <ProtectedRoute>
-            {/* QueryClientProvider at layout level - persists across navigation */}
-            <QueryProvider>
-                <div className="min-h-screen" style={{ background: "var(--admin-bg)" }}>
-                    {/* Mobile Header */}
-                    <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
+        <QueryProvider>
+            <div className="min-h-screen" style={{ background: "var(--admin-bg)" }}>
+                {/* Mobile Header */}
+                <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
 
-                    {/* Sidebar - persistent across navigation */}
-                    <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+                {/* Sidebar - persistent across navigation */}
+                <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-                    {/* Main Content with Suspense for better loading states */}
-                    <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
-                        <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
-                            <div className="mx-auto w-full max-w-[1600px] px-4 py-4 md:px-6 md:py-6">
+                {/* Main Content with Suspense for better loading states */}
+                <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
+                    <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
+                        <div className="mx-auto w-full max-w-[1600px] px-4 py-4 md:px-6 md:py-6">
+                            <ProtectedRoute>
                                 <Suspense fallback={<DashboardLoading />}>
                                     {children}
                                 </Suspense>
-                            </div>
+                            </ProtectedRoute>
                         </div>
-                    </main>
-                </div>
-                {/* React Query DevTools - only in development */}
-                {process.env.NODE_ENV === "development" && <ReactQueryDevtools initialIsOpen={false} />}
-            </QueryProvider>
-        </ProtectedRoute>
+                    </div>
+                </main>
+            </div>
+            {/* React Query DevTools - only in development */}
+            {process.env.NODE_ENV === "development" && <ReactQueryDevtools initialIsOpen={false} />}
+        </QueryProvider>
     );
 }

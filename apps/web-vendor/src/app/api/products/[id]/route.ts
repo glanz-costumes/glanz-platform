@@ -88,8 +88,9 @@ export async function GET(request: NextRequest, context: RouteParams) {
             .eq("id", id)
             .eq("vendor_id", vendorId)
             .eq("is_deleted", false)
-            .eq("product_colors.is_deleted", false)
-            .eq("product_colors.product_color_images.is_deleted", false)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
             .single();
 
         if (error) {
@@ -271,7 +272,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
                 .eq("product_id", id)
                 .eq("is_deleted", false);
             
-            const inputColorNames = new Set(inputColors.map(c => c.name.toLowerCase()));
+            const inputColorNames = new Set(inputColors.map((c: any) => c.name.toLowerCase()));
             const colorsToDelete = existingColors?.filter(c => !inputColorNames.has(c.color_name.toLowerCase())) || [];
             
             if (colorsToDelete.length > 0) {
@@ -295,8 +296,8 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
                         product_id: id, 
                         color_name: c.name, 
                         color_slug: colorSlug,
-                        is_deleted: false // Ensure we reactivate if it was deleted
-                    }, { onConflict: "product_id, color_name" })
+                        is_deleted: false 
+                    }, { onConflict: "product_id, color_slug" })
                     .select()
                     .single();
                 
@@ -387,13 +388,14 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             .select(`
                 *,
                 category:categories(id, name, slug),
-                colors:product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                colors:product_colors(id, color_name, color_slug, images:product_color_images(id, image_url, sort_order)),
                 sizes:product_sizes(id, size_name, sort_order),
                 variants:product_variants(*)
             `)
             .eq("id", id)
-            .eq("product_colors.is_deleted", false)
-            .eq("product_colors.product_color_images.is_deleted", false)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
             .single();
 
         if (!finalProduct) {

@@ -8,6 +8,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-provider";
+import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -25,18 +26,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--admin-bg)" }}>
-                <div className="text-center">
-                    <div
-                        className="w-12 h-12 border-4 rounded-full animate-spin mx-auto"
-                        style={{
-                            borderColor: "var(--admin-border)",
-                            borderTopColor: "var(--admin-primary)",
-                        }}
-                    />
-                    <p className="mt-4 text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                        Loading...
-                    </p>
+            <div className="flex min-h-[400px] items-center justify-center p-8">
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    <p className="text-sm text-muted-foreground animate-pulse">Checking access...</p>
                 </div>
             </div>
         );
