@@ -472,8 +472,8 @@ export default function DashboardPage() {
                                 onTouchEnd={() => setActivePointIndex(null)}
                             >
                                 <div className="absolute inset-0 flex flex-col justify-between">
-                                    {yAxisLabels.map((value) => (
-                                        <div key={value} className="flex items-center gap-3">
+                                    {yAxisLabels.map((value, index) => (
+                                        <div key={index} className="flex items-center gap-3">
                                             <span className="text-xs w-8" style={{ color: "var(--admin-text-muted)" }}>
                                                 {formatCompactAmount(value)}
                                             </span>
