@@ -30,7 +30,7 @@ class AppConfig {
   // API configuration
   static const String customerApiUrl = String.fromEnvironment(
     'CUSTOMER_API_URL',
-    defaultValue: 'https://customer.glanzcostumes.com',
+    defaultValue: 'https://api.glanzcostumes.com',
   );
   static const Duration apiTimeout = Duration(seconds: 30);
 

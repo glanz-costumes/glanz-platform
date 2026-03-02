@@ -64,28 +64,46 @@ class AuthRepository {
     final googleSignIn = GoogleSignIn.instance;
 
     // Initialize with the Client ID
-    await googleSignIn.initialize(serverClientId: webClientId);
+    try {
+      await googleSignIn.initialize(serverClientId: webClientId);
+    } catch (e) {
+      debugPrint('Google sign-in initialization error: $e');
+      throw Exception('Failed to initialize Google sign-in: $e');
+    }
 
     // Trigger interactive sign-in flow
     final GoogleSignInAccount account;
     try {
       account = await googleSignIn.authenticate();
     } catch (e) {
-      debugPrint('Google sign-in error: $e');
-      rethrow;
+      debugPrint('Google sign-in authentication error: $e');
+      throw Exception('Google sign-in failed: $e');
     }
 
-    final auth = account.authentication;
+    final GoogleSignInAuthentication auth;
+    try {
+      auth = account.authentication;
+    } catch (e) {
+      debugPrint('Google token extraction error: $e');
+      throw Exception('Failed to get Google authentication details: $e');
+    }
+
     final idToken = auth.idToken;
 
     if (idToken == null) {
+      debugPrint('Google ID token is null');
       throw Exception('Failed to obtain Google ID token');
     }
 
-    await _auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-    );
+    try {
+      await _auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+    } catch (e) {
+      debugPrint('Supabase Google sign-in error: $e');
+      throw Exception('Supabase authentication failed: $e');
+    }
 
     // Ensure user record exists in DB (fallback for DB trigger race)
     await _ensureUserRecord();
