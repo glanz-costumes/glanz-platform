@@ -6,7 +6,8 @@
 "use client";
 
 import * as React from "react";
-import { createBrowserClient, deleteFileFromUrl } from "@glanz/supabase-client";
+import { X } from "lucide-react";
+import { createBrowserClient } from "@glanz/supabase-client";
 import { maybeCompress } from "@/lib/compress-image";
 
 interface VariantImageUploadProps {
@@ -122,17 +123,16 @@ export function VariantImageUpload({ imageUrl, onChange, disabled }: VariantImag
                             className="w-20 h-20 object-cover rounded-lg border"
                             style={{ borderColor: "var(--admin-border)" }}
                         />
-                        <div className="absolute inset-0 bg-black/50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <button
-                                type="button"
-                                onClick={handleRemove}
-                                disabled={disabled}
-                                className="px-2 py-1 text-xs font-medium text-white rounded"
-                                style={{ background: "var(--admin-accent)" }}
-                            >
-                                Remove
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleRemove}
+                            disabled={disabled}
+                            className="absolute -top-2 -right-2 h-6 w-6 flex items-center justify-center rounded-full bg-destructive text-white shadow-md hover:bg-destructive/90 transition-colors z-10"
+                            title="Remove image"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                        <div className="absolute inset-0 bg-black/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
                 ) : (
                     <label

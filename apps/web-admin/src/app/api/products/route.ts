@@ -68,6 +68,8 @@ export async function GET(request: NextRequest) {
         )
       `, { count: "exact" })
       .eq("is_deleted", false)
+      .filter("colors.is_deleted", "eq", false)
+      .filter("colors.images.is_deleted", "eq", false)
       .order("created_at", { ascending: false });
 
     if (vendorId) {

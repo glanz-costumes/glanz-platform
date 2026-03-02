@@ -102,7 +102,9 @@ export async function getProducts(
         .from("products")
         .select(selectQuery)
         .eq("is_active", true)
-        .eq("is_deleted", false);
+        .eq("is_deleted", false)
+        .filter("product_colors.is_deleted", "eq", false)
+        .filter("product_colors.product_color_images.is_deleted", "eq", false);
 
     if (showDeals) {
         productsQuery = productsQuery.eq("promotions.is_active", true);
@@ -271,6 +273,8 @@ export async function getRelatedProducts(
         .eq("is_deleted", false)
         .neq("id", product.id)
         .eq("product_variants.is_available", true)
+        .filter("product_colors.is_deleted", "eq", false)
+        .filter("product_colors.product_color_images.is_deleted", "eq", false)
         .gt("product_variants.stock_quantity", 0);
 
     // 1. Try to match by category

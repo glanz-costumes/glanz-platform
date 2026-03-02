@@ -304,10 +304,10 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
                 if (colorRow) {
                     colorMap.set(c.name.toLowerCase(), colorRow.id);
                     
-                    // Sync color images (soft delete existing ones for this color first)
+                    // Sync color images (Hard delete existing ones for this color first to prevent bloat)
                     await supabase
                         .from("product_color_images")
-                        .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+                        .delete()
                         .eq("color_id", colorRow.id);
 
                     if (c.images && Array.isArray(c.images)) {

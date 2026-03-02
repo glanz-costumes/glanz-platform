@@ -61,6 +61,8 @@ export async function GET(
         )
       `)
       .eq("id", id)
+      .filter("colors.is_deleted", "eq", false)
+      .filter("colors.images.is_deleted", "eq", false)
       .single();
 
     if (productError || !product) {
