@@ -8,6 +8,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
 import type { OrderUpdateInput } from "@/domain/orders";
@@ -65,9 +67,9 @@ function Card({
     className?: string;
 }) {
     return (
-        <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`}>
-            <div className="px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50">
-                <h3 className="font-semibold text-gray-900">{title}</h3>
+        <div className={`rounded-xl border overflow-hidden ${className}`} style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+            <div className="px-4 sm:px-5 py-3 border-b" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}>
+                <h3 className="font-semibold" style={{ color: "var(--admin-text)" }}>{title}</h3>
             </div>
             <div className="p-4 sm:p-5">{children}</div>
         </div>
@@ -79,17 +81,17 @@ function OrderDetailSkeleton() {
     return (
         <div className="animate-pulse space-y-6">
             <div className="flex items-center gap-4">
-                <div className="h-8 w-32 bg-gray-200 rounded" />
-                <div className="h-6 w-24 bg-gray-200 rounded-full" />
+                <div className="h-8 w-32 rounded" style={{ background: "var(--admin-border-light)" }} />
+                <div className="h-6 w-24 rounded-full" style={{ background: "var(--admin-border-light)" }} />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
-                    <div className="h-48 bg-gray-200 rounded-xl" />
-                    <div className="h-64 bg-gray-200 rounded-xl" />
+                    <div className="h-48 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
+                    <div className="h-64 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
                 </div>
                 <div className="space-y-6">
-                    <div className="h-48 bg-gray-200 rounded-xl" />
-                    <div className="h-64 bg-gray-200 rounded-xl" />
+                    <div className="h-48 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
+                    <div className="h-64 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
                 </div>
             </div>
         </div>
@@ -99,7 +101,7 @@ function OrderDetailSkeleton() {
 // Error state
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
     return (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+        <div className="rounded-xl border p-12 text-center" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
                 <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -110,11 +112,12 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
                     />
                 </svg>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">Failed to load order</h3>
-            <p className="text-gray-500 mb-4">{message}</p>
+            <h3 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>Failed to load order</h3>
+            <p className="mb-4" style={{ color: "var(--admin-text-muted)" }}>{message}</p>
             <button
                 onClick={onRetry}
-                className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 text-white font-medium rounded-lg hover:opacity-90"
+                style={{ background: "var(--admin-secondary)" }}
             >
                 Try Again
             </button>
@@ -129,6 +132,67 @@ export default function OrderDetailPage() {
 
     const { data: order, isLoading: loading, error } = useOrderQuery(orderId);
     const updateOrderMutation = useUpdateOrderMutation();
+    const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+
+    const payment = React.useMemo(() => {
+        if (!order?.payments || order.payments.length === 0) return null;
+        // Prioritize completed online payments
+        const onlinePayment = order.payments.find(p => 
+            p.status === 'completed' && p.gateway !== 'cash_on_delivery'
+        );
+        if (onlinePayment) return onlinePayment;
+
+        // Fallback to any completed
+        const completedPayment = order.payments.find(p => p.status === 'completed');
+        if (completedPayment) return completedPayment;
+
+        return order.payments[0];
+    }, [order?.payments]);
+
+    // Generate and download invoice on-demand
+    const generateInvoice = async () => {
+        try {
+            setIsGeneratingInvoice(true);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ order_id: orderId }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                toast.error(errorData.error || "Failed to generate invoice");
+                return;
+            }
+
+            // Get PDF blob
+            const blob = await response.blob();
+            const pdfUrl = URL.createObjectURL(blob);
+
+            // Trigger download
+            const link = document.createElement("a");
+            link.href = pdfUrl;
+            link.download = `Invoice-${order?.order_number || "draft"}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Open in new tab
+            setTimeout(() => {
+                window.open(pdfUrl, "_blank");
+            }, 100);
+
+            toast.success("Invoice downloaded!");
+        } catch (err) {
+            console.error("Invoice generation error:", err);
+            toast.error("Failed to generate invoice");
+        } finally {
+            setIsGeneratingInvoice(false);
+        }
+    };
 
     // Handle order update
     const handleUpdate = async (updates: OrderUpdateInput) => {
@@ -167,12 +231,13 @@ export default function OrderDetailPage() {
 
     if (!order) {
         return (
-            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">Order not found</h3>
-                <p className="text-gray-500 mb-4">The order you&apos;re looking for doesn&apos;t exist.</p>
+            <div className="rounded-xl border p-12 text-center" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+                <h3 className="text-lg font-semibold mb-1" style={{ color: "var(--admin-text)" }}>Order not found</h3>
+                <p className="mb-4" style={{ color: "var(--admin-text-muted)" }}>The order you&apos;re looking for doesn&apos;t exist.</p>
                 <Link
                     href="/dashboard/orders"
-                    className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700"
+                    className="px-4 py-2 text-white font-medium rounded-lg hover:opacity-90"
+                    style={{ background: "var(--admin-secondary)" }}
                 >
                     Back to Orders
                 </Link>
@@ -183,29 +248,57 @@ export default function OrderDetailPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => router.push("/dashboard/orders")}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                        <svg className="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="rounded-xl border p-5 md:p-6" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => router.push("/dashboard/orders")}
+                            className="p-2 rounded-lg transition-colors"
+                            style={{ color: "var(--admin-text-muted)" }}
+                        >
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                                 strokeWidth={2}
                                 d="M15 19l-7-7 7-7"
                             />
-                        </svg>
-                    </button>
-                    <div>
-                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-                            Order #{order.order_number}
-                        </h1>
-                        <p className="text-gray-500 text-sm">Placed on {formatDate(order.created_at)}</p>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-bold" style={{ color: "var(--admin-text)" }}>
+                                Order #{order.order_number}
+                            </h1>
+                            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Placed on {formatDate(order.created_at)}</p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: "rgba(59,130,246,.12)", color: "var(--admin-info)" }}>
+                            {formatCurrency(order.total_amount)}
+                        </span>
+                        {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
+                            <button
+                                onClick={generateInvoice}
+                                disabled={isGeneratingInvoice}
+                                className="inline-flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium transition-all disabled:opacity-50"
+                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                            >
+                                {isGeneratingInvoice ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--admin-secondary)" }} />
+                                        <span>Preparing Invoice...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Download className="w-4 h-4" style={{ color: "var(--admin-text-muted)" }} />
+                                        <span>Download Invoice</span>
+                                    </>
+                                )}
+                            </button>
+                        )}
+                        <OrderStatusBadge status={order.status} size="lg" />
                     </div>
                 </div>
-                <OrderStatusBadge status={order.status} size="lg" />
             </div>
 
             {/* Main Content */}
@@ -313,37 +406,37 @@ export default function OrderDetailPage() {
 
                     {/* Payment Info */}
                     <Card title="Payment Information">
-                        {order.payments?.[0] ? (
+                        {payment ? (
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Status</span>
-                                    <PaymentStatusBadge status={order.payments[0].status} />
+                                    <PaymentStatusBadge status={payment.status} />
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Gateway</span>
                                     <span className="font-medium text-gray-900 capitalize">
-                                        {order.payments[0].gateway.replace(/_/g, " ")}
+                                        {payment.gateway.replace(/_/g, " ")}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-gray-500">Amount</span>
                                     <span className="font-medium text-gray-900">
-                                        {formatCurrency(order.payments[0].amount)}
+                                        {formatCurrency(payment.amount)}
                                     </span>
                                 </div>
-                                {order.payments[0].transaction_id && (
+                                {payment.transaction_id && (
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-500">Transaction ID</span>
                                         <span className="font-mono text-sm text-gray-600">
-                                            {order.payments[0].transaction_id}
+                                            {payment.transaction_id}
                                         </span>
                                     </div>
                                 )}
-                                {order.payments[0].paid_at && (
+                                {payment.paid_at && (
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-500">Paid At</span>
                                         <span className="text-gray-600">
-                                            {formatDate(order.payments[0].paid_at)}
+                                            {formatDate(payment.paid_at)}
                                         </span>
                                     </div>
                                 )}
@@ -377,7 +470,7 @@ export default function OrderDetailPage() {
                 </div>
 
                 {/* Right Column - Actions */}
-                <div className="space-y-6">
+                <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
                     {/* Order Timeline */}
                     <Card title="Order Timeline">
                         <OrderTimeline order={order} />

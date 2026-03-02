@@ -110,7 +110,7 @@ export default function NewProductPage() {
 
   // Variants
   const [variants, setVariants] = React.useState<VariantForm[]>([]);
-  const [hasVariants, setHasVariants] = React.useState(false);
+  const [hasVariants, setHasVariants] = React.useState(true);
   const [variantColorsInput, setVariantColorsInput] = React.useState("");
   const [variantSizesInput, setVariantSizesInput] = React.useState("");
   const [baseStock, setBaseStock] = React.useState("0");
@@ -145,19 +145,80 @@ export default function NewProductPage() {
       toast.error("Please select at least one age group");
       return false;
     }
+
+    const validColors = colors
+      .map((c) => c.name.trim())
+      .filter(Boolean);
+    const validSizes = definedSizes
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (validColors.length === 0 && validSizes.length === 0) {
+      toast.error("Please define at least one product color or one product size");
+      return false;
+    }
+
+    if (!hasVariants || variants.length === 0) {
+      toast.error("At least one product variant is mandatory");
+      return false;
+    }
+
+    const normalizedVariants = variants.filter(
+      (v) =>
+        (v.color || "").trim() !== "" ||
+        (v.size || "").trim() !== "" ||
+        (v.material || "").trim() !== "" ||
+        (v.style || "").trim() !== "",
+    );
+
+    if (normalizedVariants.length === 0) {
+      toast.error("At least one non-empty variant is required");
+      return false;
+    }
+
+    const matrixColors = validColors.length > 0 ? validColors : [""];
+    const matrixSizes = validSizes.length > 0 ? validSizes : [""];
+    const requiredMatrixCount = matrixColors.length * matrixSizes.length;
+
+    if (requiredMatrixCount >= 2) {
+      const variantKeys = new Set(
+        normalizedVariants.map(
+          (v) =>
+            `${(v.color || "").trim().toLowerCase()}|${(v.size || "")
+              .trim()
+              .toLowerCase()}`,
+        ),
+      );
+
+      for (const color of matrixColors) {
+        for (const size of matrixSizes) {
+          const key = `${color.trim().toLowerCase()}|${size.trim().toLowerCase()}`;
+          if (!variantKeys.has(key)) {
+            toast.error(
+              "Variant matrix is required for multiple combinations. Please use Generate Matrix.",
+            );
+            return false;
+          }
+        }
+      }
+    }
+
     return true;
   };
 
   const validateVariants = (): boolean => {
-    if (!hasVariants || variants.length === 0) return true;
+    if (!hasVariants || variants.length === 0) {
+      toast.error("At least one product variant is mandatory");
+      return false;
+    }
 
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i];
       const variantNum = i + 1;
 
-      if (!v.size && !v.color && !v.material && !v.style) {
+      if (!v.size && !v.color) {
         toast.error(
-          `Variant ${variantNum}: At least one of Size, Color, Material, or Style is required`,
+          `Variant ${variantNum}: At least one of Size or Color is required`,
         );
         return false;
       }
@@ -317,6 +378,9 @@ export default function NewProductPage() {
           .map((t) => t.trim())
           .filter(Boolean),
         track_inventory: trackInventory,
+        total_stock: hasVariants && variants.length > 0
+          ? variants.reduce((sum, v) => sum + (parseInt(v.stock_quantity) || 0), 0)
+          : parseInt(baseStock) || 0,
         low_stock_threshold: parseInt(lowStockThreshold) || 5,
         is_active: isActive,
         listing_mode: listingMode,
@@ -384,6 +448,67 @@ export default function NewProductPage() {
 
   const [currentStep, setCurrentStep] = React.useState(0);
 
+  const validColorNames = React.useMemo(
+    () => colors.map((c) => c.name.trim()).filter(Boolean),
+    [colors],
+  );
+
+  const validDefinedSizes = React.useMemo(
+    () => definedSizes.map((s) => s.trim()).filter(Boolean),
+    [definedSizes],
+  );
+
+  const hasColorOrSizeDefinition =
+    validColorNames.length > 0 || validDefinedSizes.length > 0;
+
+  const hasRequiredBasicsForNext = React.useMemo(() => {
+    return (
+      name.trim().length > 0 &&
+      shortDescription.trim().length > 0 &&
+      categoryId.trim().length > 0 &&
+      gender.length > 0 &&
+      ageGroup.length > 0
+    );
+  }, [name, shortDescription, categoryId, gender, ageGroup]);
+
+  const requiresMatrixForSeo =
+    validColorNames.length > 1 || validDefinedSizes.length > 1;
+
+  const hasCompleteMatrix = React.useMemo(() => {
+    const normalizedVariants = variants.filter(
+      (v) =>
+        (v.color || "").trim() !== "" ||
+        (v.size || "").trim() !== "" ||
+        (v.material || "").trim() !== "" ||
+        (v.style || "").trim() !== "",
+    );
+
+    if (normalizedVariants.length === 0) return false;
+
+    const matrixColors = validColorNames.length > 0 ? validColorNames : [""];
+    const matrixSizes = validDefinedSizes.length > 0 ? validDefinedSizes : [""];
+
+    const variantKeys = new Set(
+      normalizedVariants.map(
+        (v) =>
+          `${(v.color || "").trim().toLowerCase()}|${(v.size || "")
+            .trim()
+            .toLowerCase()}`,
+      ),
+    );
+
+    for (const color of matrixColors) {
+      for (const size of matrixSizes) {
+        const key = `${color.trim().toLowerCase()}|${size.trim().toLowerCase()}`;
+        if (!variantKeys.has(key)) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }, [variants, validColorNames, validDefinedSizes]);
+
   // Auto-enable variants if colors or sizes are selected in Step 1
   React.useEffect(() => {
     if (currentStep === 2 && (colors.length > 0 || definedSizes.length > 0)) {
@@ -394,7 +519,38 @@ export default function NewProductPage() {
   }, [currentStep, colors.length, definedSizes.length, hasVariants]);
 
   const goToStep = (index: number) => {
-    setCurrentStep(Math.min(Math.max(index, 0), steps.length - 1));
+    const target = Math.min(Math.max(index, 0), steps.length - 1);
+
+    if (target > 0 && !hasRequiredBasicsForNext) {
+      if (!name.trim()) {
+        toast.error("Product name is mandatory before continuing");
+      } else if (!shortDescription.trim()) {
+        toast.error("Short description is mandatory before continuing");
+      } else if (!categoryId.trim()) {
+        toast.error("Category selection is mandatory before continuing");
+      } else if (gender.length === 0) {
+        toast.error("Select at least one gender before continuing");
+      } else if (ageGroup.length === 0) {
+        toast.error("Select at least one age group before continuing");
+      }
+
+      setCurrentStep(0);
+      return;
+    }
+
+    if (target > 1 && !hasColorOrSizeDefinition) {
+      toast.error("Add at least one Product Color or one Defined Size before Pricing & Variants");
+      setCurrentStep(1);
+      return;
+    }
+
+    if (target > 2 && requiresMatrixForSeo && !hasCompleteMatrix) {
+      toast.error("Generate complete variant matrix before moving to SEO");
+      setCurrentStep(2);
+      return;
+    }
+
+    setCurrentStep(target);
   };
 
   const handleCancel = async () => {
@@ -420,43 +576,48 @@ export default function NewProductPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="rounded-full"
-            onClick={handleCancel}
-            disabled={isSubmitting}
-            aria-label="Back to products"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">
-              Add product
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Create a new product and manage variants, pricing, and inventory.
-            </p>
+      <div className="rounded-xl border bg-[var(--admin-bg-card)] border-[var(--admin-border)] p-4 md:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+              aria-label="Back to products"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight">
+                Add product
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Create a new product and manage variants, pricing, and inventory.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleCancel} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            Save product
-          </Button>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]">
+              Step {currentStep + 1} of {steps.length}
+            </span>
+            <Button variant="outline" onClick={handleCancel} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Save product
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Horizontal stepper */}
-      <div className="mt-2 mb-2 flex flex-col gap-2">
-        <div className="rounded-xl border bg-background px-3 py-2 flex items-center justify-between gap-2">
+      <div className="mt-2 mb-2 flex flex-col gap-2 sticky top-0 z-10">
+        <div className="rounded-xl border bg-background/95 backdrop-blur px-3 py-2 flex items-center justify-between gap-2" style={{ borderColor: "var(--admin-border)" }}>
           {steps.map((step, index) => {
             const isActive = currentStep === index;
             const isCompleted = index < currentStep;
@@ -510,7 +671,12 @@ export default function NewProductPage() {
               size="sm"
               className="px-3 py-1.5 text-xs font-medium bg-[var(--admin-secondary)] hover:bg-[var(--admin-secondary-dark,#1d3d74)] text-white border-none shadow-sm disabled:opacity-60"
               onClick={() => goToStep(currentStep + 1)}
-              disabled={currentStep === steps.length - 1}
+              disabled={
+                currentStep === steps.length - 1 ||
+                (currentStep === 0 && !hasRequiredBasicsForNext) ||
+                (currentStep === 1 && !hasColorOrSizeDefinition) ||
+                (currentStep === 2 && requiresMatrixForSeo && !hasCompleteMatrix)
+              }
             >
               Next
             </Button>
@@ -524,7 +690,9 @@ export default function NewProductPage() {
           {currentStep === 1 && (
           <Card>
             <CardHeader>
-              <CardTitle>Color-specific Gallery</CardTitle>
+              <CardTitle>
+                Color-specific Gallery <span className="text-destructive">*</span>
+              </CardTitle>
               <CardDescription>
                 Add colors and upload up to 5 images for each. These images will swap automatically when a customer picks a color.
               </CardDescription>
@@ -532,7 +700,9 @@ export default function NewProductPage() {
             <CardContent className="space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Product Colors</h3>
+                  <h3 className="text-sm font-medium">
+                    Product Colors <span className="text-destructive">*</span>
+                  </h3>
                   <Button
                     type="button"
                     variant="outline"
@@ -621,7 +791,9 @@ export default function NewProductPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Short description</label>
+                <label className="text-sm font-medium">
+                  Short description <span className="text-destructive">*</span>
+                </label>
                 <Input
                   value={shortDescription}
                   onChange={(e) => setShortDescription(e.target.value)}
@@ -715,7 +887,9 @@ export default function NewProductPage() {
           {currentStep === 1 && (
             <Card className="mt-6">
               <CardHeader>
-                <CardTitle>Defined Sizes</CardTitle>
+                <CardTitle>
+                  Defined Sizes <span className="text-destructive">*</span>
+                </CardTitle>
                 <CardDescription>Enter the available sizes for this product (e.g. S, M, L, XL).</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -812,13 +986,12 @@ export default function NewProductPage() {
                   <label className="inline-flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={hasVariants}
-                      onCheckedChange={(checked) => {
-                        const value = checked === true;
-                        setHasVariants(value);
-                        if (value && variants.length === 0) addVariant();
+                      disabled
+                      onCheckedChange={() => {
+                        setHasVariants(true);
                       }}
                     />
-                    <span>This product has variants</span>
+                    <span>Variants are mandatory <span className="text-destructive">*</span></span>
                   </label>
                 }
               >
@@ -978,7 +1151,21 @@ export default function NewProductPage() {
                     <Button type="button" variant="outline" size="sm" onClick={addVariant} className="w-full border-dashed"><Plus className="mr-2 h-4 w-4" /> Add custom variant</Button>
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-sm text-muted-foreground">Enable variants to add size and color options.</div>
+                  <div className="space-y-4 rounded-md border border-dashed p-4">
+                    <p className="text-sm text-muted-foreground">
+                      Single mode selected. Set base stock for this product.
+                    </p>
+                    <div className="max-w-xs space-y-1.5">
+                      <label className="text-xs font-medium">Base stock quantity</label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={baseStock}
+                        onChange={(e) => setBaseStock(e.target.value)}
+                        placeholder="0"
+                      />
+                    </div>
+                  </div>
                 )}
               </FormSection>
             </div>
@@ -1063,7 +1250,9 @@ export default function NewProductPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Gender</label>
+                <label className="text-sm font-medium">
+                  Gender <span className="text-destructive">*</span>
+                </label>
                 <div className="flex flex-wrap gap-3">
                   {["male", "female", "unisex"].map((g) => (
                     <label
@@ -1088,7 +1277,9 @@ export default function NewProductPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Age group</label>
+                <label className="text-sm font-medium">
+                  Age group <span className="text-destructive">*</span>
+                </label>
                 <div className="flex flex-wrap gap-3">
                   {["child", "teen", "adult"].map((a) => (
                     <label

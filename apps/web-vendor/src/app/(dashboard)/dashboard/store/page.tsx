@@ -359,40 +359,49 @@ export default function MyStorePage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-[var(--admin-text)]">Store Management</h1>
-                    <p className="text-[var(--admin-text-muted)]">Manage your store details and branding</p>
+            <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-bg-card)] p-5 md:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold text-[var(--admin-text)]">Store Management</h1>
+                        <p className="text-[var(--admin-text-muted)]">Manage your store details and branding</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]">
+                            {tabs.find((t) => t.id === activeTab)?.label}
+                        </span>
+                        <button
+                            onClick={handleSave}
+                            disabled={isSaving}
+                            className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-secondary)] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+                        >
+                            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                            Save Changes
+                        </button>
+                    </div>
                 </div>
-                <button
-                    onClick={handleSave}
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 bg-[var(--admin-secondary)] text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
-                >
-                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Save Changes
-                </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-[var(--admin-border)] overflow-x-auto">
-                {tabs.map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-6 py-3 border-b-2 transition-colors whitespace-nowrap ${
-                                activeTab === tab.id
-                                    ? "border-[var(--admin-secondary)] text-[var(--admin-secondary)]"
-                                    : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
-                            }`}
-                        >
-                            <Icon className="w-4 h-4" />
-                            {tab.label}
-                        </button>
-                    );
-                })}
+            <div className="sticky top-0 z-10 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-bg-card)] p-1.5 overflow-x-auto">
+                <div className="flex items-center gap-1.5 min-w-max">
+                    {tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        return (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors whitespace-nowrap ${
+                                    activeTab === tab.id
+                                        ? "bg-[var(--admin-secondary-light)] text-[var(--admin-secondary)]"
+                                        : "text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                                }`}
+                            >
+                                <Icon className="w-4 h-4" />
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
             <div className="grid gap-6">

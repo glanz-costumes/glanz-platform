@@ -8,7 +8,7 @@ class AppConfig {
   // ---------------------------------------------------------------------------
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://dekelkpmdmskcewkwmqb.supabase.co',
+    defaultValue: 'https://api.glanzcostumes.com',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(

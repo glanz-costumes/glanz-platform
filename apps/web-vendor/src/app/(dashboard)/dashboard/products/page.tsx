@@ -10,13 +10,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useUpdateVariantMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
+import { useProductsQuery, productKeys, usePrefetchProductsNextPage, useCategoriesQuery, useUpdateProductMutation, useDeleteProductMutation, usePrefetchProduct } from "@/lib/hooks/use-products-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { toast } from "@/stores/use-toast-store";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Product } from "@/domain/products";
+import { ProductsService } from "@/domain/products";
 import { ProductsToolbar } from "./_components/products-toolbar";
 import { ProductsTable } from "./_components/products-table";
 import { ProductsEmpty } from "./_components/products-empty";
@@ -66,7 +67,6 @@ export default function ProductsPage() {
     
     // Mutations
     const updateProductMutation = useUpdateProductMutation();
-    const updateVariantMutation = useUpdateVariantMutation();
     const deleteProductMutation = useDeleteProductMutation();
 
     const filters = React.useMemo(
@@ -186,36 +186,122 @@ export default function ProductsPage() {
         setStockManageProduct(product);
     };
 
+    const handlePrefetchProductDetail = React.useCallback(
+        (productId: string) => {
+            if (!productId) return;
+            prefetchProduct(productId);
+            router.prefetch(`/dashboard/products/${productId}`);
+        },
+        [prefetchProduct, router]
+    );
+
     const handleCloseStockModal = () => {
         setStockManageProduct(null);
     };
 
     const handleStockSave = async (updates: { variantId?: string; stock: number }[]) => {
         if (!stockManageProduct) return;
-        
-        setUpdatingStock(stockManageProduct.id);
-        try {
-            // Process each update
-            const updatePromises = updates.map(update => {
+        const productId = stockManageProduct.id;
+        const hasVariantInventory = (stockManageProduct.variants?.length ?? 0) > 0;
+        const updatesToApply = hasVariantInventory
+            ? updates.filter((update) => Boolean(update.variantId))
+            : updates.filter((update) => !update.variantId);
+
+        const applyStockUpdates = (product: Product): Product => {
+            let nextProduct = { ...product };
+
+            for (const update of updatesToApply) {
                 if (update.variantId) {
-                    return updateVariantMutation.mutateAsync({
-                        productId: stockManageProduct.id,
-                        variantId: update.variantId,
-                        updates: { stock_quantity: update.stock }
-                    });
+                    nextProduct = {
+                        ...nextProduct,
+                        variants: (nextProduct.variants || []).map((variant) =>
+                            variant.id === update.variantId
+                                ? { ...variant, stock_quantity: update.stock }
+                                : variant
+                        ),
+                    };
                 } else {
-                    return updateProductMutation.mutateAsync({
-                        id: stockManageProduct.id,
-                        updates: { total_stock: update.stock }
-                    });
+                    nextProduct = {
+                        ...nextProduct,
+                        total_stock: update.stock,
+                    };
                 }
+            }
+
+            if ((nextProduct.variants?.length ?? 0) > 0) {
+                const recalculatedTotal = (nextProduct.variants || []).reduce(
+                    (sum, variant) => sum + (variant.stock_quantity || 0),
+                    0
+                );
+                nextProduct = { ...nextProduct, total_stock: recalculatedTotal };
+            }
+
+            return nextProduct;
+        };
+
+        const previousDetail = queryClient.getQueryData(productKeys.detail(productId));
+        const previousListEntries = queryClient.getQueriesData({ queryKey: productKeys.lists() });
+        
+        setUpdatingStock(productId);
+        try {
+            const optimisticProduct = applyStockUpdates(stockManageProduct);
+
+            queryClient.setQueryData(productKeys.detail(productId), optimisticProduct);
+            queryClient.setQueriesData({ queryKey: productKeys.lists() }, (oldData: any) => {
+                if (!oldData || !Array.isArray(oldData.products)) return oldData;
+                return {
+                    ...oldData,
+                    products: oldData.products.map((product: Product) =>
+                        product.id === productId ? { ...product, ...optimisticProduct } : product
+                    ),
+                };
             });
 
-            await Promise.all(updatePromises);
-            
             handleCloseStockModal();
+
+            await Promise.all(
+                updatesToApply.map((update) => {
+                    if (update.variantId) {
+                        return ProductsService.updateVariant(productId, update.variantId, {
+                            stock_quantity: update.stock,
+                        });
+                    }
+
+                    return ProductsService.updateProduct(productId, {
+                        total_stock: update.stock,
+                    });
+                })
+            );
+
+            const refreshedProduct = await ProductsService.getProduct(productId);
+            if (refreshedProduct) {
+                queryClient.setQueryData(productKeys.detail(productId), refreshedProduct);
+                queryClient.setQueriesData({ queryKey: productKeys.lists() }, (oldData: any) => {
+                    if (!oldData || !Array.isArray(oldData.products)) return oldData;
+                    return {
+                        ...oldData,
+                        products: oldData.products.map((product: Product) =>
+                            product.id === productId
+                                ? {
+                                      ...product,
+                                      total_stock: refreshedProduct.total_stock,
+                                      track_inventory: refreshedProduct.track_inventory,
+                                      low_stock_threshold: refreshedProduct.low_stock_threshold,
+                                      variants: refreshedProduct.variants,
+                                      updated_at: refreshedProduct.updated_at,
+                                  }
+                                : product
+                        ),
+                    };
+                });
+            }
+
             toast.success("Stock updated successfully");
         } catch (error) {
+            queryClient.setQueryData(productKeys.detail(productId), previousDetail);
+            previousListEntries.forEach(([queryKey, queryData]) => {
+                queryClient.setQueryData(queryKey, queryData);
+            });
             console.error("Stock update error:", error);
             toast.error("Failed to update stock");
         } finally {
@@ -277,21 +363,24 @@ export default function ProductsPage() {
     const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
 
     return (
-        <div className="space-y-6 pb-8">
+        <div className="space-y-5 pb-8">
             {/* Page Header */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold" style={{ color: "var(--admin-text)" }}>
+                    <h1 className="text-2xl md:text-[40px] md:leading-[1.1] font-semibold" style={{ color: "var(--admin-text)" }}>
                         Products
                     </h1>
                     <p className="text-sm mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                        Manage your product catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
+                        Manage your catalog ({totalCount} {totalCount === 1 ? "product" : "products"})
                     </p>
                 </div>
             </div>
 
             {/* Main Content Card */}
-            <Card className="overflow-visible">
+            <Card
+                className="overflow-hidden rounded-2xl"
+                style={{ borderColor: "var(--admin-border)", boxShadow: "var(--admin-shadow-sm)" }}
+            >
                 {/* Toolbar */}
                 <ProductsToolbar
                     search={search}
@@ -335,6 +424,7 @@ export default function ProductsPage() {
                                 onSelectProduct={handleSelectProduct}
                                 onSelectAll={handleSelectAll}
                                 onEdit={(id) => router.push(`/dashboard/products/${id}`)}
+                                onPrefetchDetail={handlePrefetchProductDetail}
                                 onDelete={(id) => {
                                     if (!deletingProduct) {
                                         setDeleteConfirmId(id);
@@ -356,6 +446,7 @@ export default function ProductsPage() {
                                     product={product}
                                     formatCurrency={formatCurrency}
                                     onEdit={() => router.push(`/dashboard/products/${product.id}`)}
+                                    onPrefetchDetail={() => handlePrefetchProductDetail(product.id)}
                                     onDelete={() => {
                                         if (!deletingProduct) {
                                             setDeleteConfirmId(product.id);
@@ -431,6 +522,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
     product,
     formatCurrency,
     onEdit,
+    onPrefetchDetail,
     onDelete,
     onStatusToggle,
     onStockManage,
@@ -438,10 +530,19 @@ const ProductGridCard = React.memo(function ProductGridCard({
     product: Product;
     formatCurrency: (n: number) => string;
     onEdit: () => void;
+    onPrefetchDetail: () => void;
     onDelete: () => void;
     onStatusToggle: () => void;
     onStockManage: () => void;
 }) {
+    const variantStock = (product.variants || []).reduce(
+        (sum, variant) => sum + (variant.stock_quantity || 0),
+        0
+    );
+    const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+    const effectiveStock = hasVariantInventory
+        ? variantStock
+        : (product.total_stock || 0);
 
     return (
         <div
@@ -492,13 +593,20 @@ const ProductGridCard = React.memo(function ProductGridCard({
             <div className="p-4">
                 <Link
                     href={`/dashboard/products/${product.id}`}
+                    prefetch
                     className="font-medium text-sm mb-1 truncate hover:underline block"
                     style={{ color: "var(--admin-text)" }}
+                    onMouseEnter={onPrefetchDetail}
+                    onFocus={onPrefetchDetail}
+                    onTouchStart={onPrefetchDetail}
                 >
                     {product.name}
                 </Link>
                 <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
                     {product.category?.name || "Uncategorized"}
+                </p>
+                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                    Variants: {product.variants?.length ?? 0}
                 </p>
                 <div className="flex items-center justify-between mb-3">
                     <span className="text-sm font-semibold" style={{ color: "var(--admin-text)" }}>
@@ -510,7 +618,7 @@ const ProductGridCard = React.memo(function ProductGridCard({
                             className="text-xs transition-colors hover:opacity-80 underline"
                             style={{ color: "var(--admin-secondary)" }}
                         >
-                            {product.total_stock || 0} in stock
+                            {effectiveStock} in stock
                         </button>
                     ) : (
                         <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
@@ -521,6 +629,9 @@ const ProductGridCard = React.memo(function ProductGridCard({
                 <div className="flex items-center gap-2">
                     <button
                         onClick={onEdit}
+                        onMouseEnter={onPrefetchDetail}
+                        onFocus={onPrefetchDetail}
+                        onTouchStart={onPrefetchDetail}
                         className="flex-1 px-3 py-1.5 text-xs font-medium text-white rounded transition-colors hover:opacity-90"
                         style={{ background: "var(--admin-secondary)" }}
                     >

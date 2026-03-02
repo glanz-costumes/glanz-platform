@@ -270,7 +270,7 @@ export function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
                     <div className="flex items-center gap-3">
                         <div className="relative w-10 h-10 flex-shrink-0 rounded-full overflow-hidden bg-white p-0.5">
                             <Image
-                                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                                 alt="Glanz Logo"
                                 fill
                                 className="object-contain"
@@ -460,7 +460,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
             <div className="flex items-center gap-2">
                 <div className="relative w-8 h-8 flex-shrink-0 rounded-full overflow-hidden bg-white p-0.5">
                     <Image
-                        src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                        src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"
                         fill
                         className="object-contain"

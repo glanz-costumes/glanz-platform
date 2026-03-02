@@ -7,7 +7,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Search, X, Download, Info } from "lucide-react";
+import { Search, X, Download, Info, Loader2 } from "lucide-react";
 // import { Plus } from "lucide-react"; // Commented out - order creation disabled
 import { useOrdersQuery, useOrdersStatsQuery, usePrefetchOrdersNextPage } from "@/lib/hooks/use-orders-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
@@ -69,6 +69,7 @@ export default function OrdersPage() {
     const [page, setPage] = React.useState(1);
     const [sortBy, setSortBy] = React.useState<"created_at" | "total_amount" | "order_number">("created_at");
     const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("desc");
+    const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<string | null>(null);
 
     const [debouncedSearch, setDebouncedSearch] = React.useState<string | undefined>(undefined);
     
@@ -173,29 +174,24 @@ export default function OrdersPage() {
     // Handle invoice download
     const handleDownloadInvoice = async (orderId: string, orderNumber: string) => {
         try {
-            const token = await getAuthToken();
-            const response = await fetch(`/api/orders/${orderId}/invoice`, {
+            setDownloadingInvoiceId(orderId);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
+                method: "POST",
                 headers: {
-                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
                 },
+                body: JSON.stringify({ order_id: orderId }),
             });
 
-            // Check content type first to determine if it's an error or PDF
-            const contentType = response.headers.get("content-type") || "";
-            
-            if (!response.ok || !contentType.includes("application/pdf")) {
+            if (!response.ok) {
                 // Try to get error message from response
                 let errorMessage = "Failed to download invoice";
                 try {
-                    // Clone response to read it without consuming the stream
-                    const responseClone = response.clone();
-                    const errorData = await responseClone.json();
+                    const errorData = await response.json();
                     errorMessage = errorData.error || errorData.details || errorMessage;
-                    console.error("Invoice API error:", errorData);
                 } catch (parseError) {
-                    // If response is not JSON, use status text
-                    errorMessage = response.statusText || `HTTP ${response.status}: ${response.statusText}`;
-                    console.error("Failed to parse error response:", parseError);
+                    errorMessage = response.statusText || `HTTP ${response.status}`;
                 }
                 throw new Error(errorMessage);
             }
@@ -203,9 +199,9 @@ export default function OrdersPage() {
             // Get PDF blob
             const blob = await response.blob();
             
-            // Verify blob is not empty
-            if (blob.size === 0) {
-                throw new Error("Received empty PDF file");
+            // Verify blob is valid
+            if (blob.size === 0 || blob.type !== "application/pdf") {
+                throw new Error("Received invalid or empty PDF file");
             }
 
             const url = window.URL.createObjectURL(blob);
@@ -222,6 +218,8 @@ export default function OrdersPage() {
             console.error("Invoice download error:", error);
             const errorMessage = error instanceof Error ? error.message : "Failed to download invoice";
             toast.error(errorMessage);
+        } finally {
+            setDownloadingInvoiceId(null);
         }
     };
 
@@ -257,28 +255,7 @@ export default function OrdersPage() {
     return (
         <TooltipProvider>
             <div className="space-y-6 pb-8">
-            {/* Page header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                        Orders
-                    </h1>
-                    <p className="text-sm mt-0.5 text-muted-foreground">
-                        View and manage customer orders
-                    </p>
-                </div>
-                {/* Order creation disabled - orders can only be created from customer side */}
-                {/* <Button
-                    asChild
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
-                    style={{ background: "var(--admin-secondary)", color: "#fff" }}
-                >
-                    <Link href="/dashboard/orders/create">
-                        <Plus className="w-4 h-4" />
-                        <span>Create order</span>
-                    </Link>
-                </Button> */}
-            </div>
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Orders</h1>
 
             {/* Stats row */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -323,7 +300,7 @@ export default function OrdersPage() {
             </div>
 
             {/* Filters */}
-            <Card>
+            <Card className="sticky top-0 z-10 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                 <CardContent className="p-4">
                     <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
                         {/* Search */}
@@ -391,22 +368,22 @@ export default function OrdersPage() {
             {loading ? (
                 <div className="space-y-3">
                     {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <Card key={i} className="p-5">
+                        <Card key={i} className="p-5 border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
                             <CardContent className="p-0">
                                 <div className="flex items-center gap-4">
-                                    <Skeleton className="h-5 w-28" />
-                                    <Skeleton className="h-4 flex-1 max-w-[200px]" />
-                                    <Skeleton className="h-4 w-20" />
-                                    <Skeleton className="h-6 w-16 ml-auto" />
+                                    <Skeleton className="h-5 w-28" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-4 flex-1 max-w-[200px]" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-4 w-20" style={{ background: "var(--admin-border-light)" }} />
+                                    <Skeleton className="h-6 w-16 ml-auto" style={{ background: "var(--admin-border-light)" }} />
                                 </div>
                             </CardContent>
                         </Card>
                     ))}
                 </div>
             ) : orders.length === 0 ? (
-                <Card className="p-12 text-center">
+                <Card className="p-12 text-center border" style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}>
                     <CardContent>
-                        <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center bg-muted">
+                        <div className="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "var(--admin-bg)" }}>
                             <svg className="w-7 h-7 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                             </svg>
@@ -577,11 +554,17 @@ export default function OrdersPage() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => handleDownloadInvoice(order.id, order.order_number)}
-                                                                disabled={!isInvoiceReady(order)}
+                                                                disabled={!isInvoiceReady(order) || downloadingInvoiceId === order.id}
                                                                 className="gap-1"
                                                             >
-                                                                <Download className="w-4 h-4" />
-                                                                <span className="hidden sm:inline">Download</span>
+                                                                {downloadingInvoiceId === order.id ? (
+                                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                                ) : (
+                                                                    <Download className="w-4 h-4" />
+                                                                )}
+                                                                <span className="hidden sm:inline">
+                                                                    {downloadingInvoiceId === order.id ? "Downloading..." : "Download"}
+                                                                </span>
                                                             </Button>
                                                         </span>
                                                     </TooltipTrigger>
@@ -650,11 +633,15 @@ export default function OrdersPage() {
                                                                 e.stopPropagation();
                                                                 handleDownloadInvoice(order.id, order.order_number);
                                                             }}
-                                                            disabled={!isInvoiceReady(order)}
-                                                            className="gap-1"
+                                                            disabled={!isInvoiceReady(order) || downloadingInvoiceId === order.id}
+                                                            className="gap-1 px-3"
                                                         >
-                                                            <Download className="w-4 h-4" />
-                                                            Invoice
+                                                            {downloadingInvoiceId === order.id ? (
+                                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                            ) : (
+                                                                <Download className="w-3.5 h-3.5" />
+                                                            )}
+                                                            <span>{downloadingInvoiceId === order.id ? "..." : "Invoice"}</span>
                                                         </Button>
                                                     </span>
                                                 </TooltipTrigger>

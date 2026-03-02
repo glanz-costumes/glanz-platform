@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Product } from "@/stores/use-products-store";
 import {
     Table,
@@ -29,6 +28,7 @@ interface ProductsTableProps {
     onSelectProduct: (id: string) => void;
     onSelectAll: (selected: boolean) => void;
     onEdit: (id: string) => void;
+    onPrefetchDetail: (id: string) => void;
     onDelete: (id: string) => void;
     onStatusToggle: (product: Product) => void;
     onStockManage: (product: Product) => void;
@@ -43,6 +43,7 @@ export const ProductsTable = React.memo(function ProductsTable({
     onSelectProduct,
     onSelectAll,
     onEdit,
+    onPrefetchDetail,
     onDelete,
     onStatusToggle,
     onStockManage,
@@ -50,7 +51,6 @@ export const ProductsTable = React.memo(function ProductsTable({
     formatDate,
     updatingProductId,
 }: ProductsTableProps) {
-    const router = useRouter();
     const allSelected = products.length > 0 && products.every((p) => selectedProducts.has(p.id));
     const someSelected = products.some((p) => selectedProducts.has(p.id));
 
@@ -74,19 +74,26 @@ export const ProductsTable = React.memo(function ProductsTable({
                     <TableHead>Inventory</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Updated</TableHead>
-                    <TableHead className="w-12"></TableHead>
+                    <TableHead className="w-[150px]"></TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                     {products.map((product) => {
+                        const variantStock = (product.variants || []).reduce(
+                            (sum, variant) => sum + (variant.stock_quantity || 0),
+                            0
+                        );
+                        const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+                        const effectiveStock = hasVariantInventory
+                            ? variantStock
+                            : (product.total_stock || 0);
                         const isSelected = selectedProducts.has(product.id);
-                        const isOutOfStock = product.track_inventory && (product.total_stock || 0) === 0;
+                        const isOutOfStock = product.track_inventory && effectiveStock === 0;
                         const isLowStock =
                             product.track_inventory &&
                             product.low_stock_threshold &&
-                            product.total_stock !== null &&
-                            product.total_stock > 0 &&
-                            product.total_stock <= product.low_stock_threshold;
+                            effectiveStock > 0 &&
+                            effectiveStock <= product.low_stock_threshold;
                         const isUpdating = updatingProductId === product.id;
 
                         return (
@@ -105,9 +112,9 @@ export const ProductsTable = React.memo(function ProductsTable({
 
                                 {/* Product */}
                                 <TableCell>
-                                    <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex items-center gap-3 min-w-0 py-1">
                                         {/* Thumbnail with fallback */}
-                                        <div className="relative w-12 h-16 rounded-md overflow-hidden flex-shrink-0 bg-muted border">
+                                        <div className="relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-muted border">
                                             {(() => {
                                                 const thumb = product.primary_image_url || 
                                                             product.colors?.[0]?.images?.[0]?.image_url || 
@@ -137,8 +144,12 @@ export const ProductsTable = React.memo(function ProductsTable({
                                         <div className="min-w-0 flex-1">
                                             <Link
                                                 href={`/dashboard/products/${product.id}`}
+                                                prefetch
                                                 className="font-medium text-sm truncate hover:underline block"
                                                 onClick={(e) => e.stopPropagation()}
+                                                onMouseEnter={() => onPrefetchDetail(product.id)}
+                                                onFocus={() => onPrefetchDetail(product.id)}
+                                                onTouchStart={() => onPrefetchDetail(product.id)}
                                             >
                                                 {product.name}
                                             </Link>
@@ -146,11 +157,9 @@ export const ProductsTable = React.memo(function ProductsTable({
                                                 {product.material && <span>{product.material}</span>}
                                                 {product.style && <span>• {product.style}</span>}
                                             </div>
-                                            {product.variants && product.variants.length > 0 && (
-                                                <div className="text-[10px] mt-0.5 text-muted-foreground">
-                                                    {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
-                                                </div>
-                                            )}
+                                            <div className="text-[10px] mt-0.5 text-muted-foreground">
+                                                Variants: {product.variants?.length ?? 0}
+                                            </div>
                                         </div>
                                     </div>
                                 </TableCell>
@@ -158,7 +167,14 @@ export const ProductsTable = React.memo(function ProductsTable({
                                 {/* Listing & Status */}
                                 <TableCell>
                                     <div className="space-y-1">
-                                        <Badge variant={product.is_active ? "default" : "secondary"} className="h-5 text-[10px]">
+                                        <Badge
+                                            className="h-6 px-2.5 text-[11px] font-medium rounded-full"
+                                            style={{
+                                                background: product.is_active ? "#18181b" : "var(--admin-bg)",
+                                                color: product.is_active ? "#fff" : "var(--admin-text-muted)",
+                                                borderColor: "transparent",
+                                            }}
+                                        >
                                             {product.is_active ? "Active" : "Draft"}
                                         </Badge>
                                         <div className="text-[10px] font-medium text-muted-foreground capitalize">
@@ -180,10 +196,10 @@ export const ProductsTable = React.memo(function ProductsTable({
                                                 <Badge variant="destructive">Out of stock</Badge>
                                             ) : isLowStock ? (
                                                 <Badge variant="outline" className="border-yellow-500 text-yellow-700">
-                                                    Low stock ({product.total_stock || 0})
+                                                    Low stock ({effectiveStock})
                                                 </Badge>
                                             ) : (
-                                                <span className="font-medium">In stock: {product.total_stock || 0}</span>
+                                                <span className="font-medium">In stock: {effectiveStock}</span>
                                             )}
                                         </div>
                                     ) : (
@@ -208,52 +224,57 @@ export const ProductsTable = React.memo(function ProductsTable({
 
                                 {/* Actions */}
                                 <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
+                                    <div className="flex items-center justify-end gap-1">
+                                        <button
+                                            className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
+                                            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                            onMouseEnter={() => onPrefetchDetail(product.id)}
+                                            onFocus={() => onPrefetchDetail(product.id)}
+                                            onTouchStart={() => onPrefetchDetail(product.id)}
+                                            onClick={() => onEdit(product.id)}
+                                        >
+                                            Edit
+                                        </button>
+                                        {product.track_inventory === true && (
                                             <button
-                                                className="p-1 rounded-md transition-colors hover:bg-accent"
-                                                aria-label="Actions"
+                                                className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
+                                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                                onClick={() => onStockManage(product)}
                                             >
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                                                </svg>
+                                                Stock
                                             </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    onEdit(product.id);
-                                                }}
-                                            >
-                                                Edit
-                                            </DropdownMenuItem>
-                                            {product.track_inventory === true && (
+                                        )}
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    className="p-1 rounded-md transition-colors hover:bg-accent"
+                                                    aria-label="Actions"
+                                                >
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                                    </svg>
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                        onStockManage(product);
+                                                        onStatusToggle(product);
                                                     }}
                                                 >
-                                                    Manage stock
+                                                    {product.is_active ? "Set inactive" : "Set active"}
                                                 </DropdownMenuItem>
-                                            )}
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    onStatusToggle(product);
-                                                }}
-                                            >
-                                                {product.is_active ? "Set inactive" : "Set active"}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() => {
-                                                    onDelete(product.id);
-                                                }}
-                                            >
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    onClick={() => {
+                                                        onDelete(product.id);
+                                                    }}
+                                                >
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         );

@@ -57,46 +57,48 @@ export function ProductGallery({ images }: ProductGalleryProps) {
     return (
         <div className="flex flex-col md:flex-row gap-6 md:h-[600px]">
             {/* Thumbnails (Desktop - Left Side) */}
-            <div className="hidden md:flex flex-col gap-4 w-24 h-full">
-                {displayImages.map((img, idx) => (
-                    <div key={idx} className="relative group flex-1 min-h-0">
-                        <button
-                            onClick={() => setActiveIndex(idx)}
-                            className={`relative w-full h-full rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 ${
-                                activeIndex === idx
-                                    ? "border-primary ring-4 ring-primary/10"
-                                    : "border-neutral-100 hover:border-neutral-300"
-                            }`}
-                        >
-                            <Image
-                                src={img}
-                                alt={`Product thumbnail ${idx + 1}`}
-                                fill
-                                className="object-cover"
-                                sizes="96px"
-                            />
-                        </button>
-
-                        {/* More images overlay on the last thumbnail */}
-                        {idx === 4 && hasMore && (
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <button 
-                                        className="absolute inset-0 z-10 bg-black/40 backdrop-blur-[2px] rounded-xl flex items-center justify-center cursor-pointer transition-all hover:bg-black/50"
-                                    >
-                                        <span className="text-white font-black text-xl">+{moreCount}</span>
-                                    </button>
-                                </DialogTrigger>
-                                <GalleryDialogContent 
-                                    images={images} 
-                                    activeIndex={activeIndex} 
-                                    setActiveIndex={setActiveIndex} 
+            {images.length > 1 && (
+                <div className="hidden md:flex flex-col gap-4 w-24">
+                    {displayImages.map((img, idx) => (
+                        <div key={idx} className="relative group shrink-0 h-[107.2px]">
+                            <button
+                                onClick={() => setActiveIndex(idx)}
+                                className={`relative w-full h-full rounded-xl overflow-hidden border-2 transition-all bg-neutral-50 ${
+                                    activeIndex === idx
+                                        ? "border-primary ring-4 ring-primary/10"
+                                        : "border-neutral-100 hover:border-neutral-300"
+                                }`}
+                            >
+                                <Image
+                                    src={img}
+                                    alt={`Product thumbnail ${idx + 1}`}
+                                    fill
+                                    className="object-cover"
+                                    sizes="96px"
                                 />
-                            </Dialog>
-                        )}
-                    </div>
-                ))}
-            </div>
+                            </button>
+
+                            {/* More images overlay on the last thumbnail */}
+                            {idx === 4 && hasMore && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <button 
+                                            className="absolute inset-0 z-10 bg-black/40 backdrop-blur-[2px] rounded-xl flex items-center justify-center cursor-pointer transition-all hover:bg-black/50"
+                                        >
+                                            <span className="text-white font-black text-xl">+{moreCount}</span>
+                                        </button>
+                                    </DialogTrigger>
+                                    <GalleryDialogContent 
+                                        images={images} 
+                                        activeIndex={activeIndex} 
+                                        setActiveIndex={setActiveIndex} 
+                                    />
+                                </Dialog>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {/* Main Display Area */}
             <div className="flex-1 flex flex-col gap-4 md:gap-6 relative group">

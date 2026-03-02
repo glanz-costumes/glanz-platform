@@ -25,7 +25,7 @@ The CLI doesn't have permissions to set secrets. **You must set them manually in
      **Secret 1:**
      ```
      Name: DB_URL
-     Value: https://dekelkpmdmskcewkwmqb.supabase.co
+   Value: https://api.glanzcostumes.com
      ```
 
      **Secret 2:**
@@ -41,7 +41,7 @@ The CLI doesn't have permissions to set secrets. **You must set them manually in
    - Scroll to **Secrets** section
    - Click **"Add Secret"**
    - Add the **SAME TWO secrets** as above:
-     - `DB_URL` = `https://dekelkpmdmskcewkwmqb.supabase.co`
+   - `DB_URL` = `https://api.glanzcostumes.com`
      - `SERVICE_KEY` = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` (full key above)
 
 ## 📝 Next.js Environment Variables
@@ -49,7 +49,7 @@ The CLI doesn't have permissions to set secrets. **You must set them manually in
 Create `.env.local` file in `apps/web-admin/` with:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://dekelkpmdmskcewkwmqb.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://api.glanzcostumes.com
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRla2Vsa3BtZG1za2Nld2t3bXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjcwMjAzMjYsImV4cCI6MjA4MjU5NjMyNn0.xskf2l6wZaMiPB_TmiTb8vSJ9KSBdxO0oERZ43w9rPw
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRla2Vsa3BtZG1za2Nld2t3bXFiIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NzAyMDMyNiwiZXhwIjoyMDgyNTk2MzI2fQ.5MoHKZF3GDyvRRJ25rOFEWGSX0DRKdIuDq3vP53BG84
 ```

@@ -430,87 +430,47 @@ export async function POST(request: NextRequest) {
     // Admin: Razorpay only (COD already rejected above)
     const paymentGateway = PaymentGateway.RAZORPAY;
 
-    // Create order
-    // Let database trigger generate order number (prevents race conditions)
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        order_number: null, // Database trigger will generate unique order number
-        customer_id: customer_id,
-        vendor_id: vendor_id,
-        status: OrderStatus.PENDING,
-        total_amount: totalAmount,
-        subtotal: subtotalExclusive,
-        tax_amount: totalTaxAmount,
-        shipping_amount: shippingAmount,
-        discount_amount: discountAmount,
-        commission_amount: commissionCalc.commissionAmount,
-        commission_rate: commissionCalc.commissionRate,
-        vendor_payable: commissionCalc.vendorPayable,
-        plan_at_order_time: vendor.subscription_plan,
-        payment_method_at_order_time: paymentGateway,
-        shipping_address: shippingAddressSnapshot,
-        customer_notes: customer_notes || null,
-      })
-      .select()
-      .single();
+    // Use Universal Order Creation RPC (create_order_v2)
+    // This ensures identical business logic (stock, commission, etc.) for Admin and Customer orders
+    const { data: result, error: rpcError } = await supabase.rpc("create_order_v2", {
+      p_user_id: customer_id,
+      p_address_id: shipping_address.id || null, // UI should pass ID if existing address selected
+      p_manual_address: shipping_address.id ? null : shippingAddressSnapshot,
+      p_payment_gateway: paymentGateway,
+      p_items: items.map(item => ({
+        product_id: item.product_id,
+        variant_id: item.variant_id || null,
+        quantity: item.quantity
+      })),
+      p_idempotency_key: null, // Admin can retry manually if needed
+      p_customer_notes: customer_notes || null
+    });
 
-    if (orderError || !order) {
-      console.error("Order creation error:", orderError);
-      return NextResponse.json({ error: `Failed to create order: ${orderError?.message || "Unknown error"}` }, { status: 500 });
+    if (rpcError || !result) {
+      console.error("RPC Order creation error:", rpcError);
+      return NextResponse.json({ 
+        error: `Failed to create order via RPC: ${rpcError?.message || "Unknown error"}` 
+      }, { status: 500 });
     }
 
-    // Create order items
-    const orderItems = orderItemsData.map((item) => ({
-      ...item,
-      order_id: order.id,
-    }));
+    const orderId = result.id;
+    const orderNumber = result.order_number;
 
-    const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
-
-    if (itemsError) {
-      console.error("Order items creation error:", itemsError);
-      
-      // Rollback order
-      await supabase.from("orders").delete().eq("id", order.id);
-      
-      // Provide detailed error message
-      let errorMessage = `Failed to create order items: ${itemsError.message}`;
-      
-      // Check if it's a stock constraint violation
-      if (itemsError.message?.includes("check_variant_stock_positive") || 
-          itemsError.message?.includes("check_product_stock_positive")) {
-        errorMessage = `Stock constraint violation: One or more products/variants do not have sufficient stock. The stock may have been depleted by another order. Please check stock levels and try again. Original error: ${itemsError.message}`;
-      }
-      
-      return NextResponse.json({ error: errorMessage, details: itemsError }, { status: 500 });
-    }
-
-    // 5. Create payment record (Razorpay/online only in admin)
-    const paymentData: any = {
-      order_id: order.id,
-      amount: totalAmount,
-      status: PaymentStatus.PENDING,
-      gateway: paymentGateway,
-      payment_mode: "PRE-PAID",
-      payment_method: null,
-      gateway_order_id: null,
-    };
-
-    const { data: createdPayment, error: paymentError } = await supabase
+    // Fetch the created payment record (RPC creates it)
+    const { data: paymentRecord, error: paymentFetchError } = await supabase
       .from("payments")
-      .insert(paymentData)
-      .select()
+      .select("*")
+      .eq("order_id", orderId)
       .single();
 
-    if (paymentError || !createdPayment) {
-      console.error("Payment creation error:", paymentError);
-      await supabase.from("order_items").delete().eq("order_id", order.id);
-      await supabase.from("orders").delete().eq("id", order.id);
-      return NextResponse.json({ error: `Failed to create payment record: ${paymentError?.message || "Unknown error"}` }, { status: 500 });
+    if (paymentFetchError || !paymentRecord) {
+      console.error("Payment record fetch error:", paymentFetchError);
+      return NextResponse.json({ 
+        error: `Order created but payment record missing: ${paymentFetchError?.message || "Unknown error"}` 
+      }, { status: 500 });
     }
 
-    let payment = createdPayment;
+    let payment = paymentRecord;
     let paymentLinkId: string | null = null;
     let paymentLinkUrl: string | null = null;
 
@@ -522,34 +482,29 @@ export async function POST(request: NextRequest) {
         const customerName = customer.full_name || "Customer";
         
         if (!customerPhone) {
-          // Rollback payment as well
-          await supabase.from("payments").delete().eq("id", payment.id);
-          await supabase.from("order_items").delete().eq("order_id", order.id);
-          await supabase.from("orders").delete().eq("id", order.id);
+          // If phone is missing, we must cancel the order as Razorpay needs it
+          await supabase.from("orders").delete().eq("id", orderId);
           return NextResponse.json({ 
             error: "Customer phone number is required for Razorpay payment links" 
           }, { status: 400 });
         }
 
-        // Build callback URL pointing to the customer application
         const customerAppUrl = process.env.NEXT_PUBLIC_CUSTOMER_APP_URL || "https://glanzcostumes.com";
-        const callbackUrl = `${customerAppUrl}/orders/${order.id}`;
+        const callbackUrl = `${customerAppUrl}/orders/${orderId}`;
 
         const paymentLinkResult = await createRazorpayPaymentLink(
           amountInPaise,
           customer.email,
           customerName,
           customerPhone,
-          `Payment for Order ${order.order_number}`,
-          order.id,
+          `Payment for Order ${orderNumber}`,
+          orderId,
           callbackUrl
         );
 
         if (!paymentLinkResult.success || !paymentLinkResult.paymentLink) {
           console.error("Failed to create Razorpay payment link:", paymentLinkResult.error);
-          await supabase.from("payments").delete().eq("id", payment.id);
-          await supabase.from("order_items").delete().eq("order_id", order.id);
-          await supabase.from("orders").delete().eq("id", order.id);
+          await supabase.from("orders").delete().eq("id", orderId);
           return NextResponse.json({ 
             error: `Failed to create Razorpay payment link: ${paymentLinkResult.error || "Unknown error"}` 
           }, { status: 500 });
@@ -569,63 +524,53 @@ export async function POST(request: NextRequest) {
         if (!updateError && updatedPayment) {
           payment = updatedPayment;
         }
-
-        console.log("Razorpay payment link created and payment record updated:", {
-          paymentLinkId,
-          paymentLinkUrl,
-        });
       } catch (razorpayError: any) {
         console.error("Razorpay integration error:", razorpayError);
-        await supabase.from("payments").delete().eq("id", payment.id);
-        await supabase.from("order_items").delete().eq("order_id", order.id);
-        await supabase.from("orders").delete().eq("id", order.id);
+        await supabase.from("orders").delete().eq("id", orderId);
         return NextResponse.json({ 
           error: `Failed to initialize Razorpay payment: ${razorpayError.message || "Unknown error"}` 
         }, { status: 500 });
       }
     }
 
-    // 7. Save address to customer's permanent address book for future use
-    try {
-      // Check if similar address already exists to avoid duplicates
-      const { data: existingAddresses } = await supabase
-        .from("addresses")
-        .select("id")
-        .eq("user_id", customer_id)
-        .eq("address_line1", shippingAddressSnapshot.address_line1)
-        .eq("pincode", shippingAddressSnapshot.pincode)
-        .limit(1);
+    // 7. Save address to customer's permanent address book (if manual)
+    if (!shipping_address.id) {
+        try {
+          const { data: existingAddresses } = await supabase
+            .from("addresses")
+            .select("id")
+            .eq("user_id", customer_id)
+            .eq("address_line1", shippingAddressSnapshot.address_line1)
+            .eq("pincode", shippingAddressSnapshot.pincode)
+            .limit(1);
 
-      if (!existingAddresses || existingAddresses.length === 0) {
-        console.log("Saving new permanent address for customer:", customer_id);
-        
-        // Check if customer has any addresses to determine if this should be default
-        const { count: addressCount } = await supabase
-          .from("addresses")
-          .select("id", { count: 'exact', head: true })
-          .eq("user_id", customer_id);
+          if (!existingAddresses || existingAddresses.length === 0) {
+            console.log("Saving new permanent address for customer:", customer_id);
+            const { count: addressCount } = await supabase
+              .from("addresses")
+              .select("id", { count: 'exact', head: true })
+              .eq("user_id", customer_id);
 
-        await supabase
-          .from("addresses")
-          .insert({
-            user_id: customer_id,
-            ...shippingAddressSnapshot,
-            is_active: true,
-            is_default: addressCount === 0 // Make default if it's their first address
-          });
-      } else {
-        console.log("Duplicate address found, skipping permanent save");
-      }
-    } catch (addrError) {
-      console.error("Failed to save permanent address (non-fatal):", addrError);
-      // We don't fail the order if just address saving fails
+            await supabase
+              .from("addresses")
+              .insert({
+                user_id: customer_id,
+                ...shippingAddressSnapshot,
+                is_active: true,
+                is_default: addressCount === 0
+              });
+          }
+        } catch (addrError) {
+          console.error("Failed to save permanent address (non-fatal):", addrError);
+        }
     }
 
     return NextResponse.json({
       success: true,
       order: {
-        ...order,
-        orderId: order.id,
+        id: orderId,
+        order_number: orderNumber,
+        orderId: orderId,
       },
       payment,
       payment_link: paymentLinkUrl || undefined,

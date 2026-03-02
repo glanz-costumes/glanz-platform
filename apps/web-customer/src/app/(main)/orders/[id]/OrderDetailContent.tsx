@@ -325,7 +325,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
     // Handle Pay Now click for pending orders
     const handlePayNow = async () => {
-        const payment = order.payments && order.payments.length > 0 ? order.payments[0] : null;
+        const payment = (order.payments || []).find(p => p.status === 'completed' && p.gateway !== 'cash_on_delivery') || 
+                        (order.payments || []).find(p => p.status === 'completed') || 
+                        (order.payments?.[0] || null);
         const paymentMethod = payment?.payment_method || PaymentGateway.RAZORPAY;
 
         if (paymentMethod === PaymentGateway.RAZORPAY) {
@@ -523,7 +525,21 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     };
 
     const currentStep = getCurrentStepIndex(localStatus || "placed", statusSteps);
-    const payment = order.payments && order.payments.length > 0 ? order.payments[0] : null;
+    const payment = React.useMemo(() => {
+        if (!order.payments || order.payments.length === 0) return null;
+        // Prioritize completed online payments (Razorpay/Stripe)
+        const onlinePayment = order.payments.find(p => 
+            p.status === 'completed' && p.gateway !== 'cash_on_delivery'
+        );
+        if (onlinePayment) return onlinePayment;
+
+        // Fallback to any completed payment
+        const completedPayment = order.payments.find(p => p.status === 'completed');
+        if (completedPayment) return completedPayment;
+
+        // Default to the first payment record
+        return order.payments[0];
+    }, [order.payments]);
     const shippingName = order.shipping_address?.full_name || order.shipping_address?.name || "N/A";
 
     // Split items into Main and Other
@@ -561,7 +577,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             ID: {order.order_number || order.id?.substring(0, 8)}
                         </p>
                     </div>
-                    {payment?.status === "completed" && (
+                    {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
                         <div className="ml-auto hidden sm:block">
                             <button
                                 onClick={generateInvoice}
@@ -570,11 +586,8 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             >
                                 {isGeneratingInvoice ? (
                                     <>
-                                        <div className="flex gap-1.5">
-                                            <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
-                                            <div className="w-2 h-2 bg-white/60 rounded-full animate-pulse [animation-delay:0.2s]"></div>
-                                            <div className="w-2 h-2 bg-white/40 rounded-full animate-pulse [animation-delay:0.4s]"></div>
-                                        </div>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Generating...
                                     </>
                                 ) : (
                                     <>

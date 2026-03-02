@@ -32,6 +32,7 @@ const analyticsSubItems = [
 // Navigation items for vendor portal (based on README features)
 const navItems = [
     {
+        section: "Overview",
         name: "Dashboard",
         href: "/dashboard",
         icon: (
@@ -46,6 +47,7 @@ const navItems = [
         ),
     },
     {
+        section: "Commerce",
         name: "My Store",
         href: "/dashboard/store",
         icon: (
@@ -60,6 +62,7 @@ const navItems = [
         ),
     },
     {
+        section: "Commerce",
         name: "Products",
         href: "/dashboard/products",
         icon: (
@@ -74,6 +77,7 @@ const navItems = [
         ),
     },
     {
+        section: "Commerce",
         name: "Orders",
         href: "/dashboard/orders",
         icon: (
@@ -88,6 +92,7 @@ const navItems = [
         ),
     },
     {
+        section: "Insights",
         name: "Analytics",
         href: "/dashboard/analytics",
         hasSubItems: true,
@@ -103,6 +108,7 @@ const navItems = [
         ),
     },
     {
+        section: "Settings",
         name: "Team Members",
         href: "/dashboard/members",
         ownerOnly: true,
@@ -163,6 +169,14 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
 
     // Filter nav items based on role
     const filteredNavItems = navItems.filter((item) => !item.ownerOnly || vendorRole === "owner");
+    const groupedNavItems = filteredNavItems.reduce((acc, item) => {
+        const section = item.section;
+        if (!acc[section]) {
+            acc[section] = [];
+        }
+        acc[section].push(item);
+        return acc;
+    }, {} as Record<string, typeof filteredNavItems>);
 
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
@@ -216,7 +230,7 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
                             <Image
-                                src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                                src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                                 alt="Glanz Logo"
                                 width={40}
                                 height={40}
@@ -244,94 +258,106 @@ export function VendorSidebar({ isOpen = true, onClose }: VendorSidebarProps) {
                 </div>
 
                 {/* Navigation */}
-                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-                    {filteredNavItems.map((item) => {
-                        const isActive =
-                            pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
-                        const isAnalyticsSection = item.hasSubItems && pathname?.startsWith("/dashboard/analytics");
+                <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
+                    {Object.entries(groupedNavItems).map(([section, items]) => (
+                        <div key={section} className="space-y-1">
+                            <p className="px-3 pb-1 text-[10px] uppercase tracking-[0.12em] font-semibold" style={{ color: "rgba(255,255,255,0.5)" }}>
+                                {section}
+                            </p>
+                            {items.map((item) => {
+                                const isActive =
+                                    pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
+                                const isAnalyticsSection = item.hasSubItems && pathname?.startsWith("/dashboard/analytics");
 
-                        return (
-                            <div key={item.name}>
-                                <Link
-                                    href={item.href}
-                                    prefetch={true}
-                                    onClick={handleNavClick}
-                                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
-                                    style={{
-                                        background: isActive ? "var(--admin-secondary)" : "transparent",
-                                        color: isActive ? "#fff" : "rgba(255,255,255,0.8)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        if (!isActive) {
-                                            e.currentTarget.style.background = "rgba(255,255,255,0.08)";
-                                        }
-                                        // Prefetch data on hover for faster navigation
-                                        if (item.href === "/dashboard/orders") {
-                                            prefetchOrders({ page: 1, limit: 20 });
-                                        } else if (item.href === "/dashboard/products") {
-                                            prefetchProducts({ page: 1, limit: 12 });
-                                        }
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        if (!isActive) {
-                                            e.currentTarget.style.background = "transparent";
-                                        }
-                                    }}
-                                >
-                                    {item.icon}
-                                    <span className="font-medium">{item.name}</span>
-                                    {item.hasSubItems && (
-                                        <svg
-                                            className={`w-4 h-4 ml-auto transition-transform ${isAnalyticsSection ? "rotate-180" : ""}`}
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
+                                return (
+                                    <div key={item.name}>
+                                        <Link
+                                            href={item.href}
+                                            prefetch={true}
+                                            onClick={handleNavClick}
+                                            className="relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all"
+                                            style={{
+                                                background: isActive ? "var(--admin-secondary)" : "transparent",
+                                                color: isActive ? "#fff" : "rgba(255,255,255,0.86)",
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                if (!isActive) {
+                                                    e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+                                                }
+                                                if (item.href === "/dashboard/orders") {
+                                                    prefetchOrders({ page: 1, limit: 20 });
+                                                } else if (item.href === "/dashboard/products") {
+                                                    prefetchProducts({ page: 1, limit: 12 });
+                                                }
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                if (!isActive) {
+                                                    e.currentTarget.style.background = "transparent";
+                                                }
+                                            }}
                                         >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M19 9l-7 7-7-7"
-                                            />
-                                        </svg>
-                                    )}
-                                </Link>
-                                {/* Sub-items for Analytics */}
-                                {item.hasSubItems && isAnalyticsSection && (
-                                    <div className="ml-8 mt-1 space-y-1">
-                                        {analyticsSubItems.map((subItem) => {
-                                            const isSubActive = pathname === subItem.href;
-                                            return (
-                                                <Link
-                                                    key={subItem.name}
-                                                    href={subItem.href}
-                                                    prefetch={true}
-                                                    onClick={handleNavClick}
-                                                    className="block px-3 py-2 rounded-lg text-sm transition-all"
-                                                    style={{
-                                                        background: isSubActive ? "rgba(255,255,255,0.12)" : "transparent",
-                                                        color: isSubActive ? "#fff" : "rgba(255,255,255,0.75)",
-                                                    }}
-                                                    onMouseEnter={(e) => {
-                                                        if (!isSubActive) {
-                                                            e.currentTarget.style.background = "rgba(255,255,255,0.06)";
-                                                        }
-                                                    }}
-                                                    onMouseLeave={(e) => {
-                                                        if (!isSubActive) {
-                                                            e.currentTarget.style.background = "transparent";
-                                                        }
-                                                    }}
+                                            {isActive && (
+                                                <span
+                                                    className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r"
+                                                    style={{ background: "rgba(255,255,255,0.95)" }}
+                                                    aria-hidden
+                                                />
+                                            )}
+                                            {item.icon}
+                                            <span className="font-medium">{item.name}</span>
+                                            {item.hasSubItems && (
+                                                <svg
+                                                    className={`w-4 h-4 ml-auto transition-transform ${isAnalyticsSection ? "rotate-180" : ""}`}
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
                                                 >
-                                                    {subItem.name}
-                                                </Link>
-                                            );
-                                        })}
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M19 9l-7 7-7-7"
+                                                    />
+                                                </svg>
+                                            )}
+                                        </Link>
+                                        {item.hasSubItems && isAnalyticsSection && (
+                                            <div className="ml-8 mt-1 space-y-1">
+                                                {analyticsSubItems.map((subItem) => {
+                                                    const isSubActive = pathname === subItem.href;
+                                                    return (
+                                                        <Link
+                                                            key={subItem.name}
+                                                            href={subItem.href}
+                                                            prefetch={true}
+                                                            onClick={handleNavClick}
+                                                            className="block px-3 py-2 rounded-lg text-sm transition-all"
+                                                            style={{
+                                                                background: isSubActive ? "rgba(255,255,255,0.12)" : "transparent",
+                                                                color: isSubActive ? "#fff" : "rgba(255,255,255,0.75)",
+                                                            }}
+                                                            onMouseEnter={(e) => {
+                                                                if (!isSubActive) {
+                                                                    e.currentTarget.style.background = "rgba(255,255,255,0.06)";
+                                                                }
+                                                            }}
+                                                            onMouseLeave={(e) => {
+                                                                if (!isSubActive) {
+                                                                    e.currentTarget.style.background = "transparent";
+                                                                }
+                                                            }}
+                                                        >
+                                                            {subItem.name}
+                                                        </Link>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                        );
-                    })}
+                                );
+                            })}
+                        </div>
+                    ))}
                 </nav>
 
                 {/* Logout Button */}
@@ -386,7 +412,7 @@ export function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
             <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-white p-0.5">
                     <Image
-                        src="https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/logo/glanzlogo.png"
+                        src="https://api.glanzcostumes.com/storage/v1/object/public/logo/glanzlogo.png"
                         alt="Glanz Logo"
                         width={32}
                         height={32}

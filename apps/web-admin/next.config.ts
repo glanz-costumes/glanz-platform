@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
         hostname: "localhost",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        protocol: "https",
+        hostname: "api.glanzcostumes.com",
+        pathname: "/storage/v1/object/public/**",
+      },
     ],
   },
   async headers() {

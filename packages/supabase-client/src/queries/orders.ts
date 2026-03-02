@@ -490,7 +490,7 @@ export async function getOrderDetails(
             data: {
                 ...orderData,
                 items: itemsData || [],
-                shipping_address: shippingAddress,
+                shipping_address: shippingAddress || orderData.shipping_address,
                 payments: payments || [],
             },
             error: null,

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
-import { Heart, ShoppingCart, Star } from "lucide-react";
+import { Heart, ShoppingCart, Star, ImageIcon } from "lucide-react";
 import { getEstimatedDeliveryDate } from "@/lib/utils";
 
 // Variant info for single-variant quick add
@@ -55,7 +55,10 @@ interface ProductCardProps {
 function ProductCardInner({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
+    const [imgError, setImgError] = useState(false);
+    const [isImgLoading, setIsImgLoading] = useState(true);
     const isOutOfStock = product.inStock === false;
+    const isUnavailable = product.isActive === false;
 
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
@@ -87,6 +90,11 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
             return;
         }
 
+        if (isUnavailable) {
+            toast.error("This product is no longer available");
+            return;
+        }
+
         // Single variant - add directly to cart
         const variant = product.singleVariant;
         const variantLabel = `${variant.color || "Default"}${variant.size && variant.size !== "One Size" ? ` / ${variant.size}` : ""}`;
@@ -105,7 +113,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
             quantity: 1,
             slug: product.slug,
             stock: variant.stock,
-            isAvailable: product.isActive !== false,
+            isAvailable: !isUnavailable,
         });
 
         if (success) {
@@ -133,20 +141,35 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                         });
                     }}
                 >
-                    <Image
-                        src={product.image || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop"}
-                        alt={product.name}
-                        fill
-                        loading="lazy"
-                        sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 20vw"
-                        className={`object-cover transition-transform duration-500 ${
-                            isHovered ? "scale-105" : "scale-100"
-                        }`}
-                        onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            target.src = "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
-                        }}
-                    />
+                    <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100 group-hover:bg-gray-200 transition-colors duration-500">
+                        {product.image ? (
+                            <Image
+                                src={imgError ? "" : product.image}
+                                alt={product.name}
+                                fill
+                                className={`object-cover transition-all duration-700 group-hover:scale-110 ${
+                                    imgError ? "opacity-0" : "opacity-100"
+                                }`}
+                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                                onLoad={() => setIsImgLoading(false)}
+                                onError={() => setImgError(true)}
+                                priority={product.isFeatured}
+                            />
+                        ) : (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">No Image</span>
+                            </div>
+                        )}
+
+                        {/* Error State Placeholder */}
+                        {imgError && product.image && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2 bg-gray-100">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">Image Unavailable</span>
+                            </div>
+                        )}
+                    </div>
                 </Link>
 
                 {/* Internal Rating Badge - Extremely Compact */}
@@ -166,9 +189,14 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                             New
                         </span>
                     )}
-                    {isOutOfStock && (
+                    {isOutOfStock && !isUnavailable && (
                         <span className="px-1.5 py-0.5 bg-gray-500 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
                             Out of Stock
+                        </span>
+                    )}
+                    {isUnavailable && (
+                        <span className="px-1.5 py-0.5 bg-red-600 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Unavailable
                         </span>
                     )}
                 </div>
@@ -206,7 +234,7 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                     href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
                     className="block w-full group/title"
                 >
-                    <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight">
+                    <h3 className={`text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight ${isUnavailable ? "opacity-40" : ""}`}>
                         {product.name}
                         {product.colorName ? ` - ${product.colorName}` : ""}
                     </h3>

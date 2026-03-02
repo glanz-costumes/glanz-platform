@@ -57,7 +57,7 @@ export default async function WishlistPage() {
                              firstColorWithImage?.product_color_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.image_url ||
                              product.primary_image_url || 
                              product.image_urls?.[0] || 
-                             "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop";
+                             "";
         
         const colorName = colorId && product.product_colors
             ? (product as any).product_colors.find((c: any) => c.id === colorId)?.color_name
@@ -69,7 +69,7 @@ export default async function WishlistPage() {
             name: product.name,
             price: product.base_price,
             originalPrice: product.compare_at_price,
-            image: resolvedImage || "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+            image: resolvedImage || "",
             slug: product.slug,
             colorId: colorId || undefined,
             colorName: colorName,

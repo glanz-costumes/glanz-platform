@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
             },
             {
                 protocol: "https",
-                hostname: "dekelkpmdmskcewkwmqb.supabase.co",
+                hostname: "api.glanzcostumes.com",
                 pathname: "/storage/v1/object/public/**",
             },
             // Local Supabase storage (when using `supabase start` in development)

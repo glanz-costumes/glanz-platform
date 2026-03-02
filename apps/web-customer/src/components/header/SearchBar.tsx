@@ -274,7 +274,7 @@ export function SearchBar({ className }: SearchBarProps) {
                                     >
                                         <div className="w-10 h-10 relative rounded-lg overflow-hidden shrink-0 border border-gray-100 shadow-sm group-hover:scale-105 transition-transform">
                                             <Image
-                                                src={category.image || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b"}
+                                                src={category.image || ""}
                                                 alt={category.name}
                                                 fill
                                                 sizes="40px"
