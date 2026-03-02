@@ -38,6 +38,7 @@ import {
   type ProductVariant,
 } from "@/stores/use-products-store";
 import { useUpdateProductMutation } from "@/lib/hooks/use-products-query";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import {
   ProductImageUpload,
   VariantImageUpload,
@@ -145,10 +146,19 @@ export default function EditProductPage() {
   const [variantColorsInput, setVariantColorsInput] = React.useState("");
   const [variantSizesInput, setVariantSizesInput] = React.useState("");
   const [baseStock, setBaseStock] = React.useState("0");
+  const dataLoadedRef = React.useRef(false);
+  const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
+  const vendorId = useVendorIdStore((state) => state.vendorId);
+  const vendorLoading = useVendorIdStore((state) => state.loading);
+
+  // Initialize Vendor ID on mount (fixes data loss on refresh)
+  React.useEffect(() => {
+    fetchVendorId();
+  }, [fetchVendorId]);
 
   // Load product data into form when React Query data is available
   React.useEffect(() => {
-    if (!product) {
+    if (!product || dataLoadedRef.current) {
       if (productError) {
         toast.error("Product not found or you don't have access");
         router.push("/dashboard/products");
@@ -177,7 +187,8 @@ export default function EditProductPage() {
     if ((product as any).colors && Array.isArray((product as any).colors)) {
       setColors((product as any).colors.map((c: any) => ({
         name: c.color_name,
-        images: c.product_color_images?.map((img: any) => img.image_url) || []
+        // Handle both aliased and non-aliased image property names
+        images: (c.images || c.product_color_images)?.map((img: any) => img.image_url) || []
       })));
     }
 
@@ -234,6 +245,8 @@ export default function EditProductPage() {
         })),
       );
     }
+    
+    dataLoadedRef.current = true;
   }, [product, productError, router]);
 
   const validateForm = (): boolean => {
@@ -497,10 +510,15 @@ export default function EditProductPage() {
     }
   }, [currentStep, colors.length, definedSizes.length, hasVariants]);
 
-  if (productLoading) {
+  const isInitialLoading = (vendorLoading || !vendorId || productLoading) && !product && !productError;
+
+  if (isInitialLoading) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex min-h-[400px] items-center justify-center p-8">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground animate-pulse">Loading product details...</p>
+        </div>
       </div>
     );
   }
