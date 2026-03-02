@@ -120,14 +120,17 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
 
     const handleRemove = async (index: number) => {
         const urlToRemove = images[index];
-        onChange(images.filter((_, i) => i !== index));
-        
-        try {
+        const newImages = images.filter((_, i) => i !== index);
+        onChange(newImages);
+
+        // NOTE: We no longer hard-delete from storage here to prevent accidental loss
+        // The API will handle soft-deletion of the database reference.
+        /*
+        if (urlToRemove.startsWith("http")) {
             const supabase = createBrowserClient();
             await deleteFileFromUrl(supabase, urlToRemove);
-        } catch (err) {
-            console.error("Failed to delete image from storage:", err);
         }
+        */
     };
 
     const handleSetPrimary = (index: number) => {

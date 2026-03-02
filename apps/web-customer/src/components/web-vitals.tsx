@@ -46,10 +46,12 @@ function reportMetric(metric: WebVitalMetric) {
             ? metric.value.toFixed(3) 
             : `${Math.round(metric.value)}ms`;
 
-        console.log(
-            `%c[Web Vitals] ${metric.name}: ${formattedValue} (${metric.rating})`,
-            colors[metric.rating]
-        );
+            /*
+            console.log(
+                `%c[Web Vitals] ${metric.name}: ${formattedValue} (${metric.rating})`,
+                `color: ${metric.rating === "good" ? "#10b981" : metric.rating === "needs-improvement" ? "#f59e0b" : "#ef4444"}; font-weight: bold;`,
+            );
+            */
     }
 
     // Production: send to analytics (optional beacon endpoint)

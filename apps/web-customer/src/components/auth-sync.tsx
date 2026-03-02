@@ -37,7 +37,7 @@ export function AuthSync({ children }: AuthSyncProps) {
    */
   const handleAuthChange = useCallback(
     async (event: AuthChangeEvent, session: Session | null) => {
-      console.log("[AuthSync] Auth state change:", event, session?.user?.id);
+      // console.log("[AuthSync] Auth state change:", event, session?.user?.id);
 
       try {
         switch (event) {
@@ -73,7 +73,7 @@ export function AuthSync({ children }: AuthSyncProps) {
 
           case "PASSWORD_RECOVERY":
             // Handle password recovery if needed
-            console.log("[AuthSync] Password recovery initiated");
+            // console.log("[AuthSync] Password recovery initiated");
             break;
 
           case "INITIAL_SESSION" as any:
@@ -81,10 +81,10 @@ export function AuthSync({ children }: AuthSyncProps) {
             break;
 
           default:
-            console.log("[AuthSync] Unhandled auth event:", event);
+            // console.log("[AuthSync] Unhandled auth event:", event);
         }
       } catch (error) {
-        console.error("[AuthSync] Error handling auth change:", error);
+        // console.error("[AuthSync] Error handling auth change:", error);
       }
     },
     [queryClient, setSession, clearAuth]
@@ -106,21 +106,22 @@ export function AuthSync({ children }: AuthSyncProps) {
         // We just need to verify the session matches the persisted state
 
         // Then check actual session from Supabase (source of truth)
-        const { data, error } = await supabase.auth.getSession();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession();
 
-        if (error) {
-          console.error("[AuthSync] Initial session check error:", error);
+        if (userError || !user) {
+          // console.error("[AuthSync] Initial session check error:", userError);
           clearAuth();
           setInitialized(true);
           return;
         }
 
-        if (data.session) {
-          setSession(data.session);
+        if (session) {
+          setSession(session);
           // Trigger user query to sync with server (will override hydrated state if different)
           // This ensures server state takes precedence over persisted state
           await queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
-          await queryClient.refetchQueries({ queryKey: queryKeys.auth.user(data.session.user.id) });
+          await queryClient.refetchQueries({ queryKey: queryKeys.auth.user(session.user.id) });
         } else {
           // No session - clear any stale persisted state
           // This handles cases where session expired but persisted state remains
@@ -137,7 +138,7 @@ export function AuthSync({ children }: AuthSyncProps) {
 
         setInitialized(true);
       } catch (error) {
-        console.error("[AuthSync] Initialization error:", error);
+        // console.error("[AuthSync] Initialization error:", error);
         clearAuth();
         setInitialized(true);
       }

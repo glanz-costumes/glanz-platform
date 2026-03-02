@@ -100,11 +100,21 @@ BEGIN
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
     IF v_item->>'variant_id' IS NOT NULL AND trim(v_item->>'variant_id') != '' THEN
       SELECT pv.price, pv.stock_quantity, p.name INTO v_db_price, v_db_stock, v_product_name
-      FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id WHERE pv.id = (v_item->>'variant_id')::UUID;
+      FROM public.product_variants pv 
+      JOIN public.products p ON p.id = pv.product_id 
+      WHERE pv.id = (v_item->>'variant_id')::UUID 
+      AND pv.is_deleted = false AND p.is_deleted = false;
     ELSE
       SELECT base_price, total_stock, name INTO v_db_price, v_db_stock, v_product_name
-      FROM public.products WHERE id = (v_item->>'product_id')::UUID;
+      FROM public.products 
+      WHERE id = (v_item->>'product_id')::UUID 
+      AND is_deleted = false;
     END IF;
+
+    IF v_db_price IS NULL THEN
+      RAISE EXCEPTION 'Product or variant not found or has been removed';
+    END IF;
+
     IF v_db_stock < (v_item->>'quantity')::INT THEN RAISE EXCEPTION 'Insufficient stock for %', v_product_name; END IF;
     v_subtotal := v_subtotal + v_db_price * (v_item->>'quantity')::INT;
   END LOOP;

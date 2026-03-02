@@ -125,7 +125,7 @@ function LoginContent() {
         e.preventDefault();
 
         try {
-            console.log("[Login] handleSendOtp called for:", forgotEmail);
+            // console.log("[Login] handleSendOtp called for:", forgotEmail);
             
             // Basic validation before calling API
             if (!forgotEmail || forgotEmail.trim() === "") {
@@ -143,7 +143,7 @@ function LoginContent() {
 
             setIsLoading(true);
 
-            console.log("[Login] Sending OTP request to /api/auth/forgot-password...");
+            // console.log("[Login] Sending OTP request to /api/auth/forgot-password...");
             const response = await fetch("/api/auth/forgot-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -151,8 +151,8 @@ function LoginContent() {
             });
 
             const data = await response.json();
-            console.log("[Login] OTP API response status:", response.status);
-            console.log("[Login] OTP API response data:", data);
+            // console.log("[Login] OTP API response status:", response.status);
+            // console.log("[Login] OTP API response data:", data);
 
             if (!response.ok) {
                 console.error("[Login] OTP request failed:", data.error);
@@ -160,7 +160,7 @@ function LoginContent() {
                 return;
             }
 
-            console.log("[Login] OTP sent successfully. Transitioning to OTP verification view.");
+            // console.log("[Login] OTP sent successfully. Transitioning to OTP verification view.");
             toast.success("OTP sent! Please check your email.");
             setCurrentView("forgot-otp");
         } catch (err: unknown) {
@@ -266,13 +266,13 @@ function LoginContent() {
     // Google sign-in handler
     const handleGoogleSignIn = async () => {
         try {
-            console.log("[Login] Initiating Google Sign-In...");
+            // console.log("[Login] Initiating Google Sign-In...");
             setIsGoogleLoading(true);
             const supabase = createBrowserClient();
             
             // Generate redirect URL with proper callback path
             const redirectUrl = `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`;
-            console.log("[Login] Google Redirect URL:", redirectUrl);
+            // console.log("[Login] Google Redirect URL:", redirectUrl);
 
             const { data, error } = await signInWithOAuth(supabase, "google", redirectUrl);
 
@@ -281,7 +281,7 @@ function LoginContent() {
                 toast.error((error as { message?: string }).message || "Failed to sign in with Google");
                 setIsGoogleLoading(false);
             } else if (data?.url) {
-                console.log("[Login] Redirecting to Google OAuth URL...");
+                // console.log("[Login] Redirecting to Google OAuth URL...");
                 window.location.href = data.url;
             }
         } catch (err: unknown) {
@@ -294,7 +294,7 @@ function LoginContent() {
 
     // View transition handlers
     const goToForgotPassword = () => {
-        console.log("[Login] Transitioning to Forgot Password view. Email preserved:", email);
+        // console.log("[Login] Transitioning to Forgot Password view. Email preserved:", email);
         setForgotEmail(email); // Carry over typed email
         setCurrentView("forgot-email");
     };

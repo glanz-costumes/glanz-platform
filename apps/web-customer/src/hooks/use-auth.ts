@@ -65,22 +65,23 @@ export function useAuthSession() {
             try {
                 setLoading(true);
                 const supabase = createBrowserClient();
-                const { data, error } = await supabase.auth.getSession();
+                const { data: { user }, error: userError } = await supabase.auth.getUser();
+                const { data: { session } } = await supabase.auth.getSession();
 
-                if (error) {
-                    console.error("[Auth] Session check error:", error);
+                if (userError || !user) {
+                    // console.error("[Auth] Session check error:", userError);
                     setSession(null);
                     useCartStore.getState().reset();
                     useWishlistStore.getState().reset();
-                    throw error;
+                    return null;
                 }
 
-                setSession(data.session);
-                if (!data.session) {
+                setSession(session);
+                if (!session) {
                     useCartStore.getState().reset();
                     useWishlistStore.getState().reset();
                 }
-                return data.session;
+                return session;
             } catch (error) {
                 setSession(null);
                 useCartStore.getState().reset();
@@ -139,7 +140,7 @@ export function useAuthUser() {
 
                 // If not found, try to ensure it exists (for OAuth users or race conditions)
                 if (!userData && session.user) {
-                    console.log("[Auth] User record not found, attempting to ensure it exists...");
+                    // console.log("[Auth] User record not found, attempting to ensure it exists...");
                     userData = await ensureUserRecord(supabase, {
                         id: session.user.id,
                         email: session.user.email || "",
@@ -167,7 +168,7 @@ export function useAuthUser() {
                 setLoading(false);
                 return authUser;
             } catch (error) {
-                console.error("[Auth] User fetch error:", error);
+                // console.error("[Auth] User fetch error:", error);
                 setUser(null);
                 setInitialized(true);
                 setLoading(false);
@@ -249,7 +250,7 @@ export function useSignIn() {
             return { user: authUser, session: authData.session! };
         },
         onError: (error: unknown) => {
-            console.error("[Auth] Sign in error:", error);
+            // console.error("[Auth] Sign in error:", error);
             setLoading(false);
         },
         onSuccess: () => {
@@ -305,7 +306,7 @@ export function useSignUp() {
 
             // If still not found, try to ensure it exists (for cases where trigger hasn't run)
             if (!userData && authData.user) {
-                console.log("[Auth] User record not found after signup, attempting to create...");
+                // console.log("[Auth] User record not found after signup, attempting to create...");
                 userData = await ensureUserRecord(supabase, {
                     id: authData.user.id,
                     email: authData.user.email || "",
@@ -334,7 +335,7 @@ export function useSignUp() {
             };
         },
         onError: (error: unknown) => {
-            console.error("[Auth] Sign up error:", error);
+            // console.error("[Auth] Sign up error:", error);
             setLoading(false);
         },
         onSuccess: () => {
@@ -371,7 +372,7 @@ export function useGoogleSignIn() {
             window.location.href = data.url;
         },
         onError: (error: unknown) => {
-            console.error("[Auth] Google sign in error:", error);
+            // console.error("[Auth] Google sign in error:", error);
             setLoading(false);
         },
     });
@@ -400,7 +401,7 @@ export function useSignOut() {
             queryClient.clear(); // Clear all queries
         },
         onError: (error: unknown) => {
-            console.error("[Auth] Sign out error:", error);
+            // console.error("[Auth] Sign out error:", error);
             // Still clear local state even if sign out fails
             clearAuth();
             useCartStore.getState().reset();
