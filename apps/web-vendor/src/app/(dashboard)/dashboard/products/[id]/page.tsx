@@ -682,11 +682,12 @@ export default function EditProductPage() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
                         onClick={() => setColors(colors.filter((_, i) => i !== index))}
-                        className="text-destructive h-8"
+                        className="text-muted-foreground hover:text-destructive h-8 w-8 rounded-full transition-colors"
+                        title="Remove color section"
                       >
-                        Remove
+                        <Plus className="h-4 w-4 rotate-45" />
                       </Button>
                     </CardHeader>
                     <CardContent className="py-4">
@@ -881,7 +882,14 @@ export default function EditProductPage() {
                         <Input
                           type="number"
                           value={basePrice}
-                          onChange={(e) => setBasePrice(e.target.value)}
+                          onChange={(e) => {
+                            const newPrice = e.target.value;
+                            setBasePrice(newPrice);
+                            // Automatically sync with variants
+                            setVariants((prev) => 
+                              prev.map((v) => ({ ...v, price: newPrice }))
+                            );
+                          }}
                           required
                           min={0}
                           step="0.01"
@@ -889,6 +897,10 @@ export default function EditProductPage() {
                           className="pl-8"
                         />
                       </div>
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <Info className="w-3 h-3" />
+                        Changing this will automatically update all variant prices below.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">
@@ -901,13 +913,23 @@ export default function EditProductPage() {
                         <Input
                           type="number"
                           value={compareAtPrice}
-                          onChange={(e) => setCompareAtPrice(e.target.value)}
+                          onChange={(e) => {
+                            const newMRP = e.target.value;
+                            setCompareAtPrice(newMRP);
+                            // Automatically sync with variants
+                            setVariants((prev) => 
+                              prev.map((v) => ({ ...v, compare_at_price: newMRP }))
+                            );
+                          }}
                           min={0}
                           step="0.01"
                           placeholder="0"
                           className="pl-8"
                         />
                       </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        Optional: Set the original price to show a discount.
+                      </p>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
