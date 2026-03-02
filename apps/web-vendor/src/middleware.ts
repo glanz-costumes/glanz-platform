@@ -46,7 +46,7 @@ export async function middleware(request: NextRequest) {
 
     // Refresh session if expired - required for Server Components
     // This also handles the PKCE flow by storing the code verifier in cookies
-    await supabase.auth.getUser();
+    await supabase.auth.getSession();
 
     return response;
 }
