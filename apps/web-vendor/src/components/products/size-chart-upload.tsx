@@ -101,16 +101,15 @@ export function SizeChartUpload({
   };
 
   const handleRemove = async () => {
-    const urlToRemove = imageUrl;
-    onChange("");
-    setError(null);
-    
-    try {
-      const supabase = createBrowserClient();
-      await deleteFileFromUrl(supabase, urlToRemove);
-    } catch (err) {
-      console.error("Failed to delete image from storage:", err);
+    // NOTE: We no longer hard-delete from storage here to prevent accidental loss
+    // The API will handle soft-deletion of the database reference if needed.
+    /*
+    if (value.startsWith("http")) {
+        const supabase = createBrowserClient();
+        await deleteFileFromUrl(supabase, value);
     }
+    */
+    onChange("");
   };
 
   return (

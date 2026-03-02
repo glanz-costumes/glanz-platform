@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
                     },
                     {
                         key: "Content-Security-Policy",
-                         value:"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' *.supabase.co https://va.vercel-scripts.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' *.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://tds.razorpay.com; frame-src https://api.razorpay.com https://tds.razorpay.com; media-src 'self' data: https:; frame-ancestors 'none';",
+                         value:"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' *.supabase.co https://api.glanzcostumes.com https://va.vercel-scripts.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' *.supabase.co https://api.glanzcostumes.com https://api.razorpay.com https://lumberjack.razorpay.com https://tds.razorpay.com; frame-src https://api.razorpay.com https://tds.razorpay.com; media-src 'self' data: https:; frame-ancestors 'none';",
                     },
                     {
                         key: "X-Frame-Options",

@@ -30,13 +30,17 @@ export function resolveOrderItemImage(item: {
     } | null;
 }) {
     const product = item.product;
-    if (!product) return "/placeholder.png";
-
-    // 1. Variant image_url (matching cart logic - highest priority)
+    
+    // 1. Variant image_url (matching cart logic - highest priority from join)
     let resolvedImage = item.variant?.image_url;
 
-    // 2. Color-specific gallery image (matching cart logic)
-    if (!resolvedImage) {
+    // 2. Database snapshot from order time (product_image_url - CRITICAL FOR DELETED PRODUCTS)
+    if (!resolvedImage && item.product_image_url) {
+        resolvedImage = item.product_image_url;
+    }
+
+    // 3. Color-specific gallery image (matching cart logic - from join)
+    if (!resolvedImage && product) {
         // Use variant color if available, otherwise fall back to item.color
         const colorToMatch = item.variant?.color || item.color;
         if (colorToMatch && product.product_colors) {
@@ -50,14 +54,9 @@ export function resolveOrderItemImage(item: {
         }
     }
 
-    // 3. Database snapshot from order time (product_image_url)
-    if (!resolvedImage && item.product_image_url) {
-        resolvedImage = item.product_image_url;
-    }
-
-    // 4. Fallbacks
+    // 4. Fallbacks (from join or default)
     if (!resolvedImage) {
-        resolvedImage = product.primary_image_url || product.image_urls?.[0] || "/placeholder.png";
+        resolvedImage = product?.primary_image_url || product?.image_urls?.[0] || "/placeholder.png";
     }
 
     return resolvedImage;
