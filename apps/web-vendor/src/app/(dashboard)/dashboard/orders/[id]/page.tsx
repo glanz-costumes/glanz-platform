@@ -12,6 +12,7 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
+import { getAuthToken } from "@/lib/api/client";
 import type { OrderUpdateInput } from "@/domain/orders";
 
 // Format currency
@@ -153,6 +154,7 @@ export default function OrderDetailPage() {
     const generateInvoice = async () => {
         try {
             setIsGeneratingInvoice(true);
+            const token = await getAuthToken();
             const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
                 method: "POST",
                 headers: {

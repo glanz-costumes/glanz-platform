@@ -1,16 +1,19 @@
-/**
- * Invoice PDF Generation API for Vendor
- * GET /api/orders/[id]/invoice - Generate and download invoice PDF
- */
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
 import { createAdminClient } from "@glanz/supabase-client";
-import { jsPDF } from "jspdf";
+import PDFDocument from "pdfkit";
+import bwipjs from "bwip-js";
+import path from "path";
+import fs from "fs";
 
-// Format currency for PDF (with "Rs" prefix, matching admin pattern)
-function formatCurrencyPDF(amount: number): string {
-    return "Rs " + new Intl.NumberFormat("en-IN", {
+// Constants
+const BRAND_BLUE = "#2e338e";
+const BRAND_RED = "#da3d34";
+const tableHeaderColor = "#f9fafb";
+
+function formatCurrency(amount: number): string {
+    return "Rs. " + new Intl.NumberFormat("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(amount);
@@ -19,8 +22,24 @@ function formatCurrencyPDF(amount: number): string {
 function formatDate(dateString: string): string {
     return new Date(dateString).toLocaleDateString("en-IN", {
         year: "numeric",
-        month: "long",
+        month: "short",
         day: "numeric",
+    });
+}
+
+async function generateBarcode(text: string): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+        bwipjs.toBuffer({
+            bcid: 'code128',
+            text: text,
+            scale: 5,        // 5x scaling for better scannability
+            height: 15,       // Increase bar height (from 10 to 15)
+            includetext: true,
+            textxalign: 'center',
+        }, function (err: Error | string | null, png: Buffer) {
+            if (err) reject(err);
+            else resolve(png);
+        });
     });
 }
 
@@ -28,340 +47,263 @@ export async function GET(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const { id } = await params;
     try {
-        const { id } = await params;
 
-        // Auth check and get vendor
-        const { user, supabase } = await getAuthenticatedUser(request);
-        const vendorId = await getVendorId(supabase, user.id);
+        // 1. Auth check
+        console.log("[Invoice API] Starting Auth for ID:", id);
+        const { user, supabase: userSupabase } = await getAuthenticatedUser(request);
+        const vendorId = await getVendorId(userSupabase, user.id);
+        console.log("[Invoice API] Vendor ID:", vendorId);
 
         if (!vendorId) {
-            return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+            return NextResponse.json({ error: "Vendor ID not found for this user" }, { status: 404 });
         }
 
-        // Fetch order with related data
+        const supabase = createAdminClient();
+
+        // 2. Fetch Order Data
+        console.log("[Invoice API] Fetching Order from DB for ID:", id);
         const { data: order, error: orderError } = await supabase
             .from("orders")
-            .select(`
-                *,
-                vendor:vendors!orders_vendor_id_fkey(
-                    id,
-                    store_name,
-                    business_name,
-                    email,
-                    phone,
-                    address_line1,
-                    address_line2,
-                    city,
-                    state,
-                    pincode,
-                    gst_number
-                ),
-                customer:users!orders_customer_id_fkey(
-                    id,
-                    full_name,
-                    email,
-                    phone
-                ),
-                shipping_address:addresses!orders_shipping_address_id_fkey(
-                    id,
-                    full_name,
-                    phone,
-                    address_line1,
-                    address_line2,
-                    landmark,
-                    city,
-                    state,
-                    pincode,
-                    country
-                )
-            `)
+            .select("*")
             .eq("id", id)
-            .eq("vendor_id", vendorId) // Ensure vendor can only access their own orders
+            .eq("vendor_id", vendorId)
             .single();
 
-        if (orderError || !order) {
+        if (orderError) {
+            console.error("[Invoice API] Order Fetch Error:", orderError);
+            return NextResponse.json({ error: "Order not found", details: orderError.message }, { status: 404 });
+        }
+        if (!order) {
+            console.error("[Invoice API] Order not found in DB");
             return NextResponse.json({ error: "Order not found" }, { status: 404 });
         }
 
-        // Verify order belongs to this vendor
-        if (order.vendor_id !== vendorId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-        }
+        // 2b. Fetch Vendor and Customer manually to avoid join issues
+        console.log("[Invoice API] Fetching Vendor and Customer...");
+        const [vendorRes, customerRes] = await Promise.all([
+            supabase.from("vendors").select("*").eq("id", order.vendor_id).single(),
+            supabase.from("users").select("*").eq("id", order.customer_id).single()
+        ]);
 
-        // Fetch order items
-        const { data: orderItems, error: itemsError } = await supabase
+        if (vendorRes.error) console.error("[Invoice API] Vendor Fetch Error:", vendorRes.error);
+        if (customerRes.error) console.error("[Invoice API] Customer Fetch Error:", customerRes.error);
+
+        const fullOrder = {
+            ...order,
+            vendor: vendorRes.data,
+            customer: customerRes.data
+        };
+
+        // 4. Create PDF
+        console.log("[Invoice API] Fetching Items...");
+        const { data: orderItems } = await supabase
             .from("order_items")
             .select("*")
-            .eq("order_id", id)
-            .order("created_at", { ascending: true });
+            .eq("order_id", id);
+        
+        // Fonts setup - resolve BEFORE creating PDFDocument to avoid Helvetica fallback
+        console.log("[Invoice API] Checking local fonts...");
+        const fontsDir = path.join(process.cwd(), "public", "fonts");
+        const regularFont = path.join(fontsDir, "Roboto-Regular.ttf");
+        const boldFont = path.join(fontsDir, "Roboto-Bold.ttf");
+        
+        console.log("[Invoice API] Font Paths:", { regularFont, boldFont });
+        const hasRegular = fs.existsSync(regularFont);
+        const hasBold = fs.existsSync(boldFont);
+        console.log("[Invoice API] Found Regular:", hasRegular, "Found Bold:", hasBold);
 
-        if (itemsError) {
-            return NextResponse.json(
-                { error: "Failed to fetch order items" },
-                { status: 500 }
-            );
-        }
+        const hasCustomFonts = hasRegular && hasBold;
 
-        if (!orderItems || orderItems.length === 0) {
-            return NextResponse.json(
-                { error: "Order has no items" },
-                { status: 400 }
-            );
-        }
+        console.log("[Invoice API] Initializing PDF Kit...");
+        const doc = new PDFDocument({ 
+            margin: 30, 
+            size: "A4",
+            // FORCE use of custom font to avoid any internal Helvetica fallback
+            font: hasRegular ? regularFont : undefined
+        } as any);
+        const chunks: Buffer[] = [];
 
-        // Create PDF document using jsPDF
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-        const pageWidth = 210; // A4 width in mm
-        const pageHeight = 297; // A4 height in mm
-        const margin = 20;
-        const contentWidth = pageWidth - 2 * margin;
-        let yPosition = margin;
-
-        // Header
-        doc.setFontSize(24);
-        doc.setFont("helvetica", "bold");
-        doc.text("INVOICE", pageWidth / 2, yPosition, { align: "center" });
-        yPosition += 15;
-
-        // Vendor Info (Left)
-        const vendor = order.vendor as any;
-        const customer = order.customer as any;
-
-        if (!vendor) {
-            throw new Error("Vendor information not found");
-        }
-        if (!customer) {
-            throw new Error("Customer information not found");
-        }
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        doc.text("From:", margin, yPosition);
-        yPosition += 5;
-        doc.setFont("helvetica", "bold");
-        doc.text(vendor.store_name || vendor.business_name || "Vendor", margin, yPosition);
-        yPosition += 5;
-        doc.setFont("helvetica", "normal");
-        if (vendor.address_line1) {
-            doc.text(vendor.address_line1, margin, yPosition);
-            yPosition += 5;
-        }
-        if (vendor.address_line2) {
-            doc.text(vendor.address_line2, margin, yPosition);
-            yPosition += 5;
-        }
-        if (vendor.city && vendor.state) {
-            doc.text(`${vendor.city}, ${vendor.state} ${vendor.pincode || ""}`.trim(), margin, yPosition);
-            yPosition += 5;
-        }
-        if (vendor.email) {
-            doc.text(`Email: ${vendor.email}`, margin, yPosition);
-            yPosition += 5;
-        }
-        if (vendor.phone) {
-            doc.text(`Phone: ${vendor.phone}`, margin, yPosition);
-            yPosition += 5;
-        }
-        if (vendor.gst_number) {
-            doc.text(`GSTIN: ${vendor.gst_number}`, margin, yPosition);
-            yPosition += 5;
-        }
-
-        // Customer Info (Right)
-        const customerStartY = margin + 10;
-        const customerX = pageWidth - margin - 80;
-        let customerY = customerStartY;
-
-        doc.setFont("helvetica", "normal");
-        doc.text("Bill To:", customerX, customerY);
-        customerY += 5;
-        doc.setFont("helvetica", "bold");
-        doc.text(customer.full_name || "Customer", customerX, customerY);
-        customerY += 5;
-        doc.setFont("helvetica", "normal");
-        if (order.shipping_address) {
-            const address = order.shipping_address as any;
-            if (address.address_line1) {
-                doc.text(address.address_line1, customerX, customerY);
-                customerY += 5;
-            }
-            if (address.address_line2) {
-                doc.text(address.address_line2, customerX, customerY);
-                customerY += 5;
-            }
-            if (address.city) {
-                const cityLine = `${address.city}${address.state ? `, ${address.state}` : ""} ${address.pincode || ""}`.trim();
-                doc.text(cityLine, customerX, customerY);
-                customerY += 5;
-            }
-        }
-        if (customer.email) {
-            doc.text(`Email: ${customer.email}`, customerX, customerY);
-            customerY += 5;
-        }
-        if (customer.phone) {
-            doc.text(`Phone: ${customer.phone}`, customerX, customerY);
-            customerY += 5;
-        }
-
-        // Invoice Details (Right)
-        yPosition = Math.max(yPosition, customerY) + 10;
-        const invoiceDetailsY = yPosition;
-        doc.setFont("helvetica", "normal");
-        doc.text(`Invoice #: ${order.order_number}`, pageWidth - margin, invoiceDetailsY, { align: "right" });
-        doc.text(`Date: ${formatDate(order.created_at)}`, pageWidth - margin, invoiceDetailsY + 5, { align: "right" });
-        if (order.shipped_at) {
-            doc.text(`Shipped: ${formatDate(order.shipped_at)}`, pageWidth - margin, invoiceDetailsY + 10, { align: "right" });
-            yPosition = invoiceDetailsY + 15;
-        } else {
-            yPosition = invoiceDetailsY + 10;
-        }
-
-        // Line
-        yPosition += 5;
-        doc.setLineWidth(0.5);
-        doc.line(margin, yPosition, pageWidth - margin, yPosition);
-        yPosition += 10;
-
-        // Items Table Header
-        const tableTop = yPosition;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.text("Item", margin, tableTop);
-        doc.text("Qty", margin + 110, tableTop, { align: "right" });
-        doc.text("Unit Price", margin + 140, tableTop, { align: "right" });
-        doc.text("Total", margin + 170, tableTop, { align: "right" });
-
-        doc.setLineWidth(0.3);
-        doc.line(margin, tableTop + 3, pageWidth - margin, tableTop + 3);
-        yPosition = tableTop + 10;
-
-        // Items
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        let currentY = yPosition;
-
-        orderItems.forEach((item: any) => {
-            const itemName = item.variant_name
-                ? `${item.product_name} (${item.variant_name})`
-                : item.product_name;
-
-            // Handle long item names by splitting
-            const itemLines = doc.splitTextToSize(itemName, 90);
-            const itemHeight = Math.max(itemLines.length * 5, 5);
-            
-            // Center the text vertically for multi-line items
-            const textStartY = currentY + (itemHeight / 2) - ((itemLines.length - 1) * 2.5);
-            itemLines.forEach((line: string, index: number) => {
-                doc.text(line, margin, textStartY + (index * 5));
-            });
-            
-            // Align quantity, price, and total to the right
-            doc.text(item.quantity.toString(), margin + 110, currentY + (itemHeight / 2), { align: "right" });
-            doc.text(formatCurrencyPDF(item.unit_price), margin + 140, currentY + (itemHeight / 2), { align: "right" });
-            doc.text(formatCurrencyPDF(item.total_price), margin + 170, currentY + (itemHeight / 2), { align: "right" });
-
-            currentY += itemHeight + 3;
+        doc.on("data", (chunk) => chunks.push(chunk));
+        const pdfPromise = new Promise<Buffer>((resolve, reject) => {
+            doc.on("end", () => resolve(Buffer.concat(chunks)));
+            doc.on("error", reject);
         });
 
-        // Line
-        yPosition = currentY + 5;
-        doc.setLineWidth(0.5);
-        doc.line(margin, yPosition, pageWidth - margin, yPosition);
-        yPosition += 10;
+        // helper to set font - NO GLOBAL FALLBACK TO HELVETICA
+        const setFont = (isBold = false, size = 10) => {
+            if (isBold && hasBold) {
+                doc.font(boldFont).fontSize(size);
+            } else if (hasRegular) {
+                doc.font(regularFont).fontSize(size);
+            } else {
+                doc.fontSize(size);
+            }
+        };
 
-        // Totals (Right aligned)
-        const totalsX = margin + 130;
-        let totalsY = yPosition;
+        const pageWidth = doc.page.width;
+        const margin = 30;
+        const contentWidth = pageWidth - 2 * margin;
 
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        doc.text("Subtotal:", totalsX, totalsY, { align: "right" });
-        doc.text(formatCurrencyPDF(order.subtotal || 0), margin + 170, totalsY, { align: "right" });
-        totalsY += 7;
+        // Immediately set font
+        setFont(false, 10);
 
-        // Show tax breakdown (GST)
-        if (order.tax_amount && order.tax_amount > 0) {
-            const taxBase = order.subtotal || 0;
-            const effectiveTaxBase = taxBase + (order.tax_amount || 0);
-            const gstRate = effectiveTaxBase > 0 ? ((order.tax_amount / effectiveTaxBase) * 100).toFixed(2) : "0.00";
+        // --- Header ---
+        const logoPath = path.join(process.cwd(), "public", "logo.png");
+        if (fs.existsSync(logoPath)) {
+            doc.image(logoPath, margin, margin, { height: 30 });
+        }
+        
+        // Brand Name "GLANZ" - reduce spacing (from 70 to 50)
+        doc.fillColor(BRAND_RED);
+        if (hasBold) doc.font(boldFont);
+        
+        doc.fontSize(18).text("GLANZ", margin + 50, margin + 8);
+        
+        doc.fillColor("#000000");
+        setFont(true, 14);
+        doc.text("TAX INVOICE", 0, margin + 8, { align: "center", width: pageWidth });
 
-            doc.text(`GST (${gstRate}%):`, totalsX, totalsY, { align: "right" });
-            doc.text(formatCurrencyPDF(order.tax_amount), margin + 170, totalsY, { align: "right" });
-            totalsY += 7;
+        const metaX = pageWidth - margin - 150;
+        setFont(false, 8);
+        doc.fillColor("#666666");
+        doc.text(`Invoice No: ${fullOrder.invoice_number || fullOrder.order_number}`, metaX, margin, { align: "right", width: 150 });
+        doc.text(`Date: ${formatDate(fullOrder.created_at)}`, metaX, margin + 12, { align: "right", width: 150 });
+        doc.text(`Order: ${fullOrder.order_number}`, metaX, margin + 24, { align: "right", width: 150 });
+
+        doc.moveDown(4);
+        const yTop = doc.y;
+
+        // --- Barcode ---
+        const trackingId = fullOrder.tracking_number || fullOrder.awb_id;
+        if (trackingId) {
+            try {
+                const barcode = await generateBarcode(trackingId);
+                setFont(true, 7);
+                doc.text("TRACKING ID:", margin, yTop);
+                doc.image(barcode, margin + 60, yTop - 10, { width: 140 }); // Increase width from 100 to 140
+                doc.moveDown(3);
+            } catch (e) {}
         }
 
-        if (order.shipping_amount && order.shipping_amount > 0) {
-            doc.text("Shipping:", totalsX, totalsY, { align: "right" });
-            doc.text(formatCurrencyPDF(order.shipping_amount), margin + 170, totalsY, { align: "right" });
-            totalsY += 7;
+        const yAfterBarcode = doc.y;
+
+        // --- Addresses ---
+        const colW = contentWidth / 2 - 10;
+        setFont(true, 9);
+        doc.fillColor("#000000").text("Sold By:", margin, yAfterBarcode);
+        setFont(false, 8);
+        const v = fullOrder.vendor || {};
+        doc.text(v.store_name || "Glanz Vendor", margin, doc.y + 2);
+        doc.text(v.address_line1 || "", margin, doc.y + 1);
+        doc.text(`${v.city || ""}, ${v.state || ""} ${v.pincode || ""}`, margin, doc.y + 1);
+        if (v.gst_number) {
+            setFont(true, 8);
+            doc.text(`GSTIN: ${v.gst_number}`, margin, doc.y + 2);
         }
 
-        if (order.discount_amount && order.discount_amount > 0) {
-            doc.text("Discount:", totalsX, totalsY, { align: "right" });
-            doc.text("-" + formatCurrencyPDF(order.discount_amount), margin + 170, totalsY, { align: "right" });
-            totalsY += 7;
-        }
+        setFont(true, 9);
+        doc.text("Shipping Address:", margin + colW + 20, yAfterBarcode);
+        setFont(false, 8);
+        const s = fullOrder.shipping_address || {};
+        doc.text(s.full_name || fullOrder.customer?.full_name || "Customer", margin + colW + 20, doc.y + 2);
+        doc.text(s.address_line1 || "", margin + colW + 20, doc.y + 1);
+        doc.text(`${s.city || ""}, ${s.state || ""} ${s.pincode || ""}`, margin + colW + 20, doc.y + 1);
+        if (s.phone) doc.text(`Phone: ${s.phone}`, margin + colW + 20, doc.y + 1);
 
-        totalsY += 3;
-        doc.setLineWidth(0.3);
-        doc.line(margin, totalsY, pageWidth - margin, totalsY);
-        totalsY += 7;
+        doc.moveDown(4);
 
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(12);
-        doc.text("Total:", totalsX, totalsY, { align: "right" });
-        doc.text(formatCurrencyPDF(order.total_amount), margin + 170, totalsY, { align: "right" });
+        // --- Table ---
+        const tableY = doc.y;
+        const headers = [
+            { l: "Sl.", w: 25 },
+            { l: "Description", w: 160 },
+            { l: "Price", w: 60, a: 'right' },
+            { l: "Qty", w: 30, a: 'center' },
+            { l: "Net", w: 60, a: 'right' },
+            { l: "Tax Rate", w: 50, a: 'center' },
+            { l: "Tax", w: 60, a: 'right' },
+            { l: "Total", w: 70, a: 'right' }
+        ];
 
-        // Payment Info
-        totalsY += 15;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        doc.text("Payment Method:", margin, totalsY);
-        doc.setFont("helvetica", "bold");
-        const paymentMethod = order.payment_method_at_order_time;
-        const paymentMethodDisplay = paymentMethod === "razorpay" || paymentMethod === "online"
-            ? "Razorpay"
-            : paymentMethod === "stripe"
-            ? "Online"
-            : paymentMethod === "cod" || paymentMethod === "cash_on_delivery"
-            ? "Cash on Delivery"
-            : paymentMethod?.toUpperCase() || "N/A";
-        doc.text(paymentMethodDisplay, margin + 40, totalsY);
+        doc.rect(margin, tableY, contentWidth, 18).fill(tableHeaderColor);
+        doc.fillColor("#000000");
+        setFont(true, 7);
+        
+        let curX = margin + 5;
+        headers.forEach(h => {
+            doc.text(h.l, curX, tableY + 6, { width: h.w, align: h.a as any || 'left' });
+            curX += h.w;
+        });
 
-        // Footer
-        doc.setFontSize(8);
-        doc.setFont("helvetica", "normal");
-        doc.text(
-            "This is a computer-generated invoice and does not require a signature.",
-            pageWidth / 2,
-            pageHeight - 20,
-            { align: "center" }
-        );
+        let curY = tableY + 18;
+        setFont(false, 7);
+        const taxRate = 18;
 
-        // Generate PDF buffer
-        const pdfBuffer = Buffer.from(doc.output("arraybuffer"));
+        (orderItems || []).forEach((item, i) => {
+            const h = 22;
+            if (i % 2 === 1) doc.rect(margin, curY, contentWidth, h).fill("#fafafa");
+            doc.fillColor("#000000");
 
-        // Return PDF as response
-        return new NextResponse(pdfBuffer, {
-            status: 200,
+            let x = margin + 5;
+            doc.text((i + 1).toString(), x, curY + 7); x += headers[0].w;
+            
+            let desc = item.product_name;
+            if (item.variant_name) desc += ` (${item.variant_name})`;
+            if (item.hsn_code) desc += `\nHSN: ${item.hsn_code}`;
+            doc.text(desc, x, curY + 6, { width: headers[1].w }); x += headers[1].w;
+
+            const total = item.total_price || (item.unit_price * item.quantity);
+            const net = total / (1 + (taxRate / 100));
+            const tax = total - net;
+            const unit = net / item.quantity;
+
+            doc.text(formatCurrency(unit), x, curY + 7, { width: headers[2].w, align: 'right' }); x += headers[2].w;
+            doc.text(item.quantity.toString(), x, curY + 7, { width: headers[3].w, align: 'center' }); x += headers[3].w;
+            doc.text(formatCurrency(net), x, curY + 7, { width: headers[4].w, align: 'right' }); x += headers[4].w;
+            doc.text(`${taxRate}%`, x, curY + 7, { width: headers[5].w, align: 'center' }); x += headers[5].w;
+            doc.text(formatCurrency(tax), x, curY + 7, { width: headers[6].w, align: 'right' }); x += headers[6].w;
+            doc.text(formatCurrency(total), x, curY + 7, { width: headers[7].w, align: 'right' });
+
+            curY += h;
+            doc.strokeColor("#eeeeee").lineWidth(0.3).moveTo(margin, curY).lineTo(margin + contentWidth, curY).stroke();
+        });
+
+        doc.strokeColor("#cccccc").lineWidth(0.5).rect(margin, tableY, contentWidth, curY - tableY).stroke();
+
+        // --- Totals ---
+        doc.moveDown(2);
+        const totalX = pageWidth - margin - 150;
+        doc.fillColor(BRAND_BLUE);
+        setFont(true, 11);
+        doc.text(`GRAND TOTAL: ${formatCurrency(fullOrder.total_amount)}`, totalX, doc.y, { align: "right", width: 150 });
+        
+        doc.moveDown(3);
+        doc.fillColor("#666666");
+        setFont(false, 7);
+        doc.text("Computer generated invoice, no signature required.", margin, doc.y, { align: "center", width: contentWidth });
+
+        doc.end();
+        const buffer = await pdfPromise;
+
+        return new NextResponse(buffer as any, {
             headers: {
                 "Content-Type": "application/pdf",
-                "Content-Disposition": `attachment; filename="invoice-${order.order_number}.pdf"`,
-                "Content-Length": pdfBuffer.length.toString(),
-            },
+                "Content-Disposition": `attachment; filename="Invoice-${fullOrder.order_number}.pdf"`,
+            }
         });
-    } catch (error: any) {
-        console.error("Invoice generation error:", error);
-        console.error("Error stack:", error.stack);
-        return NextResponse.json(
-            { 
-                error: "Failed to generate invoice", 
-                details: error.message,
-                stack: process.env.NODE_ENV === "development" ? error.stack : undefined
-            },
-            { status: 500 }
-        );
+
+    } catch (e: any) {
+        console.error("CRITICAL INVOICE ERROR (web-vendor):", {
+            message: e.message,
+            stack: e.stack,
+            id: id
+        });
+        return NextResponse.json({ 
+            error: "Invoice generation failed", 
+            details: e.message,
+            stack: process.env.NODE_ENV === 'development' ? e.stack : undefined
+        }, { status: 500 });
     }
 }

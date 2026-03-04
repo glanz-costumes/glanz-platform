@@ -229,7 +229,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
                 toast.error(errorData.error || "Failed to generate invoice");
                 return;
             }

@@ -175,6 +175,7 @@ export default function OrdersPage() {
     const handleDownloadInvoice = async (orderId: string, orderNumber: string) => {
         try {
             setDownloadingInvoiceId(orderId);
+            const token = await getAuthToken();
             const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
                 method: "POST",
                 headers: {

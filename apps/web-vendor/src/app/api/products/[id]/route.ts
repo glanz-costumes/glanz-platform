@@ -198,6 +198,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             is_featured,
             meta_title,
             meta_description,
+            hsn_code,
             colors: inputColors,
             sizes: inputSizes,
             variants,
@@ -247,6 +248,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         if (is_featured !== undefined) updates.is_featured = is_featured;
         if (meta_title !== undefined) updates.meta_title = meta_title?.trim() || null;
         if (meta_description !== undefined) updates.meta_description = meta_description?.trim() || null;
+        if (hsn_code !== undefined) updates.hsn_code = hsn_code?.trim() || null;
 
         // 2. Perform Product Update
         const { data: product, error: updateError } = await supabase

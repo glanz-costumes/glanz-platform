@@ -89,6 +89,7 @@ export interface Product {
     short_description: string | null;
     base_price: number;
     compare_at_price: number | null;
+    hsn_code: string | null;
     primary_image_url: string | null;
     image_urls: string[];
     listing_mode: ListingMode;
