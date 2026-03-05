@@ -12,7 +12,8 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
-import { getAuthToken } from "@/lib/api/client";
+import { useVendorStore } from "@/stores/use-vendor-store";
+import { generateInvoicePDF } from "@/lib/generate-invoice";
 import type { OrderUpdateInput } from "@/domain/orders";
 
 // Format currency
@@ -134,50 +135,56 @@ export default function OrderDetailPage() {
     const { data: order, isLoading: loading, error } = useOrderQuery(orderId);
     const updateOrderMutation = useUpdateOrderMutation();
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
+    const vendor = useVendorStore((state) => state.vendor);
 
     const payment = React.useMemo(() => {
         if (!order?.payments || order.payments.length === 0) return null;
-        // Prioritize completed online payments
         const onlinePayment = order.payments.find(p => 
             p.status === 'completed' && p.gateway !== 'cash_on_delivery'
         );
         if (onlinePayment) return onlinePayment;
-
-        // Fallback to any completed
         const completedPayment = order.payments.find(p => p.status === 'completed');
         if (completedPayment) return completedPayment;
-
         return order.payments[0];
     }, [order?.payments]);
 
-    // Generate and download invoice on-demand
+    // Generate and download invoice on-demand (frontend jsPDF)
     const generateInvoice = async () => {
+        if (!order) return;
         try {
             setIsGeneratingInvoice(true);
-            const token = await getAuthToken();
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ order_id: orderId }),
+            const blob = await generateInvoicePDF({
+                id: order.id,
+                order_number: order.order_number,
+                created_at: order.created_at,
+                total_amount: order.total_amount,
+                subtotal: order.subtotal,
+                tax_amount: order.tax_amount,
+                shipping_amount: order.shipping_amount,
+                discount_amount: order.discount_amount,
+                tracking_number: order.tracking_number,
+                awb_id: order.awb_id,
+                order_items: order.order_items || [],
+                shipping_address: order.shipping_address || undefined,
+                customer: order.customer || undefined,
+                vendor: vendor ? {
+                    store_name: vendor.store_name,
+                    address_line1: vendor.address_line1,
+                    address_line2: vendor.address_line2,
+                    city: vendor.city,
+                    state: vendor.state,
+                    pincode: vendor.pincode,
+                    gst_number: vendor.gst_number,
+                    pan_number: vendor.pan_number,
+                } : undefined,
             });
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                toast.error(errorData.error || "Failed to generate invoice");
-                return;
-            }
-
-            // Get PDF blob
-            const blob = await response.blob();
             const pdfUrl = URL.createObjectURL(blob);
 
             // Trigger download
             const link = document.createElement("a");
             link.href = pdfUrl;
-            link.download = `Invoice-${order?.order_number || "draft"}.pdf`;
+            link.download = `Invoice-${order.order_number || "draft"}.pdf`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -488,34 +495,63 @@ export default function OrderDetailPage() {
                     </Card>
 
                     {/* Tracking Info (if shipped) */}
-                    {order.tracking_number && (
+                    {(order.tracking_number || order.awb_id) && (
                         <Card title="Tracking Information">
                             <div className="space-y-3">
-                                <div>
-                                    <p className="text-sm text-gray-500">Tracking Number</p>
-                                    <div className="flex items-center gap-2">
-                                        <p className="font-mono text-gray-900">{order.tracking_number}</p>
-                                        <button
-                                            onClick={() => navigator.clipboard.writeText(order.tracking_number!)}
-                                            className="p-1 hover:bg-gray-100 rounded"
-                                            title="Copy"
-                                        >
-                                            <svg
-                                                className="w-4 h-4 text-gray-400"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
+                                {order.tracking_number && (
+                                    <div>
+                                        <p className="text-sm text-gray-500">Tracking Number</p>
+                                        <div className="flex items-center gap-2">
+                                            <p className="font-mono text-gray-900">{order.tracking_number}</p>
+                                            <button
+                                                onClick={() => navigator.clipboard.writeText(order.tracking_number!)}
+                                                className="p-1 hover:bg-gray-100 rounded"
+                                                title="Copy"
                                             >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                                                />
-                                            </svg>
-                                        </button>
+                                                <svg
+                                                    className="w-4 h-4 text-gray-400"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
+                                {order.awb_id && (
+                                    <div>
+                                        <p className="text-sm text-gray-500">AWB ID</p>
+                                        <div className="flex items-center gap-2">
+                                            <p className="font-mono text-gray-900">{order.awb_id}</p>
+                                            <button
+                                                onClick={() => navigator.clipboard.writeText(order.awb_id!)}
+                                                className="p-1 hover:bg-gray-100 rounded"
+                                                title="Copy"
+                                            >
+                                                <svg
+                                                    className="w-4 h-4 text-gray-400"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                                 {order.tracking_url && (
                                     <a
                                         href={order.tracking_url}

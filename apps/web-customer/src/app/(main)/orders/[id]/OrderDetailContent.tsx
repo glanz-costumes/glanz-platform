@@ -215,27 +215,66 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     // We use the initial reviews passed from the server
     const orderReviews = initialReviews;
 
-    // Generate and download invoice on-demand
+    // Generate and download invoice on-demand (frontend jsPDF)
     const generateInvoice = async () => {
         try {
             setIsGeneratingInvoice(true);
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ order_id: order.id }),
-            });
 
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                toast.error(errorData.error || "Failed to generate invoice");
-                return;
+            // Fetch vendor info on-demand for the invoice
+            const supabase = createBrowserClient();
+            let vendorData = null;
+            if (order.vendor_id) {
+                const { data } = await supabase.from("vendors").select("store_name, address_line1, address_line2, city, state, pincode, gst_number, pan_number").eq("id", order.vendor_id).single();
+                vendorData = data;
             }
 
-            // Get PDF blob
-            const blob = await response.blob();
+            // Fetch variant color/size for each item that has a variant_id
+            const variantIds = (order.items || [])
+                .map(item => item.variant_id)
+                .filter((id): id is string => !!id);
+            
+            let variantMap: Record<string, { color_name?: string | null; size_name?: string | null }> = {};
+            if (variantIds.length > 0) {
+                const { data: variants } = await supabase
+                    .from("product_variants")
+                    .select("id, color:product_colors(color_name), size:product_sizes(size_name)")
+                    .in("id", variantIds);
+                if (variants) {
+                    for (const v of variants) {
+                        variantMap[v.id] = {
+                            color_name: (v.color as any)?.color_name || null,
+                            size_name: (v.size as any)?.size_name || null,
+                        };
+                    }
+                }
+            }
+
+            const { generateInvoicePDF } = await import("@/lib/generate-invoice");
+            const blob = await generateInvoicePDF({
+                id: order.id,
+                order_number: order.order_number || "",
+                invoice_number: order.invoice_number,
+                created_at: order.created_at,
+                total_amount: Number(order.total_amount || 0),
+                subtotal: Number(order.subtotal || 0),
+                tax_amount: Number(order.tax_amount || 0),
+                shipping_amount: Number(order.shipping_amount || 0),
+                discount_amount: Number(order.discount_amount || 0),
+                items: (order.items || []).map(item => ({
+                    product_name: item.product_name,
+                    variant_name: item.variant_name,
+                    hsn_code: (item as any).hsn_code,
+                    quantity: item.quantity,
+                    unit_price: item.unit_price,
+                    total_price: item.total_price,
+                    color_name: item.variant_id ? variantMap[item.variant_id]?.color_name : null,
+                    size_name: item.variant_id ? variantMap[item.variant_id]?.size_name : null,
+                })),
+                shipping_address: order.shipping_address || undefined,
+                vendor: vendorData || undefined,
+                customer_name: order.shipping_address?.full_name || order.shipping_address?.name || "Customer",
+            });
+
             const pdfUrl = URL.createObjectURL(blob);
 
             // Trigger download
@@ -246,8 +285,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             link.click();
             document.body.removeChild(link);
 
-            // Attempt to open in new tab (as requested)
-            // Note: This might be blocked by some browsers, but download ensures user gets the file.
+            // Attempt to open in new tab
             setTimeout(() => {
                 window.open(pdfUrl, "_blank");
             }, 100);
@@ -260,6 +298,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             setIsGeneratingInvoice(false);
         }
     };
+
 
     // Load Razorpay script
     React.useEffect(() => {

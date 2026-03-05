@@ -44,7 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                     is_returned,
                     returned_at,
                     return_reason,
-                    created_at
+                    created_at,
+                    variant:product_variants (
+                        color:product_colors ( color_name ),
+                        size:product_sizes ( size_name )
+                    )
                 ),
                 payments (
                     id,

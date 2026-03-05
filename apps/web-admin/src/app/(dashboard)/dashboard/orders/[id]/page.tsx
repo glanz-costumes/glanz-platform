@@ -62,33 +62,59 @@ export default function OrderDetailPage() {
     }
   }, [order]);
 
-  const generateInvoicePDF = async () => {
+  const generateInvoice = async () => {
     if (!order) return;
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ order_id: order.id }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        toast.error(errorData.error || "Failed to generate invoice");
-        return;
+      // Fetch vendor address/GST details on-demand
+      const supabase = (await import("@glanz/supabase-client")).createBrowserClient();
+      let vendorDetails: any = null;
+      if (order.vendor?.id) {
+        const { data } = await supabase
+          .from("vendors")
+          .select("store_name, business_name, address_line1, address_line2, city, state, pincode, gst_number, pan_number")
+          .eq("id", order.vendor.id)
+          .single();
+        vendorDetails = data;
       }
 
-      // Get PDF blob
-      const blob = await response.blob();
+      const { generateInvoicePDF } = await import("@/lib/generate-invoice");
+      const blob = await generateInvoicePDF({
+        id: order.id,
+        order_number: order.order_number,
+        invoice_number: (order as any).invoice_number,
+        created_at: order.created_at,
+        total_amount: Number(order.total_amount || 0),
+        subtotal: Number(order.subtotal || 0),
+        tax_amount: Number(order.tax_amount || 0),
+        shipping_amount: Number(order.shipping_amount || 0),
+        discount_amount: Number(order.discount_amount || 0),
+        commission_amount: Number(order.commission_amount || 0),
+        vendor_payable: Number(order.vendor_payable || 0),
+        payment_status: order.payments?.[0]?.status || null,
+        items: (order.items || []).map(item => ({
+          product_name: item.product_name,
+          variant_name: item.variant_name,
+          hsn_code: (item as any).hsn_code,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          total_price: item.total_price,
+          variant: (item as any).variant || null,
+        })),
+        shipping_address: order.shipping_address || undefined,
+        vendor: vendorDetails || {
+          store_name: order.vendor?.store_name,
+          business_name: order.vendor?.business_name,
+        },
+        customer_name: order.customer?.full_name || "Customer",
+      });
+
       const pdfUrl = URL.createObjectURL(blob);
 
       // Trigger download
       const link = document.createElement("a");
       link.href = pdfUrl;
-      link.download = `invoice-${order.order_number}.pdf`;
+      link.download = `Invoice-${(order as any).invoice_number || order.order_number}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -282,7 +308,7 @@ export default function OrderDetailPage() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => generateInvoicePDF()}
+              onClick={() => generateInvoice()}
               className="px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-90 border"
               style={{
                 borderColor: "var(--admin-border)",

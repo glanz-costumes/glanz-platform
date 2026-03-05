@@ -98,10 +98,14 @@ export async function GET(
       console.error("Failed to log order view audit:", auditError);
     }
 
-    // Get order items - only essential columns
+    // Get order items - only essential columns + variant color/size
     const { data: items, error: itemsError } = await supabase
       .from("order_items")
-      .select("id, product_id, variant_id, product_name, variant_name, product_image_url, unit_price, quantity, total_price, original_price, is_returned, created_at")
+      .select(`id, product_id, variant_id, product_name, variant_name, product_image_url, unit_price, quantity, total_price, original_price, is_returned, created_at,
+        variant:product_variants (
+          color:product_colors ( color_name ),
+          size:product_sizes ( size_name )
+        )`)
       .eq("order_id", id)
       .order("created_at", { ascending: true });
 
