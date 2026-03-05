@@ -11,6 +11,7 @@ import { Search, X, Download, Info, Loader2 } from "lucide-react";
 // import { Plus } from "lucide-react"; // Commented out - order creation disabled
 import { useOrdersQuery, useOrdersStatsQuery, usePrefetchOrdersNextPage } from "@/lib/hooks/use-orders-query";
 import { useVendorIdStore } from "@/stores/use-vendor-id-store";
+import { useVendorStore } from "@/stores/use-vendor-store";
 import { usePagePerformance } from "@/lib/hooks/use-page-performance";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/orders";
 import { DateRangePicker } from "@/components/orders/date-range-picker";
@@ -23,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { OrderStatus, OrderFilters } from "@/domain/orders";
 import { getAuthToken } from "@/lib/api/client";
+import { generateInvoicePDF } from "@/lib/generate-invoice";
 import { toast } from "sonner";
 
 function formatCurrency(amount: number): string {
@@ -59,6 +61,7 @@ const STATUS_OPTIONS: { value: OrderStatus | "all"; label: string }[] = [
 export default function OrdersPage() {
     usePagePerformance();
     const fetchVendorId = useVendorIdStore((s) => s.fetchVendorId);
+    const vendor = useVendorStore((state) => state.vendor);
     React.useEffect(() => {
         fetchVendorId();
     }, [fetchVendorId]);
@@ -171,47 +174,59 @@ export default function OrdersPage() {
         return payment?.status === "completed";
     };
 
-    // Handle invoice download
+    // Handle invoice download — fetch full order detail, then generate locally
     const handleDownloadInvoice = async (orderId: string, orderNumber: string) => {
         try {
             setDownloadingInvoiceId(orderId);
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoice`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
-                },
-                body: JSON.stringify({ order_id: orderId }),
+
+            // 1. Fetch full order detail from vendor API
+            const token = await getAuthToken();
+            const res = await fetch(`/api/orders/${orderId}`, {
+                headers: { Authorization: `Bearer ${token}` },
             });
+            if (!res.ok) throw new Error("Failed to fetch order details");
+            const { order } = await res.json();
 
-            if (!response.ok) {
-                // Try to get error message from response
-                let errorMessage = "Failed to download invoice";
-                try {
-                    const errorData = await response.json();
-                    errorMessage = errorData.error || errorData.details || errorMessage;
-                } catch (parseError) {
-                    errorMessage = response.statusText || `HTTP ${response.status}`;
-                }
-                throw new Error(errorMessage);
-            }
-
-            // Get PDF blob
-            const blob = await response.blob();
-            
-            // Verify blob is valid
-            if (blob.size === 0 || blob.type !== "application/pdf") {
-                throw new Error("Received invalid or empty PDF file");
-            }
+            // 2. Generate PDF locally using jsPDF
+            const blob = await generateInvoicePDF({
+                id: order.id,
+                order_number: order.order_number,
+                invoice_number: order.invoice_number,
+                created_at: order.created_at,
+                total_amount: order.total_amount,
+                subtotal: order.subtotal,
+                tax_amount: order.tax_amount,
+                shipping_amount: order.shipping_amount,
+                discount_amount: order.discount_amount,
+                tracking_number: order.tracking_number,
+                awb_id: order.awb_id,
+                order_items: order.order_items || [],
+                shipping_address: order.shipping_address || undefined,
+                customer: order.customer || undefined,
+                vendor: vendor ? {
+                    store_name: vendor.store_name,
+                    address_line1: vendor.address_line1,
+                    address_line2: vendor.address_line2,
+                    city: vendor.city,
+                    state: vendor.state,
+                    pincode: vendor.pincode,
+                    gst_number: vendor.gst_number,
+                    pan_number: vendor.pan_number,
+                } : undefined,
+            });
 
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = `invoice-${orderNumber}.pdf`;
+            link.download = `Invoice-${order.invoice_number || orderNumber}.pdf`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
+
+            // Also open in new tab
+            setTimeout(() => {
+                window.open(url, "_blank");
+            }, 100);
 
             toast.success("Invoice downloaded successfully");
         } catch (error) {

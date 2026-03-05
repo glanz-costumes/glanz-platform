@@ -125,6 +125,7 @@ export default function EditProductPage() {
   const [trackInventory, setTrackInventory] = React.useState(true);
   const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
   const [isActive, setIsActive] = React.useState(true);
+  const [hsnCode, setHsnCode] = React.useState("");
   const [metaTitle, setMetaTitle] = React.useState("");
   const [metaDescription, setMetaDescription] = React.useState("");
   const [listingMode, setListingMode] = React.useState<"single" | "split_by_color">("single");
@@ -220,6 +221,7 @@ export default function EditProductPage() {
     setTags((product.tags || []).join(", "));
     setTrackInventory(product.track_inventory ?? true);
     setBaseStock((product.total_stock ?? 0).toString());
+    setHsnCode(product.hsn_code || "");
     setLowStockThreshold(product.low_stock_threshold?.toString() || "5");
     setIsActive(product.is_active ?? true);
     setMetaTitle(product.meta_title || "");
@@ -433,6 +435,7 @@ export default function EditProductPage() {
           category_id: categoryId || null,
           base_price: parseFloat(basePrice),
           compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
+          hsn_code: hsnCode.trim() || null,
           primary_image_url: productImages[0] || null,
           image_urls: productImages.slice(1),
           size_chart_url: sizeChartUrl || null,
@@ -1235,7 +1238,19 @@ export default function EditProductPage() {
                   required
                 />
               </div>
-              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  HSN Code
+                </label>
+                <Input
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value)}
+                  placeholder="e.g. 5007"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  Harmonized System of Nomenclature for tax invoices.
+                </p>
+              </div>
               <div className="space-y-3 pt-2">
                 <label className="text-xs font-medium text-muted-foreground">Gender</label>
                 <div className="flex flex-wrap gap-3">

@@ -30,7 +30,7 @@ export function MobileBottomNav() {
         },
         {
             label: "Wishlist",
-            href: "/wishlist",
+            href: user ? "/wishlist" : "/login?redirect=/wishlist",
             icon: Heart,
             badge: wishlistItemCount > 0 ? (wishlistItemCount > 9 ? "9+" : wishlistItemCount) : null,
         },
