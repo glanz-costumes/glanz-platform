@@ -122,7 +122,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                     <h4 className="text-sm font-bold text-gray-900">Overall Rating</h4>
                     {isSavingRating && <Loader2 className="w-4 h-4 text-primary animate-spin" />}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                     {[1, 2, 3, 4, 5].map((star) => (
                         <button
                             key={star}
@@ -142,7 +142,7 @@ export function ReviewForm({ orderId, productId, initialData }: ReviewFormProps)
                             />
                         </button>
                     ))}
-                    <span className="ml-2 text-sm font-black text-primary/60 uppercase tracking-widest">
+                    <span className="text-sm font-black text-primary/60 uppercase tracking-wide">
                         {rating > 0 ? (
                             <span className="flex items-center gap-1.5">
                                 <CheckCircle2 className="w-4 h-4 text-green-500" />
