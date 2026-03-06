@@ -51,7 +51,14 @@ export default function OrderDetailPage() {
   const [showShipping, setShowShipping] = React.useState(false);
   const [courierPartnerName, setCourierPartnerName] = React.useState("");
   const [awbId, setAwbId] = React.useState("");
+  const [trackingNumber, setTrackingNumber] = React.useState("");
+  const [trackingUrl, setTrackingUrl] = React.useState("");
   const [courierNotes, setCourierNotes] = React.useState("");
+  const [weight, setWeight] = React.useState("");
+  const [deliveryStation, setDeliveryStation] = React.useState("");
+  const [sector, setSector] = React.useState("");
+  const [sortZone, setSortZone] = React.useState("");
+  const [labelSize, setLabelSize] = React.useState("LARGE");
 
   // Initialize form values when order loads
   React.useEffect(() => {
@@ -137,14 +144,38 @@ export default function OrderDetailPage() {
     // Validate required fields when status is "shipped"
     if (newStatus === "shipped") {
       const hasCourierInfo = (courierPartnerName && courierPartnerName.trim()) || 
-                             (awbId && awbId.trim()) ||
-                             (order.courier_partner_name && order.courier_partner_name.trim()) ||
-                             (order.awb_id && order.awb_id.trim());
+                             (order.courier_partner_name && order.courier_partner_name.trim());
       
+      const hasAwbId = (awbId && awbId.trim()) || (order.awb_id && order.awb_id.trim());
+      const hasTrackingNumber = (trackingNumber && trackingNumber.trim()) || (order.tracking_number && order.tracking_number.trim());
+
       if (!hasCourierInfo) {
-        toast.error("Shipping information required", {
-          description: "Please provide at least Courier Partner Name or AWB ID when marking order as shipped"
-        });
+        toast.error("Courier Partner required", { description: "Please provide Courier Partner Name" });
+        return;
+      }
+      if (!hasAwbId) {
+        toast.error("AWB ID required", { description: "Please provide AWB ID for the label" });
+        return;
+      }
+      if (!hasTrackingNumber) {
+        toast.error("Tracking Number required", { description: "Please provide a Tracking Number for the customer" });
+        return;
+      }
+
+      if (!weight.trim()) {
+        toast.error("Weight required", { description: "Please provide package weight for the label" });
+        return;
+      }
+      if (!deliveryStation.trim()) {
+        toast.error("Delivery Station required", { description: "Please provide delivery station for the label" });
+        return;
+      }
+      if (!sector.trim()) {
+        toast.error("Sector required", { description: "Please provide sector for the label" });
+        return;
+      }
+      if (!sortZone.trim()) {
+        toast.error("Sort Zone required", { description: "Please provide sort zone for the label" });
         return;
       }
     }
@@ -155,14 +186,28 @@ export default function OrderDetailPage() {
         adminNotes: adminNotes || undefined,
         courierPartnerName: courierPartnerName || undefined,
         awbId: awbId || undefined,
+        trackingNumber: trackingNumber || undefined,
+        trackingUrl: trackingUrl || undefined,
         courierNotes: courierNotes || undefined,
+        weight: weight ? parseFloat(weight) : undefined,
+        deliveryStation: deliveryStation || undefined,
+        sector: sector || undefined,
+        sortZone: sortZone || undefined,
+        labelSize: labelSize || undefined,
       });
       setShowStatusModal(false);
       setNewStatus("");
       setAdminNotes("");
       setCourierPartnerName("");
       setAwbId("");
+      setTrackingNumber("");
+      setTrackingUrl("");
       setCourierNotes("");
+      setWeight("");
+      setDeliveryStation("");
+      setSector("");
+      setSortZone("");
+      setLabelSize("LARGE");
     } catch (err) {
       // Error already handled in hook
     }
@@ -326,7 +371,13 @@ export default function OrderDetailPage() {
                 setNewStatus(order.status);
                 setCourierPartnerName(order.courier_partner_name || "");
                 setAwbId(order.awb_id || "");
+                setTrackingNumber(order.tracking_number || "");
                 setCourierNotes(order.courier_notes || "");
+                setWeight(order.weight?.toString() || "");
+                setDeliveryStation(order.delivery_station || "");
+                setSector(order.sector || "");
+                setSortZone(order.sort_zone || "");
+                setLabelSize(order.label_size || "LARGE");
                 setShowStatusModal(true);
               }}
               className="px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-90"
@@ -1045,7 +1096,13 @@ export default function OrderDetailPage() {
             setAdminNotes("");
             setCourierPartnerName("");
             setAwbId("");
+            setTrackingNumber("");
             setCourierNotes("");
+            setWeight("");
+            setDeliveryStation("");
+            setSector("");
+            setSortZone("");
+            setLabelSize("LARGE");
           }} />
           <div
             className="relative w-full max-w-md mx-4 p-6 rounded-xl animate-in fade-in zoom-in-95 duration-200"
@@ -1087,9 +1144,7 @@ export default function OrderDetailPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      Courier Partner Name
-                      <span className="text-xs ml-1 font-normal text-red-500">*</span>
-                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Required if AWB ID not provided)</span>
+                      Courier Partner Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1102,9 +1157,7 @@ export default function OrderDetailPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      AWB ID / Tracking Number
-                      <span className="text-xs ml-1 font-normal text-red-500">*</span>
-                      <span className="text-xs ml-1 font-normal" style={{ color: "var(--admin-text-muted)" }}>(Required if Courier Name not provided)</span>
+                      AWB ID <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1112,7 +1165,20 @@ export default function OrderDetailPage() {
                       onChange={(e) => setAwbId(e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border outline-none"
                       style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="Enter AWB ID or tracking number"
+                      placeholder="Enter AWB ID for shipping label"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                      Tracking Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={trackingNumber}
+                      onChange={(e) => setTrackingNumber(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border outline-none"
+                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                      placeholder="Enter tracking number for customer"
                     />
                   </div>
                   <div>
@@ -1126,6 +1192,95 @@ export default function OrderDetailPage() {
                       className="w-full px-3 py-2 rounded-lg border outline-none"
                       style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
                       placeholder="Additional notes about shipping/courier..."
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                      Tracking URL (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={trackingUrl}
+                      onChange={(e) => setTrackingUrl(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border outline-none"
+                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                      placeholder="https://..."
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                        Weight (kg) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.001"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="0.260"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                        Label Size
+                      </label>
+                      <select
+                        value={labelSize}
+                        onChange={(e) => setLabelSize(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                      >
+                        <option value="LARGE">LARGE</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="SMALL">SMALL</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                        Delivery Station <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={deliveryStation}
+                        onChange={(e) => setDeliveryStation(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="e.g. MUMV"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                        Sector <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={sector}
+                        onChange={(e) => setSector(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="e.g. S-20"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                      Sort Zone <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={sortZone}
+                      onChange={(e) => setSortZone(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border outline-none"
+                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                      placeholder="e.g. MUMV"
                     />
                   </div>
                 </>
@@ -1152,7 +1307,13 @@ export default function OrderDetailPage() {
                   setAdminNotes("");
                   setCourierPartnerName("");
                   setAwbId("");
+                  setTrackingNumber("");
                   setCourierNotes("");
+                  setWeight("");
+                  setDeliveryStation("");
+                  setSector("");
+                  setSortZone("");
+                  setLabelSize("LARGE");
                 }}
                 className="flex-1 px-4 py-2.5 rounded-lg font-medium"
                 style={{
@@ -1171,8 +1332,12 @@ export default function OrderDetailPage() {
                   (newStatus === "shipped" && 
                     !courierPartnerName.trim() && 
                     !awbId.trim() && 
-                    !order.courier_partner_name && 
-                    !order.awb_id)
+                   !order.courier_partner_name && 
+                   !order.awb_id &&
+                   !trackingNumber.trim() &&
+                   !order.tracking_number) ||
+                  (newStatus === "shipped" && 
+                   (!weight.trim() || !deliveryStation.trim() || !sector.trim() || !sortZone.trim()))
                 }
                 className="flex-1 px-4 py-2.5 rounded-lg font-medium text-white disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{ background: "var(--admin-secondary)" }}

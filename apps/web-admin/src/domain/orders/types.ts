@@ -57,6 +57,11 @@ export interface Order {
   courier_partner_name: string | null;
   awb_id: string | null;
   courier_notes: string | null;
+  weight: number | null;
+  delivery_station: string | null;
+  sector: string | null;
+  sort_zone: string | null;
+  label_size: string | null;
   vendor: {
     id: string;
     store_name: string;
