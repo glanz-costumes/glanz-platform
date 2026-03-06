@@ -23,8 +23,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { OrderStatus, OrderFilters } from "@/domain/orders";
-import { getAuthToken } from "@/lib/api/client";
-import { generateInvoicePDF } from "@/lib/generate-invoice";
+import { OrdersService } from "@/domain/orders";
+import { generateInvoicePDF, generateVendorLabelPDF } from "@/lib/generate-invoice";
 import { toast } from "sonner";
 
 function formatCurrency(amount: number): string {
@@ -179,16 +179,13 @@ export default function OrdersPage() {
         try {
             setDownloadingInvoiceId(orderId);
 
-            // 1. Fetch full order detail from vendor API
-            const token = await getAuthToken();
-            const res = await fetch(`/api/orders/${orderId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            if (!res.ok) throw new Error("Failed to fetch order details");
-            const { order } = await res.json();
+            // 1. Fetch full order detail from vendor API using domain service
+            // This use apiRequest internally which omits cookies to avoid 431 Header Too Large error
+            const order = await OrdersService.getOrder(orderId);
+            if (!order) throw new Error("Failed to fetch order details");
 
-            // 2. Generate PDF locally using jsPDF
-            const blob = await generateInvoicePDF({
+            // 2. Generate PDF locally using jsPDF - Using new 2-page Vendor Label
+            const blob = await generateVendorLabelPDF({
                 id: order.id,
                 order_number: order.order_number,
                 invoice_number: order.invoice_number,
@@ -199,7 +196,17 @@ export default function OrdersPage() {
                 shipping_amount: order.shipping_amount,
                 discount_amount: order.discount_amount,
                 tracking_number: order.tracking_number,
-                awb_id: order.awb_id,
+                awb_id: order.awb_id || order.tracking_number,
+                weight: order.weight,
+                delivery_station: order.delivery_station,
+                sector: order.sector,
+                sort_zone: order.sort_zone,
+                label_size: order.label_size,
+                estimated_delivery_date: order.estimated_delivery_date,
+                shipped_at: order.shipped_at,
+                payment_method: order.payments?.[0]?.gateway,
+                payment_transaction_id: order.payments?.[0]?.transaction_id,
+                payment_date: order.payments?.[0]?.paid_at,
                 order_items: order.order_items || [],
                 shipping_address: order.shipping_address || undefined,
                 customer: order.customer || undefined,

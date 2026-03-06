@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useOrderQuery, useUpdateOrderMutation } from "@/lib/hooks/use-orders-query";
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline, UpdateOrderStatusForm } from "@/components/orders";
 import { useVendorStore } from "@/stores/use-vendor-store";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import { generateInvoicePDF } from "@/lib/generate-invoice";
 import type { OrderUpdateInput } from "@/domain/orders";
 
@@ -136,6 +137,14 @@ export default function OrderDetailPage() {
     const updateOrderMutation = useUpdateOrderMutation();
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
     const vendor = useVendorStore((state) => state.vendor);
+    const { vendorId, loading: vendorIdLoading, fetchVendorId } = useVendorIdStore();
+
+    // Ensure vendor ID is fetched on refresh (global hook handle this too, but we keep it here for safety)
+    React.useEffect(() => {
+        if (!vendorId && !vendorIdLoading) {
+            fetchVendorId();
+        }
+    }, [vendorId, vendorIdLoading, fetchVendorId]);
 
     const payment = React.useMemo(() => {
         if (!order?.payments || order.payments.length === 0) return null;
@@ -164,6 +173,11 @@ export default function OrderDetailPage() {
                 discount_amount: order.discount_amount,
                 tracking_number: order.tracking_number,
                 awb_id: order.awb_id,
+                estimated_delivery_date: order.estimated_delivery_date,
+                shipped_at: order.shipped_at,
+                payment_method: payment?.gateway,
+                payment_transaction_id: payment?.transaction_id,
+                payment_date: payment?.paid_at,
                 order_items: order.order_items || [],
                 shipping_address: order.shipping_address || undefined,
                 customer: order.customer || undefined,
@@ -229,7 +243,7 @@ export default function OrderDetailPage() {
         }
     };
 
-    if (loading && !order) {
+    if ((loading || vendorIdLoading) && !order) {
         return <OrderDetailSkeleton />;
     }
 
