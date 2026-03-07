@@ -39,8 +39,14 @@ class OrderResult {
   final String orderId;
   final String? orderNumber;
   final String? paymentId;
+  final String? razorpayOrderId;
 
-  const OrderResult({required this.orderId, this.orderNumber, this.paymentId});
+  const OrderResult({
+    required this.orderId,
+    this.orderNumber,
+    this.paymentId,
+    this.razorpayOrderId,
+  });
 }
 
 @immutable

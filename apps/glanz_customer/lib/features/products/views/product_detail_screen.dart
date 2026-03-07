@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +14,7 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
 import '../../wishlist/controllers/wishlist_controller.dart';
-import '../controllers/products_controller.dart';
+import '../data/products_repository.dart';
 import '../data/recently_viewed_service.dart';
 import '../widgets/product_bottom_bar.dart';
 import '../widgets/product_gallery.dart';
@@ -181,7 +182,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       final productId = _product.id;
       final vendorId = _product.vendorId;
 
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         repo.getProductReviews(productId),
         if (vendorId != null)
           repo.getVendorProducts(vendorId: vendorId, excludeId: productId),

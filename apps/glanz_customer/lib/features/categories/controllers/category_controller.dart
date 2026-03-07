@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../../home/models/home_models.dart';
 import '../data/category_repository.dart';
 
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
-  return CategoryRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return CategoryRepository(dio);
 });
 
 class CategoryController extends AsyncNotifier<List<CategorySummary>> {

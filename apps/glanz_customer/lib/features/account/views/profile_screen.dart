@@ -4,9 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../auth/controllers/auth_controller.dart';
+import '../../auth/data/auth_repository.dart';
 
 const _primary = Color(0xFF2E338E);
+
+final profileProvider = FutureProvider.autoDispose<Map<String, dynamic>?>((
+  ref,
+) {
+  return ref.watch(authRepositoryProvider).getProfile();
+});
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -34,17 +40,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _showNewPw = false;
   bool _showConfirmPw = false;
 
+  bool _initialized = false;
+
   @override
   void initState() {
     super.initState();
-    final user = Supabase.instance.client.auth.currentUser;
-    _nameCtrl = TextEditingController(
-      text: user?.userMetadata?['full_name'] as String? ?? '',
-    );
-    _phoneCtrl = TextEditingController(
-      text: user?.userMetadata?['phone'] as String? ?? '',
-    );
-    _emailCtrl = TextEditingController(text: user?.email ?? '');
+    _nameCtrl = TextEditingController();
+    _phoneCtrl = TextEditingController();
+    _emailCtrl = TextEditingController();
   }
 
   @override
@@ -64,30 +67,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => _isSavingProfile = true);
 
     try {
-      await Supabase.instance.client.auth.updateUser(
-        UserAttributes(
-          data: {
-            'full_name': _nameCtrl.text.trim(),
-            'phone': _phoneCtrl.text.trim(),
-          },
-        ),
-      );
+      // Update via API
+      await ref
+          .read(authRepositoryProvider)
+          .updateProfile(
+            fullName: _nameCtrl.text.trim(),
+            phone: _phoneCtrl.text.trim(),
+          );
 
-      // Also update users table if it exists
-      final userId = Supabase.instance.client.auth.currentUser?.id;
-      if (userId != null) {
-        try {
-          await Supabase.instance.client
-              .from('users')
-              .update({
+      // Also update auth metadata for local session consistency if needed
+      await ref
+          .read(authRepositoryProvider)
+          .updateUser(
+            UserAttributes(
+              data: {
                 'full_name': _nameCtrl.text.trim(),
                 'phone': _phoneCtrl.text.trim(),
-              })
-              .eq('id', userId);
-        } catch (_) {
-          // users table update is optional
-        }
-      }
+              },
+            ),
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -96,7 +94,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        ref.read(authControllerProvider.notifier).refreshUser();
+        // Refresh the profile provider
+        ref.invalidate(profileProvider);
       }
     } catch (e) {
       if (mounted) {
@@ -157,6 +156,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profileAsync = ref.watch(profileProvider);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -169,190 +170,210 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         elevation: 0,
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Personal Information section
-            _buildSectionCard(
-              title: 'Personal Information',
-              child: Form(
-                key: _profileFormKey,
-                child: Column(
-                  children: [
-                    _buildTextField(_nameCtrl, 'Full Name', required: true),
-                    _buildTextField(
-                      _emailCtrl,
-                      'Email Address',
-                      enabled: false,
-                      helperText: 'Email cannot be changed',
-                    ),
-                    _buildTextField(
-                      _phoneCtrl,
-                      'Phone Number',
-                      required: false,
-                      keyboardType: TextInputType.phone,
-                      formatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(10),
+      body: profileAsync.when(
+        data: (profile) {
+          if (!_initialized && profile != null) {
+            _nameCtrl.text = profile['full_name'] as String? ?? '';
+            _phoneCtrl.text = profile['phone'] as String? ?? '';
+            _emailCtrl.text = profile['email'] as String? ?? '';
+            _initialized = true;
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Personal Information section
+                _buildSectionCard(
+                  title: 'Personal Information',
+                  child: Form(
+                    key: _profileFormKey,
+                    child: Column(
+                      children: [
+                        _buildTextField(_nameCtrl, 'Full Name', required: true),
+                        _buildTextField(
+                          _emailCtrl,
+                          'Email Address',
+                          enabled: false,
+                          helperText: 'Email cannot be changed',
+                        ),
+                        _buildTextField(
+                          _phoneCtrl,
+                          'Phone Number',
+                          required: false,
+                          keyboardType: TextInputType.phone,
+                          formatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
+                          validator: (v) {
+                            if (v != null && v.isNotEmpty && v.length != 10) {
+                              return 'Enter 10-digit number';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _isSavingProfile ? null : _saveProfile,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: _isSavingProfile
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Save Changes',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                          ),
+                        ),
                       ],
-                      validator: (v) {
-                        if (v != null && v.isNotEmpty && v.length != 10) {
-                          return 'Enter 10-digit number';
-                        }
-                        return null;
-                      },
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isSavingProfile ? null : _saveProfile,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: _isSavingProfile
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Save Changes',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Change Password section
-            _buildSectionCard(
-              title: 'Change Password',
-              child: Form(
-                key: _passwordFormKey,
-                child: Column(
-                  children: [
-                    _buildPasswordField(
-                      _currentPwCtrl,
-                      'Current Password',
-                      _showCurrentPw,
-                      () => setState(() => _showCurrentPw = !_showCurrentPw),
-                    ),
-                    _buildPasswordField(
-                      _newPwCtrl,
-                      'New Password',
-                      _showNewPw,
-                      () => setState(() => _showNewPw = !_showNewPw),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return 'Required';
-                        if (v.length < 8) return 'Minimum 8 characters';
-                        return null;
-                      },
-                    ),
-                    _buildPasswordField(
-                      _confirmPwCtrl,
-                      'Confirm New Password',
-                      _showConfirmPw,
-                      () => setState(() => _showConfirmPw = !_showConfirmPw),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return 'Required';
-                        if (v != _newPwCtrl.text)
-                          return 'Passwords don\'t match';
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isChangingPassword ? null : _changePassword,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: _isChangingPassword
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Change Password',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Delete Account section
-            _buildSectionCard(
-              title: 'Danger Zone',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Once you delete your account, there is no going back. Please be certain.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                   ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: _showDeleteAccountDialog,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Change Password section
+                _buildSectionCard(
+                  title: 'Change Password',
+                  child: Form(
+                    key: _passwordFormKey,
+                    child: Column(
+                      children: [
+                        _buildPasswordField(
+                          _currentPwCtrl,
+                          'Current Password',
+                          _showCurrentPw,
+                          () =>
+                              setState(() => _showCurrentPw = !_showCurrentPw),
                         ),
-                      ),
-                      child: const Text(
-                        'Delete Account',
+                        _buildPasswordField(
+                          _newPwCtrl,
+                          'New Password',
+                          _showNewPw,
+                          () => setState(() => _showNewPw = !_showNewPw),
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Required';
+                            if (v.length < 8) return 'Minimum 8 characters';
+                            return null;
+                          },
+                        ),
+                        _buildPasswordField(
+                          _confirmPwCtrl,
+                          'Confirm New Password',
+                          _showConfirmPw,
+                          () =>
+                              setState(() => _showConfirmPw = !_showConfirmPw),
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Required';
+                            if (v != _newPwCtrl.text)
+                              return 'Passwords don\'t match';
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _isChangingPassword
+                                ? null
+                                : _changePassword,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: _isChangingPassword
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Change Password',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Delete Account section
+                _buildSectionCard(
+                  title: 'Danger Zone',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Once you delete your account, there is no going back. Please be certain.',
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _showDeleteAccountDialog,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.red,
+                            side: const BorderSide(color: Colors.red),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Delete Account',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(child: Text('Error: $err')),
       ),
     );
   }

@@ -1,103 +1,60 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../cart/models/cart_models.dart';
 import '../models/order_models.dart';
 
 class CheckoutRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  CheckoutRepository(this._client);
+  CheckoutRepository(this._dio);
 
-  String? get _userId => _client.auth.currentUser?.id;
-
-  String _buildVariantName(dynamic variant) {
-    if (variant == null) return '';
-    final parts = <String>[];
-    if (variant.color != null) parts.add(variant.color as String);
-    if (variant.size != null) parts.add(variant.size as String);
-    if (variant.style != null) parts.add(variant.style as String);
-    return parts.join(' / ');
-  }
-
-  /// Creates an order using the server-side `create_order_transaction` RPC
-  /// for atomic order + items + payment creation.
+  /// Creates an order via the Next.js API.
+  /// The server calculates taxes, shipping, and total based on items and address.
   Future<OrderResult> createOrder({
     required Cart cart,
-    required OrderAddress address,
+    required String shippingAddressId,
     required String paymentMethod,
-    required double shippingAmount,
-    required double totalAmount,
-    String? shippingAddressId,
+    String? customerNotes,
   }) async {
-    if (_userId == null) throw Exception('Not logged in');
-    if (cart.items.isEmpty) throw Exception('Cart is empty');
-
-    // Subtotal from cart
-    final subtotal = cart.calculatedTotal;
-
-    // Get vendor_id from the first product
-    final vendorId = cart.items.first.product?.vendorId;
-    if (vendorId == null) {
-      throw Exception('Unable to determine vendor for order');
-    }
-
-    // Build order items JSON for the RPC
-    final itemsJson = cart.items.map((item) {
+    final items = cart.items.map((item) {
       final unitPrice = item.price;
       return {
         'product_id': item.product?.id,
         'variant_id': item.variantId,
         'quantity': item.quantity,
-        'unit_price': unitPrice,
-        'total_price': unitPrice * item.quantity,
-        'product_name': item.name,
-        'variant_name': _buildVariantName(item.variant),
-        'product_image_url': item.imageUrl,
-        'original_price': item.variant?.compareAtPrice ?? unitPrice,
+        'price': unitPrice,
+        'name': item.name,
       };
     }).toList();
 
-    // Build payment input (Razorpay only)
-    final paymentInput = {
-      'amount': totalAmount,
-      'status': 'pending',
-      'gateway': 'razorpay',
-      'payment_method': 'RAZORPAY',
-      'payment_mode': 'PRE-PAID',
-    };
+    try {
+      final response = await _dio.post(
+        '/api/orders',
+        data: {
+          'items': items,
+          'shipping_address_id': shippingAddressId,
+          'customer_notes': customerNotes,
+          'payment_method': paymentMethod,
+        },
+      );
 
-    // Call the atomic RPC
-    final response = await _client.rpc(
-      'create_order_transaction',
-      params: {
-        'p_customer_id': _userId,
-        'p_vendor_id': vendorId,
-        'p_order_number': '', // DB trigger auto-generates
-        'p_status': 'pending',
-        'p_total_amount': totalAmount,
-        'p_subtotal': subtotal,
-        'p_tax_amount': 0,
-        'p_shipping_amount': shippingAmount,
-        'p_discount_amount': 0,
-        'p_commission_amount': 0,
-        'p_shipping_address_id': shippingAddressId,
-        'p_shipping_address': address.toJson(),
-        'p_billing_address_id': null,
-        'p_payment_status': 'pending',
-        'p_payment_method': paymentMethod,
-        'p_currency': 'INR',
-        'p_notes': null,
-        'p_items': itemsJson,
-        'p_payment_input': paymentInput,
-      },
-    );
+      final data = response.data;
 
-    final result = response as Map<String, dynamic>;
-
-    return OrderResult(
-      orderId: result['order_id'] as String,
-      orderNumber: result['order_number'] as String?,
-      paymentId: result['payment_id'] as String?,
-    );
+      return OrderResult(
+        orderId: data['orderId'] as String,
+        orderNumber: data['order']['order_number'] as String?,
+        paymentId: data['payment']['id'] as String?,
+        razorpayOrderId: data['razorpay_order_id'] as String?,
+      );
+    } on DioException catch (e) {
+      final String errorMessage =
+          e.response?.data?['error'] ?? 'Failed to create order: ${e.message}';
+      debugPrint('Order creation error: $errorMessage');
+      throw Exception(errorMessage);
+    } catch (e) {
+      debugPrint('Unexpected error during order creation: $e');
+      throw Exception('An unexpected error occurred while placing your order.');
+    }
   }
 }

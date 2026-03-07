@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ products: [] });
         }
 
-        const supabase = createServerClient(await cookies());
+        const supabase = createServerClient(await cookies(), request.headers.get("authorization"));
 
         // Fetch product status for the given IDs
         // We only care if it's NOT deleted and IS active

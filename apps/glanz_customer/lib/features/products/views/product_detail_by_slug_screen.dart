@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../home/models/home_models.dart';
-import '../controllers/products_controller.dart';
+import '../data/products_repository.dart';
 import 'product_detail_screen.dart';
 
 /// Loads a product by its slug from a deep link and shows [ProductDetailScreen].

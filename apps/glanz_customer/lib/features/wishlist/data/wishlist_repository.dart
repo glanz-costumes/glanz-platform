@@ -1,48 +1,32 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../../home/models/home_models.dart';
 
 final wishlistRepositoryProvider = Provider<WishlistRepository>((ref) {
-  return WishlistRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return WishlistRepository(dio);
 });
 
 class WishlistRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  WishlistRepository(this._client);
+  WishlistRepository(this._dio);
 
   /// Fetch all wishlist items for current user with full product data.
   Future<List<ProductWithVariants>> getWishlistItems() async {
-    final user = _client.auth.currentUser;
-    if (user == null) return [];
-
     try {
-      final response = await _client
-          .from('wishlists')
-          .select('''
-            product_id,
-            product:products(
-              id, name, slug, base_price, compare_at_price, 
-              primary_image_url, image_urls, created_at, 
-              rating_average, rating_count,
-              categories(id, name, slug),
-              product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
-              product_variants(id, stock_quantity, is_available, price, compare_at_price, color, size, style, material, image_url)
-            )
-          ''')
-          .eq('user_id', user.id)
-          .order('created_at', ascending: false);
+      final response = await _dio.get(
+        '/api/wishlist/items',
+        queryParameters: {'raw': 'true'},
+      );
 
-      final items = <ProductWithVariants>[];
-      for (final row in (response as List)) {
-        final productData = row['product'];
-        if (productData != null && productData is Map<String, dynamic>) {
-          items.add(ProductWithVariants.fromJson(productData));
-        }
-      }
-      return items;
+      final List<dynamic> itemsData = response.data['items'] ?? [];
+      return itemsData
+          .map((json) => ProductWithVariants.fromJson(json))
+          .toList();
     } catch (e) {
       debugPrint('Error fetching wishlist: $e');
       return [];
@@ -51,18 +35,12 @@ class WishlistRepository {
 
   /// Get all wishlist product IDs for fast lookup.
   Future<Set<String>> getWishlistProductIds() async {
-    final user = _client.auth.currentUser;
-    if (user == null) return {};
-
     try {
-      final response = await _client
-          .from('wishlists')
-          .select('product_id')
-          .eq('user_id', user.id);
+      // Use the standard (non-raw) endpoint to get simplified items
+      final response = await _dio.get('/api/wishlist/items');
+      final List<dynamic> items = response.data['items'] ?? [];
 
-      return (response as List)
-          .map((row) => row['product_id'] as String)
-          .toSet();
+      return items.map((row) => row['productId'] as String).toSet();
     } catch (e) {
       debugPrint('Error fetching wishlist IDs: $e');
       return {};
@@ -71,16 +49,12 @@ class WishlistRepository {
 
   /// Add product to wishlist.
   Future<bool> addToWishlist(String productId, {String? colorId}) async {
-    final user = _client.auth.currentUser;
-    if (user == null) return false;
-
     try {
-      await _client.from('wishlists').insert({
-        'user_id': user.id,
-        'product_id': productId,
-        if (colorId != null) 'product_color_id': colorId,
-      });
-      return true;
+      final response = await _dio.post(
+        '/api/wishlist/items',
+        data: {'productId': productId, if (colorId != null) 'colorId': colorId},
+      );
+      return response.data['success'] == true;
     } catch (e) {
       debugPrint('Error adding to wishlist: $e');
       return false;
@@ -88,17 +62,16 @@ class WishlistRepository {
   }
 
   /// Remove product from wishlist.
-  Future<bool> removeFromWishlist(String productId) async {
-    final user = _client.auth.currentUser;
-    if (user == null) return false;
-
+  Future<bool> removeFromWishlist(String productId, {String? colorId}) async {
     try {
-      await _client
-          .from('wishlists')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('product_id', productId);
-      return true;
+      final response = await _dio.delete(
+        '/api/wishlist/items',
+        queryParameters: {
+          'productId': productId,
+          if (colorId != null) 'colorId': colorId,
+        },
+      );
+      return response.data['success'] == true;
     } catch (e) {
       debugPrint('Error removing from wishlist: $e');
       return false;
@@ -106,18 +79,10 @@ class WishlistRepository {
   }
 
   /// Check if a product is in the wishlist.
-  Future<bool> isInWishlist(String productId) async {
-    final user = _client.auth.currentUser;
-    if (user == null) return false;
-
+  Future<bool> isInWishlist(String productId, {String? colorId}) async {
     try {
-      final response = await _client
-          .from('wishlists')
-          .select('product_id')
-          .eq('user_id', user.id)
-          .eq('product_id', productId)
-          .maybeSingle();
-      return response != null;
+      final ids = await getWishlistProductIds();
+      return ids.contains(productId);
     } catch (_) {
       return false;
     }

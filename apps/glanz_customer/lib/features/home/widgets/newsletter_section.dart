@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/services/dio_client.dart';
 
 const _primary = Color(0xFF2E338E);
 
 /// A widget that displays a newsletter subscription card.
 /// Can be placed on the home screen or account section.
-class NewsletterSection extends StatefulWidget {
+class NewsletterSection extends ConsumerStatefulWidget {
   const NewsletterSection({super.key});
 
   @override
-  State<NewsletterSection> createState() => _NewsletterSectionState();
+  ConsumerState<NewsletterSection> createState() => _NewsletterSectionState();
 }
 
-class _NewsletterSectionState extends State<NewsletterSection> {
+class _NewsletterSectionState extends ConsumerState<NewsletterSection> {
   final _emailCtrl = TextEditingController();
   bool _isSubmitting = false;
   bool _isSubscribed = false;
@@ -38,33 +39,12 @@ class _NewsletterSectionState extends State<NewsletterSection> {
     setState(() => _isSubmitting = true);
 
     try {
-      final client = Supabase.instance.client;
-      final user = client.auth.currentUser;
-
-      if (user != null) {
-        // Update user settings if logged in
-        await client.from('user_settings').upsert({
-          'user_id': user.id,
-          'promotional_emails': true,
-          'email_notifications': true,
-        }, onConflict: 'user_id');
-      }
-
-      // Also store in a newsletter_subscribers table if it exists
-      try {
-        await client.from('newsletter_subscribers').upsert({
-          'email': email,
-          'subscribed_at': DateTime.now().toIso8601String(),
-          'is_active': true,
-        }, onConflict: 'email');
-      } catch (_) {
-        // Table might not exist yet — that's OK
-      }
-
-      setState(() => _isSubscribed = true);
-      _emailCtrl.clear();
+      final dio = ref.read(dioClientProvider);
+      await dio.post('/api/newsletter/subscribe', data: {'email': email});
 
       if (mounted) {
+        setState(() => _isSubscribed = true);
+        _emailCtrl.clear();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Successfully subscribed! 🎉'),

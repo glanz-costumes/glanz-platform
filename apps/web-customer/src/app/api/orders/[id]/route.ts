@@ -3,29 +3,14 @@
  * Handles GET request for a single order
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, getOrderById } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
-import { getOrderById } from "@glanz/supabase-client";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
         const cookieStore = await cookies();
-        const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        cookieStore.set(name, value, options);
-                    });
-                },
-            },
-        });
+        const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
 
         const {
             data: { user: authUser },

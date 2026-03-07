@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../orders/data/email_service.dart';
 import '../data/checkout_repository.dart';
@@ -8,7 +9,8 @@ import '../data/payment_service.dart';
 import '../models/order_models.dart';
 
 final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
-  return CheckoutRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return CheckoutRepository(dio);
 });
 
 final checkoutControllerProvider =
@@ -44,20 +46,23 @@ class CheckoutController extends AsyncNotifier<void> {
         throw Exception('Cart is empty or not loaded');
       }
 
-      // 1. Create order via atomic RPC
+      if (shippingAddressId == null) {
+        throw Exception('Please select a shipping address');
+      }
+
+      // 1. Create order via Next.js API
       final orderResult = await _repository.createOrder(
         cart: cartState,
-        address: address,
-        paymentMethod: 'razorpay',
-        shippingAmount: shippingAmount,
-        totalAmount: totalAmount,
         shippingAddressId: shippingAddressId,
+        paymentMethod: paymentMethod.toUpperCase(), // e.g. 'RAZORPAY'
+        customerNotes: null,
       );
 
-      // Clear cart (both server and local) immediately so items don't persist if payment is aborted
+      // Clear cart (both server and local) immediately
       await ref.read(cartControllerProvider.notifier).clear();
 
       // 2. Process Razorpay payment
+      // Total amount is passed here for Razorpay UI, but the order is already created on server
       await _processRazorpayPayment(orderResult, address, totalAmount);
 
       // 3. Store result for confirmation screen
@@ -72,11 +77,12 @@ class CheckoutController extends AsyncNotifier<void> {
   ) async {
     final user = Supabase.instance.client.auth.currentUser;
 
-    // Create Razorpay order via Edge Function
-    final razorpayOrderId = await _paymentService.createRazorpayOrder(
-      amount: total,
-      receipt: orderResult.orderId,
-    );
+    // 2. Process Razorpay payment
+    // razorpayOrderId is now returned directly from the order creation API
+    final razorpayOrderId = orderResult.razorpayOrderId;
+    if (razorpayOrderId == null) {
+      throw Exception('Failed to initialize payment gateway.');
+    }
 
     // Open Razorpay checkout
     final paymentResult = await _paymentService.openCheckout(

@@ -1,19 +1,20 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
+import 'package:dio/dio.dart';
 import '../../home/models/home_models.dart';
 
 class CategoryRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  CategoryRepository(this._client);
+  CategoryRepository(this._dio);
 
   Future<List<CategorySummary>> getCategories() async {
-    final response = await _client
-        .from('categories')
-        .select('id, name, slug, image_url')
-        .order('name');
-
-    final data = List<Map<String, dynamic>>.from(response);
-    return data.map((json) => CategorySummary.fromJson(json)).toList();
+    try {
+      final response = await _dio.get('/api/categories');
+      final List<dynamic> categories = response.data['categories'] ?? [];
+      return categories
+          .map((json) => CategorySummary.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 }

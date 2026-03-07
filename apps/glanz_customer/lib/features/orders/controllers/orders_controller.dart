@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../data/order_repository.dart';
 
 final orderRepositoryProvider = Provider<OrderRepository>((ref) {
-  return OrderRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return OrderRepository(dio);
 });
 
 /// Provides raw order item maps (flat list, matching web's getUserOrderItems).

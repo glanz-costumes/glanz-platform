@@ -8,10 +8,10 @@
  * - Auth page redirects (authenticated users → home)
  */
 
+import { logger } from "@/lib/logger";
+import { rateLimiter } from "@/lib/rate-limiter";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { rateLimiter } from "@/lib/rate-limiter";
-import { logger } from "@/lib/logger";
 
 // Routes that require authentication
 const protectedRoutes = ["/account", "/orders", "/checkout", "/wishlist", "/cart"];
@@ -37,12 +37,14 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
 
 export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    const isMobile = request.headers.get("x-app-platform") === "mobile";
+    const authHeader = request.headers.get("authorization");
 
     // --- Rate Limiting Logic ---
     if (pathname.startsWith("/api/")) {
         // Use IP or a static fallback if IP is unavailable (local dev)
         const identifier = (request as any).ip || request.headers.get("x-forwarded-for")?.split(",")[0] || "127.0.0.1";
-        
+
         // Determine config based on route
         let config = RATE_LIMIT_CONFIGS.api;
         if (pathname.includes("/auth/")) config = RATE_LIMIT_CONFIGS.auth;
@@ -50,8 +52,8 @@ export async function middleware(request: NextRequest) {
 
         if (rateLimiter.isRateLimited(identifier, config)) {
             return NextResponse.json(
-                { 
-                    error: "Too many requests", 
+                {
+                    error: "Too many requests",
                     message: "You have exceeded the rate limit. Please wait a few minutes before trying again.",
                     retryAfter: Math.ceil(config.windowMs / 1000)
                 },
@@ -63,22 +65,22 @@ export async function middleware(request: NextRequest) {
     // --- CSRF Protection ---
     // Validate Origin/Referer for all mutation requests (POST, PUT, PATCH, DELETE)
     const mutationMethods = ["POST", "PUT", "PATCH", "DELETE"];
-    if (mutationMethods.includes(request.method) && pathname.startsWith("/api/")) {
+    if (mutationMethods.includes(request.method) && pathname.startsWith("/api/") && !isMobile) {
         const origin = request.headers.get("origin");
         const referer = request.headers.get("referer");
         const host = request.headers.get("host");
-        
+
         // Simple but effective: check if the origin/referer matches the host
         // This prevents cross-site requests while allowing same-site mutations
         const isValidOrigin = origin && (origin.includes(host!) || origin.includes('localhost'));
         const isValidReferer = referer && (referer.includes(host!) || referer.includes('localhost'));
-        
+
         if (!isValidOrigin && !isValidReferer) {
-            logger.warn("Potential CSRF attack blocked", { 
-                pathname, 
-                origin, 
-                referer, 
-                host 
+            logger.warn("Potential CSRF attack blocked", {
+                pathname,
+                origin,
+                referer,
+                host
             });
             return NextResponse.json(
                 { error: "Forbidden", message: "Cross-site request forgery protection triggered." },
@@ -101,6 +103,9 @@ export async function middleware(request: NextRequest) {
     }
 
     const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        global: {
+            headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
         cookies: {
             getAll() {
                 return request.cookies.getAll();

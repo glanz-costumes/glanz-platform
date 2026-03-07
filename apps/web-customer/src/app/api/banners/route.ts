@@ -3,18 +3,18 @@
  * GET /api/banners - Get active banners for homepage
  */
 
-import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { NextRequest, NextResponse } from "next/server";
 
 // Create public client for customer-facing APIs
 function createPublicClient() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-    
+
     if (!supabaseUrl || !anonKey) {
         throw new Error("Missing Supabase environment variables");
     }
-    
+
     return createClient(supabaseUrl, anonKey, {
         auth: { persistSession: false },
     });
@@ -65,19 +65,19 @@ export async function GET(request: NextRequest) {
             return true;
         });
 
-        // Transform banners to match frontend format
+        // Transform banners to match shared format (snake_case)
         const transformedBanners = activeBanners.map((banner: any) => ({
             id: banner.id,
             title: banner.title,
             subtitle: banner.subtitle,
-            image: banner.image_url,
-            mobileImage: banner.mobile_image_url || banner.image_url,
-            linkType: banner.link_type,
-            linkUrl: banner.link_url,
-            categoryId: banner.category_id,
-            productId: banner.product_id,
-            vendorId: banner.vendor_id,
-            buttonText: banner.button_text || "Shop Now",
+            image_url: banner.image_url,
+            mobile_image_url: banner.mobile_image_url || banner.image_url,
+            link_type: banner.link_type,
+            link_url: banner.link_url,
+            category_id: banner.category_id,
+            product_id: banner.product_id,
+            vendor_id: banner.vendor_id,
+            button_text: banner.button_text || "Shop Now",
         }));
 
         return NextResponse.json({

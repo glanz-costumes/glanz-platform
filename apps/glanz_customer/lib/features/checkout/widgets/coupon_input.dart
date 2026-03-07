@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/services/dio_client.dart';
 
 const _primary = Color(0xFF2E338E);
 
@@ -18,7 +20,7 @@ class CouponResult {
   });
 }
 
-class CouponInputWidget extends StatefulWidget {
+class CouponInputWidget extends ConsumerStatefulWidget {
   const CouponInputWidget({
     super.key,
     required this.subtotal,
@@ -31,10 +33,10 @@ class CouponInputWidget extends StatefulWidget {
   final VoidCallback onRemoved;
 
   @override
-  State<CouponInputWidget> createState() => _CouponInputWidgetState();
+  ConsumerState<CouponInputWidget> createState() => _CouponInputWidgetState();
 }
 
-class _CouponInputWidgetState extends State<CouponInputWidget> {
+class _CouponInputWidgetState extends ConsumerState<CouponInputWidget> {
   final _controller = TextEditingController();
   bool _loading = false;
   String? _error;
@@ -59,12 +61,13 @@ class _CouponInputWidgetState extends State<CouponInputWidget> {
     });
 
     try {
-      final result = await Supabase.instance.client.rpc(
-        'validate_coupon',
-        params: {'p_code': code, 'p_subtotal': widget.subtotal},
+      final dio = ref.read(dioClientProvider);
+      final response = await dio.post(
+        '/api/coupons/validate',
+        data: {'code': code, 'subtotal': widget.subtotal},
       );
 
-      final data = result as Map<String, dynamic>;
+      final data = response.data as Map<String, dynamic>;
       final valid = data['valid'] as bool? ?? false;
 
       if (!valid) {
@@ -89,6 +92,7 @@ class _CouponInputWidgetState extends State<CouponInputWidget> {
 
       widget.onApplied(coupon);
     } catch (e) {
+      debugPrint('Coupon validation error: $e');
       setState(() {
         _error = 'Failed to validate coupon';
         _loading = false;

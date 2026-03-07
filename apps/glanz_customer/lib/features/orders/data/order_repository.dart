@@ -1,109 +1,94 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../../checkout/models/order_models.dart';
 import '../models/order_detail_models.dart';
 
+final orderRepositoryProvider = Provider<OrderRepository>((ref) {
+  final dio = ref.watch(dioClientProvider);
+  return OrderRepository(dio);
+});
+
 class OrderRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  OrderRepository(this._client);
+  OrderRepository(this._dio);
 
-  /// Fetch order items directly (matching web's getUserOrderItems approach).
-  /// Joins products and variants for image resolution.
+  /// Fetch order items directly.
   Future<List<Map<String, dynamic>>> getUserOrderItems() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
+    try {
+      final response = await _dio.get('/api/orders');
+      final List<dynamic> orders = response.data['orders'] ?? [];
 
-    final response = await _client
-        .from('order_items')
-        .select('''
-          *,
-          order:orders!inner(
-            id,
-            status,
-            created_at,
-            delivered_at,
-            customer_id
-          ),
-          product:products(
-            id,
-            primary_image_url,
-            image_urls,
-            product_colors(
-              color_name,
-              product_color_images(image_url, sort_order)
-            )
-          ),
-          variant:product_variants(
-            id,
-            color,
-            image_url
-          )
-        ''')
-        .eq('order.customer_id', userId)
-        .order('created_at', ascending: false);
-
-    final items = List<Map<String, dynamic>>.from(response);
-    return items;
+      // Flatten all order_items from all orders
+      final List<Map<String, dynamic>> allItems = [];
+      for (var order in orders) {
+        final items = order['order_items'] as List<dynamic>? ?? [];
+        for (var item in items) {
+          // Add order info to each item for compatibility with existing UI
+          allItems.add({
+            ...item as Map<String, dynamic>,
+            'order': {
+              'id': order['id'],
+              'status': order['status'],
+              'created_at': order['created_at'],
+              'delivered_at': order['delivered_at'],
+            },
+          });
+        }
+      }
+      return allItems;
+    } catch (e) {
+      return [];
+    }
   }
 
-  /// Legacy: fetch orders grouped (used by other features if needed)
   Future<List<Order>> getOrders() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
-
-    final response = await _client
-        .from('orders')
-        .select('*, order_items(*), payments(*)')
-        .eq('customer_id', userId)
-        .order('created_at', ascending: false);
-
-    final data = List<Map<String, dynamic>>.from(response);
-    return data.map((json) => Order.fromJson(json)).toList();
+    try {
+      final response = await _dio.get('/api/orders');
+      final data = response.data['orders'] as List<dynamic>? ?? [];
+      return data
+          .map((json) => Order.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   Future<OrderDetail> getOrderDetails(String orderId) async {
-    final response = await _client
-        .from('orders')
-        .select('''
-          *,
-          order_items(
-            *,
-            product:products(
-              id,
-              primary_image_url,
-              image_urls,
-              product_colors(
-                color_name,
-                product_color_images(image_url, sort_order)
-              )
-            ),
-            variant:product_variants(
-              id,
-              color,
-              image_url
-            )
-          ),
-          payments(*)
-        ''')
-        .eq('id', orderId)
-        .single();
-
-    return OrderDetail.fromJson(response);
+    try {
+      final response = await _dio.get('/api/orders/$orderId');
+      final orderData = response.data['order'] as Map<String, dynamic>;
+      return OrderDetail.fromJson(orderData);
+    } catch (e) {
+      rethrow;
+    }
   }
 
   Future<void> cancelOrder(String orderId) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw Exception('Not authenticated');
+    try {
+      await _dio.post('/api/orders/$orderId/cancel');
+    } catch (e) {
+      rethrow;
+    }
+  }
 
-    await _client
-        .from('orders')
-        .update({
-          'status': 'cancelled',
-          'cancelled_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', orderId)
-        .eq('customer_id', userId)
-        .inFilter('status', ['pending', 'placed', 'confirmed']);
+  Future<Map<String, dynamic>> retryPayment(String orderId) async {
+    try {
+      final response = await _dio.post('/api/orders/$orderId/retry');
+      return response.data;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> getVendorSettings(String vendorId) async {
+    try {
+      final response = await _dio.get('/api/vendors/$vendorId');
+      return response.data['vendor'] ?? {};
+    } catch (e) {
+      return {};
+    }
   }
 }

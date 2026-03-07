@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
+import '../data/products_repository.dart';
 import '../controllers/products_controller.dart';
 import '../widgets/product_card.dart';
 import 'category_shimmer.dart';
@@ -36,7 +37,7 @@ final categoryPageDataProvider = FutureProvider.autoDispose
       final categorySlug = filter.categorySlug;
 
       // Parallel fetching for category view
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         categorySlug != null
             ? repository.getCategoryBySlug(categorySlug)
             : Future.value(null),

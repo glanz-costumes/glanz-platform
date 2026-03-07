@@ -2,15 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../data/home_repository.dart';
 import '../models/home_models.dart';
 
-/// Provider for the HomeRepository, built from the global Supabase client.
+/// Provider for the HomeRepository, built from Dio.
 final homeRepositoryProvider = Provider<HomeRepository>((ref) {
-  final client = Supabase.instance.client;
-  return HomeRepository(client);
+  final dio = ref.watch(dioClientProvider);
+  return HomeRepository(dio);
 });
 
 /// Async state for home page data, backed by Supabase with Hive caching.

@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Push Notification Service (FCM-ready scaffold).
 ///
@@ -47,8 +47,6 @@ class NotificationService {
   NotificationService._();
 
   static final NotificationService instance = NotificationService._();
-
-  final _client = Supabase.instance.client;
 
   bool _initialized = false;
 
@@ -101,23 +99,17 @@ class NotificationService {
     debugPrint('[Notifications] Service initialized (FCM not yet configured)');
   }
 
-  /// Store FCM token in Supabase for backend push delivery.
   // ignore: unused_element
-  Future<void> _saveToken(String token) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
-
+  Future<void> _saveToken(String token, Dio dio) async {
     try {
       final platform = defaultTargetPlatform == TargetPlatform.iOS
           ? 'ios'
           : 'android';
 
-      await _client.from('user_push_tokens').upsert({
-        'user_id': userId,
-        'fcm_token': token,
-        'platform': platform,
-        'updated_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'user_id,fcm_token');
+      await dio.post(
+        '/api/account/push-tokens',
+        data: {'token': token, 'platform': platform},
+      );
 
       debugPrint('[Notifications] Token saved for $platform');
     } catch (e) {
@@ -126,9 +118,12 @@ class NotificationService {
   }
 
   /// Remove token on logout.
-  Future<void> removeToken(String token) async {
+  Future<void> removeToken(String token, Dio dio) async {
     try {
-      await _client.from('user_push_tokens').delete().eq('fcm_token', token);
+      await dio.delete(
+        '/api/account/push-tokens',
+        queryParameters: {'token': token},
+      );
     } catch (e) {
       debugPrint('[Notifications] Failed to remove token: $e');
     }

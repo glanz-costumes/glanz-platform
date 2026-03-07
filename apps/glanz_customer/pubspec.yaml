@@ -55,6 +55,7 @@ dependencies:
   http: ^1.2.2
   video_player: ^2.11.0
   lucide_icons: ^0.257.0
+  dio: ^5.7.0
 
 dev_dependencies:
   flutter_test:

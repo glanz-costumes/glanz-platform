@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../data/cart_repository.dart';
 import '../models/cart_models.dart';
 
 // Provider for the repository
 final cartRepositoryProvider = Provider<CartRepository>((ref) {
-  return CartRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return CartRepository(dio);
 });
 
 // The Cart Controller
@@ -33,13 +34,10 @@ class CartController extends AsyncNotifier<Cart?> {
     required String variantId,
     required int quantity,
   }) async {
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return;
-
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       await _repository.addToCart(
-        userId: userId,
+        userId: '',
         productId: productId,
         variantId: variantId,
         quantity: quantity,
@@ -108,7 +106,7 @@ class CartController extends AsyncNotifier<Cart?> {
     state = AsyncValue.data(Cart(userId: current.userId, items: []));
 
     try {
-      await _repository.clearCart(current.userId);
+      await _repository.clearCart('');
       // Ensure it's officially empty
       state = const AsyncValue.data(null);
       // Force reload to get definitive null state from server

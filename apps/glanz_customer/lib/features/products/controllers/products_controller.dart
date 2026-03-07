@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../home/models/home_models.dart';
 import '../data/products_repository.dart';
@@ -111,10 +110,6 @@ class ProductFilter {
     includeOutOfStock,
   );
 }
-
-final productsRepositoryProvider = Provider<ProductsRepository>((ref) {
-  return ProductsRepository(Supabase.instance.client);
-});
 
 // Holds the current filter using Notifier
 final productFilterProvider =

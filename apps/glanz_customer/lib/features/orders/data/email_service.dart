@@ -1,40 +1,21 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/config/app_config.dart';
+import '../../../core/services/dio_client.dart';
 
 class EmailService {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  EmailService(this._client);
+  EmailService(this._dio);
 
   /// Sends an order confirmation email by calling the Next.js API endpoint.
   Future<void> sendOrderConfirmationEmail(String orderId) async {
-    final session = _client.auth.currentSession;
-    if (session == null) {
-      debugPrint(
-        'EmailService: No active session, cannot send confirmation email.',
-      );
-      return;
-    }
-
-    final url = Uri.parse(
-      '${AppConfig.customerApiUrl}/api/orders/$orderId/confirmation-email',
-    );
-
-    debugPrint(
-      'EmailService: Sending confirmation email for order $orderId to $url',
-    );
+    debugPrint('EmailService: Sending confirmation email for order $orderId');
 
     try {
-      final response = await http.post(
-        url,
-        headers: {
-          'Authorization': 'Bearer ${session.accessToken}',
-          'Content-Type': 'application/json',
-        },
+      final response = await _dio.post(
+        '/api/orders/$orderId/confirmation-email',
       );
 
       if (response.statusCode == 200) {
@@ -45,7 +26,6 @@ class EmailService {
         debugPrint(
           'EmailService: ❌ Failed to send order confirmation email: ${response.statusCode}',
         );
-        debugPrint('EmailService: Response body: ${response.body}');
       }
     } catch (e) {
       debugPrint('EmailService: ❌ Error calling confirmation email API: $e');
@@ -54,5 +34,6 @@ class EmailService {
 }
 
 final emailServiceProvider = Provider<EmailService>((ref) {
-  return EmailService(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return EmailService(dio);
 });

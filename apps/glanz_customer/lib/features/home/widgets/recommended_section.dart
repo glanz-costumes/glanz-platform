@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../products/data/products_repository.dart';
 import '../../products/data/recently_viewed_service.dart';
 import '../../products/widgets/product_grid_section.dart';
 import '../models/home_models.dart';
@@ -34,27 +34,18 @@ final recommendedProductsProvider = FutureProvider<List<ProductWithVariants>>((
   final viewedIds = recentlyViewed.map((p) => p.id).toSet();
 
   try {
-    final client = Supabase.instance.client;
-    final response = await client
-        .from('products')
-        .select(
-          'id, name, slug, base_price, compare_at_price, primary_image_url, image_urls, created_at, rating_average, rating_count, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants(id, stock_quantity, is_available, price, compare_at_price, color_id, color, size, style, material, image_url)',
-        )
-        .eq('is_active', true)
-        .eq('is_deleted', false)
-        .inFilter('categories.slug', categorySlugs.toList())
-        .order('rating_average', ascending: false)
-        .limit(12);
+    final productsRepo = ref.read(productsRepositoryProvider);
 
-    final data = response as List<dynamic>? ?? [];
-    final products = data
-        .whereType<Map<String, dynamic>>()
-        .map(ProductWithVariants.fromJson)
-        .where((p) => !viewedIds.contains(p.id))
-        .take(8)
-        .toList();
+    // Combine results from different categories or just pick the first few categories
+    // Our API /api/products currently supports ONE category slug.
+    // So we'll fetch for the most frequent category or just the first for now.
+    final slug = categorySlugs.first;
+    final products = await productsRepo.getProducts(
+      categorySlug: slug,
+      limit: 12,
+    );
 
-    return products;
+    return products.where((p) => !viewedIds.contains(p.id)).take(8).toList();
   } catch (_) {
     return [];
   }

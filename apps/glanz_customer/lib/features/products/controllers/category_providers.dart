@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../home/models/home_models.dart';
-import 'products_controller.dart';
+import '../data/products_repository.dart';
 
 final categoryBySlugProvider = FutureProvider.family<CategorySummary?, String>((
   ref,

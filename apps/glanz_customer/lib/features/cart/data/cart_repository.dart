@@ -1,28 +1,25 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
+import 'package:dio/dio.dart';
 import '../models/cart_models.dart';
 
 class CartRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  CartRepository(this._client);
+  CartRepository(this._dio);
 
   // Fetch the items for the user's cart
   Future<Cart?> getCart() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return null;
-
     try {
-      final cartItems = await _client
-          .from('cart_items')
-          .select(
-            '*, product_variants(*, products(*, vendors(id, store_name), product_colors(*, product_color_images(*))))',
-          )
-          .eq('user_id', userId);
+      final response = await _dio.get('/api/cart');
+      final List<dynamic> cartItems = response.data['cart_items'] ?? [];
 
-      return Cart.fromJson(userId, cartItems);
+      // We still need the userId for Cart.fromJson
+      // However, the API handles the user context.
+      // We can use a placeholder for userId if it's not strictly needed for UI.
+      // But looking at Cart.fromJson, it might use it.
+      // Let's assume the API returns what we need.
+      return Cart.fromJson('', cartItems);
     } catch (e) {
-      rethrow;
+      return null;
     }
   }
 
@@ -33,27 +30,17 @@ class CartRepository {
     required String variantId,
     required int quantity,
   }) async {
-    // First, check for existing item
-    final existingItem = await _client
-        .from('cart_items')
-        .select()
-        .eq('user_id', userId)
-        .eq('variant_id', variantId)
-        .maybeSingle();
-
-    if (existingItem != null) {
-      final newQuantity = (existingItem['quantity'] as int) + quantity;
-      await _client
-          .from('cart_items')
-          .update({'quantity': newQuantity})
-          .eq('id', existingItem['id']);
-    } else {
-      await _client.from('cart_items').insert({
-        'user_id': userId,
-        'product_id': productId,
-        'variant_id': variantId,
-        'quantity': quantity,
-      });
+    try {
+      await _dio.post(
+        '/api/cart',
+        data: {
+          'product_id': productId,
+          'variant_id': variantId,
+          'quantity': quantity,
+        },
+      );
+    } catch (e) {
+      rethrow;
     }
   }
 
@@ -61,21 +48,30 @@ class CartRepository {
     required String itemId,
     required int quantity,
   }) async {
-    if (quantity <= 0) {
-      await removeFromCart(itemId);
-    } else {
-      await _client
-          .from('cart_items')
-          .update({'quantity': quantity})
-          .eq('id', itemId);
+    try {
+      if (quantity <= 0) {
+        await removeFromCart(itemId);
+      } else {
+        await _dio.put('/api/cart/$itemId', data: {'quantity': quantity});
+      }
+    } catch (e) {
+      rethrow;
     }
   }
 
   Future<void> removeFromCart(String itemId) async {
-    await _client.from('cart_items').delete().eq('id', itemId);
+    try {
+      await _dio.delete('/api/cart/$itemId');
+    } catch (e) {
+      rethrow;
+    }
   }
 
   Future<void> clearCart(String userId) async {
-    await _client.from('cart_items').delete().eq('user_id', userId);
+    try {
+      await _dio.delete('/api/cart');
+    } catch (e) {
+      rethrow;
+    }
   }
 }

@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../checkout/data/payment_service.dart';
 import '../controllers/orders_controller.dart';
@@ -183,11 +183,8 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
     setState(() => _isLoadingVendorSettings = true);
 
     try {
-      final response = await Supabase.instance.client
-          .from('vendors')
-          .select('shipping_charge, free_shipping_threshold')
-          .eq('id', vendorId)
-          .single();
+      final repository = ref.read(orderRepositoryProvider);
+      final response = await repository.getVendorSettings(vendorId);
 
       if (mounted) {
         setState(() {
@@ -240,32 +237,24 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
     });
 
     try {
-      final supabase = Supabase.instance.client;
+      final repository = ref.read(orderRepositoryProvider);
       final paymentService = ref.read(paymentServiceProvider);
 
-      // 1. Sync latest totals to DB if pending
-      await supabase
-          .from('orders')
-          .update({
-            'shipping_amount': _currentShippingCharge,
-            'total_amount': _currentTotalAmount,
-          })
-          .eq('id', widget.order.id);
-
-      // 2. Create Razorpay order via Edge Function
+      // 1. Re-generate Razorpay order via API
       setState(() => _loadingMessage = 'Creating Payment Order...');
-      final razorpayOrderId = await paymentService.createRazorpayOrder(
-        amount: _currentTotalAmount,
-        receipt: widget.order.orderNumber ?? widget.order.id,
-      );
+      final retryResult = await repository.retryPayment(widget.order.id);
+      final razorpayOrderId = retryResult['razorpay_order_id'];
 
-      // 3. Open Razorpay checkout
+      // 2. Open Razorpay checkout
       setState(() => _loadingMessage = 'Opening Checkout...');
+      // We need user email here. AuthRepository or Supabase.auth is fine for session info.
+      final user = ref.read(authRepositoryProvider).currentUser;
+
       final paymentResult = await paymentService.openCheckout(
         razorpayOrderId: razorpayOrderId,
         amount: _currentTotalAmount,
         customerName: widget.order.shippingAddress?.fullName ?? 'Customer',
-        customerEmail: supabase.auth.currentUser?.email ?? '',
+        customerEmail: user?.email ?? '',
         customerPhone: widget.order.shippingAddress?.phone ?? '',
         orderId: widget.order.orderNumber,
       );
@@ -276,7 +265,7 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
         );
       }
 
-      // 4. Verify payment via Edge Function
+      // 3. Verify payment via API
       setState(() => _loadingMessage = 'Verifying Payment...');
       final verified = await paymentService.verifyPayment(
         razorpayOrderId: paymentResult.razorpayOrderId!,
@@ -318,15 +307,6 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
             backgroundColor: Colors.red,
           ),
         );
-        // Explicitly update status to failed in DB
-        try {
-          await Supabase.instance.client
-              .from('orders')
-              .update({'status': 'failed'})
-              .eq('id', widget.order.id);
-        } catch (dbErr) {
-          debugPrint('Silent error updating status to failed: $dbErr');
-        }
         // Refresh order detail in case backend updated status to failed
         ref.invalidate(orderDetailProvider(widget.order.id));
       }
@@ -367,7 +347,7 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
               Navigator.pop(ctx);
               try {
                 await ref
-                    .read(orderItemsProvider.notifier)
+                    .read(orderRepositoryProvider)
                     .cancelOrder(widget.order.id);
                 ref.invalidate(orderDetailProvider(widget.order.id));
                 if (context.mounted) {

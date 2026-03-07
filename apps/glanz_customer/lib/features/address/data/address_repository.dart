@@ -1,10 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/dio_client.dart';
 import '../models/address_model.dart';
 
 final addressRepositoryProvider = Provider<AddressRepository>((ref) {
-  return AddressRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return AddressRepository(dio);
 });
 
 /// Provider that fetches all addresses for the current user.
@@ -13,41 +15,30 @@ final addressListProvider = FutureProvider.autoDispose<List<Address>>((ref) {
 });
 
 class AddressRepository {
-  final SupabaseClient _client;
+  final Dio _dio;
 
-  AddressRepository(this._client);
-
-  String? get _userId => _client.auth.currentUser?.id;
+  AddressRepository(this._dio);
 
   Future<List<Address>> getAddresses() async {
-    if (_userId == null) return [];
-
-    final response = await _client
-        .from('addresses')
-        .select()
-        .eq('user_id', _userId!)
-        .eq('is_active', true)
-        .order('is_default', ascending: false)
-        .order('created_at', ascending: false);
-
-    return (response as List)
-        .map((e) => Address.fromJson(e as Map<String, dynamic>))
-        .toList();
+    try {
+      final response = await _dio.get('/api/account/addresses');
+      final List<dynamic> addressesData = response.data['addresses'] ?? [];
+      return addressesData
+          .map((e) => Address.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 
   Future<Address?> getDefaultAddress() async {
-    if (_userId == null) return null;
-
     try {
-      final response = await _client
-          .from('addresses')
-          .select()
-          .eq('user_id', _userId!)
-          .eq('is_default', true)
-          .eq('is_active', true)
-          .single();
-
-      return Address.fromJson(response);
+      final addresses = await getAddresses();
+      if (addresses.isEmpty) return null;
+      return addresses.firstWhere(
+        (a) => a.isDefault,
+        orElse: () => addresses.first,
+      );
     } catch (_) {
       return null;
     }
@@ -65,36 +56,24 @@ class AddressRepository {
     String type = 'home',
     bool isDefault = false,
   }) async {
-    if (_userId == null) throw Exception('Not authenticated');
+    final response = await _dio.post(
+      '/api/account/addresses',
+      data: {
+        'full_name': fullName,
+        'phone': phone,
+        'address_line1': addressLine1,
+        'address_line2': addressLine2,
+        'landmark': landmark,
+        'city': city,
+        'state': state,
+        'pincode': pincode,
+        'country': 'India',
+        'type': type,
+        'is_default': isDefault,
+      },
+    );
 
-    // If marking as default, unset other defaults first
-    if (isDefault) {
-      await _client
-          .from('addresses')
-          .update({'is_default': false})
-          .eq('user_id', _userId!);
-    }
-
-    final response = await _client
-        .from('addresses')
-        .insert({
-          'user_id': _userId!,
-          'type': type,
-          'full_name': fullName,
-          'phone': phone,
-          'address_line1': addressLine1,
-          'address_line2': addressLine2,
-          'landmark': landmark,
-          'city': city,
-          'state': state,
-          'pincode': pincode,
-          'country': 'India',
-          'is_default': isDefault,
-        })
-        .select()
-        .single();
-
-    return Address.fromJson(response);
+    return Address.fromJson(response.data['address']);
   }
 
   Future<Address> updateAddress({
@@ -110,58 +89,49 @@ class AddressRepository {
     String type = 'home',
     bool isDefault = false,
   }) async {
-    if (_userId == null) throw Exception('Not authenticated');
+    final response = await _dio.put(
+      '/api/account/addresses/$addressId',
+      data: {
+        'full_name': fullName,
+        'phone': phone,
+        'address_line1': addressLine1,
+        'address_line2': addressLine2,
+        'landmark': landmark,
+        'city': city,
+        'state': state,
+        'pincode': pincode,
+        'type': type,
+        'is_default': isDefault,
+      },
+    );
 
-    // If marking as default, unset other defaults first
-    if (isDefault) {
-      await _client
-          .from('addresses')
-          .update({'is_default': false})
-          .eq('user_id', _userId!);
-    }
-
-    final response = await _client
-        .from('addresses')
-        .update({
-          'type': type,
-          'full_name': fullName,
-          'phone': phone,
-          'address_line1': addressLine1,
-          'address_line2': addressLine2,
-          'landmark': landmark,
-          'city': city,
-          'state': state,
-          'pincode': pincode,
-          'is_default': isDefault,
-        })
-        .eq('id', addressId)
-        .select()
-        .single();
-
-    return Address.fromJson(response);
+    return Address.fromJson(response.data['address']);
   }
 
   Future<void> deleteAddress(String addressId) async {
-    // Soft-delete by marking inactive
-    await _client
-        .from('addresses')
-        .update({'is_active': false})
-        .eq('id', addressId);
+    await _dio.delete('/api/account/addresses/$addressId');
   }
 
   Future<void> setDefault(String addressId) async {
-    if (_userId == null) return;
+    // The PUT endpoint handles unsetting other defaults if is_default is true
+    // But we need to fetch the existing address data first or just send the partial update if the API supports it.
+    // Looking at the Next.js API, it expects the full body.
+    // For simplicity, we can fetch all, find ours, and update.
+    final addresses = await getAddresses();
+    final address = addresses.firstWhere((a) => a.id == addressId);
 
-    // Unset all defaults
-    await _client
-        .from('addresses')
-        .update({'is_default': false})
-        .eq('user_id', _userId!);
-
-    // Set new default
-    await _client
-        .from('addresses')
-        .update({'is_default': true})
-        .eq('id', addressId);
+    await updateAddress(
+      addressId: addressId,
+      fullName: address.fullName,
+      phone: address.phone,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2,
+      landmark: address.landmark,
+      city: address.city,
+      state: address.state,
+      pincode: address.pincode,
+      type: address.type,
+      isDefault: true,
+    );
   }
 }

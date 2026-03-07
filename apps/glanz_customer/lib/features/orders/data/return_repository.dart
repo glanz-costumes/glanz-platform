@@ -1,14 +1,16 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/dio_client.dart';
 
 final returnRepositoryProvider = Provider<ReturnRepository>((ref) {
-  return ReturnRepository(Supabase.instance.client);
+  final dio = ref.watch(dioClientProvider);
+  return ReturnRepository(dio);
 });
 
 class ReturnRepository {
-  ReturnRepository(this._client);
+  ReturnRepository(this._dio);
 
-  final SupabaseClient _client;
+  final Dio _dio;
 
   /// Submit a return/exchange request for an order item.
   Future<void> submitRequest({
@@ -18,28 +20,27 @@ class ReturnRepository {
     required String reason,
     String? details,
   }) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw Exception('Not authenticated');
-
-    await _client.from('return_requests').insert({
-      'order_id': orderId,
-      'order_item_id': orderItemId,
-      'user_id': userId,
-      'request_type': requestType,
-      'reason': reason,
-      'details': details,
-    });
+    await _dio.post(
+      '/api/orders/returns',
+      data: {
+        'order_id': orderId,
+        'order_item_id': orderItemId,
+        'request_type': requestType,
+        'reason': reason,
+        'details': details,
+      },
+    );
   }
 
   /// Fetch return requests for a given order.
   Future<List<ReturnRequest>> getRequestsForOrder(String orderId) async {
-    final rows = await _client
-        .from('return_requests')
-        .select()
-        .eq('order_id', orderId)
-        .order('created_at', ascending: false);
+    final response = await _dio.get(
+      '/api/orders/returns',
+      queryParameters: {'order_id': orderId},
+    );
 
-    return rows.map((r) => ReturnRequest.fromJson(r)).toList();
+    final List<dynamic> data = response.data['requests'] ?? [];
+    return data.map((r) => ReturnRequest.fromJson(r)).toList();
   }
 }
 

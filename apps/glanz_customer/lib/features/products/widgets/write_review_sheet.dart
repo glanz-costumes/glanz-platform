@@ -1,11 +1,12 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../controllers/products_controller.dart';
+import '../../../core/services/dio_client.dart';
+import '../data/products_repository.dart';
 
 class WriteReviewSheet extends ConsumerStatefulWidget {
   final String productId;
@@ -66,24 +67,22 @@ class _WriteReviewSheetState extends ConsumerState<WriteReviewSheet> {
   Future<List<String>> _uploadImages() async {
     if (_selectedImages.isEmpty) return [];
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return [];
-
+    final dio = ref.read(dioClientProvider);
     final urls = <String>[];
+
     for (final file in _selectedImages) {
-      final ext = file.path.split('.').last;
-      final fileName =
-          '${user.id}_${DateTime.now().millisecondsSinceEpoch}_${urls.length}.$ext';
-      final storagePath = '${widget.productId}/$fileName';
+      final fileName = file.path.split('/').last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(file.path, filename: fileName),
+        'bucket': 'review-images',
+        'path':
+            '${widget.productId}/${DateTime.now().millisecondsSinceEpoch}_$fileName',
+      });
 
-      await Supabase.instance.client.storage
-          .from('review-images')
-          .upload(storagePath, file);
-
-      final publicUrl = Supabase.instance.client.storage
-          .from('review-images')
-          .getPublicUrl(storagePath);
-      urls.add(publicUrl);
+      final response = await dio.post('/api/upload', data: formData);
+      if (response.data['success'] == true) {
+        urls.add(response.data['url']);
+      }
     }
     return urls;
   }
