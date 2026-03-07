@@ -134,11 +134,13 @@ function ProductCardInner({ product, hideActions = false, showDiscount = true }:
                     href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
                     className="relative block w-full h-full"
                     onClick={() => {
+                        /*
                         console.log(`[ProductCard] Navigating to ${product.name}`, { 
                             slug: product.slug, 
                             colorName: product.colorName,
                             image: product.image 
                         });
+                        */
                     }}
                 >
                     <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100 group-hover:bg-gray-200 transition-colors duration-500">

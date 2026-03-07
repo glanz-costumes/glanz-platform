@@ -44,7 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                     is_returned,
                     returned_at,
                     return_reason,
-                    created_at
+                    created_at,
+                    variant:product_variants (
+                        color:product_colors ( color_name ),
+                        size:product_sizes ( size_name )
+                    )
                 ),
                 payments (
                     id,
@@ -138,6 +142,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             courier_partner_name,
             awb_id,
             courier_notes,
+            weight,
+            delivery_station,
+            sector,
+            sort_zone,
+            label_size,
         } = body;
 
         // Build update object
@@ -238,6 +247,21 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         }
         if (delivered_at !== undefined) {
             updates.delivered_at = delivered_at || null;
+        }
+        if (weight !== undefined) {
+            updates.weight = weight !== null ? Number(weight) : null;
+        }
+        if (delivery_station !== undefined) {
+            updates.delivery_station = delivery_station || null;
+        }
+        if (sector !== undefined) {
+            updates.sector = sector || null;
+        }
+        if (sort_zone !== undefined) {
+            updates.sort_zone = sort_zone || null;
+        }
+        if (label_size !== undefined) {
+            updates.label_size = label_size || null;
         }
 
         // Update order

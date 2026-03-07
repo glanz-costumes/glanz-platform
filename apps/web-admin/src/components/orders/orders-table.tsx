@@ -288,9 +288,9 @@ export const OrdersTable: React.FC<OrdersTableProps> = React.memo(({ orders, sor
 
     try {
       const supabase = createBrowserClient();
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
       const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.access_token) {
+      if (userError || !user || !session?.access_token) {
         toast.error("Session expired. Please login again.");
         setDeleteConfirm(null);
         return;

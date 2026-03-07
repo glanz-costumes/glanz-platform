@@ -32,8 +32,9 @@ interface UseOrdersReturn {
  */
 async function getAuthToken(): Promise<string | null> {
   const supabase = createBrowserClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
   const { data: { session } } = await supabase.auth.getSession();
-  return session?.access_token || null;
+  return (error || !user) ? null : session?.access_token || null;
 }
 
 /**

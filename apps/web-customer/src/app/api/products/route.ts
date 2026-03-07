@@ -45,6 +45,8 @@ export async function GET(request: NextRequest) {
                 .eq("is_active", true)
                 .eq("is_deleted", false)
                 .eq("product_variants.is_available", true)
+                .filter("product_colors.is_deleted", "eq", false)
+                .filter("product_colors.product_color_images.is_deleted", "eq", false)
                 .gt("product_variants.stock_quantity", 0);
 
             if (error) {
@@ -146,7 +148,9 @@ export async function GET(request: NextRequest) {
         .from("products")
         .select(selectQuery)
         .eq("is_active", true)
-        .eq("is_deleted", false);
+        .eq("is_deleted", false)
+        .filter("product_colors.is_deleted", "eq", false)
+        .filter("product_colors.product_color_images.is_deleted", "eq", false);
 
     // Apply price filter by product IDs (from step 1) - this ensures correct filtering
     if (priceFilteredIds && priceFilteredIds.length > 0) {

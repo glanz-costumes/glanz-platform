@@ -211,6 +211,8 @@ export async function getProductBySlug(
             .eq("slug", slug)
             .eq("is_active", true)
             .eq("is_deleted", false)
+            .filter("product_colors.is_deleted", "eq", false)
+            .filter("product_colors.product_color_images.is_deleted", "eq", false)
             .single();
 
         if (error) {
@@ -406,6 +408,8 @@ export async function getProductVariants(
             `)
             .eq("product_id", productId)
             .or("is_deleted.is.null,is_deleted.eq.false")
+            .filter("color_details.is_deleted", "eq", false)
+            .filter("color_details.product_color_images.is_deleted", "eq", false)
             .order("price", { ascending: true });
 
         if (error) {

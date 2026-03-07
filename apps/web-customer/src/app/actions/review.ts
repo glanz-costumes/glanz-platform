@@ -107,8 +107,7 @@ export async function getReviewsForOrder(orderId: string) {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
 
-    const { data: { session } } = await supabase.auth.getSession();
-    const user = session?.user;
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { data: [] };
 
     const { data, error } = await supabase

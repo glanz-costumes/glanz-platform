@@ -27,6 +27,13 @@ interface UseOrderDetailReturn {
     courierPartnerName?: string;
     awbId?: string;
     courierNotes?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    weight?: number;
+    deliveryStation?: string;
+    sector?: string;
+    sortZone?: string;
+    labelSize?: string;
   }) => Promise<void>;
   updateSettlement: (data: {
     settlementStatus: string;
@@ -44,8 +51,10 @@ interface UseOrderDetailReturn {
  */
 async function getAuthToken(): Promise<string | null> {
   const supabase = createBrowserClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
   const { data: { session } } = await supabase.auth.getSession();
-  return session?.access_token || null;
+  if (userError || !user || !session?.access_token) return null;
+  return session.access_token;
 }
 
 /**
@@ -162,6 +171,13 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
     courierPartnerName?: string;
     awbId?: string;
     courierNotes?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    weight?: number;
+    deliveryStation?: string;
+    sector?: string;
+    sortZone?: string;
+    labelSize?: string;
   }) => {
     if (!order) return;
 
@@ -182,7 +198,13 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
       if (data.status === "shipped") {
         if (data.courierPartnerName) updatePayload.courier_partner_name = data.courierPartnerName;
         if (data.awbId) updatePayload.awb_id = data.awbId;
+        if (data.trackingNumber) updatePayload.tracking_number = data.trackingNumber;
         if (data.courierNotes) updatePayload.courier_notes = data.courierNotes;
+        if (data.weight !== undefined) updatePayload.weight = data.weight;
+        if (data.deliveryStation) updatePayload.delivery_station = data.deliveryStation;
+        if (data.sector) updatePayload.sector = data.sector;
+        if (data.sortZone) updatePayload.sort_zone = data.sortZone;
+        if (data.labelSize) updatePayload.label_size = data.labelSize;
       }
 
       const response = await fetch(`/api/orders/${orderId}`, {

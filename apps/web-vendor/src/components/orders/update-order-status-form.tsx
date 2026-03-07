@@ -55,6 +55,11 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
     const [awbId, setAwbId] = React.useState(order.awb_id || "");
     const [courierPartner, setCourierPartner] = React.useState(order.courier_partner_name || "");
     const [courierNotes, setCourierNotes] = React.useState(order.courier_notes || "");
+    const [weight, setWeight] = React.useState(order.weight?.toString() || "");
+    const [deliveryStation, setDeliveryStation] = React.useState(order.delivery_station || "");
+    const [sector, setSector] = React.useState(order.sector || "");
+    const [sortZone, setSortZone] = React.useState(order.sort_zone || "");
+    const [labelSize, setLabelSize] = React.useState(order.label_size || "LARGE");
     const [estimatedDelivery, setEstimatedDelivery] = React.useState(
         order.estimated_delivery_date?.split("T")[0] || ""
     );
@@ -72,6 +77,11 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
         setAwbId(order.awb_id || "");
         setCourierPartner(order.courier_partner_name || "");
         setCourierNotes(order.courier_notes || "");
+        setWeight(order.weight?.toString() || "");
+        setDeliveryStation(order.delivery_station || "");
+        setSector(order.sector || "");
+        setSortZone(order.sort_zone || "");
+        setLabelSize(order.label_size || "LARGE");
         setEstimatedDelivery(order.estimated_delivery_date?.split("T")[0] || "");
         setVendorNotes(order.vendor_notes || "");
         setError(null); // Clear any errors when order updates
@@ -112,6 +122,21 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
         if (courierNotes !== (order.courier_notes || "")) {
             updates.courier_notes = courierNotes || undefined;
         }
+        if (weight !== (order.weight?.toString() || "")) {
+            updates.weight = weight ? parseFloat(weight) : undefined;
+        }
+        if (deliveryStation !== (order.delivery_station || "")) {
+            updates.delivery_station = deliveryStation || undefined;
+        }
+        if (sector !== (order.sector || "")) {
+            updates.sector = sector || undefined;
+        }
+        if (sortZone !== (order.sort_zone || "")) {
+            updates.sort_zone = sortZone || undefined;
+        }
+        if (labelSize !== (order.label_size || "LARGE")) {
+            updates.label_size = labelSize || undefined;
+        }
         if (estimatedDelivery !== (order.estimated_delivery_date?.split("T")[0] || "")) {
             updates.estimated_delivery_date = estimatedDelivery || undefined;
         }
@@ -144,9 +169,35 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
         }
 
         // Validation for shipped status
-        if (selectedStatus === "shipped" && !trackingNumber.trim() && !awbId.trim()) {
-            setError("Tracking number or AWB ID is required when marking as shipped");
-            return;
+        if (selectedStatus === "shipped") {
+            if (!courierPartner.trim()) {
+                setError("Courier Partner is required");
+                return;
+            }
+            if (!awbId.trim()) {
+                setError("AWB ID is required for the shipping label");
+                return;
+            }
+            if (!trackingNumber.trim()) {
+                setError("Tracking Number is required for customer notifications");
+                return;
+            }
+            if (!weight.trim()) {
+                setError("Weight is required for the shipping label");
+                return;
+            }
+            if (!deliveryStation.trim()) {
+                setError("Delivery Station is required for the shipping label");
+                return;
+            }
+            if (!sector.trim()) {
+                setError("Sector is required for the shipping label");
+                return;
+            }
+            if (!sortZone.trim()) {
+                setError("Sort Zone is required for the shipping label");
+                return;
+            }
         }
 
         const updates = prepareUpdates();
@@ -244,7 +295,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                     <>
                         <div>
                             <Label htmlFor="courier_partner" className="mb-1" style={{ color: "var(--admin-text)" }}>
-                                Courier Partner
+                                Courier Partner <span className="text-red-500">*</span>
                             </Label>
                             <Input
                                 type="text"
@@ -259,7 +310,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
 
                         <div>
                             <Label htmlFor="awb_id" className="mb-1" style={{ color: "var(--admin-text)" }}>
-                                AWB ID
+                                AWB ID <span className="text-red-500">*</span>
                             </Label>
                             <Input
                                 type="text"
@@ -274,7 +325,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
 
                         <div>
                             <Label htmlFor="tracking_number" className="mb-1" style={{ color: "var(--admin-text)" }}>
-                                Tracking Number {selectedStatus === "shipped" && !awbId && <span style={{ color: "var(--admin-error)" }}>*</span>}
+                                Tracking Number <span className="text-red-500">*</span>
                             </Label>
                             <Input
                                 type="text"
@@ -289,7 +340,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
 
                         <div>
                             <Label htmlFor="tracking_url" className="mb-1" style={{ color: "var(--admin-text)" }}>
-                                Tracking URL
+                                Tracking URL (Optional)
                             </Label>
                             <Input
                                 type="url"
@@ -330,6 +381,88 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                                 style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
                                 disabled={isLoading || submitting}
                             />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 pt-2 border-t" style={{ borderColor: "var(--admin-border)" }}>
+                            <div className="col-span-2 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
+                                Logistics Information (For Label)
+                            </div>
+                            <div>
+                                <Label htmlFor="weight" className="mb-1" style={{ color: "var(--admin-text)" }}>
+                                    Weight (kg) <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    type="number"
+                                    id="weight"
+                                    step="0.001"
+                                    value={weight}
+                                    onChange={(e) => setWeight(e.target.value)}
+                                    placeholder="0.260"
+                                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                    disabled={isLoading || submitting}
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="label_size" className="mb-1" style={{ color: "var(--admin-text)" }}>
+                                    Label Size
+                                </Label>
+                                <Select
+                                    value={labelSize}
+                                    onValueChange={setLabelSize}
+                                    disabled={isLoading || submitting}
+                                >
+                                    <SelectTrigger id="label_size" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}>
+                                        <SelectValue placeholder="Size" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="LARGE">LARGE</SelectItem>
+                                        <SelectItem value="MEDIUM">MEDIUM</SelectItem>
+                                        <SelectItem value="SMALL">SMALL</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label htmlFor="delivery_station" className="mb-1" style={{ color: "var(--admin-text)" }}>
+                                    Delivery Station <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    type="text"
+                                    id="delivery_station"
+                                    value={deliveryStation}
+                                    onChange={(e) => setDeliveryStation(e.target.value)}
+                                    placeholder="e.g., MUMV"
+                                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                    disabled={isLoading || submitting}
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="sector" className="mb-1" style={{ color: "var(--admin-text)" }}>
+                                    Sector <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    type="text"
+                                    id="sector"
+                                    value={sector}
+                                    onChange={(e) => setSector(e.target.value)}
+                                    placeholder="e.g., S-20"
+                                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                    disabled={isLoading || submitting}
+                                />
+                            </div>
+                            <div className="col-span-2">
+                                <Label htmlFor="sort_zone" className="mb-1" style={{ color: "var(--admin-text)" }}>
+                                    Sort Zone <span className="text-red-500">*</span>
+                                </Label>
+                                <Input
+                                    type="text"
+                                    id="sort_zone"
+                                    value={sortZone}
+                                    onChange={(e) => setSortZone(e.target.value)}
+                                    placeholder="e.g., MUMV"
+                                    style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                    disabled={isLoading || submitting}
+                                />
+                            </div>
                         </div>
                     </>
                 )}

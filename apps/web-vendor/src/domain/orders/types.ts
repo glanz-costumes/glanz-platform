@@ -92,6 +92,13 @@ export interface OrderWithRelations {
     courier_partner_name: string | null;
     awb_id: string | null;
     courier_notes: string | null;
+    weight: number | null;
+    delivery_station: string | null;
+    sector: string | null;
+    sort_zone: string | null;
+    label_size: string | null;
+    invoice_number: string | null;
+    invoice_url: string | null;
     customer_notes: string | null;
     vendor_notes: string | null;
     admin_notes: string | null;
@@ -114,6 +121,11 @@ export interface OrderUpdateInput {
     courier_partner_name?: string;
     awb_id?: string;
     courier_notes?: string;
+    weight?: number;
+    delivery_station?: string;
+    sector?: string;
+    sort_zone?: string;
+    label_size?: string;
 }
 
 export interface OrderFilters {

@@ -38,6 +38,7 @@ import {
   type ProductVariant,
 } from "@/stores/use-products-store";
 import { useUpdateProductMutation } from "@/lib/hooks/use-products-query";
+import { useVendorIdStore } from "@/stores/use-vendor-id-store";
 import {
   ProductImageUpload,
   VariantImageUpload,
@@ -124,6 +125,7 @@ export default function EditProductPage() {
   const [trackInventory, setTrackInventory] = React.useState(true);
   const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
   const [isActive, setIsActive] = React.useState(true);
+  const [hsnCode, setHsnCode] = React.useState("");
   const [metaTitle, setMetaTitle] = React.useState("");
   const [metaDescription, setMetaDescription] = React.useState("");
   const [listingMode, setListingMode] = React.useState<"single" | "split_by_color">("single");
@@ -145,10 +147,19 @@ export default function EditProductPage() {
   const [variantColorsInput, setVariantColorsInput] = React.useState("");
   const [variantSizesInput, setVariantSizesInput] = React.useState("");
   const [baseStock, setBaseStock] = React.useState("0");
+  const dataLoadedRef = React.useRef(false);
+  const fetchVendorId = useVendorIdStore((state) => state.fetchVendorId);
+  const vendorId = useVendorIdStore((state) => state.vendorId);
+  const vendorLoading = useVendorIdStore((state) => state.loading);
+
+  // Initialize Vendor ID on mount (fixes data loss on refresh)
+  React.useEffect(() => {
+    fetchVendorId();
+  }, [fetchVendorId]);
 
   // Load product data into form when React Query data is available
   React.useEffect(() => {
-    if (!product) {
+    if (!product || dataLoadedRef.current) {
       if (productError) {
         toast.error("Product not found or you don't have access");
         router.push("/dashboard/products");
@@ -177,7 +188,8 @@ export default function EditProductPage() {
     if ((product as any).colors && Array.isArray((product as any).colors)) {
       setColors((product as any).colors.map((c: any) => ({
         name: c.color_name,
-        images: c.product_color_images?.map((img: any) => img.image_url) || []
+        // Handle both aliased and non-aliased image property names
+        images: (c.images || c.product_color_images)?.map((img: any) => img.image_url) || []
       })));
     }
 
@@ -209,6 +221,7 @@ export default function EditProductPage() {
     setTags((product.tags || []).join(", "));
     setTrackInventory(product.track_inventory ?? true);
     setBaseStock((product.total_stock ?? 0).toString());
+    setHsnCode(product.hsn_code || "");
     setLowStockThreshold(product.low_stock_threshold?.toString() || "5");
     setIsActive(product.is_active ?? true);
     setMetaTitle(product.meta_title || "");
@@ -234,6 +247,8 @@ export default function EditProductPage() {
         })),
       );
     }
+    
+    dataLoadedRef.current = true;
   }, [product, productError, router]);
 
   const validateForm = (): boolean => {
@@ -420,6 +435,7 @@ export default function EditProductPage() {
           category_id: categoryId || null,
           base_price: parseFloat(basePrice),
           compare_at_price: compareAtPrice ? parseFloat(compareAtPrice) : null,
+          hsn_code: hsnCode.trim() || null,
           primary_image_url: productImages[0] || null,
           image_urls: productImages.slice(1),
           size_chart_url: sizeChartUrl || null,
@@ -497,10 +513,15 @@ export default function EditProductPage() {
     }
   }, [currentStep, colors.length, definedSizes.length, hasVariants]);
 
-  if (productLoading) {
+  const isInitialLoading = (vendorLoading || !vendorId || productLoading) && !product && !productError;
+
+  if (isInitialLoading) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex min-h-[400px] items-center justify-center p-8">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground animate-pulse">Loading product details...</p>
+        </div>
       </div>
     );
   }
@@ -664,11 +685,12 @@ export default function EditProductPage() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
                         onClick={() => setColors(colors.filter((_, i) => i !== index))}
-                        className="text-destructive h-8"
+                        className="text-muted-foreground hover:text-destructive h-8 w-8 rounded-full transition-colors"
+                        title="Remove color section"
                       >
-                        Remove
+                        <Plus className="h-4 w-4 rotate-45" />
                       </Button>
                     </CardHeader>
                     <CardContent className="py-4">
@@ -863,7 +885,14 @@ export default function EditProductPage() {
                         <Input
                           type="number"
                           value={basePrice}
-                          onChange={(e) => setBasePrice(e.target.value)}
+                          onChange={(e) => {
+                            const newPrice = e.target.value;
+                            setBasePrice(newPrice);
+                            // Automatically sync with variants
+                            setVariants((prev) => 
+                              prev.map((v) => ({ ...v, price: newPrice }))
+                            );
+                          }}
                           required
                           min={0}
                           step="0.01"
@@ -871,6 +900,10 @@ export default function EditProductPage() {
                           className="pl-8"
                         />
                       </div>
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <Info className="w-3 h-3" />
+                        Changing this will automatically update all variant prices below.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">
@@ -883,13 +916,23 @@ export default function EditProductPage() {
                         <Input
                           type="number"
                           value={compareAtPrice}
-                          onChange={(e) => setCompareAtPrice(e.target.value)}
+                          onChange={(e) => {
+                            const newMRP = e.target.value;
+                            setCompareAtPrice(newMRP);
+                            // Automatically sync with variants
+                            setVariants((prev) => 
+                              prev.map((v) => ({ ...v, compare_at_price: newMRP }))
+                            );
+                          }}
                           min={0}
                           step="0.01"
                           placeholder="0"
                           className="pl-8"
                         />
                       </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        Optional: Set the original price to show a discount.
+                      </p>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
@@ -1195,7 +1238,19 @@ export default function EditProductPage() {
                   required
                 />
               </div>
-              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  HSN Code
+                </label>
+                <Input
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value)}
+                  placeholder="e.g. 5007"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  Harmonized System of Nomenclature for tax invoices.
+                </p>
+              </div>
               <div className="space-y-3 pt-2">
                 <label className="text-xs font-medium text-muted-foreground">Gender</label>
                 <div className="flex flex-wrap gap-3">

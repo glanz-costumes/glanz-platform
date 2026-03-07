@@ -6,7 +6,8 @@
 "use client";
 
 import * as React from "react";
-import { createBrowserClient, deleteFileFromUrl } from "@glanz/supabase-client";
+import { X } from "lucide-react";
+import { createBrowserClient } from "@glanz/supabase-client";
 import { maybeCompress } from "@/lib/compress-image";
 
 interface ProductImageUploadProps {
@@ -120,14 +121,17 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
 
     const handleRemove = async (index: number) => {
         const urlToRemove = images[index];
-        onChange(images.filter((_, i) => i !== index));
-        
-        try {
+        const newImages = images.filter((_, i) => i !== index);
+        onChange(newImages);
+
+        // NOTE: We no longer hard-delete from storage here to prevent accidental loss
+        // The API will handle soft-deletion of the database reference.
+        /*
+        if (urlToRemove.startsWith("http")) {
             const supabase = createBrowserClient();
             await deleteFileFromUrl(supabase, urlToRemove);
-        } catch (err) {
-            console.error("Failed to delete image from storage:", err);
         }
+        */
     };
 
     const handleSetPrimary = (index: number) => {
@@ -158,22 +162,24 @@ export function ProductImageUpload({ images, onChange, maxImages = 8, disabled }
                                 Primary
                             </span>
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between gap-2 p-2">
+                        <button
+                            type="button"
+                            onClick={() => handleRemove(index)}
+                            disabled={disabled}
+                            className="absolute top-1.5 right-1.5 h-6 w-6 flex items-center justify-center rounded-full bg-black/40 text-white hover:bg-destructive transition-colors opacity-0 group-hover:opacity-100 z-10"
+                            title="Remove image"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                        
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2">
                             <button
                                 type="button"
                                 onClick={() => handleSetPrimary(index)}
                                 disabled={index === 0 || disabled}
-                                className="px-2 py-1 text-xs rounded-md border text-white/90 bg-black/30 hover:bg-black/50 disabled:opacity-50"
+                                className="w-full py-1 text-[10px] font-medium rounded bg-white/20 hover:bg-white/30 text-white border border-white/30 backdrop-blur-sm disabled:hidden"
                             >
-                                Set primary
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleRemove(index)}
-                                disabled={disabled}
-                                className="px-2 py-1 text-xs rounded-md bg-red-600/90 text-white hover:bg-red-700"
-                            >
-                                Remove
+                                Set as primary
                             </button>
                         </div>
                     </div>

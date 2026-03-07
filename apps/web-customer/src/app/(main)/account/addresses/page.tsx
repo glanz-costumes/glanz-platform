@@ -207,7 +207,7 @@ export default function AddressesPage() {
             setIsSaving(true);
             const supabase = createBrowserClient();
 
-            console.log("Form data before submit:", formData);
+            // console.log("Form data before submit:", formData);
 
             // Prepare data with correct column names
             const addressData = {
@@ -224,7 +224,7 @@ export default function AddressesPage() {
                 is_default: formData.is_default,
             };
 
-            console.log("Address data to insert:", addressData);
+            // console.log("Address data to insert:", addressData);
 
             // If setting as default, unset other defaults first
             if (formData.is_default) {

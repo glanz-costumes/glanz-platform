@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         const listSelect = `
             id, name, slug, primary_image_url, base_price, compare_at_price, is_active,
             total_stock, track_inventory, low_stock_threshold, created_at, updated_at, category_id,
-            short_description, description, listing_mode, material, style,
+            short_description, description, listing_mode, material, style, hsn_code,
             size_chart_url, size_chart_table, size_chart_columns, size_chart_guidelines,
             category:categories(id, name, slug),
             variants:product_variants(id, name, size, color, material, style, sku, image_url, price, stock_quantity, is_available, is_deleted),
@@ -166,6 +166,7 @@ export async function POST(request: NextRequest) {
             is_active,
             meta_title,
             meta_description,
+            hsn_code,
             colors: inputColors, // Array of {name, images}
             sizes: inputSizes,   // Array of {name}
             variants, // Array of variant objects
@@ -230,6 +231,7 @@ export async function POST(request: NextRequest) {
                 is_deleted: false,
                 meta_title: meta_title?.trim() || null,
                 meta_description: meta_description?.trim() || null,
+                hsn_code: hsn_code?.trim() || null,
             })
             .select()
             .single();

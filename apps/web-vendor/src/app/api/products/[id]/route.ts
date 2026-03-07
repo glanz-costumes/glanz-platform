@@ -88,6 +88,9 @@ export async function GET(request: NextRequest, context: RouteParams) {
             .eq("id", id)
             .eq("vendor_id", vendorId)
             .eq("is_deleted", false)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
             .single();
 
         if (error) {
@@ -195,6 +198,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             is_featured,
             meta_title,
             meta_description,
+            hsn_code,
             colors: inputColors,
             sizes: inputSizes,
             variants,
@@ -244,6 +248,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
         if (is_featured !== undefined) updates.is_featured = is_featured;
         if (meta_title !== undefined) updates.meta_title = meta_title?.trim() || null;
         if (meta_description !== undefined) updates.meta_description = meta_description?.trim() || null;
+        if (hsn_code !== undefined) updates.hsn_code = hsn_code?.trim() || null;
 
         // 2. Perform Product Update
         const { data: product, error: updateError } = await supabase
@@ -266,13 +271,23 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             const { data: existingColors } = await supabase
                 .from("product_colors")
                 .select("id, color_name")
-                .eq("product_id", id);
+                .eq("product_id", id)
+                .eq("is_deleted", false);
             
-            const inputColorNames = new Set(inputColors.map(c => c.name.toLowerCase()));
+            const inputColorNames = new Set(inputColors.map((c: any) => c.name.toLowerCase()));
             const colorsToDelete = existingColors?.filter(c => !inputColorNames.has(c.color_name.toLowerCase())) || [];
             
             if (colorsToDelete.length > 0) {
-                await supabase.from("product_colors").delete().in("id", colorsToDelete.map(c => c.id));
+                await supabase
+                    .from("product_colors")
+                    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+                    .in("id", colorsToDelete.map(c => c.id));
+                
+                // Also soft delete images for these colors
+                await supabase
+                    .from("product_color_images")
+                    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+                    .in("color_id", colorsToDelete.map(c => c.id));
             }
 
             for (const c of inputColors) {
@@ -282,21 +297,27 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
                     .upsert({ 
                         product_id: id, 
                         color_name: c.name, 
-                        color_slug: colorSlug 
-                    }, { onConflict: "product_id, color_name" })
+                        color_slug: colorSlug,
+                        is_deleted: false 
+                    }, { onConflict: "product_id, color_slug" })
                     .select()
                     .single();
                 
                 if (colorRow) {
                     colorMap.set(c.name.toLowerCase(), colorRow.id);
                     
-                    // Sync color images
-                    await supabase.from("product_color_images").delete().eq("color_id", colorRow.id);
+                    // Sync color images (Hard delete existing ones for this color first to prevent bloat)
+                    await supabase
+                        .from("product_color_images")
+                        .delete()
+                        .eq("color_id", colorRow.id);
+
                     if (c.images && Array.isArray(c.images)) {
                         const imgRecords = c.images.slice(0, 5).map((url: string, i: number) => ({
                             color_id: colorRow.id,
                             image_url: url,
-                            sort_order: i
+                            sort_order: i,
+                            is_deleted: false
                         }));
                         await supabase.from("product_color_images").insert(imgRecords);
                     }
@@ -369,12 +390,19 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             .select(`
                 *,
                 category:categories(id, name, slug),
-                colors:product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                colors:product_colors(id, color_name, color_slug, images:product_color_images(id, image_url, sort_order)),
                 sizes:product_sizes(id, size_name, sort_order),
                 variants:product_variants(*)
             `)
             .eq("id", id)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
             .single();
+
+        if (!finalProduct) {
+            return NextResponse.json({ error: "Product not found after update" }, { status: 404 });
+        }
 
         return NextResponse.json({
             success: true,

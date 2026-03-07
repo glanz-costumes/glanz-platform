@@ -153,7 +153,9 @@ export default function VendorsPage() {
 
   const getAuthToken = async () => {
     const supabase = createBrowserClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
     const { data: { session } } = await supabase.auth.getSession();
+    if (userError || !user) return null;
     return session?.access_token;
   };
 

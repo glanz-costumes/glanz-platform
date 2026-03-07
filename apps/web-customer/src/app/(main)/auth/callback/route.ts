@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const finalRedirect = returnTo || redirectParam || "/";
     const redirectUrl = decodeURIComponent(finalRedirect);
     
-    console.log(`[Auth] OAuth callback: redirecting to ${redirectUrl} (from returnTo: ${returnTo}, redirect: ${redirectParam})`);
+    // console.log(`[Auth] OAuth callback: redirecting to ${redirectUrl} (from returnTo: ${returnTo}, redirect: ${redirectParam})`);
     const response = NextResponse.redirect(new URL(redirectUrl, requestUrl.origin));
 
     try {
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
         });
 
         // Exchange code for session
-        console.log("[Auth] OAuth callback: Exchanging code for session...");
+        // console.log("[Auth] OAuth callback: Exchanging code for session...");
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
         if (exchangeError) {
@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
             // Exponential backoff
             if (attempts < maxAttempts - 1) {
                 currentInterval = Math.min(200 * Math.pow(2, attempts), 1000);
-                console.log(`[Auth] OAuth callback: User record not found, retrying in ${currentInterval}ms (attempt ${attempts + 1}/${maxAttempts})`);
+                // console.log(`[Auth] OAuth callback: User record not found, retrying in ${currentInterval}ms (attempt ${attempts + 1}/${maxAttempts})`);
                 await new Promise((resolve) => setTimeout(resolve, currentInterval));
             }
             attempts++;

@@ -44,8 +44,9 @@ export function CategoryDetailDialog({
         setLoadingSubcategories(true);
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) return;
+            if (userError || !user || !session?.access_token) return;
             const res = await fetch(
                 `/api/categories?parent_id=${encodeURIComponent(categoryId)}&limit=100`,
                 { headers: { Authorization: `Bearer ${session.access_token}` } }
@@ -70,8 +71,9 @@ export function CategoryDetailDialog({
         setDeleting(categoryId);
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch(`/api/categories/${categoryId}`, {
                 method: "DELETE",

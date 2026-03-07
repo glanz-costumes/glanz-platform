@@ -231,9 +231,7 @@ export async function GET(
       doc.text("No items found", 50, currentY);
     } else {
       orderItems.forEach((item: any) => {
-      const itemName = item.variant_name 
-        ? `${item.product_name} (${item.variant_name})`
-        : item.product_name;
+      const itemName = item.product_name;
       
       // Handle long item names by wrapping
       doc.text(itemName, 50, currentY, { width: 200, height: 30, ellipsis: true });

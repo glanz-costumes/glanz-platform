@@ -276,7 +276,7 @@ export async function getTopReviews(supabase: ReturnType<typeof createServerClie
         .limit(limit);
 
     if (error) {
-        console.error("Error fetching top reviews:", error);
+        // console.error("Error fetching top reviews:", error);
         return [];
     }
 
