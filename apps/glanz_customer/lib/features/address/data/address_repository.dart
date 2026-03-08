@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/dio_client.dart';
 import '../models/address_model.dart';
@@ -24,10 +26,33 @@ class AddressRepository {
       final response = await _dio.get('/api/account/addresses');
       final List<dynamic> addressesData = response.data['addresses'] ?? [];
       return addressesData
-          .map((e) => Address.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<Address>((e) => Address.fromJson(e))
           .toList();
     } catch (e) {
-      return [];
+      debugPrint(
+        'Error fetching addresses via API, falling back to Supabase: $e',
+      );
+      try {
+        final user = Supabase.instance.client.auth.currentUser;
+        if (user == null) return [];
+
+        final data = await Supabase.instance.client
+            .from('addresses')
+            .select()
+            .eq('user_id', user.id)
+            .eq('is_active', true)
+            .order('is_default', ascending: false)
+            .order('created_at', ascending: false);
+
+        return (data as List)
+            .whereType<Map<String, dynamic>>()
+            .map<Address>((e) => Address.fromJson(e))
+            .toList();
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for addresses: $fallbackError');
+        return [];
+      }
     }
   }
 

@@ -38,21 +38,25 @@ class Address {
 
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      type: json['type'] as String? ?? 'home',
-      fullName: json['full_name'] as String,
-      phone: json['phone'] as String,
-      addressLine1: json['address_line1'] as String,
-      addressLine2: json['address_line2'] as String?,
-      landmark: json['landmark'] as String?,
-      city: json['city'] as String,
-      state: json['state'] as String,
-      pincode: json['pincode'] as String,
-      country: json['country'] as String? ?? 'India',
-      isDefault: json['is_default'] as bool? ?? false,
-      isActive: json['is_active'] as bool? ?? true,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      id: json['id']?.toString() ?? '',
+      userId: (json['user_id'] ?? json['userId'])?.toString() ?? '',
+      type: json['type']?.toString() ?? 'home',
+      fullName: (json['full_name'] ?? json['fullName'])?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      addressLine1:
+          (json['address_line1'] ?? json['addressLine1'])?.toString() ?? '',
+      addressLine2: (json['address_line2'] ?? json['addressLine2'])?.toString(),
+      landmark: json['landmark']?.toString(),
+      city: json['city']?.toString() ?? '',
+      state: json['state']?.toString() ?? '',
+      pincode: json['pincode']?.toString() ?? '',
+      country: json['country']?.toString() ?? 'India',
+      isDefault:
+          json['is_default'] as bool? ?? json['isDefault'] as bool? ?? false,
+      isActive: json['is_active'] as bool? ?? json['isActive'] as bool? ?? true,
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 
