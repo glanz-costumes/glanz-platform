@@ -86,6 +86,7 @@ export async function GET(request: NextRequest) {
         }, {
             headers: {
                 "Cache-Control": "public, s-maxage=300, stale-while-revalidate=60",
+                "X-API-Revision": "2026-03-08-v1",
             }
         });
     } catch (error: any) {
