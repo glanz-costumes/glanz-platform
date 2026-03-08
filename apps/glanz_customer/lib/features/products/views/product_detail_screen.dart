@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../auth/views/sign_in_screen.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../cart/views/cart_screen.dart';
 import '../../home/models/home_models.dart';
@@ -268,56 +269,92 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   Future<void> _addToCart({bool showMessage = true}) async {
-    if (!requireAuth(context, ref, message: 'Please login to add items to bag'))
+    if (!requireAuth(
+      context,
+      ref,
+      message: 'Please login to add items to bag',
+    )) {
       return;
+    }
     if (_selectedVariant == null) return;
 
-    await ref
-        .read(cartControllerProvider.notifier)
-        .addItem(
-          productId: _product.id,
-          variantId: _selectedVariant!.id,
-          quantity: _quantity,
+    try {
+      await ref
+          .read(cartControllerProvider.notifier)
+          .addItem(
+            productId: _product.id,
+            variantId: _selectedVariant!.id,
+            quantity: _quantity,
+          );
+
+      if (mounted && showMessage) {
+        final price = _product.basePrice;
+
+        // Wipe the entire queue and current snackbar for instant feedback
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('${_product.name} (₹${price.round()}) added to bag'),
+            duration: const Duration(seconds: 1),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.all(16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            action: SnackBarAction(
+              label: 'VIEW BAG',
+              onPressed: () => context.push(CartScreen.routeName),
+            ),
+          ),
         );
 
-    if (mounted && showMessage) {
-      final price = _product.basePrice;
-
-      // Wipe the entire queue and current snackbar for instant feedback
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.clearSnackBars();
-
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('${_product.name} (₹${price.round()}) added to bag'),
-          duration: const Duration(seconds: 1),
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        // Manual fallback to ensure it is removed after 1.5 seconds if auto-dismiss fails
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) {
+            messenger.clearSnackBars();
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to add to bag: $e'),
+            backgroundColor: Colors.red,
           ),
-          action: SnackBarAction(
-            label: 'VIEW BAG',
-            onPressed: () => context.push(CartScreen.routeName),
-          ),
-        ),
-      );
-
-      // Manual fallback to ensure it is removed after 1.5 seconds if auto-dismiss fails
-      Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted) {
-          messenger.clearSnackBars();
-        }
-      });
+        );
+      }
     }
   }
 
   void _buyNow() async {
-    if (!requireAuth(context, ref, message: 'Please login to buy this product'))
+    final isLoggedIn = ref.read(authControllerProvider).value != null;
+
+    if (!isLoggedIn) {
+      final result = await context.pushNamed(SignInScreen.routeName);
+      if (result == true && mounted) {
+        // User logged in, retry the action
+        _buyNow();
+      }
       return;
-    // Don't show "Added to bag" message since we're navigating to cart immediately
-    await _addToCart(showMessage: false);
-    if (mounted) context.push(CartScreen.routeName);
+    }
+
+    try {
+      // Don't show "Added to bag" message since we're navigating to cart immediately
+      await _addToCart(showMessage: false);
+      if (mounted) context.pushNamed(CartScreen.routeName);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to proceed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   void _shareProduct(String text) async {

@@ -51,7 +51,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       // Explicitly navigate home as a safeguard if GoRouter redirect is delayed
       if (mounted) {
         if (context.canPop()) {
-          context.pop();
+          context.pop(true);
         } else {
           context.go('/');
         }
@@ -268,7 +268,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               ),
                             );
                             if (context.canPop()) {
-                              context.pop();
+                              context.pop(true);
                             } else {
                               context.go('/');
                             }

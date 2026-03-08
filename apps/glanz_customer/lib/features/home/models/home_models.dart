@@ -424,10 +424,25 @@ class ProductWithVariants {
           .toList(growable: false),
       firstColorImageUrl: _extractFirstColorImage(json),
       vendorId: json['vendor_id']?.toString(),
-      vendorName:
-          (json['vendors'] as Map<String, dynamic>?)?['store_name']
-              ?.toString() ??
-          (json['vendor'] as Map<String, dynamic>?)?['storeName']?.toString(),
+      vendorName: json['vendors'] != null
+          ? (json['vendors'] is Map
+                ? (json['vendors'] as Map<String, dynamic>)['store_name']
+                      ?.toString()
+                : (json['vendors'] is List &&
+                          (json['vendors'] as List).isNotEmpty
+                      ? (json['vendors'] as List).first['store_name']
+                            ?.toString()
+                      : null))
+          : (json['vendor'] != null
+                ? (json['vendor'] is Map
+                      ? (json['vendor'] as Map<String, dynamic>)['storeName']
+                            ?.toString()
+                      : (json['vendor'] is List &&
+                                (json['vendor'] as List).isNotEmpty
+                            ? (json['vendor'] as List).first['storeName']
+                                  ?.toString()
+                            : null))
+                : null),
       sizeChartUrl: json['size_chart_url']?.toString(),
       sizeChartTable: (json['size_chart_table'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))

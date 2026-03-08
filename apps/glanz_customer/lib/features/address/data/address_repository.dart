@@ -69,6 +69,18 @@ class AddressRepository {
     }
   }
 
+  Future<void> _unsetOtherDefaults(String userId) async {
+    try {
+      await Supabase.instance.client
+          .from('addresses')
+          .update({'is_default': false})
+          .eq('user_id', userId)
+          .eq('is_default', true);
+    } catch (e) {
+      debugPrint('Error unsetting other defaults in Supabase: $e');
+    }
+  }
+
   Future<Address> addAddress({
     required String fullName,
     required String phone,
@@ -81,24 +93,45 @@ class AddressRepository {
     String type = 'home',
     bool isDefault = false,
   }) async {
-    final response = await _dio.post(
-      '/api/account/addresses',
-      data: {
-        'full_name': fullName,
-        'phone': phone,
-        'address_line1': addressLine1,
-        'address_line2': addressLine2,
-        'landmark': landmark,
-        'city': city,
-        'state': state,
-        'pincode': pincode,
-        'country': 'India',
-        'type': type,
-        'is_default': isDefault,
-      },
-    );
+    final data = {
+      'full_name': fullName,
+      'phone': phone,
+      'address_line1': addressLine1,
+      'address_line2': addressLine2,
+      'landmark': landmark,
+      'city': city,
+      'state': state,
+      'pincode': pincode,
+      'country': 'India',
+      'type': type,
+      'is_default': isDefault,
+    };
 
-    return Address.fromJson(response.data['address']);
+    try {
+      final response = await _dio.post('/api/account/addresses', data: data);
+      return Address.fromJson(response.data['address']);
+    } catch (e) {
+      debugPrint('Error adding address via API, falling back to Supabase: $e');
+      try {
+        final user = Supabase.instance.client.auth.currentUser;
+        if (user == null) throw Exception('User not logged in');
+
+        if (isDefault) {
+          await _unsetOtherDefaults(user.id);
+        }
+
+        final inserted = await Supabase.instance.client
+            .from('addresses')
+            .insert({...data, 'user_id': user.id, 'is_active': true})
+            .select()
+            .single();
+
+        return Address.fromJson(inserted);
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for addAddress: $fallbackError');
+        rethrow;
+      }
+    }
   }
 
   Future<Address> updateAddress({
@@ -114,49 +147,105 @@ class AddressRepository {
     String type = 'home',
     bool isDefault = false,
   }) async {
-    final response = await _dio.put(
-      '/api/account/addresses/$addressId',
-      data: {
-        'full_name': fullName,
-        'phone': phone,
-        'address_line1': addressLine1,
-        'address_line2': addressLine2,
-        'landmark': landmark,
-        'city': city,
-        'state': state,
-        'pincode': pincode,
-        'type': type,
-        'is_default': isDefault,
-      },
-    );
+    final data = {
+      'full_name': fullName,
+      'phone': phone,
+      'address_line1': addressLine1,
+      'address_line2': addressLine2,
+      'landmark': landmark,
+      'city': city,
+      'state': state,
+      'pincode': pincode,
+      'type': type,
+      'is_default': isDefault,
+    };
 
-    return Address.fromJson(response.data['address']);
+    try {
+      final response = await _dio.put(
+        '/api/account/addresses/$addressId',
+        data: data,
+      );
+      return Address.fromJson(response.data['address']);
+    } catch (e) {
+      debugPrint(
+        'Error updating address via API, falling back to Supabase: $e',
+      );
+      try {
+        final user = Supabase.instance.client.auth.currentUser;
+        if (user == null) throw Exception('User not logged in');
+
+        if (isDefault) {
+          await _unsetOtherDefaults(user.id);
+        }
+
+        final updated = await Supabase.instance.client
+            .from('addresses')
+            .update(data)
+            .eq('id', addressId)
+            .select()
+            .single();
+
+        return Address.fromJson(updated);
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for updateAddress: $fallbackError');
+        rethrow;
+      }
+    }
   }
 
   Future<void> deleteAddress(String addressId) async {
-    await _dio.delete('/api/account/addresses/$addressId');
+    try {
+      await _dio.delete('/api/account/addresses/$addressId');
+    } catch (e) {
+      debugPrint(
+        'Error deleting address via API, falling back to Supabase: $e',
+      );
+      try {
+        // Use soft delete (is_active = false) to match getAddresses filter
+        await Supabase.instance.client
+            .from('addresses')
+            .update({'is_active': false})
+            .eq('id', addressId);
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for deleteAddress: $fallbackError');
+        rethrow;
+      }
+    }
   }
 
   Future<void> setDefault(String addressId) async {
-    // The PUT endpoint handles unsetting other defaults if is_default is true
-    // But we need to fetch the existing address data first or just send the partial update if the API supports it.
-    // Looking at the Next.js API, it expects the full body.
-    // For simplicity, we can fetch all, find ours, and update.
-    final addresses = await getAddresses();
-    final address = addresses.firstWhere((a) => a.id == addressId);
+    try {
+      final addresses = await getAddresses();
+      final address = addresses.firstWhere((a) => a.id == addressId);
 
-    await updateAddress(
-      addressId: addressId,
-      fullName: address.fullName,
-      phone: address.phone,
-      addressLine1: address.addressLine1,
-      addressLine2: address.addressLine2,
-      landmark: address.landmark,
-      city: address.city,
-      state: address.state,
-      pincode: address.pincode,
-      type: address.type,
-      isDefault: true,
-    );
+      await updateAddress(
+        addressId: addressId,
+        fullName: address.fullName,
+        phone: address.phone,
+        addressLine1: address.addressLine1,
+        addressLine2: address.addressLine2,
+        landmark: address.landmark,
+        city: address.city,
+        state: address.state,
+        pincode: address.pincode,
+        type: address.type,
+        isDefault: true,
+      );
+    } catch (e) {
+      debugPrint('Error setting default address: $e');
+      // Fallback for setDefault logic if updateAddress rethrows
+      try {
+        final user = Supabase.instance.client.auth.currentUser;
+        if (user == null) return;
+
+        await _unsetOtherDefaults(user.id);
+        await Supabase.instance.client
+            .from('addresses')
+            .update({'is_default': true})
+            .eq('id', addressId);
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for setDefault: $fallbackError');
+      }
+    }
   }
 }

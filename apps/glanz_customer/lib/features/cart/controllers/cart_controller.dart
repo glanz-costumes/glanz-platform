@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/dio_client.dart';
+import '../../auth/controllers/auth_controller.dart';
 import '../data/cart_repository.dart';
 import '../models/cart_models.dart';
 
@@ -34,10 +35,11 @@ class CartController extends AsyncNotifier<Cart?> {
     required String variantId,
     required int quantity,
   }) async {
+    final userId = ref.read(authControllerProvider).value?.id ?? '';
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       await _repository.addToCart(
-        userId: '',
+        userId: userId,
         productId: productId,
         variantId: variantId,
         quantity: quantity,
@@ -99,6 +101,7 @@ class CartController extends AsyncNotifier<Cart?> {
   }
 
   Future<void> clear() async {
+    final userId = ref.read(authControllerProvider).value?.id ?? '';
     final current = state.value;
     if (current == null) return;
 
@@ -106,7 +109,7 @@ class CartController extends AsyncNotifier<Cart?> {
     state = AsyncValue.data(Cart(userId: current.userId, items: []));
 
     try {
-      await _repository.clearCart('');
+      await _repository.clearCart(userId);
       // Ensure it's officially empty
       state = const AsyncValue.data(null);
       // Force reload to get definitive null state from server
