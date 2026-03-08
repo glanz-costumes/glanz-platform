@@ -235,26 +235,6 @@ class _HomeContent extends ConsumerWidget {
               subtitle: 'Latest in our collection',
               child: ProductGridSection(products: data.newArrivals),
             ),
-          if (data.bestSellers.isNotEmpty)
-            _SectionSpacing(
-              title: 'Best Sellers',
-              subtitle: 'Most loved costumes',
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white,
-                  Colors.grey.shade50.withValues(alpha: 0.5),
-                ],
-              ),
-              child: ProductGridSection(products: data.bestSellers),
-            ),
-          if (data.topReviews.isNotEmpty)
-            _SectionSpacing(
-              title: 'What Our Customers Say',
-              subtitle: 'Real experiences from our community',
-              child: _ReviewsList(reviews: data.topReviews),
-            ),
 
           Consumer(
             builder: (context, ref, _) {
@@ -273,6 +253,29 @@ class _HomeContent extends ConsumerWidget {
               );
             },
           ),
+
+          if (data.topReviews.isNotEmpty)
+            _SectionSpacing(
+              title: 'What Our Customers Say',
+              subtitle: 'Real experiences from our community',
+              child: _ReviewsList(reviews: data.topReviews),
+            ),
+
+          if (data.bestSellers.isNotEmpty)
+            _SectionSpacing(
+              title: 'Best Sellers',
+              subtitle: 'Most loved costumes',
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white,
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                ],
+              ),
+              child: ProductGridSection(products: data.bestSellers),
+            ),
+
           const BulkOrderSection(),
           const TrustBadges(),
           const SizedBox(height: 8),

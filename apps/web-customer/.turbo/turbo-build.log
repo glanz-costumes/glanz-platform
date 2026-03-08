@@ -3,18 +3,17 @@
 > next build
 
 ▲ Next.js 16.1.1 (Turbopack)
-- Environments: .env.local
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 18.1s
+✓ Compiled successfully in 6.3s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/43) ...
-  Generating static pages using 11 workers (10/43) 
-  Generating static pages using 11 workers (21/43) 
-  Generating static pages using 11 workers (32/43) 
-✓ Generating static pages using 11 workers (43/43) in 1278.5ms
+  Generating static pages using 11 workers (0/59) ...
+  Generating static pages using 11 workers (14/59) 
+  Generating static pages using 11 workers (29/59) 
+  Generating static pages using 11 workers (44/59) 
+✓ Generating static pages using 11 workers (59/59) in 664.4ms
   Finalizing page optimization ...
 
 Route (app)
@@ -30,23 +29,43 @@ Route (app)
 ├ ƒ /api/account/addresses/[id]
 ├ ƒ /api/account/password
 ├ ƒ /api/account/profile
+├ ƒ /api/account/push-tokens
 ├ ƒ /api/account/settings
 ├ ƒ /api/auth/forgot-password
 ├ ƒ /api/auth/reset-password
 ├ ƒ /api/auth/verify-otp
 ├ ƒ /api/banners
+├ ƒ /api/cart
+├ ƒ /api/cart/[id]
 ├ ƒ /api/categories
+├ ƒ /api/coupons/validate
+├ ƒ /api/home/best-sellers
+├ ƒ /api/home/featured
+├ ƒ /api/home/featured-vendors
+├ ƒ /api/home/gender-min-prices
+├ ƒ /api/home/new-arrivals
+├ ƒ /api/home/promotions
+├ ƒ /api/home/top-reviews
+├ ƒ /api/home/trending
+├ ƒ /api/newsletter/subscribe
 ├ ƒ /api/order-items
 ├ ƒ /api/orders
 ├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/cancel
 ├ ƒ /api/orders/[id]/confirmation-email
 ├ ƒ /api/orders/[id]/increment-order-count
+├ ƒ /api/orders/[id]/retry
+├ ƒ /api/orders/returns
+├ ƒ /api/orders/verify-payment
 ├ ƒ /api/products
 ├ ƒ /api/products/[slug]
 ├ ƒ /api/products/[slug]/view
 ├ ƒ /api/products/validate
+├ ƒ /api/reviews
 ├ ƒ /api/search
 ├ ƒ /api/settings/public
+├ ƒ /api/upload
+├ ƒ /api/vendors/[id]
 ├ ƒ /api/wishlist/items
 ├ ƒ /auth/callback
 ├ ○ /auth/signin
