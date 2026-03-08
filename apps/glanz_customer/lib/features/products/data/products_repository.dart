@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/dio_client.dart';
 import '../../home/models/home_models.dart';
@@ -12,6 +13,7 @@ final productsRepositoryProvider = Provider<ProductsRepository>((ref) {
 
 class ProductsRepository {
   final Dio _dio;
+  final SupabaseClient _supabase = Supabase.instance.client;
 
   ProductsRepository(this._dio);
 
@@ -64,8 +66,61 @@ class ProductsRepository {
           .map(ProductWithVariants.fromJson)
           .toList();
     } catch (e) {
-      debugPrint('Error in getProducts: $e');
-      return [];
+      debugPrint('Error getProducts via API, falling back to Supabase: $e');
+      try {
+        dynamic query = _supabase
+            .from('products')
+            .select(
+              '*, categories!inner(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            );
+
+        query = query.eq('is_active', true).eq('is_deleted', false);
+        query = query
+            .eq('product_variants.is_available', true)
+            .gt('product_variants.stock_quantity', 0);
+
+        if (searchQuery != null && searchQuery.isNotEmpty) {
+          query = query.ilike('name', '%$searchQuery%');
+        }
+        if (categorySlug != null && categorySlug.isNotEmpty) {
+          query = query.eq('categories.slug', categorySlug);
+        }
+        if (gender != null && gender.isNotEmpty) {
+          query = query.contains('gender', [gender]);
+        }
+        if (minPrice != null) {
+          query = query.gte('base_price', minPrice);
+        }
+        if (maxPrice != null) {
+          query = query.lte('base_price', maxPrice);
+        }
+        if (vendorId != null) {
+          query = query.eq('vendor_id', vendorId);
+        }
+
+        switch (sortOrder) {
+          case 'price_asc':
+            query = query.order('base_price', ascending: true);
+            break;
+          case 'price_desc':
+            query = query.order('base_price', ascending: false);
+            break;
+          case 'best_selling':
+            query = query.order('order_count', ascending: false);
+            break;
+          case 'newest':
+          default:
+            query = query.order('created_at', ascending: false);
+        }
+
+        final data = await query.limit(limit);
+        return (data as List)
+            .map((e) => ProductWithVariants.fromJson(e))
+            .toList();
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for getProducts: $fallbackError');
+        return [];
+      }
     }
   }
 
@@ -75,15 +130,30 @@ class ProductsRepository {
       final data = response.data['product'];
 
       if (data == null) return null;
-
-      // Note: The API returns transformed data. We might need a "raw" model
-      // or adapt ProductWithVariants.fromJson to handle the API format.
-      // For now, let's see if the API can return raw data for mobile.
-      // Actually, I'll update the API to handle raw format if requested.
       return ProductWithVariants.fromJson(data);
     } catch (e) {
-      debugPrint('Error in getProductBySlug: $e');
-      return null;
+      debugPrint(
+        'Error getProductBySlug via API, falling back to Supabase: $e',
+      );
+      try {
+        final data = await _supabase
+            .from('products')
+            .select(
+              '*, categories(id, name, slug), product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)), product_variants!inner(id, color_id, stock_quantity, is_available, price, compare_at_price, color, size)',
+            )
+            .eq('slug', slug)
+            .eq('is_active', true)
+            .eq('is_deleted', false)
+            .maybeSingle();
+
+        if (data == null) return null;
+        return ProductWithVariants.fromJson(data);
+      } catch (fallbackError) {
+        debugPrint(
+          'Supabase fallback error for getProductBySlug: $fallbackError',
+        );
+        return null;
+      }
     }
   }
 

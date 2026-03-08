@@ -138,12 +138,14 @@ class CategorySummary {
   final String name;
   final String slug;
   final String? imageUrl;
+  final int? productCount;
 
   const CategorySummary({
     required this.id,
     required this.name,
     required this.slug,
     this.imageUrl,
+    this.productCount,
     this.bannerUrl,
     this.description,
   });
@@ -151,12 +153,33 @@ class CategorySummary {
   final String? bannerUrl;
   final String? description;
 
+  CategorySummary copyWith({
+    String? id,
+    String? name,
+    String? slug,
+    String? imageUrl,
+    int? productCount,
+    String? bannerUrl,
+    String? description,
+  }) {
+    return CategorySummary(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      slug: slug ?? this.slug,
+      imageUrl: imageUrl ?? this.imageUrl,
+      productCount: productCount ?? this.productCount,
+      bannerUrl: bannerUrl ?? this.bannerUrl,
+      description: description ?? this.description,
+    );
+  }
+
   factory CategorySummary.fromJson(Map<String, dynamic> json) {
     return CategorySummary(
       id: json['id'] as String,
       name: json['name'] as String,
       slug: json['slug'] as String,
-      imageUrl: json['image_url'] as String?,
+      imageUrl: (json['image_url'] ?? json['image']) as String?,
+      productCount: (json['product_count'] ?? json['productCount']) as int?,
       bannerUrl: json['banner_url'] as String?,
       description: json['description'] as String?,
     );
@@ -168,6 +191,7 @@ class CategorySummary {
       'name': name,
       'slug': slug,
       'image_url': imageUrl,
+      'product_count': productCount,
       'banner_url': bannerUrl,
       'description': description,
     };
@@ -465,7 +489,8 @@ class BannerRow {
           (json['categories'] as Map<String, dynamic>?)?['slug'] as String? ??
           json['categorySlug'] as String?,
       productId: (json['product_id'] ?? json['productId']) as String?,
-      videoUrl: (json['video_url'] ?? json['videoUrl']) as String?,
+      videoUrl:
+          (json['video_url'] ?? json['videoUrl'] ?? json['video']) as String?,
     );
   }
 
