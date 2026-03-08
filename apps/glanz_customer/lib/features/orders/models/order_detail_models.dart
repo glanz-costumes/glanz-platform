@@ -54,53 +54,72 @@ class OrderDetail {
   factory OrderDetail.fromJson(Map<String, dynamic> json) {
     // Parse shipping_address from JSONB
     OrderShippingAddress? address;
-    if (json['shipping_address'] != null &&
-        json['shipping_address'] is Map<String, dynamic>) {
-      address = OrderShippingAddress.fromJson(
-        json['shipping_address'] as Map<String, dynamic>,
-      );
+    final addressJson = (json['shipping_address'] ?? json['shippingAddress']);
+    if (addressJson != null && addressJson is Map<String, dynamic>) {
+      address = OrderShippingAddress.fromJson(addressJson);
     }
 
     // Parse order items
-    final itemsJson = json['order_items'] as List<dynamic>? ?? [];
+    final itemsJson =
+        (json['order_items'] ?? json['orderItems']) as List<dynamic>? ?? [];
     final items = itemsJson
-        .map((e) => OrderItemDetail.fromJson(e as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .map<OrderItemDetail>((e) => OrderItemDetail.fromJson(e))
         .toList();
 
-    // Parse payment (first payment record)
+    // Parse payment
     PaymentDetail? payment;
     final paymentsJson = json['payments'] as List<dynamic>? ?? [];
-    if (paymentsJson.isNotEmpty) {
+    if (paymentsJson.isNotEmpty && paymentsJson.first is Map<String, dynamic>) {
       payment = PaymentDetail.fromJson(
         paymentsJson.first as Map<String, dynamic>,
       );
     }
 
     return OrderDetail(
-      id: json['id'] as String,
-      orderNumber: json['order_number'] as String?,
-      userId: json['user_id'] as String? ?? json['customer_id'] as String,
-      vendorId: json['vendor_id'] as String?,
-      status: json['status'] as String,
-      totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0,
+      id: json['id']?.toString() ?? '',
+      orderNumber: (json['order_number'] ?? json['orderNumber'])?.toString(),
+      userId:
+          (json['user_id'] ?? json['customer_id'] ?? json['userId'])
+              ?.toString() ??
+          '',
+      vendorId: (json['vendor_id'] ?? json['vendorId'])?.toString(),
+      status: json['status']?.toString() ?? 'pending',
+      totalAmount:
+          (json['total_amount'] ?? json['totalAmount'] as num?)?.toDouble() ??
+          0,
       subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0,
-      taxAmount: (json['tax_amount'] as num?)?.toDouble() ?? 0,
-      shippingAmount: (json['shipping_amount'] as num?)?.toDouble() ?? 0,
-      discountAmount: (json['discount_amount'] as num?)?.toDouble() ?? 0,
+      taxAmount:
+          (json['tax_amount'] ?? json['taxAmount'] as num?)?.toDouble() ?? 0,
+      shippingAmount:
+          (json['shipping_amount'] ?? json['shippingAmount'] as num?)
+              ?.toDouble() ??
+          0,
+      discountAmount:
+          (json['discount_amount'] ?? json['discountAmount'] as num?)
+              ?.toDouble() ??
+          0,
       shippingAddress: address,
-      estimatedDeliveryDate: json['estimated_delivery_date'] as String?,
+      estimatedDeliveryDate:
+          (json['estimated_delivery_date'] ?? json['estimatedDeliveryDate'])
+              ?.toString(),
       shippedAt: json['shipped_at'] != null
           ? DateTime.tryParse(json['shipped_at'] as String)
           : null,
       deliveredAt: json['delivered_at'] != null
           ? DateTime.tryParse(json['delivered_at'] as String)
           : null,
-      trackingNumber: json['tracking_number'] as String?,
-      trackingUrl: json['tracking_url'] as String?,
-      customerNotes: json['customer_notes'] as String?,
-      invoiceNumber: json['invoice_number'] as String?,
-      invoiceUrl: json['invoice_url'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      trackingNumber: (json['tracking_number'] ?? json['trackingNumber'])
+          ?.toString(),
+      trackingUrl: (json['tracking_url'] ?? json['trackingUrl'])?.toString(),
+      customerNotes: (json['customer_notes'] ?? json['customerNotes'])
+          ?.toString(),
+      invoiceNumber: (json['invoice_number'] ?? json['invoiceNumber'])
+          ?.toString(),
+      invoiceUrl: (json['invoice_url'] ?? json['invoiceUrl'])?.toString(),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
       items: items,
       payment: payment,
     );
@@ -146,29 +165,45 @@ class OrderItemDetail {
     final product = json['product'] as Map<String, dynamic>?;
 
     // 1. Variant image_url
-    imageUrl = variant?['image_url'] as String?;
+    imageUrl = (variant?['image_url'] ?? variant?['imageUrl'])?.toString();
 
     // 2. Color-specific gallery image
     if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
-      final colorToMatch = variant?['color'] as String?;
-      final productColors = product['product_colors'] as List<dynamic>?;
+      final colorToMatch = variant?['color']?.toString();
+      final productColors =
+          (product['product_colors'] ?? product['productColors'])
+              as List<dynamic>?;
 
       // 2a. Match by variant color
       if (colorToMatch != null && productColors != null) {
         for (final pc in productColors) {
-          final cm = pc as Map<String, dynamic>;
-          if ((cm['color_name'] as String?)?.toLowerCase() ==
-              colorToMatch.toLowerCase()) {
-            final imgs = cm['product_color_images'] as List<dynamic>?;
-            if (imgs != null && imgs.isNotEmpty) {
-              final sorted = List<Map<String, dynamic>>.from(imgs)
-                ..sort(
-                  (a, b) => ((a['sort_order'] as num?) ?? 0).compareTo(
-                    (b['sort_order'] as num?) ?? 0,
-                  ),
-                );
-              imageUrl = sorted.first['image_url'] as String?;
-              break;
+          if (pc is Map<String, dynamic>) {
+            if ((pc['color_name'] ?? pc['colorName'])
+                    ?.toString()
+                    .toLowerCase() ==
+                colorToMatch.toLowerCase()) {
+              final imgs =
+                  (pc['product_color_images'] ?? pc['productColorImages'])
+                      as List<dynamic>?;
+              if (imgs != null && imgs.isNotEmpty) {
+                final sorted =
+                    List<Map<String, dynamic>>.from(
+                      imgs.whereType<Map<String, dynamic>>(),
+                    )..sort(
+                      (a, b) =>
+                          ((a['sort_order'] ?? a['sortOrder'] as num?) ?? 0)
+                              .compareTo(
+                                (b['sort_order'] ?? b['sortOrder'] as num?) ??
+                                    0,
+                              ),
+                    );
+                if (sorted.isNotEmpty) {
+                  imageUrl =
+                      (sorted.first['image_url'] ?? sorted.first['imageUrl'])
+                          ?.toString();
+                }
+                if (imageUrl != null && imageUrl.isNotEmpty) break;
+              }
             }
           }
         }
@@ -179,17 +214,27 @@ class OrderItemDetail {
           productColors != null &&
           productColors.isNotEmpty) {
         for (final pc in productColors) {
-          final cm = pc as Map<String, dynamic>;
-          final imgs = cm['product_color_images'] as List<dynamic>?;
-          if (imgs != null && imgs.isNotEmpty) {
-            final sorted = List<Map<String, dynamic>>.from(imgs)
-              ..sort(
-                (a, b) => ((a['sort_order'] as num?) ?? 0).compareTo(
-                  (b['sort_order'] as num?) ?? 0,
-                ),
-              );
-            imageUrl = sorted.first['image_url'] as String?;
-            if (imageUrl != null && imageUrl.isNotEmpty) break;
+          if (pc is Map<String, dynamic>) {
+            final imgs =
+                (pc['product_color_images'] ?? pc['productColorImages'])
+                    as List<dynamic>?;
+            if (imgs != null && imgs.isNotEmpty) {
+              final sorted =
+                  List<Map<String, dynamic>>.from(
+                    imgs.whereType<Map<String, dynamic>>(),
+                  )..sort(
+                    (a, b) => ((a['sort_order'] ?? a['sortOrder'] as num?) ?? 0)
+                        .compareTo(
+                          (b['sort_order'] ?? b['sortOrder'] as num?) ?? 0,
+                        ),
+                  );
+              if (sorted.isNotEmpty) {
+                imageUrl =
+                    (sorted.first['image_url'] ?? sorted.first['imageUrl'])
+                        ?.toString();
+              }
+              if (imageUrl != null && imageUrl.isNotEmpty) break;
+            }
           }
         }
       }
@@ -197,38 +242,46 @@ class OrderItemDetail {
 
     // 3. Snapshot from order_items
     if (imageUrl == null || imageUrl.isEmpty) {
-      imageUrl = json['product_image_url'] as String?;
+      imageUrl = (json['product_image_url'] ?? json['productImageUrl'])
+          ?.toString();
     }
 
     // 4. Product primary_image_url
     if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
-      imageUrl = product['primary_image_url'] as String?;
+      imageUrl = (product['primary_image_url'] ?? product['primaryImageUrl'])
+          ?.toString();
     }
 
     // 5. Product image_urls[0]
     if ((imageUrl == null || imageUrl.isEmpty) && product != null) {
-      final urls = product['image_urls'] as List<dynamic>?;
+      final urls =
+          (product['image_urls'] ?? product['imageUrls']) as List<dynamic>?;
       if (urls != null && urls.isNotEmpty) {
-        imageUrl = urls.first as String?;
+        imageUrl = urls.first?.toString();
       }
     }
 
     return OrderItemDetail(
-      id: json['id'] as String,
-      orderId: json['order_id'] as String,
-      productId: json['product_id'] as String,
-      variantId: json['variant_id'] as String,
-      productName: json['product_name'] as String? ?? 'Product',
-      variantName: json['variant_name'] as String?,
+      id: json['id']?.toString() ?? '',
+      orderId: (json['order_id'] ?? json['orderId'])?.toString() ?? '',
+      productId: (json['product_id'] ?? json['productId'])?.toString() ?? '',
+      variantId: (json['variant_id'] ?? json['variantId'])?.toString() ?? '',
+      productName:
+          (json['product_name'] ?? json['productName'])?.toString() ??
+          'Product',
+      variantName: (json['variant_name'] ?? json['variantName'])?.toString(),
       productImageUrl: imageUrl,
-      unitPrice: (json['unit_price'] as num?)?.toDouble() ?? 0,
+      unitPrice:
+          (json['unit_price'] ?? json['unitPrice'] as num?)?.toDouble() ?? 0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0,
-      isReturned: json['is_returned'] as bool? ?? false,
+      totalPrice:
+          (json['total_price'] ?? json['totalPrice'] as num?)?.toDouble() ?? 0,
+      isReturned:
+          json['is_returned'] as bool? ?? json['isReturned'] as bool? ?? false,
       returnedAt: json['returned_at'] != null
           ? DateTime.tryParse(json['returned_at'] as String)
           : null,
-      returnReason: json['return_reason'] as String?,
+      returnReason: (json['return_reason'] ?? json['returnReason'])?.toString(),
     );
   }
 }
@@ -257,19 +310,29 @@ class OrderShippingAddress {
 
   factory OrderShippingAddress.fromJson(Map<String, dynamic> json) {
     return OrderShippingAddress(
-      fullName: json['full_name'] as String? ?? '',
-      phone: json['phone'] as String? ?? '',
+      fullName: (json['full_name'] ?? json['fullName'])?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
       addressLine1:
-          json['address_line1'] as String? ??
-          json['address_line_1'] as String? ??
+          (json['address_line1'] ??
+                  json['address_line_1'] ??
+                  json['addressLine1'])
+              ?.toString() ??
           '',
       addressLine2:
-          json['address_line2'] as String? ?? json['address_line_2'] as String?,
-      city: json['city'] as String? ?? '',
-      state: json['state'] as String? ?? '',
+          (json['address_line2'] ??
+                  json['address_line_2'] ??
+                  json['addressLine2'])
+              ?.toString(),
+      city: json['city']?.toString() ?? '',
+      state: json['state']?.toString() ?? '',
       postalCode:
-          json['postal_code'] as String? ?? json['zip_code'] as String? ?? '',
-      country: json['country'] as String?,
+          (json['postal_code'] ??
+                  json['postalCode'] ??
+                  json['zip_code'] ??
+                  json['zipCode'])
+              ?.toString() ??
+          '',
+      country: json['country']?.toString(),
     );
   }
 
@@ -316,19 +379,25 @@ class PaymentDetail {
 
   factory PaymentDetail.fromJson(Map<String, dynamic> json) {
     return PaymentDetail(
-      id: json['id'] as String,
-      orderId: json['order_id'] as String,
+      id: json['id']?.toString() ?? '',
+      orderId: (json['order_id'] ?? json['orderId'])?.toString() ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      status: json['status'] as String? ?? 'pending',
-      gateway: json['gateway'] as String?,
-      gatewayPaymentId: json['gateway_payment_id'] as String?,
-      transactionId: json['transaction_id'] as String?,
-      failureReason: json['failure_reason'] as String?,
-      refundAmount: (json['refund_amount'] as num?)?.toDouble(),
+      status: json['status']?.toString() ?? 'pending',
+      gateway: json['gateway']?.toString(),
+      gatewayPaymentId: (json['gateway_payment_id'] ?? json['gatewayPaymentId'])
+          ?.toString(),
+      transactionId: (json['transaction_id'] ?? json['transactionId'])
+          ?.toString(),
+      failureReason: (json['failure_reason'] ?? json['failureReason'])
+          ?.toString(),
+      refundAmount: (json['refund_amount'] ?? json['refundAmount'] as num?)
+          ?.toDouble(),
       paidAt: json['paid_at'] != null
           ? DateTime.tryParse(json['paid_at'] as String)
           : null,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 

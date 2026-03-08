@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/services/dio_client.dart';
 import '../../home/models/home_models.dart';
@@ -28,8 +29,29 @@ class WishlistRepository {
           .map((json) => ProductWithVariants.fromJson(json))
           .toList();
     } catch (e) {
-      debugPrint('Error fetching wishlist: $e');
-      return [];
+      debugPrint(
+        'Error fetching wishlist via API, falling back to Supabase: $e',
+      );
+      try {
+        final user = sb.Supabase.instance.client.auth.currentUser;
+        if (user == null) return [];
+
+        final data = await sb.Supabase.instance.client
+            .from('wishlists')
+            .select('*, product:products!inner(*, product_variants(*))')
+            .eq('user_id', user.id);
+
+        final items = data as List;
+        return items.map<ProductWithVariants>((row) {
+          final product = row['product'] as Map<String, dynamic>;
+          return ProductWithVariants.fromJson(product);
+        }).toList();
+      } catch (fallbackError) {
+        debugPrint(
+          'Supabase fallback error for wishlist items: $fallbackError',
+        );
+        return [];
+      }
     }
   }
 
@@ -42,8 +64,23 @@ class WishlistRepository {
 
       return items.map((row) => row['productId'] as String).toSet();
     } catch (e) {
-      debugPrint('Error fetching wishlist IDs: $e');
-      return {};
+      debugPrint(
+        'Error fetching wishlist IDs via API, falling back to Supabase: $e',
+      );
+      try {
+        final user = sb.Supabase.instance.client.auth.currentUser;
+        if (user == null) return {};
+
+        final data = await sb.Supabase.instance.client
+            .from('wishlists')
+            .select('product_id')
+            .eq('user_id', user.id);
+
+        return (data as List).map((row) => row['product_id'] as String).toSet();
+      } catch (fallbackError) {
+        debugPrint('Supabase fallback error for wishlist IDs: $fallbackError');
+        return {};
+      }
     }
   }
 
@@ -56,8 +93,28 @@ class WishlistRepository {
       );
       return response.data['success'] == true;
     } catch (e) {
-      debugPrint('Error adding to wishlist: $e');
-      return false;
+      debugPrint(
+        'Error adding to wishlist via API, trying Supabase direct: $e',
+      );
+      try {
+        final user = sb.Supabase.instance.client.auth.currentUser;
+        if (user == null) return false;
+
+        // Use insert instead of upsert to avoid missing unique constraint errors
+        // Web uses insert as well.
+        await sb.Supabase.instance.client.from('wishlists').insert({
+          'user_id': user.id,
+          'product_id': productId,
+          if (colorId != null) 'product_color_id': colorId,
+        });
+
+        return true;
+      } catch (fallbackError) {
+        debugPrint(
+          'Supabase direct error for adding to wishlist: $fallbackError',
+        );
+        return false;
+      }
     }
   }
 
@@ -73,8 +130,33 @@ class WishlistRepository {
       );
       return response.data['success'] == true;
     } catch (e) {
-      debugPrint('Error removing from wishlist: $e');
-      return false;
+      debugPrint(
+        'Error removing from wishlist via API, trying Supabase direct: $e',
+      );
+      try {
+        final user = sb.Supabase.instance.client.auth.currentUser;
+        if (user == null) return false;
+
+        var query = sb.Supabase.instance.client
+            .from('wishlists')
+            .delete()
+            .eq('user_id', user.id)
+            .eq('product_id', productId);
+
+        if (colorId != null) {
+          query = query.eq('product_color_id', colorId);
+        } else {
+          query = query.filter('product_color_id', 'is', null);
+        }
+
+        await query;
+        return true;
+      } catch (fallbackError) {
+        debugPrint(
+          'Supabase direct error for removing from wishlist: $fallbackError',
+        );
+        return false;
+      }
     }
   }
 

@@ -73,27 +73,36 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> json) {
     // Parse order items
-    final itemsJson = json['order_items'] as List<dynamic>? ?? [];
+    final itemsJson =
+        (json['order_items'] ?? json['orderItems']) as List<dynamic>? ?? [];
     final items = itemsJson
-        .map((e) => OrderItemSummary.fromJson(e as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .map<OrderItemSummary>((e) => OrderItemSummary.fromJson(e))
         .toList();
 
-    // Parse first payment
+    // Parse payments
     OrderPaymentSummary? payment;
     final paymentsJson = json['payments'] as List<dynamic>? ?? [];
-    if (paymentsJson.isNotEmpty) {
+    if (paymentsJson.isNotEmpty && paymentsJson.first is Map<String, dynamic>) {
       payment = OrderPaymentSummary.fromJson(
         paymentsJson.first as Map<String, dynamic>,
       );
     }
 
     return Order(
-      id: json['id'] as String,
-      userId: json['customer_id'] as String? ?? json['user_id'] as String,
-      orderNumber: json['order_number'] as String?,
-      totalAmount: (json['total_amount'] as num).toDouble(),
-      status: json['status'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      id: json['id']?.toString() ?? '',
+      userId:
+          (json['customer_id'] ?? json['user_id'] ?? json['userId'])
+              ?.toString() ??
+          '',
+      orderNumber: (json['order_number'] ?? json['orderNumber'])?.toString(),
+      totalAmount:
+          (json['total_amount'] ?? json['totalAmount'] as num?)?.toDouble() ??
+          0,
+      status: json['status']?.toString() ?? 'pending',
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
       items: items,
       payment: payment,
     );
@@ -122,38 +131,44 @@ class OrderItemSummary {
   });
 
   factory OrderItemSummary.fromJson(Map<String, dynamic> json) {
-    // Resolve image with fallback chain matching web:
-    // variant.image_url → product_image_url → product.primary_image_url → product.image_urls[0]
-    String? imageUrl = json['product_image_url'] as String?;
+    // Resolve image with fallback chain matching web
+    String? imageUrl = (json['product_image_url'] ?? json['productImageUrl'])
+        ?.toString();
 
     if (imageUrl == null || imageUrl.isEmpty) {
       final variant = json['variant'] as Map<String, dynamic>?;
       if (variant != null) {
-        imageUrl = variant['image_url'] as String?;
+        imageUrl = (variant['image_url'] ?? variant['imageUrl'])?.toString();
       }
     }
 
     if (imageUrl == null || imageUrl.isEmpty) {
       final product = json['product'] as Map<String, dynamic>?;
       if (product != null) {
-        imageUrl = product['primary_image_url'] as String?;
+        imageUrl = (product['primary_image_url'] ?? product['primaryImageUrl'])
+            ?.toString();
         if (imageUrl == null || imageUrl.isEmpty) {
-          final imageUrls = product['image_urls'] as List<dynamic>?;
+          final imageUrls =
+              (product['image_urls'] ?? product['imageUrls']) as List<dynamic>?;
           if (imageUrls != null && imageUrls.isNotEmpty) {
-            imageUrl = imageUrls.first as String?;
+            imageUrl = imageUrls.first?.toString();
           }
         }
       }
     }
 
     return OrderItemSummary(
-      id: json['id'] as String,
-      productName: json['product_name'] as String? ?? 'Product',
+      id: json['id']?.toString() ?? '',
+      productName:
+          (json['product_name'] ?? json['productName'])?.toString() ??
+          'Product',
       productImageUrl: imageUrl,
-      variantName: json['variant_name'] as String?,
+      variantName: (json['variant_name'] ?? json['variantName'])?.toString(),
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-      unitPrice: (json['unit_price'] as num?)?.toDouble() ?? 0,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0,
+      unitPrice:
+          (json['unit_price'] ?? json['unitPrice'] as num?)?.toDouble() ?? 0,
+      totalPrice:
+          (json['total_price'] ?? json['totalPrice'] as num?)?.toDouble() ?? 0,
     );
   }
 }
