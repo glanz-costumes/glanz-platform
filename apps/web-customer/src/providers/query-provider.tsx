@@ -25,17 +25,19 @@ function createQueryClient() {
     defaultOptions: {
       queries: {
         // Stale time: how long data is considered fresh
-        staleTime: 60 * 1000, // 1 minute
+        // 2 minutes prevents redundant refetches during normal browsing
+        staleTime: 2 * 60 * 1000,
         
         // Cache time: how long unused data stays in cache
-        gcTime: 5 * 60 * 1000, // 5 minutes (formerly cacheTime)
+        gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
         
         // Retry configuration
-        retry: (failureCount, error: any) => {
+        retry: (failureCount, error: unknown) => {
           // Don't retry on 4xx errors (client errors) - especially auth errors
-          if (error?.status >= 400 && error?.status < 500) {
+          const errorStatus = (error as { status?: number })?.status;
+          if (errorStatus && errorStatus >= 400 && errorStatus < 500) {
             // Specifically don't retry on auth failures (401, 403)
-            if (error?.status === 401 || error?.status === 403) {
+            if (errorStatus === 401 || errorStatus === 403) {
               return false;
             }
             // Don't retry other 4xx errors

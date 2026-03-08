@@ -30,7 +30,7 @@ This document summarizes how documentation and migrations are organized in the G
 - **setup.md** - Flutter setup and build guide
 - **README.md** - Overview
 
-#### `docs/mobile-vendor/`
+#### `docs/glanz-admin/`
 - **setup.md** - Flutter setup and build guide
 - **README.md** - Overview
 

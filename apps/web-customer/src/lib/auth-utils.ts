@@ -15,11 +15,22 @@ export interface PollOptions {
  * Polls for user record existence with exponential backoff
  * Returns the user record if found, null if timeout
  */
+interface UserRecord {
+    id: string;
+    email: string;
+    role: string;
+    full_name: string | null;
+    phone: string | null;
+    avatar_url: string | null;
+    is_email_verified: boolean;
+    is_phone_verified: boolean;
+}
+
 export async function pollForUserRecord(
     supabase: SupabaseClient,
     userId: string,
     options: PollOptions = {}
-): Promise<any | null> {
+): Promise<UserRecord | null> {
     const {
         maxWait = 5000, // 5 seconds default
         interval = 200, // 200ms default interval
@@ -39,9 +50,9 @@ export async function pollForUserRecord(
                 .maybeSingle();
 
             if (error) {
-                console.warn(`[Auth] Poll attempt ${attempt + 1} failed:`, error.message);
+                // console.warn(`[Auth] Poll attempt ${attempt + 1} failed:`, error.message);
             } else if (data) {
-                console.log(`[Auth] User record found after ${attempt + 1} attempt(s)`);
+                // console.log(`[Auth] User record found after ${attempt + 1} attempt(s)`);
                 return data;
             }
 
@@ -53,13 +64,13 @@ export async function pollForUserRecord(
             await new Promise((resolve) => setTimeout(resolve, currentInterval));
             attempt++;
         } catch (error) {
-            console.error(`[Auth] Poll error on attempt ${attempt + 1}:`, error);
+            // console.error(`[Auth] Poll error on attempt ${attempt + 1}:`, error);
             await new Promise((resolve) => setTimeout(resolve, currentInterval));
             attempt++;
         }
     }
 
-    console.warn(`[Auth] User record not found after ${maxWait}ms (${attempt} attempts)`);
+    // console.warn(`[Auth] User record not found after ${maxWait}ms (${attempt} attempts)`);
     return null;
 }
 
@@ -67,10 +78,19 @@ export async function pollForUserRecord(
  * Creates a user record in the database
  * Returns the created user record or null if failed
  */
-export async function createUserRecord(
-    supabase: SupabaseClient,
-    authUser: { id: string; email?: string; user_metadata?: any; email_confirmed_at?: string | null }
-): Promise<any | null> {
+interface AuthUserMetadata {
+    full_name?: string;
+    [key: string]: unknown;
+}
+
+interface AuthUserInput {
+    id: string;
+    email?: string;
+    user_metadata?: AuthUserMetadata;
+    email_confirmed_at?: string | null;
+}
+
+export async function createUserRecord(supabase: SupabaseClient, authUser: AuthUserInput): Promise<UserRecord | null> {
     try {
         const { data, error } = await supabase
             .from("users")
@@ -88,22 +108,18 @@ export async function createUserRecord(
         if (error) {
             // Check if it's a duplicate (user already exists)
             if (error.code === "23505") {
-                console.log("[Auth] User record already exists, fetching...");
-                const { data: existingUser } = await supabase
-                    .from("users")
-                    .select("*")
-                    .eq("id", authUser.id)
-                    .single();
+                // console.log("[Auth] User record already exists, fetching...");
+                const { data: existingUser } = await supabase.from("users").select("*").eq("id", authUser.id).single();
                 return existingUser;
             }
-            console.error("[Auth] Failed to create user record:", error);
+            // console.error("[Auth] Failed to create user record:", error);
             return null;
         }
 
-        console.log("[Auth] User record created successfully");
+        // console.log("[Auth] User record created successfully");
         return data;
     } catch (error) {
-        console.error("[Auth] Error creating user record:", error);
+        // console.error("[Auth] Error creating user record:", error);
         return null;
     }
 }
@@ -112,10 +128,7 @@ export async function createUserRecord(
  * Ensures user record exists - polls first, creates if needed
  * Returns the user record or null if failed
  */
-export async function ensureUserRecord(
-    supabase: SupabaseClient,
-    authUser: { id: string; email?: string; user_metadata?: any; email_confirmed_at?: string | null }
-): Promise<any | null> {
+export async function ensureUserRecord(supabase: SupabaseClient, authUser: AuthUserInput): Promise<UserRecord | null> {
     // First, try polling for existing record (database trigger might have created it)
     const existingRecord = await pollForUserRecord(supabase, authUser.id, {
         maxWait: 3000, // Wait 3 seconds for trigger
@@ -127,7 +140,7 @@ export async function ensureUserRecord(
     }
 
     // If not found, try to create it manually
-    console.log("[Auth] User record not found, attempting to create...");
+    // console.log("[Auth] User record not found, attempting to create...");
     return await createUserRecord(supabase, authUser);
 }
 
@@ -161,6 +174,10 @@ export function validatePassword(password: string): { valid: boolean; errors: st
         errors.push("Password must contain at least one number");
     }
 
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+        errors.push("Password must contain at least one special character (e.g., !@#$%)");
+    }
+
     return {
         valid: errors.length === 0,
         errors,
@@ -176,13 +193,14 @@ export async function refreshSessionIfNeeded(
     supabase: SupabaseClient
 ): Promise<{ refreshed: boolean; expiresAt: number | null; isExpired: boolean }> {
     try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-            console.error("[Auth] Session check error in refreshSessionIfNeeded:", sessionError);
+
+        if (userError || sessionError) {
+            // console.error("[Auth] Session check error in refreshSessionIfNeeded:", userError || sessionError);
             return { refreshed: false, expiresAt: null, isExpired: true };
         }
-        
+
         if (!session || !session.expires_at) {
             return { refreshed: false, expiresAt: null, isExpired: !session };
         }
@@ -194,35 +212,39 @@ export async function refreshSessionIfNeeded(
 
         // Check if session is already expired
         if (timeUntilExpiry <= 0) {
-            console.warn("[Auth] Session has expired");
+            // console.warn("[Auth] Session has expired");
             return { refreshed: false, expiresAt: expiresAt, isExpired: true };
         }
 
         // If session expires in less than 5 minutes, refresh it proactively
         if (timeUntilExpiry < fiveMinutes) {
-            const { data: { session: newSession }, error: refreshError } = await supabase.auth.refreshSession();
-            
+            const {
+                data: { session: newSession },
+                error: refreshError,
+            } = await supabase.auth.refreshSession();
+
             if (refreshError) {
-                console.error("[Auth] Session refresh failed:", refreshError);
+                // console.error("[Auth] Session refresh failed:", refreshError);
                 // If refresh fails, check if it's because session is expired
-                const isExpired = refreshError.message?.toLowerCase().includes("expired") || 
-                                 refreshError.message?.toLowerCase().includes("invalid");
+                const isExpired =
+                    refreshError.message?.toLowerCase().includes("expired") ||
+                    refreshError.message?.toLowerCase().includes("invalid");
                 return { refreshed: false, expiresAt: expiresAt, isExpired };
             }
 
             if (newSession && newSession.expires_at) {
-                console.log("[Auth] Session refreshed proactively");
-                return { 
-                    refreshed: true, 
+                // console.log("[Auth] Session refreshed proactively");
+                return {
+                    refreshed: true,
                     expiresAt: newSession.expires_at * 1000,
-                    isExpired: false
+                    isExpired: false,
                 };
             }
         }
 
         return { refreshed: false, expiresAt: expiresAt, isExpired: false };
     } catch (error) {
-        console.error("[Auth] Error in refreshSessionIfNeeded:", error);
+        // console.error("[Auth] Error in refreshSessionIfNeeded:", error);
         return { refreshed: false, expiresAt: null, isExpired: true };
     }
 }

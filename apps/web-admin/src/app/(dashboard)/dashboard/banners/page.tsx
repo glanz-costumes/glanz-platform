@@ -9,7 +9,8 @@ interface Banner {
   id: string;
   title: string;
   subtitle: string | null;
-  image_url: string;
+  image_url: string | null;
+  video_url: string | null;
   link_type: "category" | "product" | "vendor" | "external" | "none";
   link_url: string | null;
   category_id: string | null;
@@ -38,7 +39,7 @@ export default function BannersPage() {
       const supabase = createBrowserClient();
       const { data, error } = await supabase
         .from("banners")
-        .select("*")
+        .select("id, title, subtitle, image_url, video_url, mobile_image_url, link_type, link_url, category_id, product_id, vendor_id, button_text, position, is_active, starts_at, ends_at, created_by, created_at, updated_at")
         .order("position", { ascending: true });
 
       if (error) throw error;
@@ -106,7 +107,7 @@ export default function BannersPage() {
         <div className="flex items-center justify-center h-64">
           <div
             className="animate-spin rounded-full h-8 w-8 border-b-2"
-            style={{ borderColor: "var(--admin-primary)" }}
+            style={{ borderColor: "var(--admin-secondary)" }}
           ></div>
         </div>
       </div>
@@ -153,7 +154,7 @@ export default function BannersPage() {
         <Link
           href="/dashboard/banners/new"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white transition-all hover:opacity-90"
-          style={{ background: "var(--admin-primary)" }}
+          style={{ background: "var(--admin-secondary)" }}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -194,7 +195,7 @@ export default function BannersPage() {
           <Link
             href="/dashboard/banners/new"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-white"
-            style={{ background: "var(--admin-primary)" }}
+            style={{ background: "var(--admin-secondary)" }}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -214,14 +215,26 @@ export default function BannersPage() {
                 opacity: banner.is_active ? 1 : 0.7,
               }}
             >
-              {/* Thumbnail */}
-              <div className="w-full md:w-48 h-28 rounded-lg overflow-hidden flex-shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={banner.image_url}
-                  alt={banner.title}
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-full md:w-48 h-28 rounded-lg overflow-hidden flex-shrink-0 bg-black flex items-center justify-center">
+                {banner.image_url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={banner.image_url}
+                    alt={banner.title || "Banner"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : banner.video_url ? (
+                  <video
+                    src={banner.video_url}
+                    className="w-full h-full object-cover"
+                    muted
+                    loop
+                    playsInline
+                    autoPlay
+                  />
+                ) : (
+                  <div className="text-[var(--admin-text-muted)] text-xs">No media</div>
+                )}
               </div>
 
               {/* Content */}

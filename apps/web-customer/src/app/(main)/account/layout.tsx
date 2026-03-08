@@ -9,6 +9,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { User, MapPin, Heart, ShoppingBag, Package, LogOut, ChevronRight } from "lucide-react";
+import { SignOutConfirmationModal } from "@/components/sign-out-confirmation-modal";
 
 interface AccountLayoutProps {
     children: React.ReactNode;
@@ -18,73 +20,27 @@ const menuItems = [
     {
         title: "My Profile",
         href: "/account",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-            </svg>
-        ),
+        icon: User,
     },
     {
         title: "My Addresses",
         href: "/account/addresses",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-        ),
+        icon: MapPin,
     },
     {
         title: "My Wishlist",
         href: "/wishlist",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-            </svg>
-        ),
+        icon: Heart,
     },
     {
         title: "My Cart",
         href: "/cart",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                />
-            </svg>
-        ),
+        icon: ShoppingBag,
     },
     {
         title: "My Orders",
-        href: "/account/orders",
-        icon: (
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-                />
-            </svg>
-        ),
+        href: "/orders",
+        icon: Package,
     },
 ];
 
@@ -93,11 +49,12 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     const router = useRouter();
     const { user, isLoading, isAuthenticated, isInitialized } = useAuth();
     const signOutMutation = useSignOut();
+    const [showSignOutModal, setShowSignOutModal] = React.useState(false);
 
     // Redirect to login if not authenticated
     React.useEffect(() => {
         if (isInitialized && !isLoading && !isAuthenticated) {
-            router.push("/auth/signin?redirect=/account");
+            router.push("/login?redirect=/account");
         }
     }, [isLoading, isAuthenticated, isInitialized, router]);
 
@@ -105,10 +62,12 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
         signOutMutation.mutate(undefined, {
             onSuccess: () => {
                 toast.success("Signed out successfully");
+                setShowSignOutModal(false);
                 router.push("/");
             },
-            onError: (error: any) => {
-                toast.error(error.message || "Failed to sign out");
+            onError: (error: unknown) => {
+                toast.error((error as Error).message || "Failed to sign out");
+                setShowSignOutModal(false);
             },
         });
     };
@@ -116,20 +75,20 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     // Loading state
     if (isLoading) {
         return (
-            <div className="bg-gray-50 min-h-screen pb-8">
-                <div className="bg-white border-b border-gray-200">
-                    <div className="container mx-auto px-6 py-6">
-                        <div className="h-10 bg-gray-200 rounded w-48 animate-pulse" />
+            <div className="bg-gray-50 min-h-screen pb-6 sm:pb-8">
+                <div className="border-b border-gray-200">
+                    <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6">
+                        <div className="h-8 sm:h-10 bg-gray-200 rounded w-36 sm:w-48 animate-pulse" />
                     </div>
                 </div>
-                <div className="container mx-auto px-6 py-6">
-                    <div className="flex gap-8">
+                <div className="container mx-auto px-3 sm:px-6 py-4 sm:py-6">
+                    <div className="flex gap-4 sm:gap-8">
                         <div className="hidden lg:block w-64 space-y-2">
                             {[...Array(5)].map((_, i) => (
                                 <div key={i} className="h-12 bg-gray-200 rounded-xl animate-pulse" />
                             ))}
                         </div>
-                        <div className="flex-1 h-96 bg-gray-200 rounded-xl animate-pulse" />
+                        <div className="flex-1 h-72 sm:h-96 bg-gray-200 rounded-xl animate-pulse" />
                     </div>
                 </div>
             </div>
@@ -142,85 +101,109 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     }
 
     return (
-        <div className="bg-gray-50 min-h-screen pb-8">
+        <div className="min-h-screen py-6 sm:py-10 bg-gray-50/50">
             {/* Header / Title Area */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="container mx-auto px-6 py-6">
-                    <h1 className="text-2xl md:text-4xl font-bold text-gray-900">My Account</h1>
-                    <p className="text-gray-500 text-sm md:text-base mt-1">
-                        Welcome back, <span className="font-semibold text-gray-700">{user.fullName || user.email}</span>
+            <div className="border-b border-gray-100">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+                    <h1 className="text-[clamp(1.25rem,4vw,2.25rem)] font-black font-playfair-custom text-gray-900 tracking-tight leading-none">My Account</h1>
+                    <p className="text-gray-500 text-[9px] sm:text-xs font-black uppercase tracking-[0.15em] mt-1.5 sm:mt-2 opacity-60">
+                        Welcome back, <span className="normal-case font-bold text-gray-700">{user.fullName || user.email}</span>
                     </p>
                 </div>
             </div>
 
-            <div className="container mx-auto px-6 py-6">
-                <div className="flex flex-col lg:flex-row gap-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                     {/* Desktop Sidebar */}
-                    <aside className="hidden lg:block w-64 flex-shrink-0">
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-24">
-                            <nav className="p-2">
+                    <aside className="hidden lg:block w-72 shrink-0">
+                        <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden sticky top-24">
+                            <div className="p-3 space-y-1">
                                 {menuItems.map((item) => {
                                     const isActive = pathname === item.href;
+                                    const Icon = item.icon;
                                     return (
                                         <Link
                                             key={item.href}
                                             href={item.href}
-                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
+                                            className={`group flex items-center justify-between px-4 py-3.5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-widest transition-all duration-200 ${
                                                 isActive
-                                                    ? "bg-[var(--primary)] text-white"
-                                                    : "text-gray-700 hover:bg-gray-50 hover:text-[var(--primary)]"
+                                                    ? "bg-primary text-white shadow-lg shadow-primary/20"
+                                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                                             }`}
                                         >
-                                            {item.icon}
-                                            {item.title}
+                                            <div className="flex items-center gap-3">
+                                                <Icon
+                                                    className={`w-4 h-4 transition-colors ${
+                                                        isActive ? "text-white" : "text-gray-400 group-hover:text-primary"
+                                                    }`}
+                                                />
+                                                {item.title}
+                                            </div>
+                                            {isActive && <ChevronRight className="w-4 h-4 text-white/50" />}
                                         </Link>
                                     );
                                 })}
-                            </nav>
-                            <div className="border-t border-gray-100 p-2">
+                            </div>
+
+                            <div className="p-3 mt-2 border-t border-gray-100">
                                 <button
-                                    onClick={handleSignOut}
-                                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                                    onClick={() => setShowSignOutModal(true)}
+                                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-widest text-red-600 hover:bg-red-50 hover:text-red-700 transition-all cursor-pointer group"
                                 >
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={1.5}
-                                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                                        />
-                                    </svg>
+                                    <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500 transition-colors" />
                                     Sign Out
                                 </button>
                             </div>
                         </div>
                     </aside>
 
-                    {/* Mobile Navigation */}
-                    <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 -mx-6 px-6">
+                    {/* Mobile Navigation - Clean List */}
+                    <div className="lg:hidden bg-white rounded-[2rem] border border-gray-100 overflow-hidden divide-y divide-gray-100 shadow-sm">
                         {menuItems.map((item) => {
                             const isActive = pathname === item.href;
+                            const Icon = item.icon;
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
-                                        isActive
-                                            ? "bg-[var(--primary)] text-white"
-                                            : "bg-white text-gray-700 border border-gray-200"
+                                    className={`flex items-center justify-between px-4 py-3.5 transition-colors ${
+                                        isActive ? "bg-primary/5 text-primary" : "text-gray-700"
                                     }`}
                                 >
-                                    {item.icon}
-                                    {item.title}
+                                    <div className="flex items-center gap-3">
+                                        <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-gray-400"}`} />
+                                        <span className="text-xs sm:text-sm font-bold uppercase tracking-widest">{item.title}</span>
+                                    </div>
+                                    <ChevronRight className={`w-4 h-4 ${isActive ? "text-primary" : "text-gray-300"}`} />
                                 </Link>
                             );
                         })}
+                        <button
+                            onClick={() => setShowSignOutModal(true)}
+                            disabled={signOutMutation.isPending}
+                            className="w-full flex items-center justify-between px-4 py-3.5 text-red-600 active:bg-red-50 transition-colors disabled:opacity-50"
+                        >
+                            <div className="flex items-center gap-3">
+                                <LogOut className="w-5 h-5" />
+                                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest">
+                                    {signOutMutation.isPending ? "Signing out..." : "Sign Out"}
+                                </span>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-red-300" />
+                        </button>
                     </div>
 
                     {/* Main Content */}
                     <main className="flex-1 min-w-0">{children}</main>
                 </div>
             </div>
+
+            <SignOutConfirmationModal
+                isOpen={showSignOutModal}
+                onClose={() => setShowSignOutModal(false)}
+                onConfirm={handleSignOut}
+                isLoading={signOutMutation.isPending}
+            />
         </div>
     );
 }

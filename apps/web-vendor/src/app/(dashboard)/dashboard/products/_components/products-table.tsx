@@ -1,8 +1,26 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { Product } from "@/stores/use-products-store";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "./dropdown-menu";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ProductsTableProps {
     products: Product[];
@@ -10,289 +28,259 @@ interface ProductsTableProps {
     onSelectProduct: (id: string) => void;
     onSelectAll: (selected: boolean) => void;
     onEdit: (id: string) => void;
+    onPrefetchDetail: (id: string) => void;
     onDelete: (id: string) => void;
     onStatusToggle: (product: Product) => void;
     onStockManage: (product: Product) => void;
     formatCurrency: (n: number) => string;
     formatDate: (date: string | Date) => string;
+    updatingProductId?: string | null;
 }
 
-export function ProductsTable({
+export const ProductsTable = React.memo(function ProductsTable({
     products,
     selectedProducts,
     onSelectProduct,
     onSelectAll,
     onEdit,
+    onPrefetchDetail,
     onDelete,
     onStatusToggle,
     onStockManage,
     formatCurrency,
     formatDate,
+    updatingProductId,
 }: ProductsTableProps) {
     const allSelected = products.length > 0 && products.every((p) => selectedProducts.has(p.id));
     const someSelected = products.some((p) => selectedProducts.has(p.id));
 
     return (
-        <div className="overflow-x-auto overflow-y-visible">
-            <table className="w-full border-collapse">
-                <thead>
-                    <tr
-                        className="border-b"
-                        style={{
-                            borderColor: "var(--admin-border)",
-                            background: "var(--admin-bg)",
-                        }}
-                    >
-                        <th className="w-12 px-4 py-3 text-left">
-                            <input
-                                type="checkbox"
-                                checked={allSelected}
-                                ref={(input) => {
-                                    if (input) input.indeterminate = someSelected && !allSelected;
-                                }}
-                                onChange={(e) => onSelectAll(e.target.checked)}
-                                className="w-4 h-4 rounded"
-                                style={{
-                                    borderColor: "var(--admin-border)",
-                                    color: "var(--admin-secondary)",
-                                }}
-                            />
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Product
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Status
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Inventory
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Category
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Price
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-muted)" }}>
-                            Updated
-                        </th>
-                        <th className="w-12 px-4 py-3 text-left"></th>
-                    </tr>
-                </thead>
-                <tbody
-                    className="divide-y"
-                    style={{
-                        background: "var(--admin-bg-card)",
-                        borderColor: "var(--admin-border)",
-                    }}
-                >
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead className="w-12">
+                        <input
+                            type="checkbox"
+                            checked={allSelected}
+                            ref={(input) => {
+                                if (input) input.indeterminate = someSelected && !allSelected;
+                            }}
+                            onChange={(e) => onSelectAll(e.target.checked)}
+                            className="w-4 h-4 rounded border-input"
+                        />
+                    </TableHead>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Listing</TableHead>
+                    <TableHead>Inventory</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Updated</TableHead>
+                    <TableHead className="w-[150px]"></TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
                     {products.map((product) => {
+                        const variantStock = (product.variants || []).reduce(
+                            (sum, variant) => sum + (variant.stock_quantity || 0),
+                            0
+                        );
+                        const hasVariantInventory = (product.variants?.length ?? 0) > 0;
+                        const effectiveStock = hasVariantInventory
+                            ? variantStock
+                            : (product.total_stock || 0);
                         const isSelected = selectedProducts.has(product.id);
-                        const isOutOfStock = product.track_inventory && (product.total_stock || 0) === 0;
+                        const isOutOfStock = product.track_inventory && effectiveStock === 0;
                         const isLowStock =
                             product.track_inventory &&
                             product.low_stock_threshold &&
-                            product.total_stock !== null &&
-                            product.total_stock > 0 &&
-                            product.total_stock <= product.low_stock_threshold;
+                            effectiveStock > 0 &&
+                            effectiveStock <= product.low_stock_threshold;
+                        const isUpdating = updatingProductId === product.id;
 
                         return (
-                            <tr
+                            <TableRow
                                 key={product.id}
-                                className="transition-colors"
-                                style={{
-                                    height: "56px",
-                                    background: isSelected ? "var(--admin-secondary-light)" : "var(--admin-bg-card)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (!isSelected) {
-                                        e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    if (!isSelected) {
-                                        e.currentTarget.style.background = "var(--admin-bg-card)";
-                                    }
-                                }}
+                                data-state={isSelected ? "selected" : undefined}
+                                className={isSelected ? "bg-secondary/50" : ""}
                             >
                                 {/* Checkbox */}
-                                <td className="px-4 py-3 align-middle">
-                                    <input
-                                        type="checkbox"
+                                <TableCell>
+                                    <Checkbox
                                         checked={isSelected}
-                                        onChange={() => onSelectProduct(product.id)}
-                                        className="w-4 h-4 rounded"
-                                        style={{
-                                            borderColor: "var(--admin-border)",
-                                            color: "var(--admin-secondary)",
-                                        }}
+                                        onCheckedChange={() => onSelectProduct(product.id)}
                                     />
-                                </td>
+                                </TableCell>
 
                                 {/* Product */}
-                                <td className="px-4 py-3 align-middle">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        {/* Thumbnail */}
-                                        <div
-                                            className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0"
-                                            style={{ background: "var(--admin-bg)" }}
-                                        >
-                                            {product.primary_image_url ? (
-                                                <img
-                                                    src={product.primary_image_url}
-                                                    alt={product.name}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                <div
-                                                    className="w-full h-full flex items-center justify-center text-xs font-medium"
-                                                    style={{ color: "var(--admin-text-muted)" }}
-                                                >
-                                                    {product.name.charAt(0).toUpperCase()}
-                                                </div>
-                                            )}
+                                <TableCell>
+                                    <div className="flex items-center gap-3 min-w-0 py-1">
+                                        {/* Thumbnail with fallback */}
+                                        <div className="relative w-12 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-muted border">
+                                            {(() => {
+                                                const thumb = product.primary_image_url || 
+                                                            product.colors?.[0]?.images?.[0]?.image_url || 
+                                                            product.image_urls?.[0];
+                                                
+                                                if (thumb) {
+                                                    return (
+                                                        <Image
+                                                            src={thumb}
+                                                            alt={product.name}
+                                                            fill
+                                                            className="object-contain"
+                                                            sizes="64px"
+                                                            unoptimized
+                                                        />
+                                                    );
+                                                }
+                                                return (
+                                                    <div className="w-full h-full flex items-center justify-center text-xs font-medium text-muted-foreground">
+                                                        {product.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                );
+                                            })()}
                                         </div>
 
                                         {/* Name and SKU */}
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-sm truncate" style={{ color: "var(--admin-text)" }}>
+                                            <Link
+                                                href={`/dashboard/products/${product.id}`}
+                                                prefetch
+                                                className="font-medium text-sm truncate hover:underline block"
+                                                onClick={(e) => e.stopPropagation()}
+                                                onMouseEnter={() => onPrefetchDetail(product.id)}
+                                                onFocus={() => onPrefetchDetail(product.id)}
+                                                onTouchStart={() => onPrefetchDetail(product.id)}
+                                            >
                                                 {product.name}
+                                            </Link>
+                                            <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[10px] uppercase font-bold tracking-tight text-muted-foreground">
+                                                {product.material && <span>{product.material}</span>}
+                                                {product.style && <span>• {product.style}</span>}
                                             </div>
-                                            {product.variants && product.variants.length > 0 && (
-                                                <div className="text-xs mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
-                                                    {product.variants.length} variant{product.variants.length > 1 ? "s" : ""}
-                                                </div>
-                                            )}
+                                            <div className="text-[10px] mt-0.5 text-muted-foreground">
+                                                Variants: {product.variants?.length ?? 0}
+                                            </div>
                                         </div>
                                     </div>
-                                </td>
+                                </TableCell>
 
-                                {/* Status */}
-                                <td className="px-4 py-3 align-middle">
-                                    <span
-                                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                                        style={{
-                                            background: product.is_active ? "var(--admin-success-light)" : "var(--admin-bg)",
-                                            color: product.is_active ? "var(--admin-success-dark)" : "var(--admin-text-muted)",
-                                        }}
-                                    >
-                                        {product.is_active ? "Active" : "Draft"}
-                                    </span>
-                                </td>
+                                {/* Listing & Status */}
+                                <TableCell>
+                                    <div className="space-y-1">
+                                        <Badge
+                                            className="h-6 px-2.5 text-[11px] font-medium rounded-full"
+                                            style={{
+                                                background: product.is_active ? "#18181b" : "var(--admin-bg)",
+                                                color: product.is_active ? "#fff" : "var(--admin-text-muted)",
+                                                borderColor: "transparent",
+                                            }}
+                                        >
+                                            {product.is_active ? "Active" : "Draft"}
+                                        </Badge>
+                                        <div className="text-[10px] font-medium text-muted-foreground capitalize">
+                                            {product.listing_mode === "split_by_color" ? "Split Mode" : "Single Mode"}
+                                        </div>
+                                    </div>
+                                </TableCell>
 
                                 {/* Inventory */}
-                                <td className="px-4 py-3 align-middle">
+                                <TableCell>
                                     {product.track_inventory ? (
-                                        <div className="text-sm">
-                                            {isOutOfStock ? (
-                                                <span className="font-medium" style={{ color: "var(--admin-accent)" }}>
-                                                    Out of stock
-                                                </span>
+                                        <div className="text-sm min-h-[32px] flex items-center">
+                                            {isUpdating ? (
+                                                <div className="flex items-center gap-2 text-muted-foreground">
+                                                    <div className="w-3 h-3 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                                                    <span className="text-[10px] font-medium">Syncing...</span>
+                                                </div>
+                                            ) : isOutOfStock ? (
+                                                <Badge variant="destructive">Out of stock</Badge>
                                             ) : isLowStock ? (
-                                                <span style={{ color: "var(--admin-warning)" }}>
-                                                    Low stock ({product.total_stock || 0})
-                                                </span>
+                                                <Badge variant="outline" className="border-yellow-500 text-yellow-700">
+                                                    Low stock ({effectiveStock})
+                                                </Badge>
                                             ) : (
-                                                <span style={{ color: "var(--admin-text)" }}>
-                                                    In stock: {product.total_stock || 0}
-                                                </span>
+                                                <span className="font-medium">In stock: {effectiveStock}</span>
                                             )}
                                         </div>
                                     ) : (
-                                        <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                                            Always available
-                                        </span>
+                                        <span className="text-sm text-muted-foreground">Always available</span>
                                     )}
-                                </td>
+                                </TableCell>
 
                                 {/* Category */}
-                                <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm" style={{ color: "var(--admin-text)" }}>
-                                        {product.category?.name || "Uncategorized"}
-                                    </span>
-                                </td>
-
-                                {/* Price */}
-                                <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>
-                                        {formatCurrency(product.base_price)}
-                                    </span>
-                                </td>
+                                <TableCell>
+                                    <div className="space-y-0.5">
+                                        <div className="text-sm font-medium">{product.category?.name || "Uncategorized"}</div>
+                                        <div className="text-xs font-medium">{formatCurrency(product.base_price)}</div>
+                                    </div>
+                                </TableCell>
 
                                 {/* Updated */}
-                                <td className="px-4 py-3 align-middle">
-                                    <span className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                <TableCell>
+                                    <span className="text-sm text-muted-foreground">
                                         {product.updated_at ? formatDate(product.updated_at) : "—"}
                                     </span>
-                                </td>
+                                </TableCell>
 
                                 {/* Actions */}
-                                <td className="px-4 py-3 align-middle">
-                                    <DropdownMenu
-                                        align="right"
-                                        trigger={
+                                <TableCell>
+                                    <div className="flex items-center justify-end gap-1">
+                                        <button
+                                            className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
+                                            style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                            onMouseEnter={() => onPrefetchDetail(product.id)}
+                                            onFocus={() => onPrefetchDetail(product.id)}
+                                            onTouchStart={() => onPrefetchDetail(product.id)}
+                                            onClick={() => onEdit(product.id)}
+                                        >
+                                            Edit
+                                        </button>
+                                        {product.track_inventory === true && (
                                             <button
-                                                className="p-1 rounded-md transition-colors"
-                                                style={{
-                                                    color: "var(--admin-text-muted)",
-                                                }}
-                                                onMouseEnter={(e) => {
-                                                    e.currentTarget.style.background = "var(--admin-bg-hover)";
-                                                }}
-                                                onMouseLeave={(e) => {
-                                                    e.currentTarget.style.background = "transparent";
-                                                }}
-                                                aria-label="Actions"
+                                                className="px-3 py-1.5 text-xs rounded-lg border transition-colors hover:bg-accent"
+                                                style={{ borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
+                                                onClick={() => onStockManage(product)}
                                             >
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                                                </svg>
+                                                Stock
                                             </button>
-                                        }
-                                    >
-                                        <div className="py-1">
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    onEdit(product.id);
-                                                }}
-                                            >
-                                                Edit
-                                            </DropdownMenuItem>
-                                            {product.track_inventory === true && (
+                                        )}
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    className="p-1 rounded-md transition-colors hover:bg-accent"
+                                                    aria-label="Actions"
+                                                >
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                                    </svg>
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                        onStockManage(product);
+                                                        onStatusToggle(product);
                                                     }}
                                                 >
-                                                    Manage stock
+                                                    {product.is_active ? "Set inactive" : "Set active"}
                                                 </DropdownMenuItem>
-                                            )}
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    onStatusToggle(product);
-                                                }}
-                                            >
-                                                {product.is_active ? "Set inactive" : "Set active"}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() => {
-                                                    onDelete(product.id);
-                                                }}
-                                            >
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </div>
-                                    </DropdownMenu>
-                                </td>
-                            </tr>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    onClick={() => {
+                                                        onDelete(product.id);
+                                                    }}
+                                                >
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
                         );
                     })}
-                </tbody>
-            </table>
-        </div>
+            </TableBody>
+        </Table>
     );
-}
-
+});
 

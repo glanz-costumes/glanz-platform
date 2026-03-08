@@ -9,18 +9,16 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/auth-provider";
+import { Eye, EyeOff } from "lucide-react";
 import { pollForUserRecord } from "@/lib/auth-utils";
 
 type View = "login" | "forgot-email" | "forgot-otp" | "forgot-reset";
 
 function LoginContent() {
     const router = useRouter();
-    const { user: authUser, isLoading: authLoading } = useAuth();
-    
     // View state
     const [currentView, setCurrentView] = React.useState<View>("login");
 
@@ -39,16 +37,22 @@ function LoginContent() {
     const [isLoading, setIsLoading] = React.useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
+    // Password visibility state
+    const [showPassword, setShowPassword] = React.useState(false);
+    const [showNewPassword, setShowNewPassword] = React.useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+
     // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
-    const redirectUrl = searchParams.get("redirect") || "/account";
+    const returnTo = searchParams.get("returnTo") || "/";
+    const viewParam = searchParams.get("view");
 
-    // Redirect if already authenticated
+    // Handle view param from URL
     React.useEffect(() => {
-        if (!authLoading && authUser) {
-            router.push(redirectUrl);
+        if (viewParam === "forgot") {
+            setCurrentView("forgot-email");
         }
-    }, [authLoading, authUser, redirectUrl, router]);
+    }, [viewParam]);
 
     // Show error from URL params (OAuth callback errors)
     React.useEffect(() => {
@@ -104,13 +108,11 @@ function LoginContent() {
 
             toast.success("Login successful!");
             
-            // Wait a moment for auth provider to process SIGNED_IN event
-            // The auth provider will handle user record polling and state updates
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            // Use window.location for a full page reload to ensure auth state is synced
-            // This ensures the auth provider has time to update before navigation
-            window.location.href = redirectUrl;
+            // Sync server state before navigation
+            router.refresh();
+
+            // Use router.push for faster, SPA-style navigation
+            router.push(returnTo);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
@@ -123,8 +125,25 @@ function LoginContent() {
         e.preventDefault();
 
         try {
+            // console.log("[Login] handleSendOtp called for:", forgotEmail);
+            
+            // Basic validation before calling API
+            if (!forgotEmail || forgotEmail.trim() === "") {
+                console.warn("[Login] handleSendOtp: Empty email provided");
+                toast.error("Please enter your email address first");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(forgotEmail)) {
+                console.warn("[Login] handleSendOtp: Invalid email format:", forgotEmail);
+                toast.error("Please enter a valid email address");
+                return;
+            }
+
             setIsLoading(true);
 
+            // console.log("[Login] Sending OTP request to /api/auth/forgot-password...");
             const response = await fetch("/api/auth/forgot-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -132,15 +151,20 @@ function LoginContent() {
             });
 
             const data = await response.json();
+            // console.log("[Login] OTP API response status:", response.status);
+            // console.log("[Login] OTP API response data:", data);
 
             if (!response.ok) {
+                console.error("[Login] OTP request failed:", data.error);
                 toast.error(data.error || "Failed to send OTP");
                 return;
             }
 
+            // console.log("[Login] OTP sent successfully. Transitioning to OTP verification view.");
             toast.success("OTP sent! Please check your email.");
             setCurrentView("forgot-otp");
         } catch (err: unknown) {
+            console.error("[Login] Unexpected error in handleSendOtp:", err);
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
         } finally {
@@ -242,20 +266,37 @@ function LoginContent() {
     // Google sign-in handler
     const handleGoogleSignIn = async () => {
         try {
+            // console.log("[Login] Initiating Google Sign-In...");
             setIsGoogleLoading(true);
             const supabase = createBrowserClient();
-            const { error } = await signInWithOAuth(supabase, "google");
+            
+            // Generate redirect URL with proper callback path
+            const redirectUrl = `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`;
+            // console.log("[Login] Google Redirect URL:", redirectUrl);
+
+            const { data, error } = await signInWithOAuth(supabase, "google", redirectUrl);
 
             if (error) {
+                console.error("[Login] Google Sign-In error:", error);
                 toast.error((error as { message?: string }).message || "Failed to sign in with Google");
+                setIsGoogleLoading(false);
+            } else if (data?.url) {
+                // console.log("[Login] Redirecting to Google OAuth URL...");
+                window.location.href = data.url;
             }
-            // If successful, the browser will redirect to Google OAuth
         } catch (err: unknown) {
+            console.error("[Login] Unexpected Google Sign-In error:", err);
             const message = err instanceof Error ? err.message : "An error occurred";
             toast.error(message);
-        } finally {
             setIsGoogleLoading(false);
         }
+    };
+
+    // View transition handlers
+    const goToForgotPassword = () => {
+        // console.log("[Login] Transitioning to Forgot Password view. Email preserved:", email);
+        setForgotEmail(email); // Carry over typed email
+        setCurrentView("forgot-email");
     };
 
     // Resend OTP handler
@@ -294,8 +335,8 @@ function LoginContent() {
                     <>
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-[var(--primary)]">
-                                <span className="text-white text-2xl">🔐</span>
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-(--primary)">
+                                <span className="text-white text-2xl">🔒</span>
                             </div>
                             <h1 className="text-2xl font-bold text-gray-900">Forgot Password</h1>
                             <p className="text-gray-500 mt-2">Enter your email to receive a verification code</p>
@@ -315,14 +356,14 @@ function LoginContent() {
                                     onChange={(e) => setForgotEmail(e.target.value)}
                                     disabled={isLoading}
                                     placeholder="Enter your email"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                                 />
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90 cursor-pointer"
+                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90 cursor-pointer"
                             >
                                 {isLoading ? "Sending..." : "Send OTP"}
                             </button>
@@ -331,7 +372,7 @@ function LoginContent() {
                         {/* Back link */}
                         <button
                             onClick={handleBackToLogin}
-                            className="w-full mt-4 text-sm text-center text-[var(--primary)] hover:underline cursor-pointer"
+                            className="w-full mt-4 text-sm text-center text-(--primary) hover:underline cursor-pointer"
                         >
                             ← Back to Login
                         </button>
@@ -343,8 +384,8 @@ function LoginContent() {
                     <>
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-[var(--primary)]">
-                                <span className="text-white text-2xl">✉️</span>
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-(--primary)">
+                                <span className="text-white text-2xl">📧</span>
                             </div>
                             <h1 className="text-2xl font-bold text-gray-900">Enter OTP</h1>
                             <p className="text-gray-500 mt-2">
@@ -367,14 +408,14 @@ function LoginContent() {
                                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                                     disabled={isLoading}
                                     placeholder="Enter 6-digit code"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)] text-center text-xl tracking-widest"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-center text-xl tracking-widest"
                                 />
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={isLoading || otp.length !== 6}
-                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90 cursor-pointer"
+                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90 cursor-pointer"
                             >
                                 {isLoading ? "Verifying..." : "Verify OTP"}
                             </button>
@@ -384,7 +425,7 @@ function LoginContent() {
                         <div className="mt-4 flex items-center justify-between text-sm">
                             <button
                                 onClick={handleBackToLogin}
-                                className="text-[var(--primary)] hover:underline cursor-pointer"
+                                className="text-(--primary) hover:underline cursor-pointer"
                             >
                                 ← Back to Login
                             </button>
@@ -404,7 +445,7 @@ function LoginContent() {
                     <>
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-[var(--primary)]">
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 bg-(--primary)">
                                 <span className="text-white text-2xl">🔑</span>
                             </div>
                             <h1 className="text-2xl font-bold text-gray-900">Reset Password</h1>
@@ -417,17 +458,26 @@ function LoginContent() {
                                 <label htmlFor="new-password" className="block text-sm font-medium mb-1.5 text-gray-700">
                                     New Password
                                 </label>
-                                <input
-                                    id="new-password"
-                                    type="password"
-                                    required
-                                    minLength={8}
-                                    value={newPassword}
-                                    onChange={(e) => setNewPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Enter new password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="new-password"
+                                        type={showNewPassword ? "text" : "password"}
+                                        required
+                                        minLength={8}
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Enter new password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <div>
@@ -437,23 +487,32 @@ function LoginContent() {
                                 >
                                     Confirm Password
                                 </label>
-                                <input
-                                    id="confirm-password"
-                                    type="password"
-                                    required
-                                    minLength={8}
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Confirm new password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="confirm-password"
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        required
+                                        minLength={8}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Confirm new password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90 cursor-pointer"
+                                className="w-full py-3 rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90 cursor-pointer"
                             >
                                 {isLoading ? "Resetting..." : "Reset Password"}
                             </button>
@@ -462,7 +521,7 @@ function LoginContent() {
                         {/* Back link */}
                         <button
                             onClick={handleBackToLogin}
-                            className="w-full mt-4 text-sm text-center text-[var(--primary)] hover:underline cursor-pointer"
+                            className="w-full mt-4 text-sm text-center text-(--primary) hover:underline cursor-pointer"
                         >
                             ← Back to Login
                         </button>
@@ -474,8 +533,20 @@ function LoginContent() {
                     <>
                         {/* Header */}
                         <div className="text-center mb-8">
-                            <Link href="/" className="inline-block mb-4">
-                                <Image src="/logo.svg" alt="Glanz" width={60} height={60} />
+                            <Link href="/" className="flex flex-col items-center gap-2 mb-6 group">
+                                <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0">
+                                    <Image
+                                        src="/logo.png"
+                                        alt="Glanz"
+                                        fill
+                                        className="bg-transparent object-contain transition-transform group-hover:scale-110"
+                                        sizes="(max-width: 640px) 48px, 64px"
+                                        priority
+                                    />
+                                </div>
+                                <span className="font-bold font-playfair-custom text-3xl sm:text-4xl tracking-tight text-secondary">
+                                    GLANZ
+                                </span>
                             </Link>
                             <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
                             <p className="text-gray-500 mt-2">Sign in to your account</p>
@@ -495,7 +566,7 @@ function LoginContent() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={isLoading}
                                     placeholder="Enter your email"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                                 />
                             </div>
 
@@ -506,28 +577,37 @@ function LoginContent() {
                                     </label>
                                     <button
                                         type="button"
-                                        onClick={() => setCurrentView("forgot-email")}
-                                        className="text-sm text-[var(--primary)] hover:underline cursor-pointer"
+                                        onClick={goToForgotPassword}
+                                        className="text-sm text-(--primary) hover:underline cursor-pointer"
                                     >
                                         Forgot Password?
                                     </button>
                                 </div>
-                                <input
-                                    id="password"
-                                    type="password"
-                                    required
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    disabled={isLoading}
-                                    placeholder="Enter your password"
-                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                                />
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        disabled={isLoading}
+                                        placeholder="Enter your password"
+                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                                    >
+                                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={isLoading || isGoogleLoading}
-                                className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90"
+                                className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90"
                             >
                                 {isLoading ? "Signing in..." : "Sign In"}
                             </button>
@@ -575,7 +655,7 @@ function LoginContent() {
                         {/* Sign up link */}
                         <p className="mt-6 text-center text-sm text-gray-500">
                             Don&apos;t have an account?{" "}
-                            <Link href="/signup" className="font-semibold text-[var(--primary)] hover:underline">
+                            <Link href="/signup" className="font-semibold text-(--primary) hover:underline">
                                 Sign up
                             </Link>
                         </p>
@@ -585,8 +665,8 @@ function LoginContent() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 py-12">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl">{renderContent()}</div>
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background py-12">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl">{renderContent()}</div>
         </div>
     );
 }

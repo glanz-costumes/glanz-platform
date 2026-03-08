@@ -7,8 +7,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-// import { toast } from "sonner"; // Removed as store handles it
-// import { createBrowserClient } from "@glanz/supabase-client"; // Removed
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CategoryDetailDialog } from "@/components/category-detail-dialog";
 import Image from "next/image";
@@ -71,7 +69,7 @@ function ActionButton({
     className?: string;
 }) {
     const styles = {
-        primary: { bg: "var(--admin-primary)", color: "#fff", border: "none" },
+        primary: { bg: "var(--admin-secondary)", color: "#fff", border: "none" },
         success: { bg: "var(--admin-success)", color: "#fff", border: "none" },
         warning: { bg: "var(--admin-warning)", color: "#fff", border: "none" },
         danger: {
@@ -102,27 +100,27 @@ function ActionButton({
 const ITEMS_PER_PAGE = 15;
 
 export default function CategoriesPage() {
-    const {
-        categories,
-        allCategories,
-        totalCount,
-        loading,
-        search,
-        eventFilter,
-        statusFilter,
-        parentFilter,
-        currentPage,
-        setSearch,
-        setDebouncedSearch,
-        setEventFilter,
-        setStatusFilter,
-        setParentFilter,
-        setCurrentPage,
-        fetchCategories,
-        fetchAllCategories,
-        updateCategory,
-        deleteCategory: storeDeleteCategory,
-    } = useCategoriesStore();
+    // Use Zustand selectors to prevent unnecessary re-renders
+    const categories = useCategoriesStore((state) => state.categories);
+    const allCategories = useCategoriesStore((state) => state.allCategories);
+    const totalCount = useCategoriesStore((state) => state.totalCount);
+    const loading = useCategoriesStore((state) => state.loading);
+    const search = useCategoriesStore((state) => state.search);
+    const eventFilter = useCategoriesStore((state) => state.eventFilter);
+    const statusFilter = useCategoriesStore((state) => state.statusFilter);
+    const parentFilter = useCategoriesStore((state) => state.parentFilter);
+    const currentPage = useCategoriesStore((state) => state.currentPage);
+    const setSearch = useCategoriesStore((state) => state.setSearch);
+    const setDebouncedSearch = useCategoriesStore((state) => state.setDebouncedSearch);
+    const setEventFilter = useCategoriesStore((state) => state.setEventFilter);
+    const setStatusFilter = useCategoriesStore((state) => state.setStatusFilter);
+    const setParentFilter = useCategoriesStore((state) => state.setParentFilter);
+    const setCurrentPage = useCategoriesStore((state) => state.setCurrentPage);
+    const fetchCategories = useCategoriesStore((state) => state.fetchCategories);
+    const fetchAllCategories = useCategoriesStore((state) => state.fetchAllCategories);
+    const getCategory = useCategoriesStore((state) => state.getCategory);
+    const updateCategory = useCategoriesStore((state) => state.updateCategory);
+    const storeDeleteCategory = useCategoriesStore((state) => state.deleteCategory);
 
     const [actionLoading, setActionLoading] = React.useState<string | null>(null);
 
@@ -146,11 +144,13 @@ export default function CategoriesPage() {
         return () => clearTimeout(timer);
     }, [search, setDebouncedSearch]);
 
-    // Initial fetch
+    // OPTIMIZED: Only fetch paginated categories on mount
+    // fetchAllCategories will be called lazily when needed (parent filter)
     React.useEffect(() => {
         fetchCategories();
-        fetchAllCategories();
-    }, [fetchCategories, fetchAllCategories]);
+        // Only fetch all categories if we need them for parent filter
+        // This will be called on-demand when parent filter is used
+    }, [fetchCategories]);
 
     const getParentName = (parentId: string | null) => {
         if (!parentId) return null;
@@ -204,8 +204,130 @@ export default function CategoriesPage() {
 
     const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
+    // OPTIMIZED: Lazy load all categories only when parent filter is needed
+    const [allCategoriesLoaded, setAllCategoriesLoaded] = React.useState(false);
+    
     // Get root categories for the parent filter dropdown
     const rootCategories = allCategories.filter((c) => !c.parent_id);
+    
+    React.useEffect(() => {
+        // Only fetch all categories when parent filter dropdown is opened or used
+        if (!allCategoriesLoaded && (parentFilter || (rootCategories.length === 0 && allCategories.length === 0))) {
+            fetchAllCategories().then(() => setAllCategoriesLoaded(true));
+        }
+    }, [parentFilter, allCategoriesLoaded, fetchAllCategories, rootCategories.length, allCategories.length]);
+
+    // Build category tree structure (categories with their subcategories)
+    // This respects filters and search: shows filtered categories with their subcategories
+    const buildCategoryTree = () => {
+        const searchLower = search.trim().toLowerCase();
+        const hasSearch = searchLower.length > 0;
+        
+        // When searching, filter allCategories client-side to get all matches (not just paginated)
+        // Otherwise use the paginated categories from the store
+        const categoriesToUse = hasSearch 
+            ? allCategories.filter((cat) => {
+                // Apply same filters as store
+                if (eventFilter && cat.event_type !== eventFilter) return false;
+                if (statusFilter !== "" && cat.is_active !== (statusFilter === "true")) return false;
+                if (parentFilter === "root" && cat.parent_id !== null) return false;
+                if (parentFilter && parentFilter !== "root" && cat.parent_id !== parentFilter) return false;
+                // Apply search
+                return cat.name.toLowerCase().includes(searchLower) ||
+                       cat.slug.toLowerCase().includes(searchLower) ||
+                       (cat.description && cat.description.toLowerCase().includes(searchLower));
+            })
+            : categories;
+        
+        // If filtering by a specific parent, show only that parent's subcategories
+        if (parentFilter && parentFilter !== "root") {
+            const parent = allCategories.find((c) => c.id === parentFilter);
+            if (!parent) return [];
+            
+            // Get subcategories that match the search/filters
+            const matchingSubcategories = categoriesToUse.filter((c) => c.parent_id === parentFilter);
+            return [{
+                ...parent,
+                subcategories: matchingSubcategories,
+            }];
+        }
+        
+        // If filtering for root categories only, show only root categories
+        if (parentFilter === "root") {
+            const rootCats = categoriesToUse.filter((c) => !c.parent_id);
+            return rootCats.map((root) => ({
+                ...root,
+                subcategories: [],
+            }));
+        }
+        
+        // Default: show filtered root categories with their subcategories
+        // Get root categories from filtered results
+        const rootCats = categoriesToUse.filter((c) => !c.parent_id);
+        const subcategoriesMap = new Map<string, Category[]>();
+        
+        // Get all subcategories that match the search/filters
+        const matchingSubcategories = categoriesToUse.filter((c) => c.parent_id !== null);
+        
+        // Group matching subcategories by parent
+        matchingSubcategories.forEach((cat) => {
+            if (cat.parent_id) {
+                if (!subcategoriesMap.has(cat.parent_id)) {
+                    subcategoriesMap.set(cat.parent_id, []);
+                }
+                subcategoriesMap.get(cat.parent_id)!.push(cat);
+            }
+        });
+        
+        // If searching, also include subcategories of matching root categories
+        // (so when a parent matches, show all its children)
+        if (hasSearch) {
+            rootCats.forEach((root) => {
+                if (!subcategoriesMap.has(root.id)) {
+                    // Get all subcategories of this root category
+                    const children = allCategories.filter((c) => c.parent_id === root.id);
+                    // Filter children that match the search
+                    const matchingChildren = children.filter((c) => 
+                        c.name.toLowerCase().includes(searchLower) ||
+                        c.slug.toLowerCase().includes(searchLower) ||
+                        (c.description && c.description.toLowerCase().includes(searchLower))
+                    );
+                    if (matchingChildren.length > 0) {
+                        subcategoriesMap.set(root.id, matchingChildren);
+                    }
+                }
+            });
+        } else {
+            // No search: show all subcategories of root categories
+            rootCats.forEach((root) => {
+                if (!subcategoriesMap.has(root.id)) {
+                    const children = allCategories.filter((c) => c.parent_id === root.id);
+                    subcategoriesMap.set(root.id, children);
+                }
+            });
+        }
+        
+        return rootCats.map((root) => ({
+            ...root,
+            subcategories: subcategoriesMap.get(root.id) || [],
+        }));
+    };
+
+    // OPTIMIZED: Memoize tree building - only rebuild when necessary
+    const categoryTree = React.useMemo(() => {
+        // If allCategories is empty and we're not searching, use paginated categories
+        if (allCategories.length === 0 && !search.trim()) {
+            return categories.map(cat => ({ ...cat, subcategories: [] }));
+        }
+        return buildCategoryTree();
+    }, [
+        categories,
+        allCategories,
+        search,
+        parentFilter,
+        eventFilter,
+        statusFilter,
+    ]);
 
     return (
         <div>
@@ -223,7 +345,23 @@ export default function CategoriesPage() {
                 open={detailOpen}
                 category={selectedCategory}
                 parentName={selectedCategory ? getParentName(selectedCategory.parent_id) : null}
-                onClose={() => setDetailOpen(false)}
+                onClose={() => {
+                    setDetailOpen(false);
+                    setSelectedCategory(null);
+                }}
+                onDelete={(categoryId) => {
+                    // Remove from local state
+                    setSelectedCategory(null);
+                    setDetailOpen(false);
+                }}
+                onRefresh={() => {
+                    fetchCategories();
+                    fetchAllCategories();
+                }}
+                onCategorySelect={async (category) => {
+                    const fullCategory = await getCategory(category.id);
+                    setSelectedCategory(fullCategory ?? category);
+                }}
             />
 
             {/* Header */}
@@ -239,7 +377,7 @@ export default function CategoriesPage() {
                 <Link
                     href="/dashboard/categories/new"
                     className="px-4 py-2.5 rounded-lg font-medium text-white inline-flex items-center justify-center gap-2"
-                    style={{ background: "var(--admin-primary)" }}
+                    style={{ background: "var(--admin-secondary)" }}
                 >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -310,8 +448,8 @@ export default function CategoriesPage() {
                         background: "var(--admin-bg-card)",
                     }}
                 >
-                    <option value="">All Levels</option>
-                    <option value="root">Root Categories</option>
+                    <option value="">All Categories</option>
+                    <option value="root">Categories Only</option>
                     {rootCategories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
                             ↳ {cat.name}
@@ -350,7 +488,7 @@ export default function CategoriesPage() {
                             className="w-8 h-8 border-4 rounded-full animate-spin"
                             style={{
                                 borderColor: "var(--admin-border)",
-                                borderTopColor: "var(--admin-primary)",
+                                borderTopColor: "var(--admin-secondary)",
                             }}
                         />
                     </div>
@@ -371,7 +509,7 @@ export default function CategoriesPage() {
                                             className="text-left px-4 py-3 text-xs font-semibold uppercase"
                                             style={{ color: "var(--admin-text-muted)" }}
                                         >
-                                            Parent
+                                            Type
                                         </th>
                                         <th
                                             className="text-left px-4 py-3 text-xs font-semibold uppercase"
@@ -395,29 +533,310 @@ export default function CategoriesPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {categories.map((category) => (
-                                        <tr
-                                            key={category.id}
-                                            style={{ borderTop: "1px solid var(--admin-border)" }}
-                                            className="hover:bg-gray-50/50 cursor-pointer transition-colors"
+                                    {categoryTree.map((category) => (
+                                        <React.Fragment key={category.id}>
+                                            {/* Main Category Row */}
+                                            <tr
+                                                style={{
+                                                    borderTop: "1px solid var(--admin-border)",
+                                                    background: "rgba(0, 0, 0, 0.02)",
+                                                }}
+                                                className="hover:bg-gray-50/50 cursor-pointer transition-colors"
+                                                onClick={(e) => {
+                                                    if (
+                                                        (e.target as HTMLElement).closest("button") ||
+                                                        (e.target as HTMLElement).closest("a")
+                                                    ) {
+                                                        return;
+                                                    }
+                                                    setSelectedCategory(category);
+                                                    setDetailOpen(true);
+                                                }}
+                                            >
+                                                <td className="px-4 py-4">
+                                                    <div className="flex items-center gap-3">
+                                                        {category.image_url ? (
+                                                            <Image
+                                                                src={category.image_url}
+                                                                alt={category.name}
+                                                                width={40}
+                                                                height={40}
+                                                                className="rounded-lg object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div
+                                                                className="w-10 h-10 rounded-lg flex items-center justify-center"
+                                                                style={{ background: "var(--admin-bg)" }}
+                                                            >
+                                                                <svg
+                                                                    className="w-5 h-5"
+                                                                    fill="none"
+                                                                    viewBox="0 0 24 24"
+                                                                    stroke="var(--admin-text-muted)"
+                                                                >
+                                                                    <path
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        strokeWidth={1.5}
+                                                                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                                                    />
+                                                                </svg>
+                                                            </div>
+                                                        )}
+                                                        <div>
+                                                            <p className="font-semibold" style={{ color: "var(--admin-text)" }}>
+                                                                {category.name}
+                                                            </p>
+                                                            <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                                                                {category.slug} {category.subcategories.length > 0 && `(${category.subcategories.length} subcategories)`}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                                    <span className="font-medium">Category</span>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <EventBadge eventType={category.event_type} />
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <StatusBadge isActive={category.is_active} />
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <Link href={`/dashboard/categories/${category.id}`}>
+                                                            <ActionButton variant="ghost">Edit</ActionButton>
+                                                        </Link>
+                                                        <ActionButton
+                                                            variant={category.is_active ? "warning" : "success"}
+                                                            onClick={() =>
+                                                                toggleStatus(category.id, category.is_active, category.name)
+                                                            }
+                                                            disabled={actionLoading === category.id}
+                                                        >
+                                                            {category.is_active ? "Deactivate" : "Activate"}
+                                                        </ActionButton>
+                                                        <ActionButton
+                                                            variant="danger"
+                                                            onClick={() => deleteCategory(category.id, category.name)}
+                                                            disabled={actionLoading === category.id}
+                                                        >
+                                                            Delete
+                                                        </ActionButton>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            
+                                            {/* Subcategories Rows */}
+                                            {category.subcategories.map((subcategory) => (
+                                                <tr
+                                                    key={subcategory.id}
+                                                    style={{ borderTop: "1px solid var(--admin-border)" }}
+                                                    className="hover:bg-gray-50/50 cursor-pointer transition-colors"
+                                                    onClick={(e) => {
+                                                        if (
+                                                            (e.target as HTMLElement).closest("button") ||
+                                                            (e.target as HTMLElement).closest("a")
+                                                        ) {
+                                                            return;
+                                                        }
+                                                        setSelectedCategory(subcategory);
+                                                        setDetailOpen(true);
+                                                    }}
+                                                >
+                                                    <td className="px-4 py-3 pl-12">
+                                                        <div className="flex items-center gap-3">
+                                                            {subcategory.image_url ? (
+                                                                <Image
+                                                                    src={subcategory.image_url}
+                                                                    alt={subcategory.name}
+                                                                    width={32}
+                                                                    height={32}
+                                                                    className="rounded-lg object-cover"
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    className="w-8 h-8 rounded-lg flex items-center justify-center"
+                                                                    style={{ background: "var(--admin-bg)" }}
+                                                                >
+                                                                    <svg
+                                                                        className="w-4 h-4"
+                                                                        fill="none"
+                                                                        viewBox="0 0 24 24"
+                                                                        stroke="var(--admin-text-muted)"
+                                                                    >
+                                                                        <path
+                                                                            strokeLinecap="round"
+                                                                            strokeLinejoin="round"
+                                                                            strokeWidth={1.5}
+                                                                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                                                        />
+                                                                    </svg>
+                                                                </div>
+                                                            )}
+                                                            <div>
+                                                                <p className="font-medium text-sm" style={{ color: "var(--admin-text)" }}>
+                                                                    ↳ {subcategory.name}
+                                                                </p>
+                                                                <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                                                                    {subcategory.slug}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-sm" style={{ color: "var(--admin-text-muted)" }}>
+                                                        <span className="text-xs">Subcategory</span>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <EventBadge eventType={subcategory.event_type} />
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <StatusBadge isActive={subcategory.is_active} />
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <Link href={`/dashboard/categories/${subcategory.id}`}>
+                                                                <ActionButton variant="ghost">Edit</ActionButton>
+                                                            </Link>
+                                                            <ActionButton
+                                                                variant={subcategory.is_active ? "warning" : "success"}
+                                                                onClick={() =>
+                                                                    toggleStatus(subcategory.id, subcategory.is_active, subcategory.name)
+                                                                }
+                                                                disabled={actionLoading === subcategory.id}
+                                                            >
+                                                                {subcategory.is_active ? "Deactivate" : "Activate"}
+                                                            </ActionButton>
+                                                            <ActionButton
+                                                                variant="danger"
+                                                                onClick={() => deleteCategory(subcategory.id, subcategory.name)}
+                                                                disabled={actionLoading === subcategory.id}
+                                                            >
+                                                                Delete
+                                                            </ActionButton>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </React.Fragment>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Mobile Card View */}
+                        <div className="md:hidden divide-y" style={{ borderColor: "var(--admin-border)" }}>
+                            {categoryTree.map((category) => (
+                                <React.Fragment key={category.id}>
+                                    {/* Main Category Card */}
+                                    <div
+                                        className="p-4 cursor-pointer hover:bg-gray-50/50 transition-colors"
+                                        style={{ background: "rgba(0, 0, 0, 0.02)" }}
+                                        onClick={(e) => {
+                                            if (
+                                                (e.target as HTMLElement).closest("button") ||
+                                                (e.target as HTMLElement).closest("a")
+                                            ) {
+                                                return;
+                                            }
+                                            setSelectedCategory(category);
+                                            setDetailOpen(true);
+                                        }}
+                                    >
+                                        <div className="flex items-start justify-between mb-3">
+                                            <div className="flex items-center gap-3">
+                                                {category.image_url ? (
+                                                    <Image
+                                                        src={category.image_url}
+                                                        alt={category.name}
+                                                        width={48}
+                                                        height={48}
+                                                        className="rounded-lg object-cover"
+                                                    />
+                                                ) : (
+                                                    <div
+                                                        className="w-12 h-12 rounded-lg flex items-center justify-center"
+                                                        style={{ background: "var(--admin-bg)" }}
+                                                    >
+                                                        <svg
+                                                            className="w-6 h-6"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="var(--admin-text-muted)"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={1.5}
+                                                                d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                                            />
+                                                        </svg>
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <p className="font-semibold" style={{ color: "var(--admin-text)" }}>
+                                                        {category.name}
+                                                    </p>
+                                                    <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
+                                                        Category {category.subcategories.length > 0 && `(${category.subcategories.length} subcategories)`}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <StatusBadge isActive={category.is_active} />
+                                        </div>
+                                        <div
+                                            className="flex items-center gap-3 mb-3"
+                                            style={{ color: "var(--admin-text-muted)" }}
+                                        >
+                                            <EventBadge eventType={category.event_type} />
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Link href={`/dashboard/categories/${category.id}`} className="flex-1">
+                                                <ActionButton variant="ghost" className="w-full">
+                                                    Edit
+                                                </ActionButton>
+                                            </Link>
+                                            <ActionButton
+                                                variant={category.is_active ? "warning" : "success"}
+                                                onClick={() => toggleStatus(category.id, category.is_active, category.name)}
+                                                disabled={actionLoading === category.id}
+                                                className="flex-1"
+                                            >
+                                                {category.is_active ? "Deactivate" : "Activate"}
+                                            </ActionButton>
+                                            <ActionButton
+                                                variant="danger"
+                                                onClick={() => deleteCategory(category.id, category.name)}
+                                                disabled={actionLoading === category.id}
+                                                className="flex-1"
+                                            >
+                                                Delete
+                                            </ActionButton>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Subcategories Cards */}
+                                    {category.subcategories.map((subcategory) => (
+                                        <div
+                                            key={subcategory.id}
+                                            className="p-4 pl-8 cursor-pointer hover:bg-gray-50/50 transition-colors"
                                             onClick={(e) => {
-                                                // Prevent opening if clicking on actions or buttons
                                                 if (
                                                     (e.target as HTMLElement).closest("button") ||
                                                     (e.target as HTMLElement).closest("a")
                                                 ) {
                                                     return;
                                                 }
-                                                setSelectedCategory(category);
+                                                setSelectedCategory(subcategory);
                                                 setDetailOpen(true);
                                             }}
                                         >
-                                            <td className="px-4 py-4">
+                                            <div className="flex items-start justify-between mb-3">
                                                 <div className="flex items-center gap-3">
-                                                    {category.image_url ? (
+                                                    {subcategory.image_url ? (
                                                         <Image
-                                                            src={category.image_url}
-                                                            alt={category.name}
+                                                            src={subcategory.image_url}
+                                                            alt={subcategory.name}
                                                             width={40}
                                                             height={40}
                                                             className="rounded-lg object-cover"
@@ -443,142 +862,48 @@ export default function CategoriesPage() {
                                                         </div>
                                                     )}
                                                     <div>
-                                                        <p className="font-medium" style={{ color: "var(--admin-text)" }}>
-                                                            {category.name}
+                                                        <p className="font-medium text-sm" style={{ color: "var(--admin-text)" }}>
+                                                            ↳ {subcategory.name}
                                                         </p>
                                                         <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                                            {category.slug}
+                                                            Subcategory
                                                         </p>
                                                     </div>
                                                 </div>
-                                            </td>
-                                            <td className="px-4 py-4 text-sm" style={{ color: "var(--admin-text-muted)" }}>
-                                                {getParentName(category.parent_id) || <span className="italic">Root</span>}
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <EventBadge eventType={category.event_type} />
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <StatusBadge isActive={category.is_active} />
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <Link href={`/dashboard/categories/${category.id}`}>
-                                                        <ActionButton variant="ghost">Edit</ActionButton>
-                                                    </Link>
-                                                    <ActionButton
-                                                        variant={category.is_active ? "warning" : "success"}
-                                                        onClick={() =>
-                                                            toggleStatus(category.id, category.is_active, category.name)
-                                                        }
-                                                        disabled={actionLoading === category.id}
-                                                    >
-                                                        {category.is_active ? "Deactivate" : "Activate"}
+                                                <StatusBadge isActive={subcategory.is_active} />
+                                            </div>
+                                            <div
+                                                className="flex items-center gap-3 mb-3"
+                                                style={{ color: "var(--admin-text-muted)" }}
+                                            >
+                                                <EventBadge eventType={subcategory.event_type} />
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Link href={`/dashboard/categories/${subcategory.id}`} className="flex-1">
+                                                    <ActionButton variant="ghost" className="w-full">
+                                                        Edit
                                                     </ActionButton>
-                                                    <ActionButton
-                                                        variant="danger"
-                                                        onClick={() => deleteCategory(category.id, category.name)}
-                                                        disabled={actionLoading === category.id}
-                                                    >
-                                                        Delete
-                                                    </ActionButton>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* Mobile Card View */}
-                        <div className="md:hidden divide-y" style={{ borderColor: "var(--admin-border)" }}>
-                            {categories.map((category) => (
-                                <div
-                                    key={category.id}
-                                    className="p-4 cursor-pointer hover:bg-gray-50/50 transition-colors"
-                                    onClick={(e) => {
-                                        // Prevent opening if clicking on actions or buttons
-                                        if (
-                                            (e.target as HTMLElement).closest("button") ||
-                                            (e.target as HTMLElement).closest("a")
-                                        ) {
-                                            return;
-                                        }
-                                        setSelectedCategory(category);
-                                        setDetailOpen(true);
-                                    }}
-                                >
-                                    <div className="flex items-start justify-between mb-3">
-                                        <div className="flex items-center gap-3">
-                                            {category.image_url ? (
-                                                <Image
-                                                    src={category.image_url}
-                                                    alt={category.name}
-                                                    width={48}
-                                                    height={48}
-                                                    className="rounded-lg object-cover"
-                                                />
-                                            ) : (
-                                                <div
-                                                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                                                    style={{ background: "var(--admin-bg)" }}
+                                                </Link>
+                                                <ActionButton
+                                                    variant={subcategory.is_active ? "warning" : "success"}
+                                                    onClick={() => toggleStatus(subcategory.id, subcategory.is_active, subcategory.name)}
+                                                    disabled={actionLoading === subcategory.id}
+                                                    className="flex-1"
                                                 >
-                                                    <svg
-                                                        className="w-6 h-6"
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                        stroke="var(--admin-text-muted)"
-                                                    >
-                                                        <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={1.5}
-                                                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                                                        />
-                                                    </svg>
-                                                </div>
-                                            )}
-                                            <div>
-                                                <p className="font-medium" style={{ color: "var(--admin-text)" }}>
-                                                    {category.name}
-                                                </p>
-                                                <p className="text-xs" style={{ color: "var(--admin-text-muted)" }}>
-                                                    {getParentName(category.parent_id) || "Root Category"}
-                                                </p>
+                                                    {subcategory.is_active ? "Deactivate" : "Activate"}
+                                                </ActionButton>
+                                                <ActionButton
+                                                    variant="danger"
+                                                    onClick={() => deleteCategory(subcategory.id, subcategory.name)}
+                                                    disabled={actionLoading === subcategory.id}
+                                                    className="flex-1"
+                                                >
+                                                    Delete
+                                                </ActionButton>
                                             </div>
                                         </div>
-                                        <StatusBadge isActive={category.is_active} />
-                                    </div>
-                                    <div
-                                        className="flex items-center gap-3 mb-3"
-                                        style={{ color: "var(--admin-text-muted)" }}
-                                    >
-                                        <EventBadge eventType={category.event_type} />
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Link href={`/dashboard/categories/${category.id}`} className="flex-1">
-                                            <ActionButton variant="ghost" className="w-full">
-                                                Edit
-                                            </ActionButton>
-                                        </Link>
-                                        <ActionButton
-                                            variant={category.is_active ? "warning" : "success"}
-                                            onClick={() => toggleStatus(category.id, category.is_active, category.name)}
-                                            disabled={actionLoading === category.id}
-                                            className="flex-1"
-                                        >
-                                            {category.is_active ? "Deactivate" : "Activate"}
-                                        </ActionButton>
-                                        <ActionButton
-                                            variant="danger"
-                                            onClick={() => deleteCategory(category.id, category.name)}
-                                            disabled={actionLoading === category.id}
-                                            className="flex-1"
-                                        >
-                                            Delete
-                                        </ActionButton>
-                                    </div>
-                                </div>
+                                    ))}
+                                </React.Fragment>
                             ))}
                         </div>
 
@@ -645,7 +970,7 @@ export default function CategoriesPage() {
                             <Link
                                 href="/dashboard/categories/new"
                                 className="px-4 py-2 rounded-lg text-white font-medium"
-                                style={{ background: "var(--admin-primary)" }}
+                                style={{ background: "var(--admin-secondary)" }}
                             >
                                 + Add Category
                             </Link>

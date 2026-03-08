@@ -1,0 +1,1 @@
+-keep class com.supportta.glanz_admin.plugins.app_links.** { *; }

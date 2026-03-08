@@ -3,29 +3,14 @@
  * Handles GET request for a single order
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, getOrderById } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
-import { getOrderById } from "@glanz/supabase-client";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
         const cookieStore = await cookies();
-        const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        cookieStore.set(name, value, options);
-                    });
-                },
-            },
-        });
+        const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
 
         const {
             data: { user: authUser },
@@ -48,10 +33,28 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }
 
-        // Get order items
+        // Get order items with product and variant data for proper image resolution
         const { data: orderItems } = await supabase
             .from("order_items")
-            .select("*")
+            .select(`
+                *,
+                product:products(
+                    id,
+                    name,
+                    slug,
+                    image_urls,
+                    primary_image_url,
+                    product_colors(
+                        color_name,
+                        product_color_images(image_url, sort_order)
+                    )
+                ),
+                variant:product_variants(
+                    id,
+                    color,
+                    image_url
+                )
+            `)
             .eq("order_id", orderId);
 
         // Get payments

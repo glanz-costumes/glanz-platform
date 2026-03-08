@@ -6,28 +6,40 @@
 "use client";
 
 import * as React from "react";
+import { Suspense } from "react";
 import { VendorSidebar, MobileHeader } from "@/components/vendor-sidebar";
 import { ProtectedRoute } from "@/components/protected-route";
+import { QueryProvider } from "@/lib/query-client";
+import DashboardLoading from "./loading";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
     return (
-        <ProtectedRoute>
+        <QueryProvider>
             <div className="min-h-screen" style={{ background: "var(--admin-bg)" }}>
                 {/* Mobile Header */}
                 <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
 
-                {/* Sidebar */}
+                {/* Sidebar - persistent across navigation */}
                 <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-                {/* Main Content */}
+                {/* Main Content with Suspense for better loading states */}
                 <main className="min-h-screen pt-14 lg:pt-0" style={{ marginLeft: "0" }}>
                     <div className="lg:ml-[var(--admin-sidebar-width)] min-h-screen">
-                        <div className="p-4 md:p-6">{children}</div>
+                        <div className="mx-auto w-full max-w-[1600px] px-4 py-4 md:px-6 md:py-6">
+                            <ProtectedRoute>
+                                <Suspense fallback={<DashboardLoading />}>
+                                    {children}
+                                </Suspense>
+                            </ProtectedRoute>
+                        </div>
                     </div>
                 </main>
             </div>
-        </ProtectedRoute>
+            {/* React Query DevTools - only in development */}
+            {process.env.NODE_ENV === "development" && <ReactQueryDevtools initialIsOpen={false} />}
+        </QueryProvider>
     );
 }

@@ -1,18 +1,9 @@
 import { create } from "zustand";
 import { createBrowserClient } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import type { Category } from "@/lib/categories";
 
-export interface Category {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    image_url: string | null;
-    parent_id: string | null;
-    event_type: string | null;
-    is_active: boolean;
-    created_at: string;
-}
+export type { Category };
 
 interface CategoriesState {
     // Data
@@ -98,42 +89,47 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     fetchAllCategories: async () => {
         try {
             const supabase = createBrowserClient();
-            const { data } = await supabase.from("categories").select("*").eq("is_deleted", false).order("name");
-            set({ allCategories: data || [] });
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (userError || !user || !session?.access_token) return;
+            const res = await fetch("/api/categories?all=true&limit=500", {
+                headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+            if (!res.ok) throw new Error("Failed to fetch");
+            const json = await res.json();
+            set({ allCategories: json.categories || [] });
         } catch (err) {
             console.error("Failed to load all categories:", err);
         }
     },
 
-    // API Actions
     fetchCategories: async () => {
         const { debouncedSearch, eventFilter, statusFilter, parentFilter, currentPage } = get();
         set({ loading: true });
 
         try {
             const supabase = createBrowserClient();
-            let query = supabase
-                .from("categories")
-                .select("*", { count: "exact" })
-                .eq("is_deleted", false)
-                .order("name", { ascending: true });
-
-            if (eventFilter) query = query.eq("event_type", eventFilter);
-            if (statusFilter !== "") query = query.eq("is_active", statusFilter === "true");
-            if (parentFilter === "root") {
-                query = query.is("parent_id", null);
-            } else if (parentFilter) {
-                query = query.eq("parent_id", parentFilter);
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (userError || !user || !session?.access_token) {
+                set({ loading: false });
+                return;
             }
-            if (debouncedSearch.trim()) {
-                query = query.or(`name.ilike.%${debouncedSearch.trim()}%,description.ilike.%${debouncedSearch.trim()}%`);
-            }
+            const params = new URLSearchParams();
+            params.set("page", String(currentPage));
+            params.set("limit", String(ITEMS_PER_PAGE));
+            if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+            if (eventFilter) params.set("event_type", eventFilter);
+            if (statusFilter !== "") params.set("is_active", statusFilter);
+            if (parentFilter === "root") params.set("parent_id", "null");
+            else if (parentFilter) params.set("parent_id", parentFilter);
 
-            const from = (currentPage - 1) * ITEMS_PER_PAGE;
-            query = query.range(from, from + ITEMS_PER_PAGE - 1);
-
-            const { data, count } = await query;
-            set({ categories: data || [], totalCount: count || 0 });
+            const res = await fetch(`/api/categories?${params.toString()}`, {
+                headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+            if (!res.ok) throw new Error("Failed to fetch categories");
+            const json = await res.json();
+            set({ categories: json.categories || [], totalCount: json.total ?? 0 });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Unknown error";
             toast.error("Failed to load categories", { description: message });
@@ -145,9 +141,15 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     getCategory: async (id: string) => {
         try {
             const supabase = createBrowserClient();
-            const { data, error } = await supabase.from("categories").select("*").eq("id", id).single();
-            if (error) throw error;
-            return data;
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (userError || !user || !session?.access_token) return null;
+            const res = await fetch(`/api/categories/${id}`, {
+                headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+            if (!res.ok) return null;
+            const json = await res.json();
+            return json.category ?? null;
         } catch (err) {
             console.error("Failed to fetch category:", err);
             return null;
@@ -157,10 +159,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     addCategory: async (categoryData: Partial<Category>) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch("/api/categories", {
                 method: "POST",
@@ -186,10 +189,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     updateCategory: async (id: string, updates: Partial<Category>) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "PATCH",
@@ -221,10 +225,11 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     deleteCategory: async (id: string) => {
         try {
             const supabase = createBrowserClient();
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
             const {
                 data: { session },
             } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error("Session expired");
+            if (userError || !user || !session?.access_token) throw new Error("Session expired");
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "DELETE",

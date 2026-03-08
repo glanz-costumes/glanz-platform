@@ -10,6 +10,8 @@ import { useAnalyticsStore } from "@/stores/use-analytics-store";
 import { RevenueChart } from "@/components/analytics/revenue-chart";
 import { StatusChart } from "@/components/analytics/status-chart";
 import { ProductPerformanceList } from "@/components/analytics/product-performance-list";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AnalyticsPeriod } from "@/stores/use-analytics-store";
 
 // Format currency
@@ -37,22 +39,29 @@ function StatsCard({
     value,
     growth,
     icon,
-    color,
+    tone = "primary",
 }: {
     title: string;
     value: string;
     growth?: number;
     icon: React.ReactNode;
-    color: string;
+    tone?: "primary" | "success" | "warning" | "info";
 }) {
     const isPositiveGrowth = growth !== undefined && growth >= 0;
+    const toneStyles = {
+        primary: { bg: "var(--admin-secondary-light)", text: "var(--admin-secondary)" },
+        success: { bg: "var(--admin-success-light)", text: "var(--admin-success-dark)" },
+        warning: { bg: "var(--admin-warning-light)", text: "var(--admin-warning-dark)" },
+        info: { bg: "rgba(59, 130, 246, 0.10)", text: "var(--admin-info)" },
+    };
+    const style = toneStyles[tone];
 
     return (
-        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+        <div className="rounded-xl border p-4 sm:p-5" style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
             <div className="flex items-start justify-between">
                 <div>
-                    <p className="text-xs sm:text-sm text-gray-500">{title}</p>
-                    <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-1">{value}</p>
+                    <p className="text-xs sm:text-sm" style={{ color: "var(--admin-text-muted)" }}>{title}</p>
+                    <p className="text-lg sm:text-2xl font-bold mt-1" style={{ color: "var(--admin-text)" }}>{value}</p>
                     {growth !== undefined && (
                         <div className="flex items-center gap-1 mt-1">
                             <span
@@ -79,15 +88,15 @@ function StatsCard({
                                 )}
                                 {Math.abs(growth).toFixed(1)}%
                             </span>
-                            <span className="text-xs text-gray-400">vs last period</span>
+                            <span className="text-xs" style={{ color: "var(--admin-text-muted)" }}>vs last period</span>
                         </div>
                     )}
                 </div>
                 <div
                     className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center"
-                    style={{ backgroundColor: `${color}15` }}
+                    style={{ background: style.bg, color: style.text }}
                 >
-                    <span style={{ color }}>{icon}</span>
+                    <span>{icon}</span>
                 </div>
             </div>
         </div>
@@ -107,9 +116,9 @@ function Card({
     action?: React.ReactNode;
 }) {
     return (
-        <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`}>
-            <div className="px-4 sm:px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900">{title}</h3>
+        <div className={`rounded-xl border overflow-hidden ${className}`} style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)" }}>
+            <div className="px-4 sm:px-5 py-3 border-b flex items-center justify-between" style={{ borderColor: "var(--admin-border)" }}>
+                <h3 className="font-semibold" style={{ color: "var(--admin-text)" }}>{title}</h3>
                 {action}
             </div>
             <div className="p-4 sm:p-5">{children}</div>
@@ -123,13 +132,13 @@ function AnalyticsSkeleton() {
         <div className="animate-pulse space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-28 bg-gray-200 rounded-xl" />
+                    <div key={i} className="h-28 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
                 ))}
             </div>
-            <div className="h-80 bg-gray-200 rounded-xl" />
+            <div className="h-80 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="h-80 bg-gray-200 rounded-xl" />
-                <div className="h-80 bg-gray-200 rounded-xl" />
+                <div className="h-80 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
+                <div className="h-80 rounded-xl" style={{ background: "var(--admin-border-light)" }} />
             </div>
         </div>
     );
@@ -144,8 +153,8 @@ export default function AnalyticsPage() {
     }, [fetchAnalytics]);
 
     // Handle period change
-    const handlePeriodChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        setPeriod(e.target.value as AnalyticsPeriod);
+    const handlePeriodChange = (value: AnalyticsPeriod) => {
+        setPeriod(value);
     };
 
     if (loading && !analytics) {
@@ -153,8 +162,8 @@ export default function AnalyticsPage() {
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Analytics</h1>
-                        <p className="text-gray-500 mt-1">Track your sales and performance</p>
+                        <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--admin-text)" }}>Analytics</h1>
+                        <p className="mt-1" style={{ color: "var(--admin-text-muted)" }}>Track your sales and performance</p>
                     </div>
                 </div>
                 <AnalyticsSkeleton />
@@ -167,52 +176,51 @@ export default function AnalyticsPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Analytics</h1>
-                    <p className="text-gray-500 mt-1">Track your sales and performance</p>
+            <Card title="Analytics Overview">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--admin-text)" }}>Analytics</h1>
+                        <p className="mt-1" style={{ color: "var(--admin-text-muted)" }}>Track your sales and performance</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <Select value={period} onValueChange={(value) => handlePeriodChange(value as AnalyticsPeriod)}>
+                            <SelectTrigger className="w-[170px]">
+                                <SelectValue placeholder="Select period" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {PERIOD_OPTIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button variant="outline" onClick={() => fetchAnalytics()} disabled={loading}>
+                            <svg
+                                className={`w-4 h-4 mr-1.5 ${loading ? "animate-spin" : ""}`}
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                />
+                            </svg>
+                            Refresh
+                        </Button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-3">
-                    <select
-                        value={period}
-                        onChange={handlePeriodChange}
-                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                    >
-                        {PERIOD_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
-                    <button
-                        onClick={() => fetchAnalytics()}
-                        disabled={loading}
-                        className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                        title="Refresh"
-                    >
-                        <svg
-                            className={`w-5 h-5 text-gray-600 ${loading ? "animate-spin" : ""}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                            />
-                        </svg>
-                    </button>
-                </div>
-            </div>
+            </Card>
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <StatsCard
                     title="Total Revenue"
                     value={formatCurrency(summary?.totalRevenue || 0)}
-                    color="#6366f1"
+                    tone="primary"
                     icon={
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
@@ -228,7 +236,7 @@ export default function AnalyticsPage() {
                     title="Period Revenue"
                     value={formatCurrency(summary?.revenueThisPeriod || 0)}
                     growth={summary?.revenueGrowth}
-                    color="#10b981"
+                    tone="success"
                     icon={
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
@@ -243,7 +251,7 @@ export default function AnalyticsPage() {
                 <StatsCard
                     title="Total Orders"
                     value={summary?.totalOrders?.toString() || "0"}
-                    color="#f59e0b"
+                    tone="warning"
                     icon={
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path
@@ -258,7 +266,7 @@ export default function AnalyticsPage() {
                 <StatsCard
                     title="Avg Order Value"
                     value={formatCurrency(summary?.averageOrderValue || 0)}
-                    color="#8b5cf6"
+                    tone="info"
                     icon={
                         <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path

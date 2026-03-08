@@ -35,6 +35,7 @@ export {
     getCategoryTree,
     getCategoriesByEventType,
     getTopCategories,
+    getSubcategories,
 } from "./queries/categories";
 
 // Query helpers - Products
@@ -50,7 +51,17 @@ export {
 } from "./queries/products";
 
 // Query helpers - Orders
-export { getOrders, getOrderById, getOrderItems, createOrder, updateOrderStatus, getVendorOrders } from "./queries/orders";
+export {
+    getOrders,
+    getOrderById,
+    getOrderItems,
+    createOrder,
+    updateOrderStatus,
+    getVendorOrders,
+    getUserOrderItems,
+    getOrderDetails,
+    getOrderCustomerEmail,
+} from "./queries/orders";
 
 // Query helpers - Vendors
 export { getVendors, getVendorById, getVendorBySlug, getVendorByUserId, getVendorProducts } from "./queries/vendors";
@@ -60,6 +71,9 @@ export { getUserProfile, updateUserProfile, getUserAddresses, getUserAddressById
 
 // Error handling
 export { handleSupabaseError, formatSupabaseError, isSupabaseError, isAuthError, getErrorDetails } from "./errors";
+
+// Storage utilities
+export { deleteFileFromUrl, deleteFilesFromUrls } from "./storage";
 
 // Types
 export * from "./types";

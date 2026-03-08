@@ -1,8 +1,9 @@
 {
-  "buildCommand": "cd ../.. && npm ci && npm run build:customer",
+  "buildCommand": "cd ../.. && npm ci --legacy-peer-deps && npm run build:customer",
   "outputDirectory": ".next",
   "installCommand": "cd ../.. && npm ci --legacy-peer-deps",
   "framework": "nextjs",
+
   "rewrites": [
     {
       "source": "/(.*)",

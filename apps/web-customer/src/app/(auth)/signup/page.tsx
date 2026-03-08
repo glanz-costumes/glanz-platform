@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createBrowserClient, signInWithOAuth } from "@glanz/supabase-client";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { ensureUserRecord, validatePassword, isValidEmail } from "@/lib/auth-utils";
 
 function SignupContent() {
@@ -24,6 +25,10 @@ function SignupContent() {
     // Loading state
     const [isLoading, setIsLoading] = React.useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
+
+    // Password visibility state
+    const [showPassword, setShowPassword] = React.useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
     // Signup handler
     const handleSignup = async (e: React.FormEvent) => {
@@ -101,10 +106,10 @@ function SignupContent() {
             }
 
             toast.success("Account created successfully! Please check your email to verify your account.");
-            
+
             // Small delay to ensure state is synced
-            await new Promise(resolve => setTimeout(resolve, 300));
-            
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
             router.push("/login");
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "An error occurred";
@@ -133,12 +138,24 @@ function SignupContent() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 py-12">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background py-12">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl">
                 {/* Header */}
                 <div className="text-center mb-8">
-                    <Link href="/" className="inline-block mb-4">
-                        <Image src="/logo.svg" alt="Glanz" width={60} height={60} />
+                    <Link href="/" className="flex flex-col items-center gap-2 mb-6 group">
+                        <div className="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0">
+                            <Image
+                                src="/logo.png"
+                                alt="Glanz"
+                                fill
+                                className="bg-transparent object-contain transition-transform group-hover:scale-110"
+                                sizes="(max-width: 640px) 48px, 64px"
+                                priority
+                            />
+                        </div>
+                        <span className="font-bold font-playfair-custom text-3xl sm:text-4xl tracking-tight text-secondary">
+                            GLANZ
+                        </span>
                     </Link>
                     <h1 className="text-2xl font-bold text-gray-900">Create Account</h1>
                     <p className="text-gray-500 mt-2">Join us and start shopping</p>
@@ -158,7 +175,7 @@ function SignupContent() {
                             onChange={(e) => setFullName(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your full name"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                         />
                     </div>
 
@@ -174,7 +191,7 @@ function SignupContent() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={isLoading}
                             placeholder="Enter your email"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) text-base sm:text-sm"
                         />
                     </div>
 
@@ -182,40 +199,58 @@ function SignupContent() {
                         <label htmlFor="password" className="block text-sm font-medium mb-1.5 text-gray-700">
                             Password
                         </label>
-                        <input
-                            id="password"
-                            type="password"
-                            required
-                            minLength={8}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Create a password (min 8 characters)"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                        />
+                        <div className="relative">
+                            <input
+                                id="password"
+                                type={showPassword ? "text" : "password"}
+                                required
+                                minLength={8}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                disabled={isLoading}
+                                placeholder="8+ chars, 1 upper, 1 lower, 1 number, 1 special"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11 text-base sm:text-sm"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div>
                         <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1.5 text-gray-700">
                             Confirm Password
                         </label>
-                        <input
-                            id="confirmPassword"
-                            type="password"
-                            required
-                            minLength={8}
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={isLoading}
-                            placeholder="Confirm your password"
-                            className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)]"
-                        />
+                        <div className="relative">
+                            <input
+                                id="confirmPassword"
+                                type={showConfirmPassword ? "text" : "password"}
+                                required
+                                minLength={8}
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                disabled={isLoading}
+                                placeholder="Confirm your password"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none transition-all focus:ring-2 focus:ring-(--primary)/20 focus:border-(--primary) pr-11 text-base sm:text-sm"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+                            >
+                                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={isLoading || isGoogleLoading}
-                        className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-[var(--primary)] hover:bg-[var(--primary)]/90 mt-2"
+                        className="w-full py-3 cursor-pointer rounded-xl font-semibold text-white disabled:opacity-60 transition-all bg-(--primary) hover:bg-(--primary)/90 mt-2"
                     >
                         {isLoading ? "Creating account..." : "Create Account"}
                     </button>
@@ -263,7 +298,7 @@ function SignupContent() {
                 {/* Login link */}
                 <p className="mt-6 text-center text-sm text-gray-500">
                     Already have an account?{" "}
-                    <Link href="/login" className="font-semibold text-[var(--primary)] hover:underline">
+                    <Link href="/login" className="font-semibold text-(--primary) hover:underline">
                         Sign in
                     </Link>
                 </p>
@@ -275,18 +310,18 @@ function SignupContent() {
 // Loading fallback
 function SignupSkeleton() {
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50">
-            <div className="w-full max-w-md p-8 rounded-2xl bg-white shadow-xl animate-pulse">
+        <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+            <div className="w-full max-w-md p-8 rounded-2xl bg-background shadow-xl animate-pulse">
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-200 mb-4" />
-                    <div className="h-6 bg-gray-200 rounded w-32 mx-auto mb-2" />
-                    <div className="h-4 bg-gray-200 rounded w-48 mx-auto" />
+                    <div className="h-6 bg-background rounded w-32 mx-auto mb-2" />
+                    <div className="h-4 bg-background rounded w-48 mx-auto" />
                 </div>
                 <div className="space-y-4">
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
-                    <div className="h-12 bg-gray-200 rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
+                    <div className="h-12 bg-background rounded-xl" />
                 </div>
             </div>
         </div>

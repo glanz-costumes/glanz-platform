@@ -51,7 +51,7 @@ async function updateProductStock(supabase: ReturnType<typeof createAdminClient>
         .eq("product_id", productId)
         .eq("is_deleted", false);
 
-    const totalStock = variants?.reduce((sum, v) => sum + (v.stock_quantity || 0), 0) || 0;
+    const totalStock = variants?.reduce((sum, variant) => sum + (variant.stock_quantity || 0), 0) || 0;
 
     await supabase.from("products").update({ total_stock: totalStock }).eq("id", productId);
 }
@@ -171,10 +171,7 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             return NextResponse.json({ error: "Failed to update variant" }, { status: 500 });
         }
 
-        // Update product total stock if stock changed
-        if (stock_quantity !== undefined) {
-            await updateProductStock(supabase, productId);
-        }
+        await updateProductStock(supabase, productId);
 
         return NextResponse.json({
             success: true,
@@ -234,7 +231,6 @@ export async function DELETE(request: NextRequest, context: RouteParams) {
             return NextResponse.json({ error: "Failed to delete variant" }, { status: 500 });
         }
 
-        // Update product total stock
         await updateProductStock(supabase, productId);
 
         return NextResponse.json({ success: true });

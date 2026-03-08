@@ -9,6 +9,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/protected-route";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { secureStorage } from "@/lib/secure-storage";
 
 function SettingsContent() {
     const router = useRouter();
@@ -20,18 +21,30 @@ function SettingsContent() {
     const [success, setSuccess] = React.useState(false);
 
     React.useEffect(() => {
-        // Load settings from localStorage or API
-        const savedSettings = localStorage.getItem("user_settings");
-        if (savedSettings) {
+        const fetchSettings = async () => {
             try {
-                const settings = JSON.parse(savedSettings);
-                setEmailNotifications(settings.emailNotifications ?? true);
-                setSmsNotifications(settings.smsNotifications ?? false);
-                setPromotionalEmails(settings.promotionalEmails ?? true);
+                const response = await fetch("/api/account/settings");
+                if (response.ok) {
+                    const settings = await response.json();
+                    setEmailNotifications(settings.email_notifications ?? true);
+                    setSmsNotifications(settings.sms_notifications ?? false);
+                    setPromotionalEmails(settings.promotional_emails ?? true);
+                } else {
+                    // Fallback to localStorage if API fails (optional)
+                    const savedSettings = secureStorage.getItem("user_settings");
+                    if (savedSettings) {
+                        const settings = JSON.parse(savedSettings);
+                        setEmailNotifications(settings.emailNotifications ?? true);
+                        setSmsNotifications(settings.smsNotifications ?? false);
+                        setPromotionalEmails(settings.promotionalEmails ?? true);
+                    }
+                }
             } catch (e) {
                 console.error("Error loading settings:", e);
             }
-        }
+        };
+
+        fetchSettings();
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -42,17 +55,31 @@ function SettingsContent() {
         try {
             setIsSaving(true);
 
-            // Save to localStorage (can be moved to API later)
             const settings = {
+                email_notifications: emailNotifications,
+                sms_notifications: smsNotifications,
+                promotional_emails: promotionalEmails,
+            };
+
+            const response = await fetch("/api/account/settings", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(settings),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Failed to save settings");
+            }
+
+            // Also keep localStorage updated for offline/redundancy (optional)
+            secureStorage.setItem("user_settings", JSON.stringify({
                 emailNotifications,
                 smsNotifications,
                 promotionalEmails,
-            };
-            localStorage.setItem("user_settings", JSON.stringify(settings));
-
-            // TODO: Save to database via API
-            // const supabase = createBrowserClient();
-            // await supabase.from('user_settings').upsert({ ... });
+            }));
 
             setSuccess(true);
             setTimeout(() => setSuccess(false), 3000);
@@ -74,14 +101,14 @@ function SettingsContent() {
                     >
                         ← Back
                     </button>
-                    <h1 className="text-3xl font-bold text-[var(--foreground)]">Settings</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-[var(--foreground)]">
+                        Settings
+                    </h1>
                     <p className="text-gray-600 mt-2">Manage your account preferences</p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                        {error}
-                    </div>
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
                 )}
 
                 {success && (
@@ -90,7 +117,10 @@ function SettingsContent() {
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6">
+                <form
+                    onSubmit={handleSubmit}
+                    className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-6"
+                >
                     {/* Notification Preferences */}
                     <div>
                         <h2 className="text-lg font-semibold text-[var(--foreground)] mb-4">Notification Preferences</h2>
@@ -179,4 +209,3 @@ export default function SettingsPage() {
         </ProtectedRoute>
     );
 }
-

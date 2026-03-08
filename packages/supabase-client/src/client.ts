@@ -5,13 +5,12 @@
  * for Next.js App Router compatibility.
  */
 
+import { createBrowserClient as createSSRBrowserClient, createServerClient as createSSRServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createBrowserClient as createSSRBrowserClient } from "@supabase/ssr";
-import { createServerClient as createSSRServerClient } from "@supabase/ssr";
 // Database type - will be generated from Supabase schema
 // For now, using a generic type that matches our table structure
-type Database = Record<string, any>;
-import type { SupabaseClient } from "@supabase/supabase-js";
+type Database = any; // This is actually the intended use for a generic client that hasn't generated types yet
 // Type for Next.js cookies (compatible with both versions)
 type NextCookies = {
     getAll(): Array<{ name: string; value: string }>;
@@ -34,9 +33,7 @@ type NextCookies = {
 function getSupabaseUrl(): string {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!url) {
-        throw new Error(
-            "Missing NEXT_PUBLIC_SUPABASE_URL environment variable. " + "Please set it in your .env.local file."
-        );
+        throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL environment variable");
     }
     return url;
 }
@@ -45,11 +42,9 @@ function getSupabaseUrl(): string {
  * Get Supabase anon key from environment variables
  */
 function getSupabaseAnonKey(): string {
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
     if (!key) {
-        throw new Error(
-            "Missing NEXT_PUBLIC_SUPABASE_ANON_KEY environment variable. " + "Please set it in your .env.local file."
-        );
+        throw new Error("Missing NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY) environment variable");
     }
     return key;
 }
@@ -72,9 +67,12 @@ export function createBrowserClient(): SupabaseClient<Database> {
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+
     // Use @supabase/ssr with cookie options for PKCE flow
     return createSSRBrowserClient<Database>(url, key, {
         cookieOptions: {
+            name: cookieName,
             // Ensure cookies work across the domain
             path: "/",
             // Use secure cookies in production only (allows localhost in dev)
@@ -95,21 +93,27 @@ export function createBrowserClient(): SupabaseClient<Database> {
  * Uses cookies from the request to maintain session state.
  *
  * @param cookies - Next.js ReadonlyRequestCookies instance
+ * @param authHeader - Optional Authorization header (e.g., from mobile app)
  * @returns Typed Supabase client
  *
  * @example
  * ```ts
- * import { cookies } from 'next/headers'
+ * import { cookies, headers } from 'next/headers'
  * import { createServerClient } from '@glanz/supabase-client'
  *
- * const supabase = createServerClient(cookies())
+ * const supabase = createServerClient(cookies(), headers().get('authorization'))
  * ```
  */
-export function createServerClient(cookies: NextCookies): SupabaseClient<Database> {
+export function createServerClient(cookies: NextCookies, authHeader?: string | null): SupabaseClient<Database> {
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
-    return createSSRServerClient(url, key, {
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+
+    return createSSRServerClient<Database>(url, key, {
+        global: {
+            headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
         cookies: {
             getAll() {
                 return cookies.getAll();
@@ -117,7 +121,7 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
             setAll(cookiesToSet) {
                 try {
                     cookiesToSet.forEach(({ name, value, options }) => {
-                        cookies.set(name, value, options as Parameters<typeof cookies.set>[2]);
+                        cookies.set(name, value, options as any);
                     });
                 } catch {
                     // setAll may be called from Server Component which can't set cookies
@@ -125,6 +129,9 @@ export function createServerClient(cookies: NextCookies): SupabaseClient<Databas
                 }
             },
         },
+        cookieOptions: {
+            name: cookieName,
+        }
     }) as SupabaseClient<Database>;
 }
 
@@ -154,12 +161,26 @@ export function createClient(): SupabaseClient<Database> {
 function getSupabaseServiceRoleKey(): string {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!key) {
-        throw new Error(
+        const errorMessage =
             "Missing SUPABASE_SERVICE_ROLE_KEY environment variable. " +
-                "This key is required for admin operations. " +
-                "Please set it in your .env.local file."
-        );
+            "This key is required for admin operations. " +
+            "Please set it in your .env.local file and restart the server.";
+
+        // In development, provide more helpful error message
+        if (process.env.NODE_ENV === "development") {
+            console.error("❌ Configuration Error:", errorMessage);
+            console.error("📝 Make sure you have created apps/web-admin/.env.local with:");
+            console.error("   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here");
+        }
+
+        throw new Error(errorMessage);
     }
+
+    // Validate key format (JWT tokens start with eyJ)
+    if (!key.startsWith("eyJ")) {
+        console.warn("⚠️  SUPABASE_SERVICE_ROLE_KEY format may be incorrect (should start with 'eyJ')");
+    }
+
     return key;
 }
 

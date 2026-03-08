@@ -8,47 +8,34 @@ interface ProductGridProps {
     subtitle?: string;
     products: Product[];
     viewAllHref?: string;
-    viewAllLabel?: string;
+    isPromotion?: boolean; // Pass to ProductCard for discount badges
 }
 
-export function ProductGrid({ title, subtitle, products, viewAllHref, viewAllLabel = "All Products" }: ProductGridProps) {
+export function ProductGrid({ title, subtitle, products, viewAllHref }: ProductGridProps) {
+    if (!products || products.length === 0) {
+        return null;
+    }
+
     return (
-        <section className="py-6 md:py-24 bg-white">
-            <div className="container mx-auto px-6">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-10 md:mb-16 gap-4">
+        <section className="py-2 sm:py-4 overflow-hidden">
+            <div className="container mx-auto px-4">
+                <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-10">
                     <div>
-                        <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-4 tracking-tight text-gray-900">
+                        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight font-playfair-custom">
                             {title}
                         </h2>
-                        {subtitle && <p className="text-gray-500 text-sm md:text-lg">{subtitle}</p>}
+                        {subtitle && <p className="text-gray-600 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] mt-2">{subtitle}</p>}
                     </div>
-                    {viewAllHref && (
-                        <Link
-                            href={viewAllHref}
-                            className="group flex items-center gap-2 text-sm md:text-base text-[var(--primary)] font-semibold hover:text-blue-700 transition-all px-4 py-2 md:px-6 md:py-3 rounded-full bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 whitespace-nowrap"
-                        >
-                            {viewAllLabel}
-                            <svg
-                                className="w-4 h-4 transform group-hover:translate-x-1 transition-transform"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M17 8l4 4m0 0l-4 4m4-4H3"
-                                />
-                            </svg>
-                        </Link>
-                    )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-                    {products.map((product) => (
-                        <ProductCard key={product.id} product={product} />
-                    ))}
+                <div className="relative group sm:px-0">
+                    <div className="flex overflow-x-auto gap-3 sm:gap-6 pb-4 sm:pb-8 snap-x no-scrollbar">
+                        {products.map((product) => (
+                            <div key={product.id} className="min-w-[42%] w-[42%] sm:min-w-[240px] sm:w-[240px] lg:min-w-[20%] lg:w-[20%] snap-start">
+                                <ProductCard product={product} />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>

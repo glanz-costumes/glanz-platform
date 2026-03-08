@@ -28,15 +28,15 @@ Complete feature list and documentation for the customer web application.
 - ✅ Remove from cart
 - ✅ Update quantities
 - ✅ Cart persistence
-- ✅ Checkout flow (upcoming)
+- ✅ Checkout flow (Online Only)
 
 ## Account Management
 
 - ✅ User profile management
 - ✅ Address management (add, edit, delete, set default)
-- ✅ Order history (upcoming)
-- ✅ Wishlist (upcoming)
-- ✅ Settings & preferences
+- ✅ Order history
+- ✅ Wishlist (Synced on login)
+- ✅ Settings & preferences (Database persisted)
 
 ## UI/UX Features
 

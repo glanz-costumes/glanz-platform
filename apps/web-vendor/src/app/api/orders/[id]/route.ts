@@ -5,93 +5,27 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-// Create admin client for server-side operations
-function createAdminClient() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    return createClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
-    });
-}
-
-/**
- * Get vendor ID from authenticated user via vendor_members
- */
-async function getVendorId(supabase: ReturnType<typeof createAdminClient>, userId: string) {
-    // First check vendor_members (for all team members including owner)
-    const { data: membership, error: membershipError } = await supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    if (membership && !membershipError) return membership.vendor_id;
-
-    // Fallback: check if user is vendor owner directly (legacy support)
-    const { data: vendor, error: vendorError } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle(); // Use maybeSingle() to avoid errors when no rows found
-
-    return vendor?.id || null;
-}
-
-/**
- * Valid status transitions
- */
-const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-    pending: ["confirmed", "cancelled"],
-    confirmed: ["processing", "cancelled"],
-    processing: ["shipped", "cancelled"],
-    shipped: ["delivered", "returned"],
-    delivered: ["returned"],
-    cancelled: [], // Terminal state
-    returned: ["refunded"],
-    refunded: [], // Terminal state
-};
-
-/**
- * Validate if a status transition is allowed
- */
-function isValidStatusTransition(currentStatus: string, newStatus: string): boolean {
-    const validNextStatuses = VALID_STATUS_TRANSITIONS[currentStatus] || [];
-    return validNextStatuses.includes(newStatus);
-}
+import { getAuthenticatedUser, getVendorId } from "@/lib/api/auth";
+import { createAdminClient } from "@glanz/supabase-client";
+import { isValidStatusTransition, VALID_STATUS_TRANSITIONS } from "@/domain/orders";
+import { sendOrderStatusUpdateEmail, type OrderEmailData } from "@glanz/email";
 
 /**
  * Get single order with all relations
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabase = createAdminClient();
         const { id } = await params;
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
 
-        // Fetch order with all relations
+        // Fetch order with all relations - optimized to fetch only essential fields
         const { data: order, error } = await supabase
             .from("orders")
             .select(
@@ -110,7 +44,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                     is_returned,
                     returned_at,
                     return_reason,
-                    created_at
+                    created_at,
+                    variant:product_variants (
+                        color:product_colors ( color_name ),
+                        size:product_sizes ( size_name )
+                    )
                 ),
                 payments (
                     id,
@@ -169,27 +107,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
  */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const supabase = createAdminClient();
         const { id } = await params;
-
-        // Auth check
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
-        if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Get vendor
+        
+        // Auth check and get vendor
+        const { user, supabase } = await getAuthenticatedUser(request);
         const vendorId = await getVendorId(supabase, user.id);
+        
         if (!vendorId) {
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
@@ -216,6 +139,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             vendor_notes,
             shipped_at,
             delivered_at,
+            courier_partner_name,
+            awb_id,
+            courier_notes,
+            weight,
+            delivery_station,
+            sector,
+            sort_zone,
+            label_size,
         } = body;
 
         // Build update object
@@ -229,49 +160,108 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             if (!isValidStatusTransition(currentOrder.status, status)) {
                 return NextResponse.json(
                     {
-                        error: `Invalid status transition from '${currentOrder.status}' to '${status}'`,
+                        error: `Invalid status transition from '${currentOrder.status}' to '${status}'. Valid transitions: ${VALID_STATUS_TRANSITIONS[currentOrder.status]?.join(", ") || "none"}`,
                     },
                     { status: 400 }
                 );
             }
 
             // Validate tracking number is provided when shipping
-            if (status === "shipped" && !tracking_number && !currentOrder.tracking_number) {
+            if (status === "shipped" && !tracking_number && !currentOrder.tracking_number && !awb_id && !currentOrder.awb_id) {
                 return NextResponse.json(
-                    { error: "Tracking number is required when marking order as shipped" },
+                    { error: "Tracking number or AWB ID is required when marking order as shipped" },
                     { status: 400 }
                 );
             }
 
             updates.status = status;
 
-            // Auto-set timestamps based on status
-            if (status === "shipped" && !shipped_at) {
-                updates.shipped_at = new Date().toISOString();
+            // Auto-set timestamps based on status (only if not already set)
+            const now = new Date().toISOString();
+            if (status === "shipped" && !currentOrder.shipped_at && !shipped_at) {
+                updates.shipped_at = now;
             }
-            if (status === "delivered" && !delivered_at) {
-                updates.delivered_at = new Date().toISOString();
+            if (status === "delivered" && !currentOrder.delivered_at && !delivered_at) {
+                updates.delivered_at = now;
+            }
+
+            // Cancel Razorpay payment link if order is cancelled
+            if (status === "cancelled") {
+                try {
+                    const { data: payments } = await supabase
+                        .from("payments")
+                        .select("gateway_order_id")
+                        .eq("order_id", id)
+                        .eq("gateway", "razorpay")
+                        .eq("status", "pending")
+                        .maybeSingle();
+
+                    if (payments?.gateway_order_id) {
+                        const keyId = process.env.RAZORPAY_KEY_ID;
+                        const keySecret = process.env.RAZORPAY_KEY_SECRET;
+                        
+                        if (keyId && keySecret) {
+                            const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+                            await fetch(`https://api.razorpay.com/v1/payment_links/${payments.gateway_order_id}/cancel`, {
+                                method: "POST",
+                                headers: {
+                                    Authorization: `Basic ${auth}`,
+                                    "Content-Type": "application/json",
+                                },
+                            });
+                            console.log(`[Vendor Order Cancelled] Razorpay payment link ${payments.gateway_order_id} cancellation requested for order ${id}`);
+                        }
+                    }
+                } catch (cancelError) {
+                    console.error("Failed to cancel Razorpay payment link in vendor API:", cancelError);
+                }
             }
         }
 
-        // Handle other updates
+        // Handle tracking information
         if (tracking_number !== undefined) {
-            updates.tracking_number = tracking_number;
+            updates.tracking_number = tracking_number || null;
         }
         if (tracking_url !== undefined) {
-            updates.tracking_url = tracking_url;
+            updates.tracking_url = tracking_url || null;
         }
+        if (awb_id !== undefined) {
+            updates.awb_id = awb_id || null;
+        }
+        if (courier_partner_name !== undefined) {
+            updates.courier_partner_name = courier_partner_name || null;
+        }
+        if (courier_notes !== undefined) {
+            updates.courier_notes = courier_notes || null;
+        }
+
+        // Handle other updates
         if (estimated_delivery_date !== undefined) {
-            updates.estimated_delivery_date = estimated_delivery_date;
+            updates.estimated_delivery_date = estimated_delivery_date || null;
         }
         if (vendor_notes !== undefined) {
-            updates.vendor_notes = vendor_notes;
+            updates.vendor_notes = vendor_notes || null;
         }
         if (shipped_at !== undefined) {
-            updates.shipped_at = shipped_at;
+            updates.shipped_at = shipped_at || null;
         }
         if (delivered_at !== undefined) {
-            updates.delivered_at = delivered_at;
+            updates.delivered_at = delivered_at || null;
+        }
+        if (weight !== undefined) {
+            updates.weight = weight !== null ? Number(weight) : null;
+        }
+        if (delivery_station !== undefined) {
+            updates.delivery_station = delivery_station || null;
+        }
+        if (sector !== undefined) {
+            updates.sector = sector || null;
+        }
+        if (sort_zone !== undefined) {
+            updates.sort_zone = sort_zone || null;
+        }
+        if (label_size !== undefined) {
+            updates.label_size = label_size || null;
         }
 
         // Update order
@@ -327,6 +317,97 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (updateError) {
             console.error("Order update error:", updateError);
             return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+        }
+
+        // Send status update email if status changed (non-blocking - fire and forget)
+        if (status && status !== currentOrder.status) {
+            console.log(`[OrderAPI] Status changed from ${currentOrder.status} to ${status}. Triggering email...`);
+            
+            // Don't await - send email asynchronously to not block the response
+            (async () => {
+                try {
+                    const adminClient = createAdminClient();
+                    
+                    // Fetch customer data for reliable email information
+                    const { data: customerData, error: customerError } = await adminClient
+                        .from("users")
+                        .select("email, full_name")
+                        .eq("id", updatedOrder.customer_id)
+                        .single();
+
+                    if (customerError) {
+                        console.error(`[Email] Failed to fetch customer data for order ${id}:`, customerError);
+                    }
+
+                    // Get shipping address from order's snapshot or addresses table
+                    let shippingAddr = null;
+                    if (updatedOrder.shipping_address_id) {
+                        const { data: addr, error: addrError } = await adminClient
+                            .from("addresses")
+                            .select("*")
+                            .eq("id", updatedOrder.shipping_address_id)
+                            .single();
+                        
+                        if (addrError) {
+                            console.error(`[Email] Failed to fetch address record for order ${id}:`, addrError);
+                        } else {
+                            shippingAddr = addr;
+                        }
+                    }
+
+                    const targetEmail = customerData?.email || updatedOrder.customer?.email;
+                    
+                    if (targetEmail) {
+                        const emailData: OrderEmailData = {
+                            orderNumber: updatedOrder.order_number,
+                            customerName: customerData?.full_name || updatedOrder.customer?.full_name || "Customer",
+                            customerEmail: targetEmail,
+                            orderDate: new Date(updatedOrder.created_at).toLocaleDateString("en-IN", {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                            }),
+                            totalAmount: Number(updatedOrder.total_amount),
+                            items: updatedOrder.order_items?.map((item: any) => ({
+                                productName: item.product_name,
+                                variantName: item.variant_name || undefined,
+                                quantity: item.quantity,
+                                unitPrice: Number(item.unit_price),
+                                totalPrice: Number(item.total_price),
+                            })) || [],
+                            shippingAddress: {
+                                fullName: shippingAddr?.full_name || (updatedOrder.shipping_address as any)?.full_name || updatedOrder.customer?.full_name || "Customer",
+                                addressLine1: shippingAddr?.address_line1 || (updatedOrder.shipping_address as any)?.address_line1 || "",
+                                addressLine2: shippingAddr?.address_line2 || (updatedOrder.shipping_address as any)?.address_line2 || "",
+                                city: shippingAddr?.city || (updatedOrder.shipping_address as any)?.city || "",
+                                state: shippingAddr?.state || (updatedOrder.shipping_address as any)?.state || "",
+                                pincode: shippingAddr?.pincode || (updatedOrder.shipping_address as any)?.pincode || "",
+                                country: shippingAddr?.country || (updatedOrder.shipping_address as any)?.country || "India",
+                                phone: shippingAddr?.phone || (updatedOrder.shipping_address as any)?.phone || "",
+                            },
+                            trackingNumber: updatedOrder.tracking_number || undefined,
+                            trackingUrl: updatedOrder.tracking_url || undefined,
+                            courierPartner: updatedOrder.courier_partner_name || undefined,
+                            awbId: updatedOrder.awb_id || undefined,
+                            estimatedDeliveryDate: updatedOrder.estimated_delivery_date
+                                ? new Date(updatedOrder.estimated_delivery_date).toLocaleDateString("en-IN", {
+                                      year: "numeric",
+                                      month: "long",
+                                      day: "numeric",
+                                  })
+                                : undefined,
+                        };
+
+                        console.log(`[Email] Sending status update (${status}) email to ${targetEmail} for order ${id}`);
+                        const emailResult = await sendOrderStatusUpdateEmail(emailData, status);
+                        console.log(`[Email] Status update email result for ${id}:`, emailResult);
+                    } else {
+                        console.warn(`[Email] No destination email found for order ${id}. Status: ${status}`);
+                    }
+                } catch (emailError) {
+                    console.error(`[PATCH /api/orders/${id}] Error sending status update email:`, emailError);
+                }
+            })();
         }
 
         return NextResponse.json({

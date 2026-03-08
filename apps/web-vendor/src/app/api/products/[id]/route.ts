@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { generateProductSlug, calculateTotalStock } from "@/domain/products";
 
 function createAdminClient() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -79,12 +80,17 @@ export async function GET(request: NextRequest, context: RouteParams) {
                 `
                 *,
                 category:categories(id, name, slug),
+                colors:product_colors(id, color_name, color_slug, images:product_color_images(id, image_url, sort_order)),
+                sizes:product_sizes(id, size_name, sort_order),
                 variants:product_variants(*)
             `
             )
             .eq("id", id)
             .eq("vendor_id", vendorId)
             .eq("is_deleted", false)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
             .single();
 
         if (error) {
@@ -164,7 +170,6 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             return NextResponse.json({ error: "Product not found or access denied" }, { status: 404 });
         }
 
-        // Parse body
         const body = await request.json();
         const {
             name,
@@ -175,6 +180,13 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             compare_at_price,
             primary_image_url,
             image_urls,
+            listing_mode,
+            material,
+            style,
+            size_chart_url,
+            size_chart_table,
+            size_chart_columns,
+            size_chart_guidelines,
             gender,
             age_group,
             theme,
@@ -186,88 +198,65 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             is_featured,
             meta_title,
             meta_description,
+            hsn_code,
+            colors: inputColors,
+            sizes: inputSizes,
+            variants,
         } = body;
 
-        // Build update object
-        const updates: Record<string, unknown> = {};
+        // 1. Calculate stats and build product updates
+        const updates: Record<string, unknown> = {
+            updated_at: new Date().toISOString(),
+        };
 
         if (name !== undefined) {
-            if (!name.trim()) {
-                return NextResponse.json({ error: "Product name cannot be empty" }, { status: 400 });
-            }
             updates.name = name.trim();
-
-            // Update slug if name changed
             if (name.trim() !== existingProduct.name) {
-                const baseSlug = name
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/(^-|-$)/g, "");
-
                 const { data: existingSlugs } = await supabase
                     .from("products")
                     .select("slug")
                     .eq("vendor_id", vendorId)
                     .neq("id", id)
-                    .like("slug", `${baseSlug}%`);
-
-                let slug = baseSlug;
-                if (existingSlugs && existingSlugs.length > 0) {
-                    const existingSet = new Set(existingSlugs.map((p) => p.slug));
-                    if (existingSet.has(baseSlug)) {
-                        let counter = 1;
-                        while (existingSet.has(`${baseSlug}-${counter}`)) {
-                            counter++;
-                        }
-                        slug = `${baseSlug}-${counter}`;
-                    }
-                }
-                updates.slug = slug;
+                    .like("slug", `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}%`);
+                
+                updates.slug = generateProductSlug(name, existingSlugs?.map(p => p.slug) || []);
             }
         }
 
         if (description !== undefined) updates.description = description?.trim() || null;
         if (short_description !== undefined) updates.short_description = short_description?.trim() || null;
         if (category_id !== undefined) updates.category_id = category_id || null;
-        if (base_price !== undefined) {
-            if (base_price < 0) {
-                return NextResponse.json({ error: "Price cannot be negative" }, { status: 400 });
-            }
-            updates.base_price = parseFloat(base_price);
-        }
-        if (compare_at_price !== undefined)
-            updates.compare_at_price = compare_at_price ? parseFloat(compare_at_price) : null;
+        if (base_price !== undefined) updates.base_price = parseFloat(base_price);
+        if (compare_at_price !== undefined) updates.compare_at_price = compare_at_price ? parseFloat(compare_at_price) : null;
         if (primary_image_url !== undefined) updates.primary_image_url = primary_image_url || null;
         if (image_urls !== undefined) updates.image_urls = image_urls || [];
+        if (listing_mode !== undefined) updates.listing_mode = listing_mode;
+        if (material !== undefined) updates.material = material || null;
+        if (style !== undefined) updates.style = style || null;
+        if (size_chart_url !== undefined) updates.size_chart_url = size_chart_url || null;
+        if (size_chart_table !== undefined) updates.size_chart_table = size_chart_table || null;
+        if (size_chart_columns !== undefined) updates.size_chart_columns = size_chart_columns || null;
+        if (size_chart_guidelines !== undefined) updates.size_chart_guidelines = size_chart_guidelines?.trim() || null;
         if (gender !== undefined) updates.gender = gender || [];
         if (age_group !== undefined) updates.age_group = age_group || [];
         if (theme !== undefined) updates.theme = theme || [];
         if (tags !== undefined) updates.tags = tags || [];
         if (track_inventory !== undefined) updates.track_inventory = track_inventory;
-        if (total_stock !== undefined) updates.total_stock = total_stock;
-        if (low_stock_threshold !== undefined) updates.low_stock_threshold = low_stock_threshold;
+        if (total_stock !== undefined) updates.total_stock = Math.max(0, Number(total_stock) || 0);
+        if (low_stock_threshold !== undefined) updates.low_stock_threshold = low_stock_threshold || 5;
         if (is_active !== undefined) updates.is_active = is_active;
         if (is_featured !== undefined) updates.is_featured = is_featured;
         if (meta_title !== undefined) updates.meta_title = meta_title?.trim() || null;
         if (meta_description !== undefined) updates.meta_description = meta_description?.trim() || null;
+        if (hsn_code !== undefined) updates.hsn_code = hsn_code?.trim() || null;
 
-        // Add updated_at timestamp
-        updates.updated_at = new Date().toISOString();
-
-        // Update product
+        // 2. Perform Product Update
         const { data: product, error: updateError } = await supabase
             .from("products")
             .update(updates)
             .eq("id", id)
             .eq("vendor_id", vendorId)
-            .eq("is_deleted", false)
-            .select(
-                `
-                *,
-                category:categories(id, name, slug),
-                variants:product_variants(*)
-            `
-            )
+            .select()
             .single();
 
         if (updateError) {
@@ -275,9 +264,152 @@ export async function PATCH(request: NextRequest, context: RouteParams) {
             return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
         }
 
+        // 3. Sync Colors
+        const colorMap = new Map<string, string>();
+        if (inputColors && Array.isArray(inputColors)) {
+            // Get current colors to know what to delete
+            const { data: existingColors } = await supabase
+                .from("product_colors")
+                .select("id, color_name")
+                .eq("product_id", id)
+                .eq("is_deleted", false);
+            
+            const inputColorNames = new Set(inputColors.map((c: any) => c.name.toLowerCase()));
+            const colorsToDelete = existingColors?.filter(c => !inputColorNames.has(c.color_name.toLowerCase())) || [];
+            
+            if (colorsToDelete.length > 0) {
+                await supabase
+                    .from("product_colors")
+                    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+                    .in("id", colorsToDelete.map(c => c.id));
+                
+                // Also soft delete images for these colors
+                await supabase
+                    .from("product_color_images")
+                    .update({ is_deleted: true, deleted_at: new Date().toISOString() })
+                    .in("color_id", colorsToDelete.map(c => c.id));
+            }
+
+            for (const c of inputColors) {
+                const colorSlug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                const { data: colorRow } = await supabase
+                    .from("product_colors")
+                    .upsert({ 
+                        product_id: id, 
+                        color_name: c.name, 
+                        color_slug: colorSlug,
+                        is_deleted: false 
+                    }, { onConflict: "product_id, color_slug" })
+                    .select()
+                    .single();
+                
+                if (colorRow) {
+                    colorMap.set(c.name.toLowerCase(), colorRow.id);
+                    
+                    // Sync color images (Hard delete existing ones for this color first to prevent bloat)
+                    await supabase
+                        .from("product_color_images")
+                        .delete()
+                        .eq("color_id", colorRow.id);
+
+                    if (c.images && Array.isArray(c.images)) {
+                        const imgRecords = c.images.slice(0, 5).map((url: string, i: number) => ({
+                            color_id: colorRow.id,
+                            image_url: url,
+                            sort_order: i,
+                            is_deleted: false
+                        }));
+                        await supabase.from("product_color_images").insert(imgRecords);
+                    }
+                }
+            }
+        }
+
+        // 4. Sync Sizes
+        const sizeMap = new Map<string, string>();
+        if (inputSizes && Array.isArray(inputSizes)) {
+            await supabase.from("product_sizes").delete().eq("product_id", id);
+            const sizeRecords = inputSizes.map((s, i) => ({
+                product_id: id,
+                size_name: s.name,
+                sort_order: i
+            }));
+            const { data: sizeRows } = await supabase.from("product_sizes").insert(sizeRecords).select();
+            sizeRows?.forEach(row => sizeMap.set(row.size_name.toLowerCase(), row.id));
+        }
+
+        // 5. Sync Variants
+        if (variants && Array.isArray(variants)) {
+            // For updates, we can use UPSERT if we have variant IDs
+            // But if they are new, we need to insert.
+            // A common strategy: soft delete all existing variants NOT in the new list, and upsert others.
+            
+            const activeVariantIds = variants.map(v => v.id).filter(Boolean);
+            if (activeVariantIds.length > 0) {
+                // Soft delete (or just mark as deleted) existing variants not in the list
+                await supabase
+                    .from("product_variants")
+                    .update({ is_deleted: true })
+                    .eq("product_id", id)
+                    .not("id", "in", `(${activeVariantIds.join(",")})`);
+            } else if (variants.length === 0) {
+                // If variants are cleared, soft delete all
+                await supabase.from("product_variants").update({ is_deleted: true }).eq("product_id", id);
+            }
+
+            for (const v of variants) {
+                const variantData = {
+                    product_id: id,
+                    color_id: v.color ? colorMap.get(v.color.toLowerCase()) : null,
+                    size_id: v.size ? sizeMap.get(v.size.toLowerCase()) : null,
+                    color: v.color || null,
+                    size: v.size || null,
+                    material: v.material || null,
+                    style: v.style || null,
+                    sku: v.sku || null,
+                    name: v.name || "Variant",
+                    price: parseFloat(v.price || base_price || product.base_price),
+                    compare_at_price: v.compare_at_price ? parseFloat(v.compare_at_price) : null,
+                    stock_quantity: v.stock_quantity || 0,
+                    is_available: v.is_available ?? true,
+                    image_url: v.image_url || null,
+                    is_deleted: false,
+                };
+
+                if (v.id && !v.isNew) {
+                    await supabase.from("product_variants").update(variantData).eq("id", v.id);
+                } else {
+                    await supabase.from("product_variants").insert(variantData);
+                }
+            }
+        }
+
+        // Refetch complete product to return
+        const { data: finalProduct } = await supabase
+            .from("products")
+            .select(`
+                *,
+                category:categories(id, name, slug),
+                colors:product_colors(id, color_name, color_slug, images:product_color_images(id, image_url, sort_order)),
+                sizes:product_sizes(id, size_name, sort_order),
+                variants:product_variants(*)
+            `)
+            .eq("id", id)
+            .eq("colors.is_deleted", false)
+            .eq("colors.images.is_deleted", false)
+            .order("sort_order", { foreignTable: "product_colors.product_color_images", ascending: true })
+            .single();
+
+        if (!finalProduct) {
+            return NextResponse.json({ error: "Product not found after update" }, { status: 404 });
+        }
+
         return NextResponse.json({
             success: true,
-            product,
+            product: {
+                ...finalProduct,
+                variants: finalProduct.variants?.filter((v: any) => !v.is_deleted) || [],
+            },
         });
     } catch (error) {
         console.error("Product update error:", error);
@@ -338,14 +470,18 @@ export async function DELETE(request: NextRequest, context: RouteParams) {
         }
 
         // Soft delete the product
-        const { error: deleteError } = await supabase
+        const { error: softDeleteError } = await supabase
             .from("products")
-            .update({ is_deleted: true, updated_at: new Date().toISOString() })
+            .update({ 
+                is_deleted: true,
+                deleted_at: new Date().toISOString(),
+                is_active: false
+            })
             .eq("id", id)
             .eq("vendor_id", vendorId);
 
-        if (deleteError) {
-            console.error("Product delete error:", deleteError);
+        if (softDeleteError) {
+            console.error("Product soft delete error:", softDeleteError);
             return NextResponse.json({ error: "Failed to delete product" }, { status: 500 });
         }
 

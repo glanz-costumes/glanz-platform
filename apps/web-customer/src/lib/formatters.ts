@@ -8,18 +8,21 @@ export const formatPrice = (amount: number): string => {
 };
 
 export const formatProductWithVariants = (p: Product, categoryLabel: string) => {
-    // Note: getProducts and getVendorProducts don't include variants by default
-    // For now, we'll set variantCount to undefined to trigger redirect to product page
-    // In a full implementation, we'd need to join variants in those queries too
+    // Extract first color image if available
+    const colorImage = (p as any).product_colors?.length > 0
+        ? (p as any).product_colors.flatMap((c: any) => c.product_color_images || [])
+            .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))[0]?.image_url
+        : null;
+
+    const rawImage = colorImage || p.primary_image_url || p.image_urls?.[0] || "";
+    const image = rawImage.includes("unsplash.com") ? "" : rawImage;
+
     return {
         id: p.id,
         name: p.name,
         price: p.base_price,
         originalPrice: p.compare_at_price || undefined,
-        image:
-            p.primary_image_url ||
-            p.image_urls?.[0] ||
-            "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?q=80&w=1888&auto=format&fit=crop",
+        image: image,
         slug: p.slug,
         category: categoryLabel,
         isNew: new Date(p.created_at) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),

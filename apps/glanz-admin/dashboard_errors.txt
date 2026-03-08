@@ -1,0 +1,18 @@
+﻿Analyzing dashboard...
+
+  error - data\repositories\dashboard_repository.dart:16:22 - Too many positional arguments: 1 expected, but 2 found. Try removing the extra arguments. - extra_positional_arguments
+  error - data\repositories\dashboard_repository.dart:16:28 - The name 'FetchOptions' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - data\repositories\dashboard_repository.dart:23:22 - Too many positional arguments: 1 expected, but 2 found. Try removing the extra arguments. - extra_positional_arguments
+  error - data\repositories\dashboard_repository.dart:23:28 - The name 'FetchOptions' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - data\repositories\dashboard_repository.dart:32:22 - Too many positional arguments: 1 expected, but 2 found. Try removing the extra arguments. - extra_positional_arguments
+  error - data\repositories\dashboard_repository.dart:32:28 - The name 'FetchOptions' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - data\repositories\dashboard_repository.dart:38:22 - Too many positional arguments: 1 expected, but 2 found. Try removing the extra arguments. - extra_positional_arguments
+  error - data\repositories\dashboard_repository.dart:38:28 - The name 'FetchOptions' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - data\repositories\dashboard_repository.dart:60:39 - The getter 'count' isn't defined for the type 'PostgrestList'. Try importing the library that defines 'count', correcting the name to the name of an existing getter, or defining a getter or field named 'count'. - undefined_getter
+  error - data\repositories\dashboard_repository.dart:61:41 - The getter 'count' isn't defined for the type 'PostgrestList'. Try importing the library that defines 'count', correcting the name to the name of an existing getter, or defining a getter or field named 'count'. - undefined_getter
+  error - data\repositories\dashboard_repository.dart:62:35 - The getter 'count' isn't defined for the type 'PostgrestList'. Try importing the library that defines 'count', correcting the name to the name of an existing getter, or defining a getter or field named 'count'. - undefined_getter
+  error - data\repositories\dashboard_repository.dart:63:39 - The getter 'count' isn't defined for the type 'PostgrestList'. Try importing the library that defines 'count', correcting the name to the name of an existing getter, or defining a getter or field named 'count'. - undefined_getter
+   info - ui\screens\dashboard_screen.dart:315:7 - The constant name 'DashboardStatsEmpty' isn't a lowerCamelCase identifier. Try changing the name to follow the lowerCamelCase style. - constant_identifier_names
+   info - ui\widgets\recent_orders_list.dart:77:37 - Unnecessary use of multiple underscores. Try using '_'. - unnecessary_underscores
+
+14 issues found.

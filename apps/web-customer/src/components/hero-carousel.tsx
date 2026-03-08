@@ -20,14 +20,17 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
     const [isPaused, setIsPaused] = useState(false);
 
     // Use default banners if none provided
-    const displayBanners = banners.length > 0 ? banners : [
-        {
-            id: "default-1",
-            image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop",
-            title: "Welcome to Glanz Costumes",
-            subtitle: "Discover our exclusive collection",
-        },
-    ];
+    const displayBanners =
+        banners.length > 0
+            ? banners
+            : [
+                  {
+                      id: "default-1",
+                      image: "",
+                      title: "Welcome to Glanz Costumes",
+                      subtitle: "Discover our exclusive collection",
+                  },
+              ];
 
     const nextSlide = useCallback(() => {
         setCurrent((prev) => (prev === displayBanners.length - 1 ? 0 : prev + 1));
@@ -42,77 +45,111 @@ export function HeroCarousel({ banners = [] }: HeroCarouselProps) {
     };
 
     useEffect(() => {
-        if (isPaused) return;
+        if (isPaused || displayBanners.length <= 1) return;
         const interval = setInterval(nextSlide, 5000);
         return () => clearInterval(interval);
-    }, [isPaused, nextSlide]);
+    }, [isPaused, nextSlide, displayBanners.length]);
+
+    if (displayBanners.length === 0) return null;
 
     return (
         <div
-            className="relative w-full aspect-[16/9] md:aspect-[21/9] overflow-hidden group"
+            className="relative w-full aspect-4/5 sm:aspect-3/2 md:aspect-21/9 lg:aspect-21/8 overflow-hidden group"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
-            {/* Slides */}
-            <div
-                className="flex h-full transition-transform duration-500 ease-out"
-                style={{ transform: `translateX(-${current * 100}%)` }}
-            >
+            {/* Slides - Fade Animation */}
+            <div className="relative w-full h-full">
                 {displayBanners.map((banner, index) => (
-                    <div key={banner.id} className="w-full h-full flex-shrink-0 relative">
+                    <div
+                        key={banner.id}
+                        className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                            index === current ? "opacity-100 z-10" : "opacity-0 z-0"
+                        }`}
+                    >
+                        {/* Desktop Image */}
                         <Image
                             src={banner.image}
                             alt={banner.title}
                             fill
-                            className="object-cover"
+                            className="hidden md:block object-cover object-center"
                             priority={index === 0}
+                            sizes="100vw"
+                            quality={90}
                         />
-                        <div className="absolute cursor-pointer inset-0 bg-black/30 flex items-center justify-center">
-                            <div className="text-center text-white px-4">
-                                <h1 className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-md">{banner.title}</h1>
-                                {banner.subtitle && <p className="text-xl md:text-2xl drop-shadow-md">{banner.subtitle}</p>}
-                                {/* <button className="mt-8 px-8 py-3 bg-[var(--primary)] text-white rounded-full font-semibold hover:bg-blue-700 transition-colors">
-                                    Shop Now
-                                </button> */}
+                        {/* Mobile Image */}
+                        <Image
+                            src={banner.mobileImage || banner.image}
+                            alt={banner.title}
+                            fill
+                            className="md:hidden object-cover object-center"
+                            priority={index === 0}
+                            sizes="100vw"
+                            quality={85}
+                        />
+                        {/* Gradient Overlay */}
+                        <div className="absolute inset-0 bg-linear-to-t from-black/50 via-black/20 to-transparent md:bg-linear-to-r md:from-black/50 md:via-black/20 md:to-transparent flex items-end sm:items-center">
+                            <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 pb-16 sm:pb-0">
+                                <div className="max-w-xl md:max-w-2xl lg:max-w-3xl text-white">
+                                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 sm:mb-3 md:mb-4 leading-tight drop-shadow-lg">
+                                        {banner.title}
+                                    </h1>
+                                    {banner.subtitle && (
+                                        <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-4 sm:mb-5 md:mb-6 text-white/90 font-light leading-relaxed max-w-lg md:max-w-2xl">
+                                            {banner.subtitle}
+                                        </p>
+                                    )}
+                                    <button className="px-5 sm:px-6 md:px-8 py-2.5 sm:py-3 md:py-3.5 bg-white text-gray-900 font-semibold rounded-full hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 text-xs sm:text-sm md:text-base shadow-xl hover:scale-105 active:scale-100 whitespace-nowrap">
+                                        Shop Now
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 ))}
             </div>
 
-            {/* Navigation Arrows */}
-            <button
-                onClick={prevSlide}
-                className="absolute cursor-pointer left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full text-white transition-all opacity-0 group-hover:opacity-100"
-                aria-label="Previous slide"
-            >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-            </button>
-            <button
-                onClick={nextSlide}
-                className="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm p-3 rounded-full text-white transition-all opacity-0 group-hover:opacity-100"
-                aria-label="Next slide"
-            >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-            </button>
+            {/* Navigation Arrows - Hidden on mobile, visible on hover for larger screens */}
+            {displayBanners.length > 1 && (
+                <>
+                    <button
+                        onClick={prevSlide}
+                        className="absolute left-2 sm:left-4 md:left-6 lg:left-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-2 sm:p-2.5 md:p-3 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg hover:shadow-xl hover:scale-110 active:scale-100 z-10"
+                        aria-label="Previous slide"
+                    >
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                    <button
+                        onClick={nextSlide}
+                        className="absolute right-2 sm:right-4 md:right-6 lg:right-8 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white backdrop-blur-sm p-2 sm:p-2.5 md:p-3 rounded-full text-gray-900 transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg hover:shadow-xl hover:scale-110 active:scale-100 z-10"
+                        aria-label="Next slide"
+                    >
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </>
+            )}
 
             {/* Indicators */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-                {displayBanners.map((_, index) => (
-                    <button
-                        key={index}
-                        onClick={() => goToSlide(index)}
-                        className={`w-3 h-3 rounded-full transition-all ${
-                            current === index ? "bg-white w-8" : "bg-white/50 hover:bg-white/80"
-                        }`}
-                        aria-label={`Go to slide ${index + 1}`}
-                    />
-                ))}
-            </div>
+            {displayBanners.length > 1 && (
+                <div className="absolute bottom-4 sm:bottom-5 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-10">
+                    {displayBanners.map((_, index) => (
+                        <button
+                            key={index}
+                            onClick={() => goToSlide(index)}
+                            className={`rounded-full transition-all duration-300 ${
+                                current === index
+                                    ? "bg-white w-6 sm:w-8 h-1.5 sm:h-2 shadow-md"
+                                    : "bg-white/50 hover:bg-white/70 w-1.5 sm:w-2 h-1.5 sm:h-2"
+                            }`}
+                            aria-label={`Go to slide ${index + 1}`}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

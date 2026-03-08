@@ -1,56 +1,70 @@
-"use client";
+import { formatPrice } from "@/lib/formatters";
+import { Star } from "lucide-react";
 
 interface ProductInfoProps {
     name: string;
+    shortDescription?: string | null;
     price: number;
     originalPrice?: number;
     rating: number;
     reviewCount: number;
-    description: string;
 }
 
-export function ProductInfo({ name, price, originalPrice, rating, reviewCount, description }: ProductInfoProps) {
+export function ProductInfo({ name, shortDescription, price, originalPrice, rating, reviewCount }: ProductInfoProps) {
     const discount = originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
 
     return (
-        <div className="space-y-4">
-            {/* Reviews */}
-            <div className="flex items-center gap-2">
-                <div className="flex text-yellow-400 text-sm">
+        <div className="space-y-2 md:space-y-3">
+            {/* Reviews Summary */}
+            <div className="flex items-center gap-1.5 md:gap-2">
+                <div className="flex text-yellow-400">
                     {[...Array(5)].map((_, i) => (
-                        <svg
+                        <Star
                             key={i}
-                            className={`w-4 h-4 ${i < Math.floor(rating) ? "fill-current" : "text-gray-200 fill-current"}`}
-                            viewBox="0 0 20 20"
-                        >
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
+                            className={`w-3.5 h-3.5 md:w-4 md:h-4 ${i < Math.floor(rating) ? "fill-current" : "text-gray-200 fill-current"}`}
+                        />
                     ))}
                 </div>
-                <span className="text-sm text-gray-500 font-medium">
-                    {rating} ({reviewCount} reviews)
-                </span>
-            </div>
-
-            {/* Title */}
-            <h1 className="text-2xl md:text-4xl font-bold text-gray-900 leading-tight">{name}</h1>
-
-            {/* Price */}
-            <div className="flex items-end gap-3">
-                <span className="text-3xl font-bold text-gray-900">₹{price.toLocaleString()}</span>
-                {originalPrice && (
-                    <>
-                        <span className="text-lg text-gray-400 line-through mb-1">₹{originalPrice.toLocaleString()}</span>
-                        <span className="text-sm font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md mb-1">
-                            {discount}% OFF
-                        </span>
-                    </>
+                {reviewCount > 0 ? (
+                    <span className="text-xs md:text-sm text-gray-600 font-semibold">
+                        {rating.toFixed(1)} • {reviewCount} {reviewCount === 1 ? "Rating" : "Ratings"}
+                    </span>
+                ) : (
+                    <span className="text-xs md:text-sm text-gray-500 font-medium">No ratings yet</span>
                 )}
             </div>
 
-            {/* Description */}
-            <div className="prose prose-sm text-gray-600 pt-2 border-t border-gray-100">
-                <p>{description}</p>
+            {/* Title */}
+            <h1 className="text-lg md:text-xl lg:text-2xl font-bold text-gray-900 leading-tight tracking-tight">
+                {name}
+            </h1>
+
+            {/* Short Description */}
+            {shortDescription && (
+                <p className="text-sm md:text-base text-gray-600 leading-relaxed pt-0.5">
+                    {shortDescription}
+                </p>
+            )}
+
+            {/* Price section */}
+            <div className="flex flex-wrap items-baseline gap-2 md:gap-3 pt-1">
+                <div className="flex items-baseline gap-0.5">
+                    <span className="text-base md:text-lg font-semibold text-gray-700">₹</span>
+                    <span className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
+                        {formatPrice(price)}
+                    </span>
+                </div>
+                
+                {originalPrice && (
+                    <div className="flex items-center gap-2 bg-green-50 px-2.5 py-1 rounded-md border border-green-100">
+                        <span className="text-xs md:text-sm text-gray-500 line-through decoration-red-400/60">
+                            ₹{formatPrice(originalPrice)}
+                        </span>
+                        <span className="text-[10px] md:text-xs font-bold text-green-600 uppercase tracking-wide">
+                            ({discount}% OFF)
+                        </span>
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -45,27 +45,36 @@ export const useAuthStore = create<AuthState>((set) => ({
                 return;
             }
 
-            // Get user role from database
+            // Get user profile from database
             const { data: userData, error: userError } = await supabase
                 .from("users")
                 .select("id, role, email, full_name")
                 .eq("id", authUser.id)
                 .single();
 
-            if (userError || !userData) {
-                set({ user: null, isVendor: false, isLoading: false });
-                return;
-            }
+            // Check vendor access from either direct owner record (vendors.user_id)
+            // or team membership record (vendor_members.user_id)
+            const [vendorRes, membershipRes] = await Promise.all([
+                supabase.from("vendors").select("id").eq("user_id", authUser.id).maybeSingle(),
+                supabase.from("vendor_members").select("vendor_id").eq("user_id", authUser.id).maybeSingle(),
+            ]);
+
+            const hasOwnerAccess = Boolean(vendorRes.data);
+            const hasMemberAccess = Boolean(membershipRes.data);
+            const hasVendorAccess = hasOwnerAccess || hasMemberAccess;
+
+            const resolvedUser = {
+                id: userData?.id || authUser.id,
+                email: userData?.email || authUser.email || "",
+                role: userData?.role || "vendor",
+                fullName: userData?.full_name || (authUser.user_metadata?.full_name as string) || "",
+            };
 
             set({
-                user: {
-                    id: userData.id,
-                    email: userData.email,
-                    role: userData.role,
-                    fullName: userData.full_name || "",
-                },
-                isVendor: userData.role === "vendor",
+                user: resolvedUser,
+                isVendor: hasVendorAccess,
                 isLoading: false,
+                error: userError ? "User profile incomplete; using auth profile" : null,
             });
         } catch (error) {
             console.error("Auth check error:", error);

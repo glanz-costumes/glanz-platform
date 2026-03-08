@@ -1,28 +1,42 @@
 /**
- * Resend Email Client
+ * Gmail SMTP Email Client
  *
- * Initializes and exports the Resend client for sending emails
+ * Uses nodemailer to send emails via Gmail SMTP
  */
 
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { getPasswordResetEmailHtml, getPasswordResetEmailText } from "./templates/password-reset";
+import {
+    getOrderCreatedEmailHtml,
+    getOrderCreatedEmailText,
+    getOrderStatusUpdateEmailHtml,
+    getOrderStatusUpdateEmailText,
+    type OrderEmailData,
+} from "./templates/order-notifications";
 
-// Lazy-initialized Resend client (avoids build-time errors when API key is not set)
-let resendClient: Resend | null = null;
+// Lazy-initialized nodemailer transporter
+let transporter: nodemailer.Transporter | null = null;
 
-function getResendClient(): Resend {
-    if (!resendClient) {
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-            throw new Error("RESEND_API_KEY environment variable is not set");
-        }
-        resendClient = new Resend(apiKey);
+function getTransporter(): nodemailer.Transporter {
+    if (!transporter) {
+        const gmailUser = process.env.GMAIL_USER || "basechemical21@gmail.com";
+        const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || "bvar ngsd ckwz txbe";
+
+
+
+        transporter = nodemailer.createTransport({
+            service: "gmail",
+            auth: {
+                user: gmailUser,
+                pass: gmailAppPassword,
+            },
+        });
     }
-    return resendClient;
+    return transporter;
 }
 
-// Default sender email (update this to your verified domain)
-const DEFAULT_FROM = process.env.RESEND_FROM_EMAIL || "Glanz <noreply@glanz.com>";
+// Default sender email - Gmail requires the "from" to match the authenticated user
+const DEFAULT_FROM = process.env.GMAIL_FROM_EMAIL || process.env.GMAIL_USER || "basechemical21@gmail.com";
 
 export interface SendEmailOptions {
     to: string;
@@ -33,29 +47,31 @@ export interface SendEmailOptions {
 }
 
 /**
- * Send an email using Resend
+ * Send an email using Gmail SMTP
  */
 export async function sendEmail(options: SendEmailOptions) {
     const { to, subject, html, text, from = DEFAULT_FROM } = options;
 
     try {
-        const resend = getResendClient();
-        const { data, error } = await resend.emails.send({
+        const mailTransporter = getTransporter();
+
+
+
+        const mailOptions = {
             from,
             to,
             subject,
             html,
-            text,
-        });
+            text: text || html.replace(/<[^>]*>/g, ""),
+        };
 
-        if (error) {
-            console.error("Failed to send email:", error);
-            return { success: false, error: error.message };
-        }
+        const info = await mailTransporter.sendMail(mailOptions);
 
-        return { success: true, messageId: data?.id };
+
+        return { success: true, messageId: info.messageId };
     } catch (error) {
-        console.error("Email sending error:", error);
+        console.error("[EmailService] ❌ FAILED to send email!");
+        console.error("[EmailService] Error:", error);
         return {
             success: false,
             error: error instanceof Error ? error.message : "Failed to send email",
@@ -66,13 +82,59 @@ export async function sendEmail(options: SendEmailOptions) {
 /**
  * Send password reset OTP email
  */
-export async function sendPasswordResetOTP(email: string, otp: string) {
-    const subject = "Reset Your Password - Glanz Vendor Portal";
-    const html = getPasswordResetEmailHtml(otp);
-    const text = getPasswordResetEmailText(otp);
+export async function sendPasswordResetOTP(email: string, otp: string, appName?: string) {
+    const subject = `Reset Your Password - Glanz Ecommerce`;
+    const html = getPasswordResetEmailHtml(otp, appName);
+    const text = getPasswordResetEmailText(otp, appName);
 
     return sendEmail({
         to: email,
+        subject,
+        html,
+        text,
+    });
+}
+
+/**
+ * Send order confirmation email
+ */
+export async function sendOrderConfirmationEmail(data: OrderEmailData) {
+    const subject = `Order Confirmed - ${data.orderNumber} - Glanz Ecommerce`;
+    const html = getOrderCreatedEmailHtml(data);
+    const text = getOrderCreatedEmailText(data);
+
+    return sendEmail({
+        to: data.customerEmail,
+        subject,
+        html,
+        text,
+    });
+}
+
+/**
+ * Send order status update email
+ */
+export async function sendOrderStatusUpdateEmail(
+    data: OrderEmailData,
+    status: string
+) {
+    const statusMessages: Record<string, string> = {
+        confirmed: "Order Confirmed",
+        processing: "Order Processing",
+        shipped: "Order Shipped",
+        delivered: "Order Delivered",
+        cancelled: "Order Cancelled",
+        returned: "Order Returned",
+        refunded: "Order Refunded",
+    };
+
+    const statusMessage = statusMessages[status.toLowerCase()] || "Order Status Updated";
+    const subject = `${statusMessage} - ${data.orderNumber} - Glanz Ecommerce`;
+    const html = getOrderStatusUpdateEmailHtml(data, status, statusMessage);
+    const text = getOrderStatusUpdateEmailText(data, status, statusMessage);
+
+    return sendEmail({
+        to: data.customerEmail,
         subject,
         html,
         text,

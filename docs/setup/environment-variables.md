@@ -65,6 +65,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
 NEXT_PUBLIC_APP_URL=http://localhost:3002
 NEXT_PUBLIC_APP_NAME=Glanz Admin Panel
 NEXT_PUBLIC_APP_ENV=development
+
+# Razorpay (same keys as web-customer / Edge; used for admin-created orders and payment links)
+RAZORPAY_KEY_ID=your-razorpay-key-id
+RAZORPAY_KEY_SECRET=your-razorpay-key-secret
 ```
 
 ---

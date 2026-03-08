@@ -2,33 +2,83 @@
 > web-customer@0.1.0 build
 > next build
 
-⚠ `images.domains` is deprecated in favor of `images.remotePatterns`. Please update next.config.ts to protect your application from malicious users.
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 4.7s
+✓ Compiled successfully in 18.1s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/5) ...
-⨯ useSearchParams() should be wrapped in a suspense boundary at page "/products". Read more: https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
-    at Q (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:2:2111)
-    at o (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:5284)
-    at e (D:\personal\glanz-platform\apps\web-customer\.next\server\chunks\ssr\_75918101._.js:4:6504)
-    at an (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:84360)
-    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:86179)
-    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
-    at as (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:105368)
-    at am (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:112882)
-    at ai (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:98808)
-    at al (D:\personal\glanz-platform\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107953)
-Error occurred prerendering page "/products". Read more: https://nextjs.org/docs/messages/prerender-error
-Export encountered an error on /products/page: /products, exiting the build.
-⨯ Next.js build worker exited with code: 1 and signal: null
-npm error Lifecycle script `build` failed with error:
-npm error code 1
-npm error path D:\personal\glanz-platform\apps\web-customer
-npm error workspace web-customer@0.1.0
-npm error location D:\personal\glanz-platform\apps\web-customer
-npm error command failed
-npm error command C:\WINDOWS\system32\cmd.exe /d /s /c next build
+  Generating static pages using 11 workers (0/43) ...
+  Generating static pages using 11 workers (10/43) 
+  Generating static pages using 11 workers (21/43) 
+  Generating static pages using 11 workers (32/43) 
+✓ Generating static pages using 11 workers (43/43) in 1278.5ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/addresses
+├ ƒ /account/addresses/[id]
+├ ○ /account/profile
+├ ○ /account/security
+├ ○ /account/settings
+├ ƒ /api/account/addresses
+├ ƒ /api/account/addresses/[id]
+├ ƒ /api/account/password
+├ ƒ /api/account/profile
+├ ƒ /api/account/settings
+├ ƒ /api/auth/forgot-password
+├ ƒ /api/auth/reset-password
+├ ƒ /api/auth/verify-otp
+├ ƒ /api/banners
+├ ƒ /api/categories
+├ ƒ /api/order-items
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/confirmation-email
+├ ƒ /api/orders/[id]/increment-order-count
+├ ƒ /api/products
+├ ƒ /api/products/[slug]
+├ ƒ /api/products/[slug]/view
+├ ƒ /api/products/validate
+├ ƒ /api/search
+├ ƒ /api/settings/public
+├ ƒ /api/wishlist/items
+├ ƒ /auth/callback
+├ ○ /auth/signin
+├ ○ /auth/signup
+├ ○ /cancellation-refund
+├ ƒ /cart
+├ ƒ /categories
+├ ƒ /category/[slug]
+├ ƒ /checkout
+├ ○ /contact-us
+├ ○ /forgot-password
+├ ○ /login
+├ ƒ /orders
+├ ƒ /orders/[id]
+├ ƒ /orders/[id]/confirmation
+├ ○ /payment
+├ ○ /privacy-policy
+├ ƒ /products
+├ ƒ /products/[slug]
+├ ○ /reset-password
+├ ○ /search
+├ ○ /shipping-policy
+├ ○ /signup
+├ ○ /sitemap.xml
+├ ○ /terms-and-conditions
+├ ƒ /vendors/[slug]
+├ ○ /verify-email
+└ ƒ /wishlist
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

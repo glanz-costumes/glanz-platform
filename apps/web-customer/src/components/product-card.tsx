@@ -2,11 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
+import { useWishlistStore } from "@/stores/use-wishlist-store";
+import { Heart, ShoppingCart, Star, ImageIcon } from "lucide-react";
+import { getEstimatedDeliveryDate } from "@/lib/utils";
 
 // Variant info for single-variant quick add
 export interface ProductVariantInfo {
@@ -20,6 +23,7 @@ export interface ProductVariantInfo {
 
 export interface Product {
     id: string | number;
+    productId?: string;
     name: string;
     price: number;
     originalPrice?: number;
@@ -28,33 +32,54 @@ export interface Product {
     slug: string;
     isNew?: boolean;
     inStock?: boolean;
+    isActive?: boolean;
+    // Rating info
+    ratingAverage?: number;
+    ratingCount?: number;
+    // Stock for urgency badge
+    stockQuantity?: number;
     // Variant info for smart add-to-cart
     variantCount?: number;
     singleVariant?: ProductVariantInfo;
+    colorId?: string;
+    colorName?: string;
+    isFeatured?: boolean;
 }
 
 interface ProductCardProps {
     product: Product;
+    hideActions?: boolean;
+    showDiscount?: boolean; // Default to true
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+function ProductCardInner({ product, hideActions = false, showDiscount = true }: ProductCardProps) {
     const router = useRouter();
     const [isHovered, setIsHovered] = useState(false);
-    const [isAdding, setIsAdding] = useState(false);
+    const [imgError, setImgError] = useState(false);
+    const [isImgLoading, setIsImgLoading] = useState(true);
     const isOutOfStock = product.inStock === false;
+    const isUnavailable = product.isActive === false;
 
     const { user, isLoading: isAuthLoading } = useAuth();
     const isAuthenticated = !!user;
     const { addItem } = useCartStore();
+    const { toggleWishlist, isInWishlist } = useWishlistStore();
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    const isWishlisted = isMounted && isInWishlist(String(product.productId || product.id), product.colorId);
 
     // Smart Add to Cart handler
-    const handleAddToCart = (e: React.MouseEvent) => {
+    const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
         // If multiple variants or no variant info, redirect to product page
         if (!product.singleVariant || (product.variantCount && product.variantCount > 1)) {
             router.push(`/products/${product.slug}`);
+            toast.error("Please select a variant");
             return;
         }
 
@@ -65,15 +90,18 @@ export function ProductCard({ product }: ProductCardProps) {
             return;
         }
 
+        if (isUnavailable) {
+            toast.error("This product is no longer available");
+            return;
+        }
+
         // Single variant - add directly to cart
         const variant = product.singleVariant;
         const variantLabel = `${variant.color || "Default"}${variant.size && variant.size !== "One Size" ? ` / ${variant.size}` : ""}`;
 
-        setIsAdding(true);
-
-        const success = addItem({
+        const success = await addItem({
             id: variant.id,
-            productId: String(product.id),
+            productId: String(product.productId || product.id),
             variantId: variant.id,
             name: product.name,
             price: variant.price,
@@ -84,6 +112,8 @@ export function ProductCard({ product }: ProductCardProps) {
             size: variant.size,
             quantity: 1,
             slug: product.slug,
+            stock: variant.stock,
+            isAvailable: !isUnavailable,
         });
 
         if (success) {
@@ -91,132 +121,134 @@ export function ProductCard({ product }: ProductCardProps) {
         } else {
             toast.error("Cart is full! Maximum 15 products allowed.");
         }
-
-        setTimeout(() => setIsAdding(false), 500);
     };
 
     return (
         <div
-            className="group relative transition-all duration-300 hover:-translate-y-2"
+            className="group relative rounded-xl bg-white transition-all duration-300 hover:-translate-y-1"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-100 relative mb-4 shadow-sm group-hover:shadow-xl transition-all duration-500">
-                <Link href={`/products/${product.slug}`} className="relative block w-full h-full">
-                    <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                        className={`object-cover transition-all duration-700 ease-out ${
-                            isHovered ? "scale-110" : "scale-100"
-                        } ${isOutOfStock ? "opacity-60" : ""}`}
-                    />
+            <div className="aspect-[3/4] w-full overflow-hidden relative rounded-xl bg-gray-50 border border-gray-100 shadow-sm">
+                <Link 
+                    href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
+                    className="relative block w-full h-full"
+                    onClick={() => {
+                        /*
+                        console.log(`[ProductCard] Navigating to ${product.name}`, { 
+                            slug: product.slug, 
+                            colorName: product.colorName,
+                            image: product.image 
+                        });
+                        */
+                    }}
+                >
+                    <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100 group-hover:bg-gray-200 transition-colors duration-500">
+                        {product.image ? (
+                            <Image
+                                src={imgError ? "" : product.image}
+                                alt={product.name}
+                                fill
+                                className={`object-cover transition-all duration-700 group-hover:scale-110 ${
+                                    imgError ? "opacity-0" : "opacity-100"
+                                }`}
+                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                                onLoad={() => setIsImgLoading(false)}
+                                onError={() => setImgError(true)}
+                                priority={product.isFeatured}
+                            />
+                        ) : (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">No Image</span>
+                            </div>
+                        )}
+
+                        {/* Error State Placeholder */}
+                        {imgError && product.image && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2 bg-gray-100">
+                                <ImageIcon size={40} strokeWidth={1.5} className="opacity-50" />
+                                <span className="text-[10px] uppercase tracking-wider font-bold opacity-30">Image Unavailable</span>
+                            </div>
+                        )}
+                    </div>
                 </Link>
 
-                {/* Badges */}
-                <div className="absolute top-3 left-3 flex flex-col gap-2">
-                    {isOutOfStock && (
-                        <span className="px-3 py-1 bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            Out of Stock
-                        </span>
-                    )}
-                    {product.isNew && !isOutOfStock && (
-                        <span className="px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-gray-900 rounded-full shadow-sm">
+                {/* Internal Rating Badge - Extremely Compact */}
+                {product.ratingAverage !== undefined && product.ratingAverage > 0 && (
+                    <div className="absolute bottom-2 left-2 z-20">
+                        <div className="flex items-center gap-0.5 bg-white/95 backdrop-blur-xs px-1.5 py-0.5 rounded shadow-sm border border-white/20">
+                            <span className="text-[9px] font-black text-gray-900">{product.ratingAverage.toFixed(1)}</span>
+                            <Star size={8} className="text-green-600 fill-green-600" />
+                        </div>
+                    </div>
+                )}
+
+                {/* Status Badges */}
+                <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
+                    {product.isNew && (
+                        <span className="px-1.5 py-0.5 bg-primary text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
                             New
                         </span>
                     )}
-                    {product.originalPrice && (
-                        <span className="px-3 py-1 bg-[var(--secondary)] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
-                            {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                    {isOutOfStock && !isUnavailable && (
+                        <span className="px-1.5 py-0.5 bg-gray-500 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Out of Stock
+                        </span>
+                    )}
+                    {isUnavailable && (
+                        <span className="px-1.5 py-0.5 bg-red-600 text-white text-[7px] font-black uppercase tracking-widest rounded shadow-md">
+                            Unavailable
                         </span>
                     )}
                 </div>
 
-                {/* Quick Actions */}
-                <div
-                    className={`absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 flex gap-2 justify-end transition-all duration-300 opacity-100 translate-y-0 md:opacity-0 md:translate-y-4 ${
-                        isHovered ? "md:opacity-100 md:translate-y-0" : ""
+                {/* Wishlist Button - Boxy Style */}
+                <button
+                    suppressHydrationWarning
+                    onClick={(e) => {
+                        e.preventDefault();
+                        toggleWishlist({
+                            id: `${product.productId || product.id}-${product.colorId || "default"}`,
+                            productId: String(product.productId || product.id),
+                            name: product.name,
+                            price: product.price,
+                            originalPrice: product.originalPrice,
+                            image: product.image,
+                            slug: product.slug,
+                            colorId: product.colorId,
+                            colorName: product.colorName,
+                            inStock: product.inStock !== false,
+                        });
+                    }}
+                    aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+                    className={`absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-md shadow-lg transition-all z-20 ${
+                        isWishlisted ? "bg-primary text-white" : "bg-white/80 backdrop-blur-md text-gray-900 hover:bg-white"
                     }`}
                 >
-                    {isOutOfStock ? (
-                        <button
-                            disabled
-                            className="md:flex-1 bg-gray-400 text-white p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg cursor-not-allowed flex items-center justify-center gap-2"
-                        >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                                />
-                            </svg>
-                            <span className="hidden md:inline">Out of Stock</span>
-                        </button>
-                    ) : (
-                        <button
-                            onClick={handleAddToCart}
-                            disabled={isAdding}
-                            className="md:flex-1 bg-white text-gray-900 p-1.5 md:py-3 rounded-xl font-semibold text-sm shadow-lg hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-                        >
-                            {isAdding ? (
-                                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle
-                                        className="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        strokeWidth="4"
-                                    />
-                                    <path
-                                        className="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    />
-                                </svg>
-                            ) : (
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                    />
-                                </svg>
-                            )}
-                            <span className="hidden md:inline">{isAdding ? "Adding..." : "Add to Cart"}</span>
-                        </button>
-                    )}
-                    <button
-                        className="p-1.5 md:p-3 bg-white text-gray-900 rounded-xl shadow-lg hover:text-red-500 transition-colors cursor-pointer"
-                        aria-label="Add to Wishlist"
-                    >
-                        <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                            />
-                        </svg>
-                    </button>
-                </div>
+                    <Heart size={14} fill={isWishlisted ? "currentColor" : "none"} className={isWishlisted ? "" : "text-gray-400"} />
+                </button>
             </div>
 
-            {/* Product Info */}
-            <div className="mt-2">
-                <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">{product.category}</p>
-                <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-semibold text-sm md:text-base text-gray-900 mb-1 group-hover:text-[var(--primary)] transition-colors line-clamp-2">
+            {/* Product Info - Sleek & Dense */}
+            <div className="p-2 sm:p-3 flex flex-col items-center text-center gap-0.5 sm:gap-1.5">
+                <Link 
+                    href={`/products/${product.slug}${product.colorName ? `?color=${product.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : ""}`} 
+                    className="block w-full group/title"
+                >
+                    <h3 className={`text-sm sm:text-[15px] font-bold text-gray-900 truncate leading-snug group-hover/title:text-primary transition-colors uppercase tracking-tight ${isUnavailable ? "opacity-40" : ""}`}>
                         {product.name}
+                        {product.colorName ? ` - ${product.colorName}` : ""}
                     </h3>
                 </Link>
-                <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm md:text-base text-gray-900">₹{product.price.toLocaleString()}</span>
-                    {product.originalPrice && (
-                        <span className="text-sm text-gray-400 line-through">
+                
+                {/* Price Display */}
+                <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2">
+                    <span className="text-[13px] sm:text-lg font-black text-gray-900">
+                        ₹{product.price.toLocaleString()}
+                    </span>
+                    {product.originalPrice && product.originalPrice > product.price && (
+                        <span className="text-[9px] sm:text-xs font-medium text-gray-600 line-through">
                             ₹{product.originalPrice.toLocaleString()}
                         </span>
                     )}
@@ -225,3 +257,6 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
     );
 }
+
+export const ProductCard = memo(ProductCardInner);
+ProductCard.displayName = "ProductCard";

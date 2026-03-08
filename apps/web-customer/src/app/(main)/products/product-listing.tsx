@@ -1,70 +1,123 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { ProductCard, Product } from "@/components/product-card";
-import { FilterSidebar } from "@/components/product/filter-sidebar";
-import { useFilterStore, SortOption } from "@/stores/use-filter-store";
+import { useState, useEffect, useRef, use } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { FilterChips } from "@/components/product/FilterChips";
+import { useFilterStore, type SortOption } from "@/stores/use-filter-store";
 import { useProductFilters } from "@/hooks/use-product-filters";
-import { Category } from "@glanz/supabase-client";
+import { type Category } from "@glanz/supabase-client";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { ProductGridSkeleton } from "@/components/product/product-skeleton";
+import { 
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Filter, ArrowLeft } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { queryKeys } from "@/lib/query-keys";
 
-const PRODUCTS_PER_PAGE = 12;
+// Lazy load heavy components
+const ProductCard = dynamic(() => import("@/components/product-card").then(mod => mod.ProductCard), {
+    loading: () => <div className="aspect-[3/4] bg-gray-50 animate-pulse rounded-xl" />
+});
+
+const FilterSidebar = dynamic(() => import("@/components/product/filter-sidebar").then(mod => mod.FilterSidebar), {
+    loading: () => <div className="w-full h-80 bg-gray-50 animate-pulse rounded-xl" />
+});
+
+const PRODUCTS_PER_PAGE = 20;
 
 interface ProductListingProps {
-    products: Product[];
-    totalCount?: number;
-    initialCategories: Category[];
+    productsPromise: Promise<{ products: any[]; totalCount: number | null; nextCursor: string | null }>;
+    categoriesPromise: Promise<{ data: Category[] | null }>;
+    isFallback?: boolean;
+    title?: string;
+    subtitle?: string;
 }
 
 export function ProductListing({
-    products: initialProducts,
-    totalCount: initialTotalCount,
-    initialCategories,
+    productsPromise,
+    categoriesPromise,
+    isFallback = false,
+    title = "All Products",
+    subtitle = "Discover our premium collection of fashion and accessories.",
 }: ProductListingProps) {
-    const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
-    const [products, setProducts] = useState<Product[]>(initialProducts);
-    const [totalCount, setTotalCount] = useState(initialTotalCount || initialProducts.length);
-    const [isLoading, setIsLoading] = useState(false);
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const initialDataResolved = use(productsPromise);
+    const initialCategoriesResolved = use(categoriesPromise);
+    
+    const initialProducts = initialDataResolved.products;
+    const initialTotalCount = initialDataResolved.totalCount;
+    const initialNextCursor = initialDataResolved.nextCursor;
+    const initialCategories = initialCategoriesResolved.data || [];
 
-    // Infinite scroll state
-    const [page, setPage] = useState(0);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [hasMore, setHasMore] = useState((initialTotalCount || 0) > initialProducts.length);
+    const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
-    const { sortOption, setSortOption, selectedCategories, selectedGenders, priceRange, includeOutOfStock, searchQuery } =
-        useFilterStore();
+    const {
+        sortOption,
+        setSortOption,
+        selectedCategories,
+        selectedGenders,
+        selectedAgeGroups,
+        priceRange,
+        includeOutOfStock,
+        showDeals,
+        searchQuery,
+        vendorId,
+    } = useFilterStore();
+
+    // Helper function to refetch products when filters/sort change
+    const refetchProducts = async () => {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+        await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
+    };
 
     // Initialize filter sync (URL <-> Store) and get hydration state
     const { isHydratedRef } = useProductFilters();
 
-    // Create a stable filter key for dependency comparison
-    const filterKey = JSON.stringify({
-        categories: selectedCategories,
-        genders: selectedGenders,
-        priceRange,
-        sortOption,
-        includeOutOfStock,
-        searchQuery,
-    });
-
-    // Track the previous filterKey to avoid duplicate fetches
-    const prevFilterKeyRef = useRef<string | null>(null);
-    // Track if we've seen the first filter change after hydration
-    const hasSeenFirstChangeRef = useRef(false);
-
-    // Build URL params for API calls
-    const buildParams = useCallback(
-        (offset: number) => {
+    // Fetch products using React Query for better caching and infinite scroll
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+        refetch,
+    } = useInfiniteQuery({
+        queryKey: queryKeys.products.list({
+            selectedCategories,
+            selectedGenders,
+            selectedAgeGroups,
+            priceRange,
+            sortOption,
+            includeOutOfStock,
+            showDeals,
+            searchQuery,
+            vendorId,
+        }),
+        queryFn: async ({ pageParam = null }) => {
             const params = new URLSearchParams();
             params.set("limit", PRODUCTS_PER_PAGE.toString());
-            params.set("offset", offset.toString());
+            if (pageParam) params.set("cursor", pageParam as string);
 
             if (selectedCategories.length > 0) {
-                selectedCategories.forEach((slug) => params.append("category", slug));
+                selectedCategories.forEach((slug: string) => params.append("category", slug));
             }
             if (selectedGenders.length > 0) {
-                selectedGenders.forEach((g) => params.append("gender", g));
+                selectedGenders.forEach((g: string) => params.append("gender", g));
             }
+            if (selectedAgeGroups.length > 0) {
+                selectedAgeGroups.forEach((a: string) => params.append("age_group", a));
+            }
+            // Send price filters - always send if they differ from default (0-10000)
             if (priceRange[0] > 0) {
                 params.set("min_price", priceRange[0].toString());
             }
@@ -74,273 +127,344 @@ export function ProductListing({
             if (sortOption !== "newest") {
                 params.set("sort", sortOption);
             }
+            // Always send include_out_of_stock parameter (default is true)
             if (includeOutOfStock) {
                 params.set("include_out_of_stock", "true");
+            }
+            if (showDeals) {
+                params.set("deals", "true");
             }
             if (searchQuery) {
                 params.set("search", searchQuery);
             }
-            return params;
-        },
-        [selectedCategories, selectedGenders, priceRange, sortOption, includeOutOfStock, searchQuery]
-    );
-
-    // Load more products (for infinite scroll)
-    const loadMore = useCallback(async () => {
-        if (isLoadingMore || !hasMore) return;
-
-        setIsLoadingMore(true);
-        const nextPage = page + 1;
-        const offset = nextPage * PRODUCTS_PER_PAGE;
-
-        try {
-            const params = buildParams(offset);
-            const response = await fetch(`/api/products?${params.toString()}`);
-            const data = await response.json();
-
-            if (data.products && data.products.length > 0) {
-                setProducts((prev) => [...prev, ...data.products]);
-                setPage(nextPage);
-                setHasMore(offset + data.products.length < (data.totalCount || 0));
-            } else {
-                setHasMore(false);
+            if (vendorId) {
+                params.set("vendor_id", vendorId);
             }
-        } catch (error) {
-            console.error("Error loading more products:", error);
-        } finally {
-            setIsLoadingMore(false);
+
+            const response = await fetch(`/api/products?${params.toString()}`);
+            if (!response.ok) throw new Error("Failed to fetch products");
+            return response.json();
+        },
+        initialPageParam: null,
+        getNextPageParam: (lastPage: any) => lastPage.nextCursor || undefined,
+        initialData: {
+            pages: [
+                {
+                    products: initialProducts,
+                    totalCount: initialTotalCount || initialProducts.length,
+                    nextCursor: initialNextCursor || null,
+                },
+            ],
+            pageParams: [null],
+        },
+        enabled: isHydratedRef.current,
+        staleTime: 5 * 60 * 1000, // 5 minutes cache
+    });
+
+    const queryProducts = data?.pages.flatMap((page: any) => page.products) || [];
+    
+    // Deduplicate products by ID to prevent duplicate keys
+    const uniqueProductsMap = new Map();
+    queryProducts.forEach((product: any) => {
+        if (!uniqueProductsMap.has(product.id)) {
+            uniqueProductsMap.set(product.id, product);
         }
-    }, [page, hasMore, isLoadingMore, buildParams]);
+    });
+    const deduplicatedQueryProducts = Array.from(uniqueProductsMap.values());
+    
+    const products = isFallback && deduplicatedQueryProducts.length === 0 ? initialProducts : deduplicatedQueryProducts;
+    const totalCount = data?.pages[0]?.totalCount ?? initialTotalCount ?? products.length;
 
     // Intersection Observer for infinite scroll
     useEffect(() => {
         const sentinel = sentinelRef.current;
-        if (!sentinel) return;
+        if (!sentinel || !hasNextPage || isFetchingNextPage) return;
 
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries[0].isIntersecting && hasMore && !isLoadingMore && !isLoading) {
-                    loadMore();
+                if (entries[0].isIntersecting) {
+                    fetchNextPage();
                 }
             },
-            { rootMargin: "200px" }
+            { rootMargin: "400px" },
         );
 
         observer.observe(sentinel);
         return () => observer.disconnect();
-    }, [loadMore, hasMore, isLoadingMore, isLoading]);
-
-    // Fetch products from API when filters change (resets to page 0)
-    useEffect(() => {
-        // Skip if filterKey hasn't actually changed (prevents duplicate fetches)
-        if (prevFilterKeyRef.current === filterKey) {
-            return;
-        }
-
-        // Skip fetching until URL has been synced to store (hydration complete)
-        // This prevents the flash where SSR data is replaced by a fetch
-        if (!isHydratedRef.current) {
-            prevFilterKeyRef.current = filterKey;
-            return;
-        }
-
-        // Skip the first change after hydration (that's the URL sync updating the store)
-        if (!hasSeenFirstChangeRef.current) {
-            hasSeenFirstChangeRef.current = true;
-            prevFilterKeyRef.current = filterKey;
-            return;
-        }
-
-        // Update the previous key
-        prevFilterKeyRef.current = filterKey;
-
-        // Always fetch from API when filters change (don't use stale initialProducts)
-        const controller = new AbortController();
-
-        const fetchData = async () => {
-            setIsLoading(true);
-            // Reset pagination on filter change
-            setPage(0);
-
-            try {
-                const params = buildParams(0);
-                const response = await fetch(`/api/products?${params.toString()}`, {
-                    signal: controller.signal,
-                });
-                const data = await response.json();
-
-                if (data.products) {
-                    setProducts(data.products);
-                    setTotalCount(data.totalCount || data.products.length);
-                    setHasMore(data.products.length < (data.totalCount || 0));
-                }
-            } catch (error) {
-                if ((error as Error).name !== "AbortError") {
-                    console.error("Error fetching products:", error);
-                }
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        const debounce = setTimeout(fetchData, 100);
-
-        return () => {
-            clearTimeout(debounce);
-            controller.abort();
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filterKey]);
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     return (
-        <div className="container mx-auto px-6 py-4 relative">
-            {/* Loading Overlay */}
-            {isLoading && (
-                <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center">
-                    <div className="w-12 h-12 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
-                </div>
-            )}
-
-            <div className="flex flex-col lg:flex-row gap-6">
-                {/* Sidebar - Desktop */}
-                <div className="hidden lg:block w-72 flex-shrink-0">
-                    <FilterSidebar initialCategories={initialCategories} />
-                </div>
-
-                {/* Main Content */}
-                <div className="flex-1">
-                    {/* Toolbar */}
-                    <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-4 flex flex-row flex-wrap sm:flex-nowrap justify-between items-center gap-4">
-                        <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
-                            {/* Mobile Filter Toggle */}
-                            <button
-                                onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-semibold transition-colors w-full sm:w-auto justify-center"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-                                    />
-                                </svg>
-                                Filters
-                            </button>
-                            <span className="text-gray-500 text-sm hidden sm:block">
-                                {isLoading ? (
-                                    "Loading..."
-                                ) : (
-                                    <>
-                                        Showing {products.length} of {totalCount} results
-                                    </>
-                                )}
-                            </span>
-                        </div>
-
-                        {/* Sort Dropdown */}
-                        <div className="flex items-center gap-4 flex-1 sm:flex-none sm:w-auto">
-                            <select
-                                value={sortOption}
-                                onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 cursor-pointer w-full sm:w-auto"
-                            >
-                                <option value="newest">Newest First</option>
-                                <option value="price_asc">Price: Low to High</option>
-                                <option value="price_desc">Price: High to Low</option>
-                                <option value="popularity">Popularity</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Product Grid */}
-                    {isLoading ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
-                            {[...Array(6)].map((_, i) => (
-                                <div key={i} className="animate-pulse">
-                                    <div className="aspect-[3/4] bg-gray-200 rounded-2xl mb-4"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-2/3 mb-2"></div>
-                                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : products.length > 0 ? (
-                        <>
-                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6">
-                                {products.map((product) => (
-                                    <ProductCard key={product.id} product={product} />
-                                ))}
+        <>
+            {/* Mobile Filter Dialog */}
+            <Dialog open={isMobileFiltersOpen} onOpenChange={setIsMobileFiltersOpen}>
+                <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[90vh] flex flex-col p-0 rounded-2xl">
+                    <DialogHeader className="sticky top-0 bg-white z-10 px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <DialogTitle className="text-xl font-bold text-gray-900">Filters</DialogTitle>
+                                {(() => {
+                                    const store = useFilterStore.getState();
+                                    const activeCount = 
+                                        store.selectedCategories.length +
+                                        store.selectedGenders.length +
+                                        store.selectedAgeGroups.length +
+                                        (store.priceRange[1] < 10000 ? 1 : 0) +
+                                        (store.minRating !== null ? 1 : 0) +
+                                        (store.includeOutOfStock ? 1 : 0);
+                                    return activeCount > 0 ? (
+                                        <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-xs font-bold">
+                                            {activeCount}
+                                        </span>
+                                    ) : null;
+                                })()}
                             </div>
-
-                            {/* Sentinel element for infinite scroll */}
-                            <div ref={sentinelRef} className="h-4" />
-
-                            {/* Loading more indicator */}
-                            {isLoadingMore && (
-                                <div className="flex justify-center py-8">
-                                    <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
-                                </div>
-                            )}
-
-                            {/* End of results message */}
-                            {/* {!hasMore && products.length > 0 && (
-                                <div className="text-center py-8 text-gray-500">
-                                    You&apos;ve reached the end of the results
-                                </div>
-                            )} */}
-                        </>
-                    ) : (
-                        <div className="text-center py-20 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
-                            <h3 className="text-lg font-medium text-gray-900">No products found</h3>
+                            <button
+                                onClick={() => {
+                                    useFilterStore.getState().resetFilters();
+                                }}
+                                className="text-sm text-primary hover:underline font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={(() => {
+                                    const store = useFilterStore.getState();
+                                    return store.selectedCategories.length === 0 &&
+                                        store.selectedGenders.length === 0 &&
+                                        store.selectedAgeGroups.length === 0 &&
+                                        store.priceRange[1] >= 10000 &&
+                                        store.minRating === null &&
+                                        !store.includeOutOfStock;
+                                })()}
+                            >
+                                Clear All
+                            </button>
                         </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Mobile Filter Slide-over */}
-            <div
-                className={`fixed inset-0 z-50 lg:hidden transition-all duration-300 ${isMobileFiltersOpen ? "visible" : "invisible"}`}
-            >
-                {/* Backdrop */}
-                <div
-                    className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${isMobileFiltersOpen ? "opacity-100" : "opacity-0"}`}
-                    onClick={() => setIsMobileFiltersOpen(false)}
-                />
-
-                {/* Sidebar Panel */}
-                <div
-                    className={`absolute top-0 left-0 bottom-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 flex flex-col ${isMobileFiltersOpen ? "translate-x-0" : "-translate-x-full"}`}
-                >
-                    <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                        <h3 className="font-bold text-xl">Filters</h3>
-                        <button
+                    </DialogHeader>
+                    <div className="flex-1 overflow-y-auto px-6 py-4">
+                        <FilterSidebar initialCategories={initialCategories} isInDialog={true} />
+                    </div>
+                    <div className="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 flex gap-3 flex-shrink-0">
+                        <Button
+                            variant="outline"
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-full"
+                            className="flex-1 h-12 border-gray-200 rounded-xl font-semibold"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
-                        </button>
-                    </div>
-                    <div className="flex-1 overflow-y-auto p-6">
-                        <FilterSidebar initialCategories={initialCategories} />
-                    </div>
-                    <div className="p-6 border-t border-gray-100 bg-gray-50">
-                        <button
+                            Cancel
+                        </Button>
+                        <Button
                             onClick={() => setIsMobileFiltersOpen(false)}
-                            className="w-full py-3 bg-[var(--primary)] text-white font-bold rounded-xl shadow-lg hover:bg-[var(--primary)]/90 transition-colors"
+                            className="flex-1 h-12 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90"
                         >
                             Apply Filters
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Header - Centered with Back Button */}
+                <div className="border-b border-gray-100 py-4 lg:py-6 mb-4 lg:mb-6">
+                    <div className="grid grid-cols-[3rem_1fr_3rem] items-center">
+                        {/* Back Button - Left */}
+                        <button
+                            onClick={() => {
+                                // Check if there's a referrer and it's a different page
+                                if (typeof window !== "undefined" && document.referrer) {
+                                    const referrerUrl = new URL(document.referrer);
+                                    const currentUrl = new URL(window.location.href);
+                                    // Only use referrer if it's from the same origin and different path
+                                    if (referrerUrl.origin === currentUrl.origin && referrerUrl.pathname !== currentUrl.pathname) {
+                                        router.push(referrerUrl.pathname + referrerUrl.search);
+                                        return;
+                                    }
+                                }
+                                // Fallback to home page
+                                router.push("/");
+                            }}
+                            className="p-2 hover:bg-gray-100 rounded-xl transition-colors w-fit"
+                            aria-label="Go back"
+                        >
+                            <ArrowLeft size={20} className="text-gray-700" />
                         </button>
+                        
+                        {/* Centered Heading */}
+                        <div className="text-center px-2">
+                            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black font-playfair-custom text-gray-900 leading-tight tracking-tight">
+                                {title}
+                            </h1>
+                            {subtitle && (
+                                <p className="text-gray-500 text-[10px] sm:text-xs md:text-sm lg:text-base font-medium mt-1 sm:mt-2">
+                                    {subtitle}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Spacer for centering */}
+                        <div className="w-12" />
                     </div>
                 </div>
+
+                <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 pb-4 sm:pb-6 lg:pb-8">
+                    {/* Sidebar - Desktop */}
+                    <aside className="hidden lg:block w-72 shrink-0">
+                        <div className="sticky top-24">
+                            <FilterSidebar initialCategories={initialCategories} />
+                        </div>
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="flex-1 min-w-0">
+                        {/* Mobile: Filters and Sort Row */}
+                        <div className="lg:hidden mb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-gray-50 rounded-xl border border-gray-100">
+                            <div className="flex items-center gap-3">
+                                {/* Mobile Filter Button */}
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setIsMobileFiltersOpen(true)}
+                                    className="flex-1 flex items-center justify-center gap-2 h-11 bg-white border-gray-200 text-xs font-black tracking-widest text-gray-900 rounded-xl hover:bg-gray-50 shadow-sm relative"
+                                >
+                                    <Filter size={16} className="text-primary" />
+                                    FILTER
+                                    {(() => {
+                                        const store = useFilterStore.getState();
+                                        const activeCount = 
+                                            store.selectedCategories.length +
+                                            store.selectedGenders.length +
+                                            store.selectedAgeGroups.length +
+                                            (store.priceRange[1] < 10000 ? 1 : 0) +
+                                            (store.minRating !== null ? 1 : 0) +
+                                            (store.includeOutOfStock ? 1 : 0);
+                                        return activeCount > 0 ? (
+                                            <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold">
+                                                {activeCount}
+                                            </span>
+                                        ) : null;
+                                    })()}
+                                </Button>
+                                
+                                {/* Sort Dropdown */}
+                                <Select
+                                    value={sortOption}
+                                    onValueChange={async (value) => {
+                                        setSortOption(value as SortOption);
+                                        await refetchProducts();
+                                    }}
+                                >
+                                    <SelectTrigger className="flex-1 h-11 bg-white border-gray-200 text-xs font-black tracking-widest text-gray-900 rounded-xl focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 shadow-sm">
+                                        <SelectValue placeholder="SORT BY" />
+                                    </SelectTrigger>
+                                    <SelectContent align="end" className="rounded-xl border-gray-100">
+                                        <SelectItem value="newest" className="text-xs font-bold py-3 uppercase tracking-wider">Newest Arrivals</SelectItem>
+                                        <SelectItem value="price_asc" className="text-xs font-bold py-3 uppercase tracking-wider">Price: Low to High</SelectItem>
+                                        <SelectItem value="price_desc" className="text-xs font-bold py-3 uppercase tracking-wider">Price: High to Low</SelectItem>
+                                        <SelectItem value="popularity" className="text-xs font-bold py-3 uppercase tracking-wider">Most Popular</SelectItem>
+                                        <SelectItem value="most_viewed" className="text-xs font-bold py-3 uppercase tracking-wider">Trending Now</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+
+                        {/* Desktop Toolbar */}
+                        <div className="hidden lg:flex items-center justify-between gap-4 mb-6 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <div className="flex items-center gap-4">
+                                <span className="text-gray-600 text-sm font-semibold">
+                                    {totalCount} {totalCount === 1 ? 'Product' : 'Products'}
+                                </span>
+                                {(selectedCategories.length > 0 || selectedGenders.length > 0 || selectedAgeGroups.length > 0) && (
+                                    <>
+                                        <span className="text-gray-400 text-xs">•</span>
+                                        <button
+                                            onClick={async () => {
+                                                useFilterStore.getState().resetFilters();
+                                                await refetchProducts();
+                                            }}
+                                            className="text-xs text-primary hover:underline font-medium"
+                                        >
+                                            Clear filters
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                            <Select
+                                value={sortOption}
+                                onValueChange={async (value) => {
+                                    setSortOption(value as SortOption);
+                                    await refetchProducts();
+                                }}
+                            >
+                                <SelectTrigger className="w-56 h-11 bg-white border-gray-200 text-xs font-black tracking-widest text-gray-900 rounded-xl focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 shadow-sm">
+                                    <SelectValue placeholder="SORT BY" />
+                                </SelectTrigger>
+                                <SelectContent align="end" className="rounded-xl border-gray-100">
+                                    <SelectItem value="newest" className="text-xs font-bold py-3 uppercase tracking-wider">Newest Arrivals</SelectItem>
+                                    <SelectItem value="price_asc" className="text-xs font-bold py-3 uppercase tracking-wider">Price: Low to High</SelectItem>
+                                    <SelectItem value="price_desc" className="text-xs font-bold py-3 uppercase tracking-wider">Price: High to Low</SelectItem>
+                                    <SelectItem value="popularity" className="text-xs font-bold py-3 uppercase tracking-wider">Most Popular</SelectItem>
+                                    <SelectItem value="most_viewed" className="text-xs font-bold py-3 uppercase tracking-wider">Trending Now</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        
+                        {/* Active Filter Chips */}
+                        <div className="mb-6">
+                            <FilterChips categories={initialCategories} />
+                        </div>
+
+                        {/* Product Grid */}
+                        {isFallback && (
+                            <div className="mb-8 flex flex-col gap-2">
+                                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 font-playfair-custom">
+                                    Recommended for You
+                                </h2>
+                                <p className="text-gray-500 text-sm sm:text-base">
+                                    Since this category is currently empty, you might like these items
+                                </p>
+                            </div>
+                        )}
+                        
+                        {isLoading ? (
+                            <ProductGridSkeleton count={8} />
+                        ) : products.length > 0 ? (
+                            <>
+                                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+                                    {products.map((product) => (
+                                        <ProductCard key={product.id} product={product} />
+                                    ))}
+                                </div>
+
+                                {/* Sentinel element for infinite scroll */}
+                                <div ref={sentinelRef} className="h-8 mt-6" />
+
+                                {/* Loading more indicator */}
+                                {isFetchingNextPage && (
+                                    <div className="mt-6">
+                                        <ProductGridSkeleton count={4} />
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="text-center py-16 sm:py-20 px-4 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
+                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-6">
+                                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                                <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">No products found</h3>
+                                <p className="text-gray-500 mb-8 max-w-md mx-auto text-sm sm:text-base">
+                                    We couldn&apos;t find any products matching your current filters. Try adjusting your selection or clearing all filters.
+                                </p>
+                                <button
+                                    onClick={() => {
+                                        useFilterStore.getState().resetFilters();
+                                        useFilterStore.getState().setSearchQuery("");
+                                    }}
+                                    className="inline-flex items-center px-6 py-3 bg-primary text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5 text-sm sm:text-base"
+                                >
+                                    Clear all filters
+                                </button>
+                            </div>
+                        )}
+                    </main>
+                </div>
             </div>
-        </div>
+        </>
     );
 }

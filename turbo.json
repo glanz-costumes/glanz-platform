@@ -1,18 +1,29 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "dev": { "cache": false },
+    "dev": {
+      "cache": false
+    },
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ],
       "env": [
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-        "SUPABASE_SERVICE_ROLE_KEY"
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "MAX_CART_ITEMS",
+        "MAX_WISHLIST_ITEMS",
+        "GMAIL_USER",
+        "GMAIL_APP_PASSWORD",
+        "GMAIL_FROM_EMAIL"
       ]
     },
     "lint": {},
     "test": {}
   }
 }
-

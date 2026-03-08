@@ -9,9 +9,88 @@ interface ImageUploadProps {
     disabled?: boolean;
 }
 
+/**
+ * Compress an image file using canvas.
+ * - Resizes to fit within maxWidth x maxHeight (default 1600px)
+ * - Outputs JPEG at the given quality (default 0.8)
+ * - Returns a Blob smaller than targetSizeBytes (default 5MB), reducing quality iteratively if needed
+ */
+async function compressImage(
+    file: File,
+    maxWidth = 1600,
+    maxHeight = 1600,
+    initialQuality = 0.85,
+    targetSizeBytes = 4.5 * 1024 * 1024 // 4.5MB to leave headroom under 5MB
+): Promise<File> {
+    return new Promise((resolve, reject) => {
+        const img = new window.Image();
+        const url = URL.createObjectURL(file);
+
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+
+            // Calculate new dimensions keeping aspect ratio
+            let { width, height } = img;
+            if (width > maxWidth || height > maxHeight) {
+                const ratio = Math.min(maxWidth / width, maxHeight / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+                reject(new Error("Could not get canvas context"));
+                return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // Try progressively lower quality until under target size
+            let quality = initialQuality;
+            const tryCompress = () => {
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob) {
+                            reject(new Error("Canvas compression failed"));
+                            return;
+                        }
+
+                        if (blob.size <= targetSizeBytes || quality <= 0.3) {
+                            // Good enough — return as File
+                            const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
+                                type: "image/jpeg",
+                                lastModified: Date.now(),
+                            });
+                            resolve(compressedFile);
+                        } else {
+                            // Still too big — try lower quality
+                            quality -= 0.1;
+                            tryCompress();
+                        }
+                    },
+                    "image/jpeg",
+                    quality
+                );
+            };
+
+            tryCompress();
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("Failed to load image for compression"));
+        };
+
+        img.src = url;
+    });
+}
+
 export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
     const [isUploading, setIsUploading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
+    const [compressionNote, setCompressionNote] = React.useState<string | null>(null);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,21 +104,43 @@ export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
                 return;
             }
 
-            // Validate file size (max 5MB)
-            if (file.size > 5 * 1024 * 1024) {
-                setError("Image must be less than 5MB");
+            setIsUploading(true);
+            setError(null);
+            setCompressionNote(null);
+
+            // Auto-compress if file is over 2MB or not JPEG/PNG
+            let fileToUpload = file;
+            const MAX_DIRECT_SIZE = 2 * 1024 * 1024; // 2MB — compress anything bigger
+
+            if (file.size > MAX_DIRECT_SIZE) {
+                const originalSizeMB = (file.size / (1024 * 1024)).toFixed(1);
+                setCompressionNote(`Compressing ${originalSizeMB}MB image...`);
+
+                try {
+                    fileToUpload = await compressImage(file);
+                    const compressedSizeMB = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+                    setCompressionNote(`Compressed: ${originalSizeMB}MB → ${compressedSizeMB}MB`);
+                } catch (compressErr) {
+                    console.error("Compression failed, trying original:", compressErr);
+                    // Fall back to original file if compression fails
+                    fileToUpload = file;
+                    setCompressionNote(null);
+                }
+            }
+
+            // Final size check (after compression)
+            if (fileToUpload.size > 5 * 1024 * 1024) {
+                setError("Image is still too large after compression. Please use a smaller image.");
+                setIsUploading(false);
                 return;
             }
 
-            setIsUploading(true);
-            setError(null);
-
             const supabase = createBrowserClient();
-            const fileExt = file.name.split(".").pop();
+            const fileExt = fileToUpload.name.split(".").pop() || "jpg";
             const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
             const filePath = `${fileName}`;
 
-            const { error: uploadError } = await supabase.storage.from("categories").upload(filePath, file);
+            const { error: uploadError } = await supabase.storage.from("categories").upload(filePath, fileToUpload);
 
             if (uploadError) {
                 throw uploadError;
@@ -50,6 +151,8 @@ export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
             } = supabase.storage.from("categories").getPublicUrl(filePath);
 
             onChange(publicUrl);
+            // Clear compression note after successful upload
+            setTimeout(() => setCompressionNote(null), 3000);
         } catch (err: unknown) {
             console.error("Upload failed:", err);
             setError("Failed to upload image. Please try again.");
@@ -106,10 +209,17 @@ export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
                         }}
                     >
                         {isUploading ? (
-                            <div
-                                className="animate-spin rounded-full h-8 w-8 border-b-2"
-                                style={{ borderColor: "var(--admin-primary)" }}
-                            ></div>
+                            <div className="flex flex-col items-center gap-2">
+                                <div
+                                    className="animate-spin rounded-full h-8 w-8 border-b-2"
+                                    style={{ borderColor: "var(--admin-secondary)" }}
+                                ></div>
+                                {compressionNote && (
+                                    <span className="text-xs font-medium" style={{ color: "var(--admin-secondary)" }}>
+                                        {compressionNote}
+                                    </span>
+                                )}
+                            </div>
                         ) : (
                             <>
                                 <svg
@@ -149,8 +259,13 @@ export function ImageUpload({ value, onChange, disabled }: ImageUploadProps) {
                     {error}
                 </p>
             )}
+            {compressionNote && !isUploading && (
+                <p className="text-xs mt-1" style={{ color: "var(--admin-success-dark)" }}>
+                    ✓ {compressionNote}
+                </p>
+            )}
             <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                Supported formats: JPG, PNG, GIF. Max size: 5MB.
+                Supported formats: JPG, PNG, GIF. Large images are auto-compressed.
             </p>
         </div>
     );

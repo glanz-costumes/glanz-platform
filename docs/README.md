@@ -43,6 +43,7 @@ docs/
 - **Need Supabase?** → See [supabase/](./supabase/)
 
 ### Development
+- **Prioritised work to ship?** → See [PRIORITIZED-WORK.md](./PRIORITIZED-WORK.md) (master list, Tier 1–6)
 - **What to build next?** → See [planning/next-steps.md](./planning/next-steps.md)
 - **Full development plan?** → See [planning/web-development-plan.md](./planning/web-development-plan.md)
 - **Using shared packages?** → See [packages/](./packages/)

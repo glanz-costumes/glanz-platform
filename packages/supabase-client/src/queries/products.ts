@@ -50,7 +50,8 @@ export async function getProducts(
         let query = supabase
             .from("products")
             .select("*, categories(id, name, slug)", { count: "exact" })
-            .eq("is_active", filters.isActive ?? true);
+            .eq("is_active", filters.isActive ?? true)
+            .eq("is_deleted", false);
 
         // Apply sorting
         switch (sortBy) {
@@ -160,7 +161,7 @@ export async function getProductById(
     id: string
 ): Promise<{ data: Product | null; error: unknown }> {
     try {
-        const { data, error } = await supabase.from("products").select("*").eq("id", id).eq("is_active", true).single();
+        const { data, error } = await supabase.from("products").select("*").eq("id", id).eq("is_active", true).eq("is_deleted", false).single();
 
         if (error) {
             return {
@@ -199,7 +200,20 @@ export async function getProductBySlug(
     slug: string
 ): Promise<{ data: Product | null; error: unknown }> {
     try {
-        const { data, error } = await supabase.from("products").select("*").eq("slug", slug).eq("is_active", true).single();
+        const { data, error } = await supabase
+            .from("products")
+            .select(`
+                *,
+                categories(id, name, slug),
+                product_colors(id, color_name, color_slug, is_active, product_color_images(id, image_url, sort_order)),
+                product_sizes(id, size_name, sort_order)
+            `)
+            .eq("slug", slug)
+            .eq("is_active", true)
+            .eq("is_deleted", false)
+            .filter("product_colors.is_deleted", "eq", false)
+            .filter("product_colors.product_color_images.is_deleted", "eq", false)
+            .single();
 
         if (error) {
             return {
@@ -212,6 +226,7 @@ export async function getProductBySlug(
 
         return { data, error: null };
     } catch (error) {
+        console.error("Unexpected error in getProductBySlug:", error);
         return {
             data: null,
             error: {
@@ -247,6 +262,7 @@ export async function getProductsByCategory(
             .select("*")
             .eq("category_id", categoryId)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
@@ -296,6 +312,7 @@ export async function searchProducts(
             .select("*")
             .or(`name.ilike.%${query}%,description.ilike.%${query}%,tags.cs.{${query}}`)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
@@ -341,6 +358,7 @@ export async function getFeaturedProducts(
             .select("*")
             .eq("is_featured", true)
             .eq("is_active", true)
+            .eq("is_deleted", false)
             .order("created_at", { ascending: false })
             .limit(limit);
 
@@ -383,9 +401,15 @@ export async function getProductVariants(
     try {
         const { data, error } = await supabase
             .from("product_variants")
-            .select("*")
+            .select(`
+                *,
+                color_details:product_colors(id, color_name, color_slug, product_color_images(image_url, sort_order)),
+                size_details:product_sizes(id, size_name)
+            `)
             .eq("product_id", productId)
-            .eq("is_available", true)
+            .or("is_deleted.is.null,is_deleted.eq.false")
+            .filter("color_details.is_deleted", "eq", false)
+            .filter("color_details.product_color_images.is_deleted", "eq", false)
             .order("price", { ascending: true });
 
         if (error) {

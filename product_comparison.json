@@ -1,0 +1,765 @@
+{
+  "silkSaree": [
+    {
+      "id": "712102c4-aa03-4828-9372-032fc814a4d6",
+      "vendor_id": "25961147-4a0e-4213-8698-8351eeb2aea2",
+      "category_id": "550e8400-e29b-41d4-a716-446655440021",
+      "name": "Silk Sareee part 02",
+      "slug": "silk-sareee-part-02",
+      "description": null,
+      "short_description": "sdkfjslkdjf sdklj sfd",
+      "base_price": 1000,
+      "compare_at_price": 1500.03,
+      "primary_image_url": null,
+      "image_urls": [],
+      "gender": [
+        "female"
+      ],
+      "age_group": [
+        "adult",
+        "teen"
+      ],
+      "theme": [],
+      "tags": [
+        "wedding",
+        "tradition"
+      ],
+      "track_inventory": true,
+      "total_stock": 15,
+      "low_stock_threshold": 5,
+      "is_active": true,
+      "is_featured": false,
+      "featured_until": null,
+      "meta_title": "Silk Saree",
+      "meta_description": null,
+      "view_count": 2,
+      "order_count": 0,
+      "rating_average": 0,
+      "rating_count": 0,
+      "created_at": "2026-02-28T11:14:30.724669+00:00",
+      "updated_at": "2026-02-28T14:05:50.988114+00:00",
+      "is_deleted": false,
+      "size_chart_url": null,
+      "size_chart_table": null,
+      "size_chart_columns": null,
+      "size_chart_guidelines": "Use this chart to find your best fit for full sleeve shirts. Chest is measured around the fullest part, shoulder from tip to tip, and length from the highest shoulder point down to the hem.",
+      "listing_mode": "single",
+      "material": null,
+      "style": null,
+      "deleted_at": null,
+      "variants": [],
+      "colors": [
+        {
+          "id": "f1b6c91e-76a0-4cf9-98bf-8640c41ed030",
+          "is_active": true,
+          "color_name": "Red",
+          "color_slug": "red",
+          "created_at": "2026-02-28T11:14:30.83507+00:00",
+          "product_id": "712102c4-aa03-4828-9372-032fc814a4d6"
+        }
+      ],
+      "sizes": [
+        {
+          "id": "03f33919-af64-4968-9fa2-6cb65c41a8ce",
+          "size_name": "S",
+          "created_at": "2026-02-28T11:14:31.220504+00:00",
+          "product_id": "712102c4-aa03-4828-9372-032fc814a4d6",
+          "sort_order": 0
+        },
+        {
+          "id": "e8a69a6a-9773-480f-8749-f42ac597dde1",
+          "size_name": "M",
+          "created_at": "2026-02-28T11:14:31.220504+00:00",
+          "product_id": "712102c4-aa03-4828-9372-032fc814a4d6",
+          "sort_order": 1
+        },
+        {
+          "id": "1a490b6f-621e-4396-84ac-70ef4d89f267",
+          "size_name": "L",
+          "created_at": "2026-02-28T11:14:31.220504+00:00",
+          "product_id": "712102c4-aa03-4828-9372-032fc814a4d6",
+          "sort_order": 2
+        }
+      ]
+    }
+  ],
+  "shirt": [
+    {
+      "id": "7084bfb7-6d21-48b4-91e7-b7b358770efa",
+      "vendor_id": "25961147-4a0e-4213-8698-8351eeb2aea2",
+      "category_id": "be9c6ce8-3e2d-43c4-bd47-45dab4b05d84",
+      "name": "Slim Fit Solid Cotton Shirt Blue",
+      "slug": "slim-fit-solid-cotton-shirt-blue",
+      "description": "Elevate your everyday wardrobe with this Slim Fit Solid Cotton Shirt, tailored for a sharp and modern silhouette. Crafted from premium breathable cotton, this shirt offers all-day comfort while maintaining a structured and refined appearance.\n\nDesigned with a clean solid finish, it pairs effortlessly with formal trousers for office wear or denim for smart casual styling. The slim fit cut enhances the body shape without compromising comfort, making it an ideal choice for long working hours or evening outings.\n\nFeatures:\n\nPremium 100% breathable cotton fabric\n\nSlim fit tailored silhouette\n\nDurable stitching for long-lasting wear\n\nLightweight and comfortable for all-day use\n\nSuitable for office, events, and casual occasions\n\nCare Instructions:\nMachine wash cold. Do not bleach. Iron at medium temperature.",
+      "short_description": "Premium slim fit cotton shirt with a clean solid finish, tailored for a sharp and confident look.",
+      "base_price": 700,
+      "compare_at_price": 1000,
+      "primary_image_url": null,
+      "image_urls": [],
+      "gender": [
+        "male"
+      ],
+      "age_group": [
+        "adult"
+      ],
+      "theme": [],
+      "tags": [],
+      "track_inventory": false,
+      "total_stock": 0,
+      "low_stock_threshold": 5,
+      "is_active": false,
+      "is_featured": false,
+      "featured_until": null,
+      "meta_title": null,
+      "meta_description": null,
+      "view_count": 8,
+      "order_count": 0,
+      "rating_average": 0,
+      "rating_count": 0,
+      "created_at": "2026-02-25T14:11:21.452042+00:00",
+      "updated_at": "2026-02-28T06:01:01.59959+00:00",
+      "is_deleted": true,
+      "size_chart_url": "https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/products/products/25961147-4a0e-4213-8698-8351eeb2aea2/size-charts/1772028607033-iq8iu.webp",
+      "size_chart_table": [
+        {
+          "size": "38",
+          "chest": 38.5,
+          "length": 29.5,
+          "shoulder": 16.5,
+          "brand_size": 38
+        },
+        {
+          "size": "40",
+          "chest": 40.5,
+          "length": 30.5,
+          "shoulder": 17.5,
+          "brand_size": 40
+        },
+        {
+          "size": "42",
+          "chest": 42.5,
+          "length": 31,
+          "shoulder": 18.5,
+          "brand_size": 42
+        }
+      ],
+      "size_chart_columns": [
+        {
+          "key": "chest",
+          "label": "Chest"
+        },
+        {
+          "key": "brand_size",
+          "label": "Brand size"
+        },
+        {
+          "key": "shoulder",
+          "label": "Shoulder"
+        },
+        {
+          "key": "length",
+          "label": "Length"
+        }
+      ],
+      "size_chart_guidelines": "Use this chart to find your best fit for full sleeve shirts. Chest is measured around the fullest part, shoulder from tip to tip, and length from the highest shoulder point down to the hem.",
+      "listing_mode": "single",
+      "material": "Cotton",
+      "style": "Slim Fit",
+      "deleted_at": "2026-02-28T06:01:01.45+00:00",
+      "variants": [
+        {
+          "id": "b0473d65-2e3c-45bc-9f26-34d506fcb73e",
+          "sku": null,
+          "name": "Variant 1",
+          "size": "S",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "674a7669-f3b8-4c49-873a-68c71b35e980",
+          "color_id": "bf742039-013b-45e3-abb5-7df90096f3be",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T14:11:22.977681+00:00",
+          "is_deleted": true,
+          "product_id": "7084bfb7-6d21-48b4-91e7-b7b358770efa",
+          "updated_at": "2026-02-28T06:01:01.59959+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "203dd854-fd56-4454-8a24-1a25413b22fc",
+          "sku": null,
+          "name": "Variant 2",
+          "size": "M",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "8f88cfb7-9cb1-407e-a5f8-64ee295d1421",
+          "color_id": "bf742039-013b-45e3-abb5-7df90096f3be",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T14:11:22.977681+00:00",
+          "is_deleted": true,
+          "product_id": "7084bfb7-6d21-48b4-91e7-b7b358770efa",
+          "updated_at": "2026-02-28T06:01:01.59959+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        }
+      ],
+      "colors": [
+        {
+          "id": "bf742039-013b-45e3-abb5-7df90096f3be",
+          "is_active": true,
+          "color_name": "Dark Blue",
+          "color_slug": "dark-blue",
+          "created_at": "2026-02-25T14:11:21.858622+00:00",
+          "product_id": "7084bfb7-6d21-48b4-91e7-b7b358770efa"
+        }
+      ],
+      "sizes": [
+        {
+          "id": "674a7669-f3b8-4c49-873a-68c71b35e980",
+          "size_name": "S",
+          "created_at": "2026-02-28T05:46:19.992641+00:00",
+          "product_id": "7084bfb7-6d21-48b4-91e7-b7b358770efa",
+          "sort_order": 0
+        },
+        {
+          "id": "8f88cfb7-9cb1-407e-a5f8-64ee295d1421",
+          "size_name": "M",
+          "created_at": "2026-02-28T05:46:19.992641+00:00",
+          "product_id": "7084bfb7-6d21-48b4-91e7-b7b358770efa",
+          "sort_order": 1
+        }
+      ]
+    },
+    {
+      "id": "6901be81-d472-45f4-a77f-8454630c28ca",
+      "vendor_id": "25961147-4a0e-4213-8698-8351eeb2aea2",
+      "category_id": "be9c6ce8-3e2d-43c4-bd47-45dab4b05d84",
+      "name": "Slim Fit Solid Cotton Shirt",
+      "slug": "slim-fit-solid-cotton-shirt",
+      "description": "Elevate your everyday wardrobe with this Slim Fit Solid Cotton Shirt, tailored for a sharp and modern silhouette. Crafted from premium breathable cotton, this shirt offers all-day comfort while maintaining a structured and refined appearance.\n\nDesigned with a clean solid finish, it pairs effortlessly with formal trousers for office wear or denim for smart casual styling. The slim fit cut enhances the body shape without compromising comfort, making it an ideal choice for long working hours or evening outings.\n\nFeatures:\n\nPremium 100% breathable cotton fabric\n\nSlim fit tailored silhouette\n\nDurable stitching for long-lasting wear\n\nLightweight and comfortable for all-day use\n\nSuitable for office, events, and casual occasions\n\nCare Instructions:\nMachine wash cold. Do not bleach. Iron at medium temperature.",
+      "short_description": "Premium slim fit cotton shirt with a clean solid finish, tailored for a sharp and confident look.",
+      "base_price": 750,
+      "compare_at_price": 1000,
+      "primary_image_url": null,
+      "image_urls": [],
+      "gender": [
+        "male"
+      ],
+      "age_group": [
+        "adult"
+      ],
+      "theme": [],
+      "tags": [],
+      "track_inventory": true,
+      "total_stock": 2,
+      "low_stock_threshold": 5,
+      "is_active": true,
+      "is_featured": false,
+      "featured_until": null,
+      "meta_title": null,
+      "meta_description": null,
+      "view_count": 61,
+      "order_count": 3,
+      "rating_average": 4.5,
+      "rating_count": 2,
+      "created_at": "2026-02-13T10:23:15.782481+00:00",
+      "updated_at": "2026-02-28T12:07:09.081145+00:00",
+      "is_deleted": false,
+      "size_chart_url": "https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/products/products/25961147-4a0e-4213-8698-8351eeb2aea2/size-charts/1770978078097-bn3k4.webp",
+      "size_chart_table": [
+        {
+          "hip": 38,
+          "size": "30",
+          "waist": 30,
+          "inseam": 30,
+          "length": 40
+        },
+        {
+          "hip": 40,
+          "size": "32",
+          "waist": 32,
+          "inseam": 30,
+          "length": 40.5
+        },
+        {
+          "hip": 42,
+          "size": "34",
+          "waist": 34,
+          "inseam": 31,
+          "length": 41
+        }
+      ],
+      "size_chart_columns": [
+        {
+          "key": "waist",
+          "label": "Waist"
+        },
+        {
+          "key": "hip",
+          "label": "Hip"
+        },
+        {
+          "key": "inseam",
+          "label": "Inseam"
+        },
+        {
+          "key": "length",
+          "label": "Outseam length"
+        }
+      ],
+      "size_chart_guidelines": "Waist is measured around the natural waistline, hip around the widest part, inseam from crotch to ankle, and outseam length from waist to hem.",
+      "listing_mode": "split_by_color",
+      "material": "Cotton",
+      "style": "Slim Fit",
+      "deleted_at": null,
+      "variants": [
+        {
+          "id": "ae2e99a3-d018-40df-991f-67ae2e51d6ed",
+          "sku": null,
+          "name": "Variant 5",
+          "size": "S",
+          "color": "Maroon",
+          "price": 750,
+          "style": null,
+          "size_id": "402975e6-c3f5-429c-b868-41d5d76c2135",
+          "color_id": "3bcc9b1b-ad32-4541-90a3-d36eb6383f0c",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T10:49:42.350511+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "4ee3d34a-3e3e-4009-9516-af4c15066988",
+          "sku": null,
+          "name": "Variant 6",
+          "size": "M",
+          "color": "Maroon",
+          "price": 750,
+          "style": null,
+          "size_id": "662496e8-8783-4fdf-82ae-177c87a22a47",
+          "color_id": "3bcc9b1b-ad32-4541-90a3-d36eb6383f0c",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T07:17:17.645403+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 1,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "4f86b9aa-b3d7-4733-b1ae-c9d94e5ccb69",
+          "sku": null,
+          "name": "Variant 8",
+          "size": "XL",
+          "color": "Maroon",
+          "price": 750,
+          "style": null,
+          "size_id": "45d1cd23-ae7e-4bc3-b1cf-367ab37975b8",
+          "color_id": "3bcc9b1b-ad32-4541-90a3-d36eb6383f0c",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T12:39:06.495746+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 1,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "7b9fae5c-4aa8-4f97-8dd8-042582159fc3",
+          "sku": null,
+          "name": "Variant 1",
+          "size": "S",
+          "color": "Teal",
+          "price": 750,
+          "style": null,
+          "size_id": "402975e6-c3f5-429c-b868-41d5d76c2135",
+          "color_id": "ed66fe82-86ea-4679-8b2f-47757faafdc0",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T12:11:50.27717+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "c036bbb3-7e0c-4795-85fa-5b1c74ef1e61",
+          "sku": null,
+          "name": "Variant 2",
+          "size": "M",
+          "color": "Teal",
+          "price": 750,
+          "style": null,
+          "size_id": "662496e8-8783-4fdf-82ae-177c87a22a47",
+          "color_id": "ed66fe82-86ea-4679-8b2f-47757faafdc0",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T12:31:39.402205+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "2ef3b771-d44c-4632-9ce0-20255c5a795c",
+          "sku": null,
+          "name": "Variant 3",
+          "size": "L",
+          "color": "Teal",
+          "price": 750,
+          "style": null,
+          "size_id": "072b8e17-e770-4981-99e1-2407e38d1d66",
+          "color_id": "ed66fe82-86ea-4679-8b2f-47757faafdc0",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T13:10:31.443243+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "9859cb05-2cb5-47a9-b3d7-d59095772a56",
+          "sku": null,
+          "name": "Variant 4",
+          "size": "XL",
+          "color": "Teal",
+          "price": 750,
+          "style": null,
+          "size_id": "45d1cd23-ae7e-4bc3-b1cf-367ab37975b8",
+          "color_id": "ed66fe82-86ea-4679-8b2f-47757faafdc0",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": false,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-25T12:21:12.245633+00:00",
+          "is_available": false,
+          "price_override": null,
+          "stock_quantity": 0,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "78ee5b97-6e1d-44b5-89ad-9a9bc6fd3445",
+          "sku": null,
+          "name": "Variant 7",
+          "size": "L",
+          "color": "Maroon",
+          "price": 750,
+          "style": null,
+          "size_id": null,
+          "color_id": "3bcc9b1b-ad32-4541-90a3-d36eb6383f0c",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-13T10:23:18.119492+00:00",
+          "is_deleted": true,
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "updated_at": "2026-02-13T11:15:59.719452+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 2,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        }
+      ],
+      "colors": [
+        {
+          "id": "ed66fe82-86ea-4679-8b2f-47757faafdc0",
+          "is_active": true,
+          "color_name": "Teal",
+          "color_slug": "teal",
+          "created_at": "2026-02-13T10:23:16.417975+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca"
+        },
+        {
+          "id": "3bcc9b1b-ad32-4541-90a3-d36eb6383f0c",
+          "is_active": true,
+          "color_name": "Maroon",
+          "color_slug": "maroon",
+          "created_at": "2026-02-13T10:23:16.991653+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca"
+        }
+      ],
+      "sizes": [
+        {
+          "id": "402975e6-c3f5-429c-b868-41d5d76c2135",
+          "size_name": "S",
+          "created_at": "2026-02-13T11:15:59.410935+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "sort_order": 0
+        },
+        {
+          "id": "662496e8-8783-4fdf-82ae-177c87a22a47",
+          "size_name": "M",
+          "created_at": "2026-02-13T11:15:59.410935+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "sort_order": 1
+        },
+        {
+          "id": "072b8e17-e770-4981-99e1-2407e38d1d66",
+          "size_name": "L",
+          "created_at": "2026-02-13T11:15:59.410935+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "sort_order": 2
+        },
+        {
+          "id": "45d1cd23-ae7e-4bc3-b1cf-367ab37975b8",
+          "size_name": "XL",
+          "created_at": "2026-02-13T11:15:59.410935+00:00",
+          "product_id": "6901be81-d472-45f4-a77f-8454630c28ca",
+          "sort_order": 3
+        }
+      ]
+    },
+    {
+      "id": "a8464db8-b7de-4623-b773-035b1138dea6",
+      "vendor_id": "25961147-4a0e-4213-8698-8351eeb2aea2",
+      "category_id": "be9c6ce8-3e2d-43c4-bd47-45dab4b05d84",
+      "name": "Dark Blue Slim Fit Solid Cotton Shirt",
+      "slug": "dark-blue-slim-fit-solid-cotton-shirt",
+      "description": "Elevate your everyday wardrobe with this Slim Fit Solid Cotton Shirt, tailored for a sharp and modern silhouette. Crafted from premium breathable cotton, this shirt offers all-day comfort while maintaining a structured and refined appearance.\n\nDesigned with a clean solid finish, it pairs effortlessly with formal trousers for office wear or denim for smart casual styling. The slim fit cut enhances the body shape without compromising comfort, making it an ideal choice for long working hours or evening outings.\n\nFeatures:\n\nPremium 100% breathable cotton fabric\n\nSlim fit tailored silhouette\n\nDurable stitching for long-lasting wear\n\nLightweight and comfortable for all-day use\n\nSuitable for office, events, and casual occasions\n\nCare Instructions:\nMachine wash cold. Do not bleach. Iron at medium temperature.",
+      "short_description": "Premium slim fit cotton shirt with a clean solid finish, tailored for a sharp and confident look.",
+      "base_price": 700,
+      "compare_at_price": 1000,
+      "primary_image_url": null,
+      "image_urls": [],
+      "gender": [
+        "male"
+      ],
+      "age_group": [
+        "adult"
+      ],
+      "theme": [],
+      "tags": [],
+      "track_inventory": true,
+      "total_stock": 7,
+      "low_stock_threshold": 5,
+      "is_active": true,
+      "is_featured": false,
+      "featured_until": null,
+      "meta_title": null,
+      "meta_description": null,
+      "view_count": 5,
+      "order_count": 0,
+      "rating_average": 0,
+      "rating_count": 0,
+      "created_at": "2026-02-25T13:58:11.875215+00:00",
+      "updated_at": "2026-02-27T17:13:18.207134+00:00",
+      "is_deleted": false,
+      "size_chart_url": "https://dekelkpmdmskcewkwmqb.supabase.co/storage/v1/object/public/products/products/25961147-4a0e-4213-8698-8351eeb2aea2/size-charts/1772027809547-tflsn.webp",
+      "size_chart_table": [
+        {
+          "size": "38",
+          "chest": 38.5,
+          "length": 29.5,
+          "shoulder": 16.5,
+          "brand_size": 38
+        },
+        {
+          "size": "40",
+          "chest": 40.5,
+          "length": 30.5,
+          "shoulder": 17.5,
+          "brand_size": 40
+        },
+        {
+          "size": "42",
+          "chest": 42.5,
+          "length": 31,
+          "shoulder": 18.5,
+          "brand_size": 42
+        }
+      ],
+      "size_chart_columns": [
+        {
+          "key": "chest",
+          "label": "Chest"
+        },
+        {
+          "key": "brand_size",
+          "label": "Brand size"
+        },
+        {
+          "key": "shoulder",
+          "label": "Shoulder"
+        },
+        {
+          "key": "length",
+          "label": "Length"
+        }
+      ],
+      "size_chart_guidelines": "Use this chart to find your best fit for full sleeve shirts. Chest is measured around the fullest part, shoulder from tip to tip, and length from the highest shoulder point down to the hem.",
+      "listing_mode": "split_by_color",
+      "material": "Cotton",
+      "style": "Slim Fit",
+      "deleted_at": null,
+      "variants": [
+        {
+          "id": "0b419c78-b12b-40ed-af72-d0cb27c1a349",
+          "sku": null,
+          "name": "Variant 1",
+          "size": "S",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "48acbe56-6a60-41e5-94a0-e3153521cbf1",
+          "color_id": "2eb31c82-f161-4e26-a3f1-ab72ee3f0519",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_deleted": false,
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "updated_at": "2026-02-25T15:57:11.322895+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 1,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "65692d79-6ebc-4abe-9600-b92e0f41d388",
+          "sku": null,
+          "name": "Variant 2",
+          "size": "M",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "d96bf66c-f3b2-4cca-9021-60f1ff7a0725",
+          "color_id": "2eb31c82-f161-4e26-a3f1-ab72ee3f0519",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_deleted": false,
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "updated_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 2,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "a45537ea-ef32-47e1-bcbf-d98effe70165",
+          "sku": null,
+          "name": "Variant 3",
+          "size": "L",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "2784ff1c-b918-4d08-8645-6d1a189bf9c6",
+          "color_id": "2eb31c82-f161-4e26-a3f1-ab72ee3f0519",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_deleted": false,
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "updated_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 2,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        },
+        {
+          "id": "8d2e4320-ccb1-4394-ad0d-475459cc9e8f",
+          "sku": null,
+          "name": "Variant 4",
+          "size": "XL",
+          "color": "Dark Blue",
+          "price": 700,
+          "style": null,
+          "size_id": "72affffe-8b33-4032-bde3-92375ea56b43",
+          "color_id": "2eb31c82-f161-4e26-a3f1-ab72ee3f0519",
+          "material": null,
+          "image_url": null,
+          "created_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_deleted": false,
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "updated_at": "2026-02-25T13:58:12.918458+00:00",
+          "is_available": true,
+          "price_override": null,
+          "stock_quantity": 2,
+          "compare_at_price": 1000,
+          "low_stock_threshold": null
+        }
+      ],
+      "colors": [
+        {
+          "id": "2eb31c82-f161-4e26-a3f1-ab72ee3f0519",
+          "is_active": true,
+          "color_name": "Dark Blue",
+          "color_slug": "dark-blue",
+          "created_at": "2026-02-25T13:58:12.139166+00:00",
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6"
+        }
+      ],
+      "sizes": [
+        {
+          "id": "48acbe56-6a60-41e5-94a0-e3153521cbf1",
+          "size_name": "S",
+          "created_at": "2026-02-25T13:58:12.644179+00:00",
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "sort_order": 0
+        },
+        {
+          "id": "d96bf66c-f3b2-4cca-9021-60f1ff7a0725",
+          "size_name": "M",
+          "created_at": "2026-02-25T13:58:12.644179+00:00",
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "sort_order": 1
+        },
+        {
+          "id": "2784ff1c-b918-4d08-8645-6d1a189bf9c6",
+          "size_name": "L",
+          "created_at": "2026-02-25T13:58:12.644179+00:00",
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "sort_order": 2
+        },
+        {
+          "id": "72affffe-8b33-4032-bde3-92375ea56b43",
+          "size_name": "XL",
+          "created_at": "2026-02-25T13:58:12.644179+00:00",
+          "product_id": "a8464db8-b7de-4623-b773-035b1138dea6",
+          "sort_order": 3
+        }
+      ]
+    }
+  ]
+}

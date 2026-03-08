@@ -1,0 +1,10 @@
+﻿Analyzing dashboard...
+
+  error - data\repositories\dashboard_repository.dart:24:15 - The method 'gte' isn't defined for the type 'PostgrestTransformBuilder'. Try correcting the name to the name of an existing method, or defining a method named 'gte'. - undefined_method
+  error - data\repositories\dashboard_repository.dart:27:15 - The method 'lte' isn't defined for the type 'PostgrestTransformBuilder'. Try correcting the name to the name of an existing method, or defining a method named 'lte'. - undefined_method
+  error - data\repositories\dashboard_repository.dart:61:24 - A value of type 'PostgrestTransformBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+  error - data\repositories\dashboard_repository.dart:68:26 - A value of type 'PostgrestTransformBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+  error - data\repositories\dashboard_repository.dart:74:20 - A value of type 'PostgrestTransformBuilder<dynamic>' can't be assigned to a variable of type 'PostgrestFilterBuilder<PostgrestList>'. Try changing the type of the variable, or casting the right-hand type to 'PostgrestFilterBuilder<PostgrestList>'. - invalid_assignment
+   info - logic\dashboard_provider.dart:1:8 - The import of 'package:flutter/foundation.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive. - unnecessary_import
+
+6 issues found.

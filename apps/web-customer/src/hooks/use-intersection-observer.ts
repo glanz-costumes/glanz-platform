@@ -7,18 +7,17 @@ export function useIntersectionObserver(options = {}) {
     const targetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        const currentTarget = targetRef.current;
+        if (!currentTarget) return;
+
         const observer = new IntersectionObserver(([entry]) => {
             setIsIntersecting(entry.isIntersecting);
         }, options);
 
-        if (targetRef.current) {
-            observer.observe(targetRef.current);
-        }
+        observer.observe(currentTarget);
 
         return () => {
-            if (targetRef.current) {
-                observer.unobserve(targetRef.current);
-            }
+            observer.unobserve(currentTarget);
         };
     }, [options]);
 

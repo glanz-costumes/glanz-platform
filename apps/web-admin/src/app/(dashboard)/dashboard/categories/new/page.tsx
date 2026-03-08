@@ -27,6 +27,16 @@ export default function AddCategoryPage() {
     const [eventType, setEventType] = React.useState("");
     const [isActive, setIsActive] = React.useState(true);
     const [imageUrl, setImageUrl] = React.useState("");
+    const [bannerUrl, setBannerUrl] = React.useState("");
+
+    // Get parent_id from URL query params
+    React.useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const parentIdParam = params.get("parent_id");
+        if (parentIdParam) {
+            setParentId(parentIdParam);
+        }
+    }, []);
 
     React.useEffect(() => {
         // Ensure we have parent categories available
@@ -64,6 +74,7 @@ export default function AddCategoryPage() {
             name: name.trim(),
             description: description.trim() || null,
             image_url: imageUrl.trim() || null,
+            banner_url: bannerUrl.trim() || null,
             parent_id: parentId || null,
             event_type: eventType || null,
             is_active: isActive,
@@ -90,7 +101,7 @@ export default function AddCategoryPage() {
                 <Link
                     href="/dashboard/categories"
                     className="text-sm flex items-center gap-1"
-                    style={{ color: "var(--admin-primary)" }}
+                    style={{ color: "var(--admin-secondary)" }}
                 >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -173,6 +184,16 @@ export default function AddCategoryPage() {
                                 <ImageUpload value={imageUrl} onChange={setImageUrl} disabled={isLoading} />
                             </div>
 
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
+                                    Banner Image
+                                </label>
+                                <p className="text-xs mb-2" style={{ color: "var(--admin-text-muted)" }}>
+                                    Wide banner shown at the top of the category page on the customer site (recommended: 1200×400)
+                                </p>
+                                <ImageUpload value={bannerUrl} onChange={setBannerUrl} disabled={isLoading} />
+                            </div>
+
                             <div>
                                 <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--admin-text)" }}>
                                     Parent Category
@@ -186,7 +207,7 @@ export default function AddCategoryPage() {
                                         background: "var(--admin-bg-card)",
                                     }}
                                 >
-                                    <option value="">None (Root Category)</option>
+                                    <option value="">None (Create as Category)</option>
                                     {categoryOptions.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
                                             {"  ".repeat(opt.indent)}
@@ -196,7 +217,7 @@ export default function AddCategoryPage() {
                                     ))}
                                 </select>
                                 <p className="text-xs mt-1" style={{ color: "var(--admin-text-muted)" }}>
-                                    Leave empty to create a top-level category
+                                    Leave empty to create a main category. Select a category to create a subcategory.
                                 </p>
                             </div>
                             <div>
@@ -276,7 +297,7 @@ export default function AddCategoryPage() {
                             type="submit"
                             disabled={isLoading}
                             className="px-6 py-2.5 rounded-lg font-medium text-white disabled:opacity-60"
-                            style={{ background: "var(--admin-primary)" }}
+                            style={{ background: "var(--admin-secondary)" }}
                         >
                             {isLoading ? "Creating..." : "Create Category"}
                         </button>

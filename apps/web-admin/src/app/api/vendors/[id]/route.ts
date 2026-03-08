@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@glanz/supabase-client";
+import { getCachedAdmin } from "@/lib/auth-cache";
 
 // Indian states for validation
 const INDIAN_STATES = [
@@ -19,30 +20,13 @@ const INDIAN_STATES = [
   "Delhi", "Jammu and Kashmir", "Ladakh"
 ];
 
+// Legacy verifyAdmin for backward compatibility
 async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
+  const auth = await getCachedAdmin(request, supabase);
+  if ("error" in auth) {
+    return { error: auth.error, status: auth.status };
   }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
+  return { user: auth.user };
 }
 
 // GET - Get vendor details
@@ -54,14 +38,16 @@ export async function GET(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
+    // Select all vendor columns for full detail view
     const { data: vendor, error } = await supabase
       .from("vendors")
-      .select("*")
+      .select("id, user_id, store_name, store_slug, description, logo_url, banner_url, status, subscription_plan, subscription_expires_at, subscription_start_date, subscription_end_date, subscription_amount_paid, subscription_payment_reference, subscription_status, business_name, owner_name, gst_number, pan_number, email, phone, alternate_phone, address_line1, address_line2, city, state, pincode, country, bank_account_number, bank_ifsc_code, bank_account_holder_name, bank_name, bank_upi, total_products, total_orders, total_revenue, rating_average, rating_count, approved_at, approved_by, shipping_charge, free_shipping_threshold, created_at, updated_at")
       .eq("id", id)
       .single();
 
@@ -84,7 +70,8 @@ export async function PUT(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -92,7 +79,8 @@ export async function PUT(
     const data = await request.json();
     const { 
       storeName, ownerName, phone, gstNumber, 
-      addressLine1, city, state, pincode 
+      addressLine1, city, state, pincode,
+      shippingCharge, freeShippingThreshold
     } = data;
 
     // Validate state if provided
@@ -111,6 +99,8 @@ export async function PUT(
         city: city || null,
         state: state || null,
         pincode: pincode || null,
+        shipping_charge: shippingCharge !== undefined ? shippingCharge : 0,
+        free_shipping_threshold: freeShippingThreshold !== undefined ? freeShippingThreshold : 0,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
@@ -136,7 +126,8 @@ export async function DELETE(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -183,22 +174,26 @@ export async function PATCH(
     const { id } = await params;
     const supabase = createAdminClient();
     
-    const auth = await verifyAdmin(request, supabase);
+    // Use cached auth verification (60s TTL)
+    const auth = await getCachedAdmin(request, supabase);
     if ("error" in auth) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const { status } = await request.json();
+    const { status, shippingCharge, freeShippingThreshold } = await request.json();
     
     const validStatuses = ["pending", "active", "suspended", "rejected", "inactive"];
-    if (!validStatuses.includes(status)) {
+    if (status && !validStatuses.includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
     const updateData: any = {
-      status,
       updated_at: new Date().toISOString(),
     };
+
+    if (status) updateData.status = status;
+    if (shippingCharge !== undefined) updateData.shipping_charge = shippingCharge;
+    if (freeShippingThreshold !== undefined) updateData.free_shipping_threshold = freeShippingThreshold;
 
     // Set approved_at and approved_by when activating
     if (status === "active") {
