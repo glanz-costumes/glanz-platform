@@ -52,7 +52,10 @@ class HomeRepository {
             .or('ends_at.is.null,ends_at.gt.$now')
             .order('position', ascending: true);
 
-        return (data as List).map((e) => BannerRow.fromJson(e)).toList();
+        return (data as List)
+            .whereType<Map<String, dynamic>>()
+            .map<BannerRow>((e) => BannerRow.fromJson(e))
+            .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for banners: $fallbackError');
         return [];
@@ -89,7 +92,7 @@ class HomeRepository {
             .limit(limit);
 
         return (data as List)
-            .map((e) => ProductWithVariants.fromJson(e))
+            .whereType<Map<String, dynamic>>().map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
             .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for arrivals: $fallbackError');
@@ -129,7 +132,7 @@ class HomeRepository {
 
         if ((curated as List).isNotEmpty) {
           return curated
-              .map((e) => ProductWithVariants.fromJson(e['products']))
+              .whereType<Map<String, dynamic>>().map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e['products'] as Map<String, dynamic>))
               .toList();
         }
 
@@ -147,7 +150,7 @@ class HomeRepository {
             .limit(limit);
 
         return (data as List)
-            .map((e) => ProductWithVariants.fromJson(e))
+            .whereType<Map<String, dynamic>>().map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
             .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for bestsellers: $fallbackError');
@@ -184,7 +187,10 @@ class HomeRepository {
             .order('position', ascending: true)
             .limit(limit);
 
-        return (data as List).map((e) => PromotionRow.fromJson(e)).toList();
+        return (data as List)
+            .whereType<Map<String, dynamic>>()
+            .map<PromotionRow>((e) => PromotionRow.fromJson(e))
+            .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for promotions: $fallbackError');
         return [];
@@ -226,7 +232,7 @@ class HomeRepository {
             .limit(limit);
 
         return (data as List)
-            .map((e) => ProductWithVariants.fromJson(e))
+            .whereType<Map<String, dynamic>>().map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
             .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for featured: $fallbackError');
@@ -267,7 +273,12 @@ class HomeRepository {
 
         if ((curated as List).isNotEmpty) {
           return curated
-              .map((e) => ProductWithVariants.fromJson(e['products']))
+              .whereType<Map<String, dynamic>>()
+              .map<ProductWithVariants>(
+                (e) => ProductWithVariants.fromJson(
+                  e['products'] as Map<String, dynamic>,
+                ),
+              )
               .toList();
         }
 
@@ -285,7 +296,7 @@ class HomeRepository {
             .limit(limit);
 
         return (data as List)
-            .map((e) => ProductWithVariants.fromJson(e))
+            .whereType<Map<String, dynamic>>().map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
             .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for trending: $fallbackError');
@@ -355,7 +366,10 @@ class HomeRepository {
             .order('created_at', ascending: false)
             .limit(limit);
 
-        return (data as List).map((e) => ReviewSummary.fromJson(e)).toList();
+        return (data as List)
+            .whereType<Map<String, dynamic>>()
+            .map<ReviewSummary>((e) => ReviewSummary.fromJson(e))
+            .toList();
       } catch (fallbackError) {
         debugPrint('Supabase fallback error for reviews: $fallbackError');
         return [];

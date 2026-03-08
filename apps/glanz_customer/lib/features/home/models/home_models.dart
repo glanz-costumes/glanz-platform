@@ -101,17 +101,23 @@ class ProductVariant {
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) {
     return ProductVariant(
-      id: json['id'] as String,
-      stockQuantity: (json['stock_quantity'] as num?)?.toInt() ?? 0,
-      isAvailable: json['is_available'] as bool? ?? false,
+      id: json['id']?.toString() ?? '',
+      stockQuantity:
+          (json['stock_quantity'] ?? json['stock'] as num?)?.toInt() ?? 0,
+      isAvailable:
+          (json['is_available'] ?? json['isAvailable']) as bool? ?? false,
       price: (json['price'] as num?)?.toDouble() ?? 0,
-      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
-      colorId: json['color_id'] as String?,
-      color: json['color'] as String?,
-      size: json['size'] as String?,
-      style: json['style'] as String?,
-      material: json['material'] as String?,
-      imageUrl: json['image_url'] as String?,
+      compareAtPrice:
+          (json['compare_at_price'] ?? json['originalPrice']) != null
+          ? (json['compare_at_price'] ?? json['originalPrice'] as num)
+                .toDouble()
+          : null,
+      colorId: (json['color_id'] ?? json['colorId'])?.toString(),
+      color: json['color']?.toString(),
+      size: json['size']?.toString(),
+      style: json['style']?.toString(),
+      material: json['material']?.toString(),
+      imageUrl: (json['image_url'] ?? json['imageUrl'])?.toString(),
     );
   }
 
@@ -175,13 +181,14 @@ class CategorySummary {
 
   factory CategorySummary.fromJson(Map<String, dynamic> json) {
     return CategorySummary(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      slug: json['slug'] as String,
-      imageUrl: (json['image_url'] ?? json['image']) as String?,
-      productCount: (json['product_count'] ?? json['productCount']) as int?,
-      bannerUrl: json['banner_url'] as String?,
-      description: json['description'] as String?,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      slug: json['slug']?.toString() ?? '',
+      imageUrl: (json['image_url'] ?? json['image'])?.toString(),
+      productCount: (json['product_count'] ?? json['productCount'] as num?)
+          ?.toInt(),
+      bannerUrl: (json['banner_url'] ?? json['bannerUrl'])?.toString(),
+      description: (json['description'] ?? json['desc'])?.toString(),
     );
   }
 
@@ -355,52 +362,84 @@ class ProductWithVariants {
   }
 
   factory ProductWithVariants.fromJson(Map<String, dynamic> json) {
+    final imagesFromImages = (json['images'] as List?)
+        ?.whereType<String>()
+        .toList();
+    final imageUrls = (json['image_urls'] as List?)
+        ?.whereType<String>()
+        .toList();
+    final primaryImage =
+        (json['primary_image_url'] ?? json['image']) as String?;
+
     return ProductWithVariants(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      slug: json['slug'] as String,
-      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
-      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
-      primaryImageUrl: json['primary_image_url'] as String?,
-      imageUrls:
-          (json['image_urls'] as List?)?.whereType<String>().toList(
-            growable: false,
-          ) ??
-          const [],
-      createdAt:
-          DateTime.tryParse(json['created_at'] as String? ?? '') ??
-          DateTime.fromMillisecondsSinceEpoch(0),
-      ratingAverage: (json['rating_average'] as num?)?.toDouble(),
-      ratingCount: (json['rating_count'] as num?)?.toInt(),
-      category: json['categories'] != null
-          ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Unnamed Product',
+      slug: json['slug']?.toString() ?? '',
+      basePrice: (json['base_price'] as num? ?? json['price'] as num? ?? 0)
+          .toDouble(),
+      compareAtPrice:
+          (json['compare_at_price'] ?? json['originalPrice']) != null
+          ? (json['compare_at_price'] ?? json['originalPrice'] as num)
+                .toDouble()
           : null,
+      primaryImageUrl: primaryImage,
+      imageUrls:
+          imagesFromImages ??
+          imageUrls ??
+          (primaryImage != null ? [primaryImage] : const []),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      ratingAverage: (json['rating_average'] ?? json['rating'] as num?)
+          ?.toDouble(),
+      ratingCount: (json['rating_count'] ?? json['reviewCount'] as num?)
+          ?.toInt(),
+      category: json['categories'] != null
+          ? (json['categories'] is Map
+                ? CategorySummary.fromJson(
+                    json['categories'] as Map<String, dynamic>,
+                  )
+                : (json['categories'] is List &&
+                          (json['categories'] as List).isNotEmpty
+                      ? CategorySummary.fromJson(
+                          (json['categories'] as List).first
+                              as Map<String, dynamic>,
+                        )
+                      : null))
+          : (json['category'] != null
+                ? CategorySummary.fromJson(
+                    json['category'] as Map<String, dynamic>,
+                  )
+                : null),
       description: json['description'] as String?,
-      shortDescription: json['short_description'] as String?,
-      variants: (json['product_variants'] as List? ?? [])
+      shortDescription:
+          (json['short_description'] ?? json['shortDescription']) as String?,
+      variants: (json['product_variants'] ?? json['variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(ProductVariant.fromJson)
+          .map<ProductVariant>(ProductVariant.fromJson)
           .toList(growable: false),
       productColors: (json['product_colors'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(ProductColor.fromJson)
+          .map<ProductColor>(ProductColor.fromJson)
           .toList(growable: false),
       firstColorImageUrl: _extractFirstColorImage(json),
-      vendorId: json['vendor_id'] as String?,
+      vendorId: json['vendor_id']?.toString(),
       vendorName:
-          (json['vendors'] as Map<String, dynamic>?)?['store_name'] as String?,
-      sizeChartUrl: json['size_chart_url'] as String?,
+          (json['vendors'] as Map<String, dynamic>?)?['store_name']
+              ?.toString() ??
+          (json['vendor'] as Map<String, dynamic>?)?['storeName']?.toString(),
+      sizeChartUrl: json['size_chart_url']?.toString(),
       sizeChartTable: (json['size_chart_table'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
-      sizeChartGuidelines: json['size_chart_guidelines'] as String?,
+      sizeChartGuidelines: json['size_chart_guidelines']?.toString(),
       sizeChartColumns: (json['size_chart_columns'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
-      metaTitle: json['meta_title'] as String?,
-      metaDescription: json['meta_description'] as String?,
-      viewCount: (json['view_count'] as num?)?.toInt(),
-      orderCount: (json['order_count'] as num?)?.toInt(),
+      metaTitle: json['meta_title']?.toString(),
+      metaDescription: json['meta_description']?.toString(),
+      viewCount: (json['view_count'] ?? json['viewCount'] as num?)?.toInt(),
+      orderCount: (json['order_count'] ?? json['totalSales'] as num?)?.toInt(),
       tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
       listingMode: json['listing_mode'] as String?,
       preferredColorId: json['preferred_color_id'] as String?,
@@ -551,30 +590,52 @@ class PromotionProduct {
       (imageUrls.isNotEmpty ? imageUrls.first : null);
 
   factory PromotionProduct.fromJson(Map<String, dynamic> json) {
+    final primaryImage =
+        (json['primary_image_url'] ?? json['image']) as String?;
+    final imageUrls =
+        (json['image_urls'] as List?)?.whereType<String>().toList() ??
+        (primaryImage != null ? [primaryImage] : const []);
+
     return PromotionProduct(
       id: json['id']?.toString() ?? '',
-      name: json['name'] as String? ?? 'Unnamed Product',
-      slug: json['slug'] as String? ?? '',
-      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0,
-      compareAtPrice: (json['compare_at_price'] as num?)?.toDouble(),
-      primaryImageUrl: json['primary_image_url'] as String?,
-      imageUrls:
-          (json['image_urls'] as List?)?.whereType<String>().toList(
-            growable: false,
-          ) ??
-          const [],
+      name: (json['name'] ?? 'Unnamed Product').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      basePrice: (json['base_price'] ?? json['price'] as num? ?? 0).toDouble(),
+      compareAtPrice:
+          (json['compare_at_price'] ?? json['originalPrice']) != null
+          ? (json['compare_at_price'] ?? json['originalPrice'] as num)
+                .toDouble()
+          : null,
+      primaryImageUrl: primaryImage,
+      imageUrls: imageUrls,
       firstColorImageUrl: ProductWithVariants._extractFirstColorImage(json),
       category: json['categories'] != null
-          ? CategorySummary.fromJson(json['categories'] as Map<String, dynamic>)
-          : null,
+          ? (json['categories'] is Map
+                ? CategorySummary.fromJson(
+                    json['categories'] as Map<String, dynamic>,
+                  )
+                : (json['categories'] is List &&
+                          (json['categories'] as List).isNotEmpty
+                      ? CategorySummary.fromJson(
+                          (json['categories'] as List).first
+                              as Map<String, dynamic>,
+                        )
+                      : null))
+          : (json['category'] != null
+                ? CategorySummary.fromJson(
+                    json['category'] as Map<String, dynamic>,
+                  )
+                : null),
       createdAt:
-          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
-      ratingAverage: (json['rating_average'] as num?)?.toDouble(),
-      ratingCount: (json['rating_count'] as num?)?.toInt(),
-      variants: (json['product_variants'] as List? ?? [])
+      ratingAverage: (json['rating_average'] ?? json['rating'] as num?)
+          ?.toDouble(),
+      ratingCount: (json['rating_count'] ?? json['reviewCount'] as num?)
+          ?.toInt(),
+      variants: (json['product_variants'] ?? json['variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
-          .map(ProductVariant.fromJson)
+          .map<ProductVariant>(ProductVariant.fromJson)
           .toList(growable: false),
     );
   }
@@ -611,7 +672,7 @@ class PromotionRow {
     if (productsData is List) {
       products = productsData
           .whereType<Map<String, dynamic>>()
-          .map(PromotionProduct.fromJson)
+          .map<PromotionProduct>(PromotionProduct.fromJson)
           .toList(growable: false);
     } else if (productsData is Map<String, dynamic>) {
       products = [PromotionProduct.fromJson(productsData)];
@@ -794,31 +855,39 @@ class HomeData {
   factory HomeData.fromJson(Map<String, dynamic> json) {
     return HomeData(
       banners: (json['banners'] as List? ?? [])
-          .map((e) => BannerRow.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<BannerRow>((e) => BannerRow.fromJson(e))
           .toList(),
       newArrivals: (json['newArrivals'] as List? ?? [])
-          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
           .toList(),
       bestSellers: (json['bestSellers'] as List? ?? [])
-          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
           .toList(),
       promotions: (json['promotions'] as List? ?? [])
-          .map((e) => PromotionRow.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<PromotionRow>((e) => PromotionRow.fromJson(e))
           .toList(),
       featuredProducts: (json['featuredProducts'] as List? ?? [])
-          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
           .toList(),
       trendingProducts: (json['trendingProducts'] as List? ?? [])
-          .map((e) => ProductWithVariants.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<ProductWithVariants>((e) => ProductWithVariants.fromJson(e))
           .toList(),
       genderMinPrices: (json['genderMinPrices'] as Map? ?? {}).map(
-        (k, v) => MapEntry(k.toString(), (v as num).toDouble()),
+        (k, v) => MapEntry(k.toString(), (v as num?)?.toDouble() ?? 0.0),
       ),
       topReviews: (json['topReviews'] as List? ?? [])
-          .map((e) => ReviewSummary.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<ReviewSummary>((e) => ReviewSummary.fromJson(e))
           .toList(),
       featuredVendors: (json['featuredVendors'] as List? ?? [])
-          .map((e) => VendorSummary.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map<VendorSummary>((e) => VendorSummary.fromJson(e))
           .toList(),
     );
   }
@@ -849,7 +918,7 @@ class ProductReview {
   });
 
   factory ProductReview.fromJson(Map<String, dynamic> json) {
-    final user = json['users'] as Map<String, dynamic>?;
+    final user = (json['users'] ?? json['user']) as Map<String, dynamic>?;
     return ProductReview(
       id: json['id'] as String,
       rating: (json['rating'] as num?)?.toInt() ?? 0,

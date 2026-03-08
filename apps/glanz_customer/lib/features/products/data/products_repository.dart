@@ -28,6 +28,8 @@ class ProductsRepository {
     int page = 0,
     int limit = 20,
     String? vendorId,
+    String? excludeId,
+    String? categoryId,
   }) async {
     try {
       final Map<String, dynamic> queryParameters = {
@@ -52,6 +54,12 @@ class ProductsRepository {
       }
       if (vendorId != null) {
         queryParameters['vendor_id'] = vendorId;
+      }
+      if (excludeId != null) {
+        queryParameters['exclude_id'] = excludeId;
+      }
+      if (categoryId != null) {
+        queryParameters['category_id'] = categoryId;
       }
 
       final response = await _dio.get(
@@ -96,6 +104,12 @@ class ProductsRepository {
         }
         if (vendorId != null) {
           query = query.eq('vendor_id', vendorId);
+        }
+        if (excludeId != null) {
+          query = query.neq('id', excludeId);
+        }
+        if (categoryId != null) {
+          query = query.eq('category_id', categoryId);
         }
 
         switch (sortOrder) {
@@ -202,10 +216,11 @@ class ProductsRepository {
     required String excludeId,
     int limit = 4,
   }) async {
-    // API equivalent for related products
-    // We can use the main products API with a category filter and exclusion.
-    // Or just fetch category products.
-    return getProducts(categorySlug: null, limit: limit);
+    return getProducts(
+      categoryId: categoryId,
+      excludeId: excludeId,
+      limit: limit,
+    );
   }
 
   Future<List<ProductWithVariants>> getVendorProducts({
@@ -213,7 +228,7 @@ class ProductsRepository {
     required String excludeId,
     int limit = 4,
   }) async {
-    return getProducts(vendorId: vendorId, limit: limit);
+    return getProducts(vendorId: vendorId, excludeId: excludeId, limit: limit);
   }
 
   Future<List<ProductReview>> getProductReviews(String productId) async {
@@ -229,8 +244,26 @@ class ProductsRepository {
           .map(ProductReview.fromJson)
           .toList();
     } catch (e) {
-      debugPrint('Error in getProductReviews: $e');
-      return [];
+      debugPrint(
+        'Error getProductReviews via API, falling back to Supabase: $e',
+      );
+      try {
+        final data = await _supabase
+            .from('reviews')
+            .select('*, users(full_name, avatar_url)')
+            .eq('product_id', productId)
+            .eq('is_approved', true)
+            .order('created_at', ascending: false);
+
+        return (data as List)
+            .map((e) => ProductReview.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (fallbackError) {
+        debugPrint(
+          'Supabase fallback error for getProductReviews: $fallbackError',
+        );
+        return [];
+      }
     }
   }
 

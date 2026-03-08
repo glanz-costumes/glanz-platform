@@ -209,7 +209,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       debugPrint('Error in _fetchFullDetails: $e');
       debugPrint(stack.toString());
     } finally {
-      if (mounted) setState(() => _isLoadingFullDetails = false);
+      if (mounted) {
+        setState(() => _isLoadingFullDetails = false);
+        // Track again after full details are loaded to ensure rich data is stored
+        _trackAndLoadRecentlyViewed();
+      }
     }
   }
 
