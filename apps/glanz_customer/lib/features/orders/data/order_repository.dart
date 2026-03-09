@@ -178,14 +178,6 @@ class OrderRepository {
     }
   }
 
-  Future<void> cancelOrder(String orderId) async {
-    try {
-      await _dio.post('/api/orders/$orderId/cancel');
-    } catch (e) {
-      rethrow;
-    }
-  }
-
   Future<Map<String, dynamic>> retryPayment(String orderId) async {
     try {
       final response = await _dio.post('/api/orders/$orderId/retry');

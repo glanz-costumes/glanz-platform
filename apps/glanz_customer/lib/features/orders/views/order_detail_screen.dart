@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
@@ -28,6 +32,66 @@ final orderDetailProvider = FutureProvider.family<OrderDetail, String>((
   final repo = ref.read(orderRepositoryProvider);
   return repo.getOrderDetails(orderId);
 });
+
+final _invoiceLoadingProvider = StateProvider.family<bool, String>(
+  (ref, id) => false,
+);
+final _invoiceMessageProvider = StateProvider.family<String, String>(
+  (ref, id) => 'Downloading...',
+);
+
+Future<void> _downloadAndOpenInvoice({
+  required WidgetRef ref,
+  required BuildContext context,
+  required OrderDetail order,
+}) async {
+  if (order.invoiceUrl == null) return;
+
+  final id = order.id;
+  try {
+    ref.read(_invoiceLoadingProvider(id).notifier).state = true;
+    ref.read(_invoiceMessageProvider(id).notifier).state =
+        'Downloading Invoice...';
+
+    final session = Supabase.instance.client.auth.currentSession;
+    final token = session?.accessToken;
+
+    final baseUrl = AppConfig.customerApiUrl.endsWith('/')
+        ? AppConfig.customerApiUrl.substring(
+            0,
+            AppConfig.customerApiUrl.length - 1,
+          )
+        : AppConfig.customerApiUrl;
+
+    final invoicePath = order.invoiceUrl!.startsWith('/')
+        ? order.invoiceUrl!
+        : '/${order.invoiceUrl!}';
+
+    final fullUrl =
+        '$baseUrl$invoicePath${token != null ? '?token=$token' : ''}';
+
+    final tempDir = await getTemporaryDirectory();
+    final fileName =
+        'Invoice-${order.invoiceNumber ?? order.orderNumber ?? order.id.substring(0, 8)}.pdf';
+    final filePath = '${tempDir.path}/$fileName';
+
+    final dio = Dio();
+    await dio.download(fullUrl, filePath);
+
+    await OpenFilex.open(filePath);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to download invoice: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } finally {
+    ref.read(_invoiceLoadingProvider(id).notifier).state = false;
+  }
+}
 
 class OrderDetailScreen extends ConsumerWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -56,6 +120,27 @@ class OrderDetailScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         surfaceTintColor: Colors.transparent,
+        actions: [
+          detailAsync.when(
+            data: (order) {
+              if (order.invoiceUrl == null || order.invoiceUrl!.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                onPressed: () => _downloadAndOpenInvoice(
+                  ref: ref,
+                  context: context,
+                  order: order,
+                ),
+                icon: const Icon(Icons.download, color: _primary),
+                tooltip: 'Download Invoice',
+              );
+            },
+            loading: () => const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: detailAsync.when(
         loading: () =>
@@ -78,7 +163,40 @@ class OrderDetailScreen extends ConsumerWidget {
             ],
           ),
         ),
-        data: (order) => _OrderDetailContent(order: order),
+        data: (order) => Stack(
+          children: [
+            _OrderDetailContent(order: order),
+            if (ref.watch(_invoiceLoadingProvider(order.id)))
+              Container(
+                color: Colors.white.withValues(alpha: 0.5),
+                child: Center(
+                  child: Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(color: _primary),
+                          const SizedBox(height: 20),
+                          Text(
+                            ref.watch(_invoiceMessageProvider(order.id)),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: _primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -313,11 +431,6 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
     }
   }
 
-  bool get _isCancellable {
-    final s = widget.order.status.toLowerCase();
-    return s == 'pending' || s == 'placed' || s == 'confirmed';
-  }
-
   bool get _canReorder {
     final s = widget.order.status.toLowerCase();
     return s == 'delivered' || s == 'cancelled' || s == 'returned';
@@ -326,55 +439,6 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
   bool get _canReturn {
     final s = widget.order.status.toLowerCase();
     return s == 'delivered' && widget.order.items.any((i) => !i.isReturned);
-  }
-
-  void _showCancelDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Cancel Order'),
-        content: const Text(
-          'Are you sure you want to cancel this order? This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('No, Keep It'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await ref
-                    .read(orderRepositoryProvider)
-                    .cancelOrder(widget.order.id);
-                ref.invalidate(orderDetailProvider(widget.order.id));
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Order cancelled successfully'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Failed to cancel: $e'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Yes, Cancel'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _handleReorder(BuildContext context, WidgetRef ref) async {
@@ -1325,12 +1389,11 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
       width: double.infinity,
       height: 50,
       child: OutlinedButton.icon(
-        onPressed: () async {
-          final url = Uri.parse(widget.order.invoiceUrl!);
-          if (await canLaunchUrl(url)) {
-            await launchUrl(url, mode: LaunchMode.externalApplication);
-          }
-        },
+        onPressed: () => _downloadAndOpenInvoice(
+          ref: ref,
+          context: context,
+          order: widget.order,
+        ),
         icon: const Icon(Icons.receipt_long_outlined, color: _primary),
         label: Text(
           widget.order.invoiceNumber != null
@@ -1355,31 +1418,6 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
   Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
-        // Cancel Order button
-        if (_isCancellable)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: OutlinedButton.icon(
-                onPressed: () => _showCancelDialog(context, ref),
-                icon: const Icon(Icons.close, size: 20),
-                label: const Text(
-                  'Cancel Order',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
         // Reorder / Buy Again button
         if (_canReorder)
           Padding(

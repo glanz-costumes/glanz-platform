@@ -60,11 +60,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         // Get payments
         const { data: payments } = await supabase.from("payments").select("*").eq("order_id", orderId);
 
+        // Determine if invoice is available
+        const billableStatuses = ["placed", "confirmed", "processing", "shipped", "delivered"];
+        const isBillable = billableStatuses.includes(order.status?.toLowerCase());
+        const invoiceUrl = isBillable ? `/api/orders/${orderId}/invoice` : null;
+
         return NextResponse.json({
             order: {
                 ...order,
                 order_items: orderItems || [],
                 payments: payments || [],
+                invoice_url: invoiceUrl,
             },
         });
     } catch (error: any) {

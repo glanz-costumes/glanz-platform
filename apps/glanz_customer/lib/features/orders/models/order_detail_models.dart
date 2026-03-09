@@ -116,7 +116,17 @@ class OrderDetail {
           ?.toString(),
       invoiceNumber: (json['invoice_number'] ?? json['invoiceNumber'])
           ?.toString(),
-      invoiceUrl: (json['invoice_url'] ?? json['invoiceUrl'])?.toString(),
+      invoiceUrl:
+          (json['invoice_url'] ?? json['invoiceUrl'])?.toString() ??
+          (([
+                'placed',
+                'confirmed',
+                'processing',
+                'shipped',
+                'delivered',
+              ].contains(json['status']?.toString().toLowerCase() ?? 'pending'))
+              ? '/api/orders/${json['id']}/invoice'
+              : null),
       createdAt:
           DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),

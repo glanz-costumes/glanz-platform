@@ -27,9 +27,4 @@ class OrderItemsController extends AsyncNotifier<List<Map<String, dynamic>>> {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() => _repository.getUserOrderItems());
   }
-
-  Future<void> cancelOrder(String orderId) async {
-    await _repository.cancelOrder(orderId);
-    state = await AsyncValue.guard(() => _repository.getUserOrderItems());
-  }
 }
