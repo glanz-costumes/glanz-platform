@@ -393,9 +393,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       0,
       (sum, v) => sum + v.stockQuantity,
     );
-    final isOutOfStock = totalStock == 0;
 
-    final selectedStock = _selectedVariant?.stockQuantity ?? 0;
+    // If product has variants, stock depends on selection.
+    // If no variants, it depends on totalStock.
+    final bool isOutOfStock = product.variants.isNotEmpty
+        ? (_selectedVariant == null || _selectedVariant!.stockQuantity <= 0)
+        : totalStock == 0;
+
+    final selectedStock = _selectedVariant?.stockQuantity ?? totalStock;
     final showStockWarning =
         !isOutOfStock && selectedStock > 0 && selectedStock <= 5;
 

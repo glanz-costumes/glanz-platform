@@ -189,6 +189,14 @@ class VariantSelector extends StatelessWidget {
         final colorName = entry.key;
         final isSelected = (selectedVariant?.color ?? 'Default') == colorName;
 
+        // Check if ANY variant of this color is in stock
+        final isColorAvailable = variants.any(
+          (v) =>
+              (v.color ?? 'Default') == colorName &&
+              v.stockQuantity > 0 &&
+              v.isAvailable,
+        );
+
         // Try to get image for this color from productColors
         String? colorImage;
         final productColor = productColors.cast<ProductColor?>().firstWhere(
@@ -214,9 +222,39 @@ class VariantSelector extends StatelessWidget {
             style: selectedVariant?.style,
             material: selectedVariant?.material,
           ),
-          child: hasImage
-              ? _buildImageColorChip(colorImage, colorName, isSelected)
-              : _buildCircleColorChip(colorName, isSelected),
+          child: Stack(
+            children: [
+              Opacity(
+                opacity: isColorAvailable ? 1.0 : 0.4,
+                child: hasImage
+                    ? _buildImageColorChip(colorImage, colorName, isSelected)
+                    : _buildCircleColorChip(colorName, isSelected),
+              ),
+              if (!isColorAvailable)
+                Positioned.fill(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'SOLD OUT',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         );
       }).toList(),
     );
@@ -390,43 +428,54 @@ class VariantSelector extends StatelessWidget {
               material: selectedVariant?.material,
             )
           : null,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 56),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          color: isSelected
-              ? _primary.withValues(alpha: 0.05)
-              : (available ? Colors.white : Colors.grey.shade50),
-          border: Border.all(
-            color: isSelected
-                ? _primary
-                : (available ? Colors.grey.shade200 : Colors.grey.shade100),
-            width: 2,
+      child: Stack(
+        children: [
+          Container(
+            constraints: const BoxConstraints(minWidth: 56),
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: isSelected
+                  ? _primary.withValues(alpha: 0.05)
+                  : (available ? Colors.white : Colors.grey.shade50),
+              border: Border.all(
+                color: isSelected
+                    ? _primary
+                    : (available ? Colors.grey.shade200 : Colors.grey.shade100),
+                width: 2,
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: _primary.withValues(alpha: 0.15),
+                        blurRadius: 0,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              size.toUpperCase(),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: isSelected
+                    ? _primary
+                    : (available ? Colors.grey.shade700 : Colors.grey.shade300),
+                decoration: available ? null : TextDecoration.lineThrough,
+              ),
+            ),
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: _primary.withValues(alpha: 0.15),
-                    blurRadius: 0,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          size.toUpperCase(),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-            color: isSelected
-                ? _primary
-                : (available ? Colors.grey.shade700 : Colors.grey.shade300),
-          ),
-        ),
+          if (!available)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _DiagonalLinePainter(color: Colors.grey.shade300),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -532,4 +581,22 @@ class VariantSelector extends StatelessWidget {
       onVariantChanged(match);
     }
   }
+}
+
+class _DiagonalLinePainter extends CustomPainter {
+  final Color color;
+  _DiagonalLinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(const Offset(0, 0), Offset(size.width, size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

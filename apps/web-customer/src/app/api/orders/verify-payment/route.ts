@@ -23,7 +23,8 @@ export async function POST(request: NextRequest) {
         }
 
         // Call Razorpay edge function to verify
-        const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+        const rawSupabaseUrl = 'https://dekelkpmdmskcewkwmqb.supabase.co';
+        const edgeFunctionUrl = `${rawSupabaseUrl}/functions/v1/razorpay`;
         const edgeResponse = await fetch(edgeFunctionUrl, {
             method: "POST",
             headers: {

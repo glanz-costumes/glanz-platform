@@ -35,6 +35,12 @@ function getSupabaseUrl(): string {
     if (!url) {
         throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL environment variable");
     }
+
+    // Normalize custom domain to raw project URL to fix JWT issuer mismatch
+    if (url.includes('glanzcostumes.com')) {
+        return 'https://dekelkpmdmskcewkwmqb.supabase.co';
+    }
+
     return url;
 }
 
@@ -105,10 +111,16 @@ export function createBrowserClient(): SupabaseClient<Database> {
  * ```
  */
 export function createServerClient(cookies: NextCookies, authHeader?: string | null): SupabaseClient<Database> {
-    const url = getSupabaseUrl();
+    let url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
     const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
+
+    // AUTO-RESILIENCE: If an Authorization header is present, force normalization
+    // to the raw Supabase URL to avoid JWT issuer mismatch errors common with custom domains.
+    if (authHeader) {
+        url = 'https://dekelkpmdmskcewkwmqb.supabase.co';
+    }
 
     return createSSRServerClient<Database>(url, key, {
         global: {

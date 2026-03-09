@@ -176,9 +176,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       next.whenOrNull(
         error: (err, st) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $err'), backgroundColor: Colors.red),
-          );
+          final isCancelled = err is CheckoutException && err.isCancelled;
+
+          if (isCancelled) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Payment cancelled. You can try again.'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error: $err'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
         },
         data: (_) {
           final result = ref

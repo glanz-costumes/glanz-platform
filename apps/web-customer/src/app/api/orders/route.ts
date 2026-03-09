@@ -6,8 +6,7 @@
 import { logger } from "@/lib/logger";
 import { CreateOrderSchema } from "@/lib/validations/zod-schemas";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
-import { createServerClient, getOrders } from "@glanz/supabase-client";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient, createServerClient, getOrders } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -153,22 +152,8 @@ interface OrderItemInsert {
 
 export async function POST(request: NextRequest) {
     try {
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-        if (!serviceRoleKey) {
-            console.error("SUPABASE_SERVICE_ROLE_KEY is missing");
-            return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
-        }
-
         // Admin client for bypassing RLS on inserts
-        const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false,
-            },
-        });
+        const supabaseAdmin = createAdminClient();
 
         const cookieStore = await cookies();
         const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
@@ -525,7 +510,9 @@ export async function POST(request: NextRequest) {
         let razorpayOrderId = null;
         if (paymentGateway === PaymentGateway.RAZORPAY) {
             try {
-                const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
+                // Use the raw project URL for Edge Function calls to avoid SSL/DNS issues with custom domain
+                const rawSupabaseUrl = 'https://dekelkpmdmskcewkwmqb.supabase.co';
+                const edgeFunctionUrl = `${rawSupabaseUrl}/functions/v1/razorpay`;
                 const edgeResponse = await fetch(edgeFunctionUrl, {
                     method: "POST",
                     headers: {
@@ -624,7 +611,28 @@ export async function GET(request: NextRequest) {
         const ordersWithDetails = await Promise.all(
             (orders || []).map(async (order) => {
                 const [itemsResult, paymentsResult] = await Promise.all([
-                    supabase.from("order_items").select("*").eq("order_id", order.id),
+                    supabase
+                        .from("order_items")
+                        .select(`
+                            *,
+                            product:products(
+                                id,
+                                name,
+                                slug,
+                                image_urls,
+                                primary_image_url,
+                                product_colors(
+                                    color_name,
+                                    product_color_images(image_url, sort_order)
+                                )
+                            ),
+                            variant:product_variants(
+                                id,
+                                color,
+                                image_url
+                            )
+                        `)
+                        .eq("order_id", order.id),
                     supabase.from("payments").select("*").eq("order_id", order.id),
                 ]);
 

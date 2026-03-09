@@ -53,7 +53,17 @@ class OrderRepository {
             .from('orders')
             .select('''
               *,
-              order_items (*, product:products(*), variant:product_variants(*))
+              order_items (
+                *, 
+                product:products(
+                  *, 
+                  product_colors(
+                    *, 
+                    product_color_images(*)
+                  )
+                ), 
+                variant:product_variants(*)
+              )
             ''')
             .eq('customer_id', user.id)
             .order('created_at', ascending: false);
@@ -103,7 +113,17 @@ class OrderRepository {
             .from('orders')
             .select('''
               *,
-              order_items (*, product:products(*), variant:product_variants(*)),
+              order_items (
+                *, 
+                product:products(
+                  *, 
+                  product_colors(
+                    *, 
+                    product_color_images(*)
+                  )
+                ), 
+                variant:product_variants(*)
+              ),
               payments (*)
             ''')
             .eq('customer_id', user.id)
@@ -134,7 +154,17 @@ class OrderRepository {
             .from('orders')
             .select('''
               *,
-              order_items (*, product:products(*), variant:product_variants(*)),
+              order_items (
+                *, 
+                product:products(
+                  *, 
+                  product_colors(
+                    *, 
+                    product_color_images(*)
+                  )
+                ), 
+                variant:product_variants(*)
+              ),
               payments (*)
             ''')
             .eq('id', orderId)

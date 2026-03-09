@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/services/dio_client.dart';
@@ -12,6 +13,7 @@ import '../../../core/services/dio_client.dart';
 @immutable
 class PaymentResult {
   final bool success;
+  final bool isCancelled;
   final String? razorpayPaymentId;
   final String? razorpayOrderId;
   final String? razorpaySignature;
@@ -19,6 +21,7 @@ class PaymentResult {
 
   const PaymentResult({
     required this.success,
+    this.isCancelled = false,
     this.razorpayPaymentId,
     this.razorpayOrderId,
     this.razorpaySignature,
@@ -62,17 +65,38 @@ class PaymentService {
     required String razorpaySignature,
     required String orderId,
   }) async {
-    final response = await _dio.post(
-      '/api/orders/verify-payment',
-      data: {
-        'razorpay_order_id': razorpayOrderId,
-        'razorpay_payment_id': razorpayPaymentId,
-        'razorpay_signature': razorpaySignature,
-        'order_id': orderId,
-      },
-    );
+    final payload = {
+      'razorpay_order_id': razorpayOrderId,
+      'razorpay_payment_id': razorpayPaymentId,
+      'razorpay_signature': razorpaySignature,
+      'order_id': orderId,
+    };
 
-    return response.data['success'] == true;
+    try {
+      final response = await _dio.post(
+        '/api/orders/verify-payment',
+        data: payload,
+      );
+      return response.data['success'] == true;
+    } catch (e) {
+      debugPrint(
+        'Payment verification via API failed, falling back to Edge Function: $e',
+      );
+      try {
+        final edgeResponse = await Supabase.instance.client.functions.invoke(
+          'razorpay',
+          body: {'action': 'verify_payment', ...payload},
+        );
+
+        if (edgeResponse.status == 200 && edgeResponse.data != null) {
+          return edgeResponse.data['success'] == true;
+        }
+        return false;
+      } catch (edgeError) {
+        debugPrint('Supabase fallback error for verifyPayment: $edgeError');
+        return false;
+      }
+    }
   }
 
   /// Opens the Razorpay checkout and returns the result.
@@ -140,12 +164,23 @@ class PaymentService {
       'Razorpay Payment Error: Code: ${response.code}, Message: ${response.message}',
     );
 
+    // Standard Razorpay Flutter error code 2 usually means user cancelled
+    final bool isUserCancelled =
+        response.code == 2 ||
+        (response.message?.toLowerCase().contains('cancel') ?? false);
+
     String errorMsg = response.message ?? 'Payment failed';
     if (response.code != null) {
       errorMsg = 'Error ${response.code}: $errorMsg';
     }
 
-    _completer?.complete(PaymentResult(success: false, errorMessage: errorMsg));
+    _completer?.complete(
+      PaymentResult(
+        success: false,
+        isCancelled: isUserCancelled,
+        errorMessage: errorMsg,
+      ),
+    );
     _cleanup();
   }
 

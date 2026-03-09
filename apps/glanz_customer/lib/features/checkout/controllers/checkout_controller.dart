@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/services/dio_client.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../orders/data/email_service.dart';
 import '../data/checkout_repository.dart';
@@ -9,17 +8,29 @@ import '../data/payment_service.dart';
 import '../models/order_models.dart';
 
 final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
-  final dio = ref.watch(dioClientProvider);
-  return CheckoutRepository(dio);
+  return CheckoutRepository();
 });
 
 final checkoutControllerProvider =
     AsyncNotifierProvider<CheckoutController, void>(CheckoutController.new);
 
+class CheckoutException implements Exception {
+  final String message;
+  final bool isCancelled;
+
+  CheckoutException(this.message, {this.isCancelled = false});
+
+  @override
+  String toString() => message;
+}
+
 class CheckoutController extends AsyncNotifier<void> {
   late CheckoutRepository _repository;
   late PaymentService _paymentService;
   late EmailService _emailService;
+
+  /// Unique key for the current checkout session to prevent duplicate orders on retry.
+  String? _currentIdempotencyKey;
 
   /// Stores the last successful order result for navigation to confirmation.
   OrderResult? lastOrderResult;
@@ -29,6 +40,9 @@ class CheckoutController extends AsyncNotifier<void> {
     _repository = ref.watch(checkoutRepositoryProvider);
     _paymentService = ref.watch(paymentServiceProvider);
     _emailService = ref.watch(emailServiceProvider);
+
+    // Initialize a new session key
+    _currentIdempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
   }
 
   /// Place an order. Creates order → opens Razorpay payment → verifies.
@@ -43,29 +57,31 @@ class CheckoutController extends AsyncNotifier<void> {
     state = await AsyncValue.guard(() async {
       final cartState = ref.read(cartControllerProvider).value;
       if (cartState == null || cartState.items.isEmpty) {
-        throw Exception('Cart is empty or not loaded');
+        throw CheckoutException('Cart is empty or not loaded');
       }
 
       if (shippingAddressId == null) {
-        throw Exception('Please select a shipping address');
+        throw CheckoutException('Please select a shipping address');
       }
 
-      // 1. Create order via Next.js API
+      // 1. Create order via database RPC
       final orderResult = await _repository.createOrder(
         cart: cartState,
         shippingAddressId: shippingAddressId,
-        paymentMethod: paymentMethod.toUpperCase(), // e.g. 'RAZORPAY'
+        paymentMethod: paymentMethod.toLowerCase(), // e.g. 'razorpay'
         customerNotes: null,
+        idempotencyKey: _currentIdempotencyKey,
       );
-
-      // Clear cart (both server and local) immediately
-      await ref.read(cartControllerProvider.notifier).clear();
 
       // 2. Process Razorpay payment
       // Total amount is passed here for Razorpay UI, but the order is already created on server
       await _processRazorpayPayment(orderResult, address, totalAmount);
 
-      // 3. Store result for confirmation screen
+      // 3. SUCCESS: Clear cart (both server and local)
+      await ref.read(cartControllerProvider.notifier).clear();
+
+      // 4. Reset checkout session
+      _currentIdempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
       lastOrderResult = orderResult;
     });
   }
@@ -81,7 +97,7 @@ class CheckoutController extends AsyncNotifier<void> {
     // razorpayOrderId is now returned directly from the order creation API
     final razorpayOrderId = orderResult.razorpayOrderId;
     if (razorpayOrderId == null) {
-      throw Exception('Failed to initialize payment gateway.');
+      throw CheckoutException('Failed to initialize payment gateway.');
     }
 
     // Open Razorpay checkout
@@ -95,8 +111,9 @@ class CheckoutController extends AsyncNotifier<void> {
     );
 
     if (!paymentResult.success) {
-      throw Exception(
+      throw CheckoutException(
         paymentResult.errorMessage ?? 'Payment was not completed',
+        isCancelled: paymentResult.isCancelled,
       );
     }
 
@@ -109,7 +126,9 @@ class CheckoutController extends AsyncNotifier<void> {
     );
 
     if (!verified) {
-      throw Exception('Payment verification failed. Please contact support.');
+      throw CheckoutException(
+        'Payment verification failed. Please contact support.',
+      );
     }
 
     // 4. Send confirmation email (fire and forget)

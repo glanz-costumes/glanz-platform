@@ -1,5 +1,5 @@
+import { createAdminClient } from "@glanz/supabase-client";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 
 type Props = {
     params: Promise<{ id: string }>;
@@ -32,13 +32,7 @@ export async function POST(request: NextRequest, { params }: Props) {
             return NextResponse.json({ error: "Order ID is required" }, { status: 400 });
         }
 
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-        const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false,
-            },
-        });
+        const supabaseAdmin = createAdminClient();
 
         // Get order items for this order
         const { data: orderItems, error: itemsError } = await supabaseAdmin

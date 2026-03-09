@@ -4,7 +4,7 @@ class AppConfig {
   // These will typically be provided via --dart-define at build time
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://api.glanzcostumes.com',
+    defaultValue: 'https://dekelkpmdmskcewkwmqb.supabase.co',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(

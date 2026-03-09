@@ -14,7 +14,9 @@ final dioClientProvider = Provider<Dio>((ref) {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-App-Platform': 'mobile',
+        'x-app-platform': 'mobile',
+        'Origin': AppConfig.customerApiUrl,
+        'Referer': '${AppConfig.customerApiUrl}/',
       },
     ),
   );

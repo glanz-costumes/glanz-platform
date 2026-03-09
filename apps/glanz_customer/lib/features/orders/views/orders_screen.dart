@@ -476,6 +476,7 @@ class _OrderItemTile extends StatelessWidget {
     if (product != null) {
       final colorToMatch = variant?['color'] as String?;
       final productColors = product['product_colors'] as List<dynamic>?;
+
       if (colorToMatch != null && productColors != null) {
         for (final pc in productColors) {
           final colorMap = pc as Map<String, dynamic>;
