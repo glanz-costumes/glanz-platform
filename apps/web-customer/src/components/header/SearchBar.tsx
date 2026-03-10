@@ -167,6 +167,7 @@ export function SearchBar({ className }: SearchBarProps) {
                     onKeyDown={handleKeyDown}
                     onFocus={() => setShowSuggestions(true)}
                     placeholder="Search for costumes, accessories..."
+                    suppressHydrationWarning
                     className="w-full pl-12 pr-10 py-2.5 border border-gray-300 bg-white rounded-xl text-base sm:text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-gray-500 shadow-sm"
                 />
                 <svg

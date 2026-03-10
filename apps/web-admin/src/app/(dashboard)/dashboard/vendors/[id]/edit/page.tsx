@@ -354,6 +354,7 @@ export default function EditVendorPage() {
                   name="subscriptionStartDate"
                   required
                   defaultValue={vendor.subscription_start_date || ""}
+                  onClick={(e) => e.currentTarget.showPicker()}
                   className="w-full px-3 py-2 rounded-lg border outline-none"
                   style={{ borderColor: "var(--admin-border)" }}
                 />
@@ -366,6 +367,7 @@ export default function EditVendorPage() {
                   type="date"
                   name="subscriptionEndDate"
                   defaultValue={vendor.subscription_end_date || ""}
+                  onClick={(e) => e.currentTarget.showPicker()}
                   className="w-full px-3 py-2 rounded-lg border outline-none"
                   style={{ borderColor: "var(--admin-border)" }}
                 />

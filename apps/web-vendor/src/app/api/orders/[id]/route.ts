@@ -46,7 +46,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                     return_reason,
                     created_at,
                     variant:product_variants (
-                        color:product_colors ( color_name ),
+                        color:product_colors ( 
+                            color_name,
+                            product_color_images ( image_url, sort_order )
+                        ),
                         size:product_sizes ( size_name )
                     )
                 ),
@@ -95,7 +98,26 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             return NextResponse.json({ error: "Order not found" }, { status: 404 });
         }
 
-        return NextResponse.json({ order });
+        // Post-process order items to ensure color-specific images are used
+        const processedItems = order.order_items.map((item: any) => {
+            const colorImages = item.variant?.color?.product_color_images;
+            if (colorImages && colorImages.length > 0) {
+                // Sort by sort_order and take the first one
+                const sortedImages = [...colorImages].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+                return {
+                    ...item,
+                    product_image_url: sortedImages[0].image_url || item.product_image_url
+                };
+            }
+            return item;
+        });
+
+        return NextResponse.json({ 
+            order: {
+                ...order,
+                order_items: processedItems
+            } 
+        });
     } catch (error) {
         console.error("Order fetch error:", error);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
@@ -283,7 +305,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                     unit_price,
                     quantity,
                     total_price,
-                    is_returned
+                    is_returned,
+                    variant:product_variants (
+                        color:product_colors ( 
+                            color_name,
+                            product_color_images ( image_url, sort_order )
+                        )
+                    )
                 ),
                 payments (
                     id,
@@ -410,9 +438,25 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             })();
         }
 
+        // Post-process order items to ensure color-specific images are used
+        const processedItems = updatedOrder.order_items.map((item: any) => {
+            const colorImages = item.variant?.color?.product_color_images;
+            if (colorImages && colorImages.length > 0) {
+                const sortedImages = [...colorImages].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+                return {
+                    ...item,
+                    product_image_url: sortedImages[0].image_url || item.product_image_url
+                };
+            }
+            return item;
+        });
+
         return NextResponse.json({
             success: true,
-            order: updatedOrder,
+            order: {
+                ...updatedOrder,
+                order_items: processedItems
+            },
         });
     } catch (error) {
         console.error("Order update error:", error);

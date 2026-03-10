@@ -1,8 +1,11 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, Filter, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { OrderItemCard } from "@/components/orders/order-item-card";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
+import { useOrderRealtime } from "@/hooks/use-order-realtime";
 
 import type { Order, OrderItem } from "@glanz/contracts";
 
@@ -44,6 +47,30 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
     const [hasMore, setHasMore] = useState(initialItems.length >= ITEMS_PER_PAGE);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const sentinelRef = useRef<HTMLDivElement>(null);
+    const { user: authUser } = useAuth();
+
+    // Surgical real-time status updates for the entire list
+    useOrderRealtime({
+        userId: authUser?.id,
+        onUpdate: (payload) => {
+            if (payload.id) {
+                setItems((prev) =>
+                    prev.map((item) => {
+                        // Check both possible ID locations to be safe
+                        const matches = item.order?.id === payload.id || item.order_id === payload.id || item.id === payload.id;
+                        if (matches) {
+                            return {
+                                ...item,
+                                ...payload,
+                                order: item.order ? { ...item.order, ...payload } : item.order,
+                            };
+                        }
+                        return item;
+                    }),
+                );
+            }
+        },
+    });
 
     // Sync with server-side props when filters change
     useEffect(() => {

@@ -7,14 +7,15 @@
  * Enforces proper workflow: must be shipped before delivered
  */
 export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
-    pending: ["confirmed", "processing", "cancelled"],
+    pending: ["placed", "confirmed", "processing", "cancelled"],
+    placed: ["confirmed", "processing", "cancelled"],
     confirmed: ["processing", "cancelled"],
-    processing: ["shipped", "cancelled"], // Cannot go directly to delivered - must ship first
-    shipped: ["delivered", "returned"],
+    processing: ["shipped", "cancelled"],
+    shipped: ["delivered", "returned", "cancelled"],
     delivered: ["returned"],
-    cancelled: [], // Terminal state
+    cancelled: [],
     returned: ["refunded"],
-    refunded: [], // Terminal state
+    refunded: [],
 };
 
 /**
@@ -68,6 +69,7 @@ export function formatDate(dateString: string | null): string {
 export function getStatusColor(status: string): string {
     const statusColors: Record<string, string> = {
         pending: "yellow",
+        placed: "orange",
         confirmed: "blue",
         processing: "purple",
         shipped: "indigo",

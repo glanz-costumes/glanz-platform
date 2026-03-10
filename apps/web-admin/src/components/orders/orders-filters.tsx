@@ -169,6 +169,7 @@ export const OrdersFilters: React.FC<OrdersFiltersProps> = React.memo(({
             type="date"
             value={filters.startDate}
             onChange={(e) => handleFilterChange("startDate", e.target.value)}
+            onClick={(e) => e.currentTarget.showPicker()}
             className="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-offset-1 transition-all"
             style={{
               borderColor: "var(--admin-border)",
@@ -188,6 +189,7 @@ export const OrdersFilters: React.FC<OrdersFiltersProps> = React.memo(({
             type="date"
             value={filters.endDate}
             onChange={(e) => handleFilterChange("endDate", e.target.value)}
+            onClick={(e) => e.currentTarget.showPicker()}
             className="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-offset-1 transition-all"
             style={{
               borderColor: "var(--admin-border)",

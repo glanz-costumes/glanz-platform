@@ -656,6 +656,7 @@ export default function SettlementDetailPage() {
                   type="date"
                   value={settlementDate}
                   onChange={(e) => setSettlementDate(e.target.value)}
+                  onClick={(e) => e.currentTarget.showPicker()}
                   className="w-full px-3 py-2 rounded-lg border text-sm"
                   style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
                 />

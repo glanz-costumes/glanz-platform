@@ -23,17 +23,20 @@ import {
     Clock,
     Loader2,
     ExternalLink,
+    Copy as LucideCopy,
 } from "lucide-react";
 
 import { ReviewForm, Review } from "@/components/reviews/ReviewForm";
 import { resolveOrderItemImage } from "@/utils/order-images";
 
-import type { Order, OrderItem, Payment } from "@glanz/contracts";
+import type { Order, OrderItem, Payment, OrderStatus } from "@glanz/contracts";
 import { PaymentGateway } from "@glanz/contracts";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { createBrowserClient } from "@glanz/supabase-client";
+import { useAuth } from "@/hooks/use-auth";
+import { useOrderRealtime } from "@/hooks/use-order-realtime";
 
 // Razorpay types
 interface RazorpayPaymentResponse {
@@ -129,17 +132,30 @@ interface OrderDetailContentProps {
 export default function OrderDetailContent({ order, initialReviews }: OrderDetailContentProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const [localOrder, setLocalOrder] = React.useState<OrderDetail>(order);
     const [isProcessingPayment, setIsProcessingPayment] = React.useState(false);
-    const [localStatus, setLocalStatus] = React.useState<string>(order.status);
     const [loadingMessage, setLoadingMessage] = React.useState("Initializing Secure Payment...");
     const [isGeneratingInvoice, setIsGeneratingInvoice] = React.useState(false);
     const [timeLeft, setTimeLeft] = React.useState<string | null>(null);
     const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
     const [isShippingLoading, setIsShippingLoading] = React.useState(false);
+    const { user: authUser } = useAuth();
+
+    // Surgical real-time status update
+    useOrderRealtime({
+        userId: authUser?.id,
+        orderId: order.id,
+        onUpdate: (payload) => {
+            setLocalOrder(prev => ({
+                ...prev,
+                ...payload
+            }));
+        },
+    });
 
     // Countdown Timer for Pending Orders
     React.useEffect(() => {
-        if (order.status !== "pending" || !order.created_at) return;
+        if (localOrder.status !== "pending" || !localOrder.created_at) return;
 
         const calculateTimeLeft = () => {
             const createdAt = new Date(order.created_at).getTime();
@@ -203,7 +219,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
     const orderItemsPrice = order.items.reduce((acc, item) => acc + (item.total_price || 0), 0);
     
     // If pending, we recalculate based on latest vendor settings to fix any legacy ₹99 issues
-    const isPending = order.status === "pending";
+    const isPending = localOrder.status === "pending";
     const currentShippingCharge = isPending && vendorSettings 
         ? (orderItemsPrice > vendorSettings.freeShippingThreshold ? 0 : vendorSettings.shippingCharge)
         : Number(order.shipping_amount || 0);
@@ -302,7 +318,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
 
     // Load Razorpay script
     React.useEffect(() => {
-        if (order.status === "pending") {
+        if (localOrder.status === "pending") {
             const script = document.createElement("script");
             script.src = "https://checkout.razorpay.com/v1/checkout.js";
             script.async = true;
@@ -338,7 +354,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             if (verifyResponse.ok) {
                 setLoadingMessage("Payment Successful! Updating Order...");
                 // Instant UI update
-                setLocalStatus("placed");
+                setLocalOrder(prev => ({ ...prev, status: "placed" as OrderStatus }));
                 
                 // Clear cart state just in case
                 useCartStore.getState().clearCart();
@@ -478,7 +494,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             return [
                 {
                     key: "pending",
-                    label: "Awaiting Payment",
+                    label: "Pending",
                     date: order.created_at,
                     icon: Clock,
                     color: "text-orange-600",
@@ -509,7 +525,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
             return [
                 {
                     key: "pending",
-                    label: "Awaiting Payment",
+                    label: "Pending",
                     date: order.created_at,
                     icon: Clock,
                     color: "text-orange-600",
@@ -543,7 +559,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
         ];
     };
 
-    const statusSteps = getStatusSteps(order.status || "placed");
+    const statusSteps = getStatusSteps(localOrder.status || "placed");
 
     const getCurrentStepIndex = (status: string, steps: typeof statusSteps) => {
         // Find the index of the current status in the steps array
@@ -553,7 +569,9 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
         // Fallback mapping for internal statuses
         switch (status) {
             case "processing":
-                return steps.findIndex((s) => s.key === "packed"); // Map processing to packed
+                return steps.findIndex((s) => s.key === "packed") !== -1 
+                    ? steps.findIndex((s) => s.key === "packed") 
+                    : steps.findIndex((s) => s.key === "confirmed");
             default:
                 // If status is passed current steps (e.g. delivered is passed packed)
                 // we want to return the last completed step
@@ -563,7 +581,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
         }
     };
 
-    const currentStep = getCurrentStepIndex(localStatus || "placed", statusSteps);
+    const currentStep = getCurrentStepIndex(localOrder.status || "placed", statusSteps);
     const payment = React.useMemo(() => {
         if (!order.payments || order.payments.length === 0) return null;
         // Prioritize completed online payments (Razorpay/Stripe)
@@ -616,11 +634,12 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             ID: {order.order_number || order.id?.substring(0, 8)}
                         </p>
                     </div>
-                    {["placed", "confirmed", "processing", "shipped", "delivered"].includes(order.status) && (
+                    {["placed", "confirmed", "processing", "shipped", "delivered"].includes(localOrder.status) && (
                         <div className="ml-auto hidden sm:block">
                             <button
                                 onClick={generateInvoice}
                                 disabled={isGeneratingInvoice}
+                                suppressHydrationWarning
                                 className="cursor-pointer flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-background/70 transition-colors disabled:opacity-50"
                             >
                                 {isGeneratingInvoice ? (
@@ -776,7 +795,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             </div>
 
                             {/* Tracking Information */}
-                            {(order.tracking_number || order.awb_id) && (order.status === 'shipped' || order.status === 'delivered') && (
+                            {(localOrder.tracking_number || localOrder.awb_id) && (localOrder.status === 'shipped' || localOrder.status === 'delivered') && (
                                 <div className="mt-8 pt-6 border-t border-gray-100">
                                     <div className="bg-[#0424be]/[0.02] rounded-3xl border border-gray-100 p-5 sm:p-6">
                                         <div className="flex items-center gap-4 mb-6">
@@ -790,31 +809,55 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         </div>
                                         
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
-                                            {order.tracking_number && (
+                                            {localOrder.tracking_number && (
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Tracking Number</span>
-                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.tracking_number}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{localOrder.tracking_number}</span>
+                                                        <button 
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(localOrder.tracking_number || "");
+                                                                toast.success("Tracking number copied!");
+                                                            }}
+                                                            className="p-1.5 hover:bg-gray-100 rounded-md transition-colors text-gray-400 hover:text-primary"
+                                                            title="Copy tracking number"
+                                                        >
+                                                            <LucideCopy className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             )}
-                                            {order.awb_id && (
+                                            {localOrder.awb_id && (
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">AWB ID</span>
-                                                    <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{order.awb_id}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-sm sm:text-base font-bold text-gray-900 font-mono bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 w-fit">{localOrder.awb_id}</span>
+                                                        <button 
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(localOrder.awb_id || "");
+                                                                toast.success("AWB ID copied!");
+                                                            }}
+                                                            className="p-1.5 hover:bg-gray-100 rounded-md transition-colors text-gray-400 hover:text-primary"
+                                                            title="Copy AWB ID"
+                                                        >
+                                                            <LucideCopy className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             )}
-                                            {order.courier_partner_name && (
+                                            {localOrder.courier_partner_name && (
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2 leading-none">Courier Partner</span>
                                                     <div className="flex items-center gap-2">
                                                         <Package className="w-4 h-4 text-gray-400" />
-                                                        <span className="text-sm sm:text-base font-bold text-gray-900 capitalize">{order.courier_partner_name}</span>
+                                                        <span className="text-sm sm:text-base font-bold text-gray-900 capitalize">{localOrder.courier_partner_name}</span>
                                                     </div>
                                                 </div>
                                             )}
-                                            {order.tracking_url && (
+                                            {localOrder.tracking_url && (
                                                 <div className="flex flex-col justify-end">
                                                     <a 
-                                                        href={order.tracking_url} 
+                                                        href={localOrder.tracking_url} 
                                                         target="_blank" 
                                                         rel="noopener noreferrer"
                                                         className="inline-flex items-center justify-center gap-2 px-6 h-12 bg-gray-900 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-[#0424be] transition-all shadow-xl shadow-gray-200 hover:shadow-[#0424be]/20 hover:scale-[1.02] w-full sm:w-fit"
@@ -830,7 +873,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                             )}
 
                             {/* Pay Now Button for Pending Orders */}
-                            {localStatus === "pending" && !order.payments?.some(p => p.status === 'completed') && (
+                            {localOrder.status === "pending" && !order.payments?.some(p => p.status === 'completed') && (
                                 <div className="mt-4 sm:mt-6 pt-4 border-t border-gray-100">
                                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-orange-50/50 rounded-2xl border border-orange-100">
                                         <div className="flex items-start gap-3">
@@ -930,7 +973,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                         )}
 
                         {/* 4. Rate your experience (Separate Section) */}
-                        {order.status === "delivered" && (
+                        {localOrder.status === "delivered" && (
                             <div className="bg-background rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
                                 <div className="p-4 sm:p-5 border-b border-gray-100 bg-neutral-50/50">
                                     <h3 className="text-xl sm:text-2xl font-black font-playfair-custom text-gray-900 tracking-tight">
@@ -1018,7 +1061,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                     <span className="text-gray-500">Method</span>
                                     <span className="font-medium text-gray-900">
                                         {payment?.payment_method ||
-                                            (order.status === "placed" && !payment ? "Cash On Delivery" : "Online")}
+                                            (localOrder.status === "placed" && !payment ? "Cash On Delivery" : "Online")}
                                     </span>
                                 </div>
                                 {payment && payment.gateway !== "cash_on_delivery" && (
@@ -1028,19 +1071,19 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                             <span className="text-gray-500">Type</span>
                                             <span className="font-medium text-gray-900">
                                                 {payment?.payment_mode ||
-                                                    (order.status === "placed" && !payment ? "POST-PAID" : "PRE-PAID")}
+                                                    (localOrder.status === "placed" && !payment ? "POST-PAID" : "PRE-PAID")}
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-center text-xs sm:text-sm">
                                             <span className="text-gray-500">Status</span>
                                             <span
                                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                                    payment?.status === "completed" || order.status === "placed"
+                                                    payment?.status === "completed" || localOrder.status === "placed"
                                                         ? "bg-green-100 text-green-700"
                                                         : "bg-orange-100 text-orange-700"
                                                 }`}
                                             >
-                                                {payment?.status === "completed" ? "PAID" : payment?.status || order.status}
+                                                {payment?.status === "completed" ? "PAID" : payment?.status || localOrder.status}
                                             </span>
                                         </div>
                                     </>

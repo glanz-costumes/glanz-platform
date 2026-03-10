@@ -272,6 +272,7 @@ export default function AuditLogsPage() {
                 setStartDateFilter(e.target.value);
                 setPagination((prev) => ({ ...prev, page: 1 }));
               }}
+              onClick={(e) => e.currentTarget.showPicker()}
               className="w-full px-3 py-2 rounded-lg border text-sm"
               style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
             />
@@ -287,6 +288,7 @@ export default function AuditLogsPage() {
                 setEndDateFilter(e.target.value);
                 setPagination((prev) => ({ ...prev, page: 1 }));
               }}
+              onClick={(e) => e.currentTarget.showPicker()}
               className="w-full px-3 py-2 rounded-lg border text-sm"
               style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg)" }}
             />

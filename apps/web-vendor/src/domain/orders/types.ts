@@ -4,6 +4,7 @@
 
 export type OrderStatus =
     | "pending"
+    | "placed"
     | "confirmed"
     | "processing"
     | "shipped"

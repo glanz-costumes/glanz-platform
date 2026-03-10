@@ -439,6 +439,7 @@ export default function DashboardPage() {
                                                 type="date"
                                                 value={customFrom}
                                                 onChange={(event) => setCustomFrom(event.target.value)}
+                                                onClick={(e) => e.currentTarget.showPicker()}
                                                 className="h-9 w-[150px]"
                                                 max={customTo || todayISO}
                                             />
@@ -446,6 +447,7 @@ export default function DashboardPage() {
                                                 type="date"
                                                 value={customTo}
                                                 onChange={(event) => setCustomTo(event.target.value)}
+                                                onClick={(e) => e.currentTarget.showPicker()}
                                                 className="h-9 w-[150px]"
                                                 min={customFrom}
                                                 max={todayISO}

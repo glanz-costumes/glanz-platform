@@ -548,6 +548,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
             type="date"
             value={formData.starts_at}
             onChange={(e) => setFormData((prev) => ({ ...prev, starts_at: e.target.value }))}
+            onClick={(e) => e.currentTarget.showPicker()}
             className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
             style={{
               borderColor: "var(--admin-border)",
@@ -564,6 +565,7 @@ export function BannerForm({ bannerId, isEdit = false }: BannerFormProps) {
             type="date"
             value={formData.ends_at}
             onChange={(e) => setFormData((prev) => ({ ...prev, ends_at: e.target.value }))}
+            onClick={(e) => e.currentTarget.showPicker()}
             className="w-full px-4 py-2 rounded-lg border focus:outline-none focus:ring-2"
             style={{
               borderColor: "var(--admin-border)",
