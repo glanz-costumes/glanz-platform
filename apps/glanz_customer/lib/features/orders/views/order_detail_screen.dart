@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +9,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
@@ -18,6 +17,7 @@ import '../../cart/controllers/cart_controller.dart';
 import '../../checkout/data/payment_service.dart';
 import '../controllers/orders_controller.dart';
 import '../data/email_service.dart';
+import '../data/invoice_service.dart';
 import '../models/order_detail_models.dart';
 
 const _primary = Color(0xFF2E338E);
@@ -53,30 +53,17 @@ Future<void> _downloadAndOpenInvoice({
     ref.read(_invoiceMessageProvider(id).notifier).state =
         'Downloading Invoice...';
 
-    final session = Supabase.instance.client.auth.currentSession;
-    final token = session?.accessToken;
-
-    final baseUrl = AppConfig.customerApiUrl.endsWith('/')
-        ? AppConfig.customerApiUrl.substring(
-            0,
-            AppConfig.customerApiUrl.length - 1,
-          )
-        : AppConfig.customerApiUrl;
-
-    final invoicePath = order.invoiceUrl!.startsWith('/')
-        ? order.invoiceUrl!
-        : '/${order.invoiceUrl!}';
-
-    final fullUrl =
-        '$baseUrl$invoicePath${token != null ? '?token=$token' : ''}';
-
     final tempDir = await getTemporaryDirectory();
     final fileName =
         'Invoice-${order.invoiceNumber ?? order.orderNumber ?? order.id.substring(0, 8)}.pdf';
     final filePath = '${tempDir.path}/$fileName';
 
-    final dio = Dio();
-    await dio.download(fullUrl, filePath);
+    // Generate PDF locally
+    final invoiceService = InvoiceService();
+    final pdfBytes = await invoiceService.generateInvoice(order);
+
+    final file = File(filePath);
+    await file.writeAsBytes(pdfBytes);
 
     await OpenFilex.open(filePath);
   } catch (e) {

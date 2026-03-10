@@ -7,6 +7,7 @@ class OrderDetail {
   final String? orderNumber;
   final String userId;
   final String? vendorId;
+  final VendorDetail? vendor;
   final String status;
   final double totalAmount;
   final double subtotal;
@@ -31,6 +32,7 @@ class OrderDetail {
     this.orderNumber,
     required this.userId,
     this.vendorId,
+    this.vendor,
     required this.status,
     required this.totalAmount,
     required this.subtotal,
@@ -76,6 +78,13 @@ class OrderDetail {
       );
     }
 
+    // Parse vendor
+    VendorDetail? vendor;
+    final vendorJson = json['vendor'];
+    if (vendorJson != null && vendorJson is Map<String, dynamic>) {
+      vendor = VendorDetail.fromJson(vendorJson);
+    }
+
     return OrderDetail(
       id: json['id']?.toString() ?? '',
       orderNumber: (json['order_number'] ?? json['orderNumber'])?.toString(),
@@ -84,6 +93,7 @@ class OrderDetail {
               ?.toString() ??
           '',
       vendorId: (json['vendor_id'] ?? json['vendorId'])?.toString(),
+      vendor: vendor,
       status: json['status']?.toString() ?? 'pending',
       totalAmount:
           (json['total_amount'] ?? json['totalAmount'] as num?)?.toDouble() ??
@@ -437,5 +447,43 @@ class PaymentDetail {
       default:
         return status;
     }
+  }
+}
+
+@immutable
+class VendorDetail {
+  final String id;
+  final String storeName;
+  final String? addressLine1;
+  final String? city;
+  final String? state;
+  final String? pincode;
+  final String? gstNumber;
+  final String? panNumber;
+
+  const VendorDetail({
+    required this.id,
+    required this.storeName,
+    this.addressLine1,
+    this.city,
+    this.state,
+    this.pincode,
+    this.gstNumber,
+    this.panNumber,
+  });
+
+  factory VendorDetail.fromJson(Map<String, dynamic> json) {
+    return VendorDetail(
+      id: json['id']?.toString() ?? '',
+      storeName:
+          (json['store_name'] ?? json['storeName'])?.toString() ??
+          'Glanz Ecommerce',
+      addressLine1: (json['address_line1'] ?? json['addressLine1'])?.toString(),
+      city: json['city']?.toString(),
+      state: json['state']?.toString(),
+      pincode: json['pincode']?.toString(),
+      gstNumber: (json['gst_number'] ?? json['gstNumber'])?.toString(),
+      panNumber: (json['pan_number'] ?? json['panNumber'])?.toString(),
+    );
   }
 }

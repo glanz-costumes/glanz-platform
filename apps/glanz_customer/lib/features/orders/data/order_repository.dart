@@ -154,6 +154,7 @@ class OrderRepository {
             .from('orders')
             .select('''
               *,
+              vendor:vendors(*),
               order_items (
                 *, 
                 product:products(
