@@ -5,8 +5,31 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Bulk order section matching web's "Light & Glassy" Premium Concierge design:
 /// bg-white/60 backdrop-blur-xl rounded-[3rem] border-white/40 shadow-xl
-class BulkOrderSection extends StatelessWidget {
+class BulkOrderSection extends StatefulWidget {
   const BulkOrderSection({super.key});
+
+  @override
+  State<BulkOrderSection> createState() => _BulkOrderSectionState();
+}
+
+class _BulkOrderSectionState extends State<BulkOrderSection>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
 
   Future<void> _launchCall() async {
     const url = 'tel:+919605943208';
@@ -15,116 +38,188 @@ class BulkOrderSection extends StatelessWidget {
     }
   }
 
+  Future<void> _launchWhatsApp() async {
+    const url = 'https://wa.me/919605943208';
+    if (!await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    )) {
+      throw Exception('Could not launch $url');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    const primaryColor = Color(0xFF2E338E);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(48),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
           child: Container(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+              color: Colors.white.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(48),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
                 ),
               ],
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // "Premium Concierge" badge
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
+                    horizontal: 16,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF111827),
+                    color: primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: const Text(
-                    'PREMIUM CONCIERGE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3.0,
+                    border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.2),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                // Title with italic primary accent
-                RichText(
-                  text: const TextSpan(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextSpan(
-                        text: 'Planning a ',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
-                          letterSpacing: -0.5,
-                          height: 1.2,
+                      ScaleTransition(
+                        scale: Tween(begin: 0.8, end: 1.2).animate(
+                          CurvedAnimation(
+                            parent: _pulseController,
+                            curve: Curves.easeInOut,
+                          ),
+                        ),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: primaryColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                      TextSpan(
-                        text: 'Large Event?',
+                      const SizedBox(width: 8),
+                      const Text(
+                        'PREMIUM CONCIERGE',
                         style: TextStyle(
-                          fontSize: 22,
+                          color: primaryColor,
+                          fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: Color(0xFF2E338E), // primary
-                          letterSpacing: -0.5,
-                          height: 1.2,
+                          letterSpacing: 2.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 24),
+
+                // Title with italic primary accent
+                RichText(
+                  textAlign: TextAlign.center,
+                  text: const TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Planning a ',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF111827),
+                          letterSpacing: -0.5,
+                          height: 1.1,
+                        ),
+                      ),
+                      TextSpan(
+                        text: 'Large Event?',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                          color: primaryColor,
+                          letterSpacing: -0.5,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
 
                 // Description
                 Text(
-                  'Schools, corporates, events — special rates for bulk orders.',
+                  'From corporate galas to grand school productions, our dedicated bulk order team ensures your event is dressed to perfection with exclusive pricing and personalized styling.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade500,
-                    height: 1.5,
+                    fontSize: 15,
+                    color: Colors.grey.shade600,
+                    height: 1.6,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 32),
 
-                // "Call for Quote" button (black bg, pill shape)
-                ElevatedButton.icon(
-                  onPressed: _launchCall,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF111827),
-                    foregroundColor: Colors.white,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 14,
+                // Dual Buttons
+                Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton.icon(
+                        onPressed: _launchWhatsApp,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                          elevation: 8,
+                          shadowColor: const Color(
+                            0xFF25D366,
+                          ).withValues(alpha: 0.4),
+                        ),
+                        icon: const Icon(Icons.message, size: 18),
+                        label: const Text(
+                          'WHATSAPP US',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            letterSpacing: 2.0,
+                          ),
+                        ),
+                      ),
                     ),
-                    elevation: 0,
-                  ),
-                  icon: const Icon(Icons.phone, size: 16),
-                  label: const Text(
-                    'CALL FOR QUOTE',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
-                      letterSpacing: 2.0,
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: OutlinedButton.icon(
+                        onPressed: _launchCall,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF111827),
+                          backgroundColor: Colors.white.withValues(alpha: 0.5),
+                          side: BorderSide(color: Colors.grey.shade200),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: const Icon(Icons.phone, size: 18),
+                        label: const Text(
+                          'CALL FOR QUOTE',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            letterSpacing: 2.0,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

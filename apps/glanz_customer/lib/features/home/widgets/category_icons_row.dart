@@ -35,16 +35,22 @@ class CategoryIconsRow extends ConsumerWidget {
           loading: () => _buildLoadingRibbon(),
           error: (err, _) => Center(child: Text('Error: $err')),
           data: (categories) {
-            if (categories.isEmpty) return const SizedBox.shrink();
+            // Home ribbon should only show root categories with products (Top Categories logic)
+            final displayCategories = categories
+                .where((c) => c.parentId == null && (c.productCount ?? 0) > 0)
+                .take(14)
+                .toList();
+
+            if (displayCategories.isEmpty) return const SizedBox.shrink();
 
             return ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: categories.length,
+              itemCount: displayCategories.length,
               separatorBuilder: (_, __) => const SizedBox(width: 16),
               itemBuilder: (context, index) {
                 return _RibbonItem(
-                  category: categories[index],
+                  category: displayCategories[index],
                   bgColor: _ribbonBgColors[index % _ribbonBgColors.length],
                 );
               },

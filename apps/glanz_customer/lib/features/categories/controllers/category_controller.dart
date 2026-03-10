@@ -39,7 +39,7 @@ class CategoryController extends AsyncNotifier<List<CategorySummary>> {
   Future<List<CategorySummary>> _fetchFreshData() async {
     try {
       final repo = ref.read(categoryRepositoryProvider);
-      final items = await repo.getCategories();
+      final items = await repo.getCategories(rootOnly: false);
 
       // Save to cache
       _saveToCache(items);

@@ -145,6 +145,7 @@ class CategorySummary {
   final String slug;
   final String? imageUrl;
   final int? productCount;
+  final String? parentId;
 
   const CategorySummary({
     required this.id,
@@ -152,6 +153,7 @@ class CategorySummary {
     required this.slug,
     this.imageUrl,
     this.productCount,
+    this.parentId,
     this.bannerUrl,
     this.description,
   });
@@ -165,6 +167,7 @@ class CategorySummary {
     String? slug,
     String? imageUrl,
     int? productCount,
+    String? parentId,
     String? bannerUrl,
     String? description,
   }) {
@@ -174,6 +177,7 @@ class CategorySummary {
       slug: slug ?? this.slug,
       imageUrl: imageUrl ?? this.imageUrl,
       productCount: productCount ?? this.productCount,
+      parentId: parentId ?? this.parentId,
       bannerUrl: bannerUrl ?? this.bannerUrl,
       description: description ?? this.description,
     );
@@ -187,6 +191,7 @@ class CategorySummary {
       imageUrl: (json['image_url'] ?? json['image'])?.toString(),
       productCount: (json['product_count'] ?? json['productCount'] as num?)
           ?.toInt(),
+      parentId: (json['parent_id'] ?? json['parentId'])?.toString(),
       bannerUrl: (json['banner_url'] ?? json['bannerUrl'])?.toString(),
       description: (json['description'] ?? json['desc'])?.toString(),
     );
@@ -199,6 +204,7 @@ class CategorySummary {
       'slug': slug,
       'image_url': imageUrl,
       'product_count': productCount,
+      'parent_id': parentId,
       'banner_url': bannerUrl,
       'description': description,
     };
