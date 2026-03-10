@@ -986,7 +986,7 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
 
   Widget _buildStatusStepper() {
     final steps = _getStatusSteps(_currentStatus);
-    final currentIndex = _getCurrentStepIndex(_currentStatus);
+    final currentIndex = _getCurrentStepIndex(_currentStatus, steps);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1007,102 +1007,86 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
               letterSpacing: 1.0,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           ...List.generate(steps.length, (index) {
+            final step = steps[index];
             final isCompleted = index <= currentIndex;
-            final isCurrent = index == currentIndex;
             final isLast = index == steps.length - 1;
-            final isCancelled =
-                widget.order.status.toLowerCase() == 'cancelled' &&
-                steps[index] == 'Cancelled';
-            final isFailed =
-                widget.order.status.toLowerCase() == 'failed' &&
-                steps[index] == 'Payment Failed';
 
-            final stepColor = isCancelled || isFailed
-                ? Colors.red
-                : isCompleted
-                ? Colors.green
-                : Colors.grey.shade300;
+            final stepColor =
+                step.color ??
+                (isCompleted ? Colors.green : Colors.grey.shade300);
 
-            final dateText = _getStepDate(steps[index]);
+            final dateText = _getStepDate(step.label);
 
-            return Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: isCompleted
-                                ? stepColor
-                                : Colors.grey.shade100,
-                            shape: BoxShape.circle,
-                            border: isCurrent
-                                ? Border.all(
-                                    color: stepColor.withValues(alpha: 0.3),
-                                    width: 3,
-                                  )
-                                : null,
-                          ),
-                          child: isCompleted
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 14,
-                                  color: Colors.white,
-                                )
-                              : null,
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: isCompleted ? stepColor : Colors.grey.shade100,
+                          shape: BoxShape.circle,
                         ),
-                        if (!isLast)
-                          Container(
-                            width: 2,
-                            height: 32,
-                            color: isCompleted
-                                ? stepColor
-                                : Colors.grey.shade200,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              steps[index],
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isCurrent
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isCompleted
-                                    ? _textDark
-                                    : Colors.grey.shade400,
-                              ),
-                            ),
-                            if (dateText != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                dateText,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                            ],
-                          ],
+                        child: Icon(
+                          step.icon,
+                          size: 14,
+                          color: isCompleted
+                              ? Colors.white
+                              : Colors.grey.shade400,
                         ),
                       ),
+                      if (!isLast)
+                        Expanded(
+                          child: Container(
+                            width: 2,
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                            color: isCompleted
+                                ? stepColor.withValues(alpha: 0.3)
+                                : Colors.grey.shade200,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            step.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isCompleted
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isCompleted
+                                  ? _textDark
+                                  : Colors.grey.shade400,
+                            ),
+                          ),
+                          if (dateText != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              dateText,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             );
           }),
         ],
@@ -1461,26 +1445,6 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
             ),
           ),
 
-        // View All Orders – outlined, matches web
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: OutlinedButton.icon(
-            onPressed: () => context.go('/account'),
-            icon: const Icon(Icons.list_alt_outlined, size: 20),
-            label: const Text(
-              'View All Orders',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _deepIndigo,
-              side: const BorderSide(color: _deepIndigo, width: 2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ),
         const SizedBox(height: 12),
 
         // Continue Shopping – filled, matches web
@@ -1631,85 +1595,187 @@ class _OrderDetailContentState extends ConsumerState<_OrderDetailContent> {
     }
   }
 
-  List<String> _getStatusSteps(String status) {
+  List<_StatusStep> _getStatusSteps(String status) {
     switch (status.toLowerCase()) {
-      case 'cancelled':
-        return ['Pending', 'Placed', 'Cancelled'];
-      case 'failed':
-        return ['Pending', 'Awaiting Payment', 'Payment Failed'];
-      case 'returned':
+      case 'pending':
         return [
-          'Pending',
-          'Placed',
-          'Confirmed',
-          'Shipped',
-          'Delivered',
-          'Returned',
+          _StatusStep(
+            key: 'pending',
+            label: 'Awaiting Payment',
+            icon: Icons.access_time,
+            color: Colors.orange.shade700,
+          ),
+          _StatusStep(
+            key: 'placed',
+            label: 'Order Placed',
+            icon: Icons.assignment_outlined,
+          ),
+          _StatusStep(
+            key: 'confirmed',
+            label: 'Order Confirmed',
+            icon: Icons.check_circle_outline,
+          ),
+          _StatusStep(
+            key: 'shipped',
+            label: 'Shipped',
+            icon: Icons.local_shipping,
+          ),
+          _StatusStep(
+            key: 'delivered',
+            label: 'Delivered',
+            icon: Icons.home_outlined,
+          ),
         ];
+      case 'cancelled':
+        return [
+          _StatusStep(
+            key: 'placed',
+            label: 'Order Placed',
+            icon: Icons.assignment_outlined,
+          ),
+          _StatusStep(
+            key: 'cancelled',
+            label: 'Order Cancelled',
+            icon: Icons.cancel_outlined,
+            color: Colors.red.shade700,
+          ),
+        ];
+      case 'failed':
+        return [
+          _StatusStep(
+            key: 'pending',
+            label: 'Awaiting Payment',
+            icon: Icons.access_time,
+            color: Colors.orange.shade700,
+          ),
+          _StatusStep(
+            key: 'failed',
+            label: 'Payment Failed',
+            icon: Icons.error_outline,
+            color: Colors.red.shade700,
+          ),
+        ];
+      case 'returned':
       case 'refunded':
         return [
-          'Pending',
-          'Placed',
-          'Confirmed',
-          'Shipped',
-          'Delivered',
-          'Returned',
-          'Refunded',
+          _StatusStep(
+            key: 'placed',
+            label: 'Order Placed',
+            icon: Icons.assignment_outlined,
+          ),
+          _StatusStep(
+            key: 'confirmed',
+            label: 'Order Confirmed',
+            icon: Icons.check_circle_outline,
+          ),
+          _StatusStep(
+            key: 'packed',
+            label: 'Packed',
+            icon: Icons.inventory_2_outlined,
+          ),
+          _StatusStep(
+            key: 'shipped',
+            label: 'Shipped',
+            icon: Icons.local_shipping,
+          ),
+          _StatusStep(
+            key: 'delivered',
+            label: 'Delivered',
+            icon: Icons.home_outlined,
+          ),
+          _StatusStep(
+            key: 'returned',
+            label: 'Returned',
+            icon: Icons.settings_backup_restore,
+          ),
+          if (status.toLowerCase() == 'refunded')
+            _StatusStep(
+              key: 'refunded',
+              label: 'Refunded',
+              icon: Icons.account_balance_wallet_outlined,
+            ),
         ];
       default:
         return [
-          'Pending',
-          'Placed',
-          'Confirmed',
-          'Packed',
-          'Shipped',
-          'Delivered',
+          _StatusStep(
+            key: 'placed',
+            label: 'Order Placed',
+            icon: Icons.check_outlined,
+          ),
+          _StatusStep(
+            key: 'confirmed',
+            label: 'Order Confirmed',
+            icon: Icons.refresh_outlined,
+          ),
+          _StatusStep(
+            key: 'packed',
+            label: 'Packed',
+            icon: Icons.inventory_2_outlined,
+          ),
+          _StatusStep(
+            key: 'shipped',
+            label: 'Shipped',
+            icon: Icons.local_shipping,
+          ),
+          _StatusStep(
+            key: 'delivered',
+            label: 'Delivered',
+            icon: Icons.home_outlined,
+          ),
         ];
     }
   }
 
-  int _getCurrentStepIndex(String status) {
+  int _getCurrentStepIndex(String status, List<_StatusStep> steps) {
     status = status.toLowerCase();
-    final steps = _getStatusSteps(status);
-    final statusMap = {
-      'pending': 0,
-      'failed': 2,
-      'placed': 1,
-      'confirmed': 2,
-      'packed': 3,
-      'processing': 3,
-      'shipped': 4,
-      'delivered': 5,
-      'cancelled': 2,
-      'returned': 5,
-      'refunded': 6,
-    };
-    final index = statusMap[status] ?? 0;
-    return index.clamp(0, steps.length - 1);
+    // Special handling for legacy statuses or web parity
+    if (status == 'processing') status = 'packed';
+
+    final index = steps.indexWhere((step) => step.key == status);
+    if (index != -1) return index;
+
+    // Fallback logic if current status is not in the flow (e.g. showing "delivered" flow but status is "shipped")
+    // Find the furthest completed step
+    return 0;
   }
 
-  String? _getStepDate(String stepName) {
-    switch (stepName.toLowerCase()) {
-      case 'pending':
-      case 'placed':
-        return DateFormat('MMM d, yyyy').format(widget.order.createdAt);
+  String? _getStepDate(String stepLabel) {
+    switch (stepLabel.toLowerCase()) {
+      case 'awaiting payment':
+      case 'order placed':
+        return DateFormat('dd MMM, yyyy').format(widget.order.createdAt);
       case 'shipped':
         if (widget.order.shippedAt != null) {
-          return DateFormat('MMM d, yyyy').format(widget.order.shippedAt!);
+          return DateFormat('dd MMM, yyyy').format(widget.order.shippedAt!);
         }
         return null;
       case 'delivered':
         if (widget.order.deliveredAt != null) {
-          return DateFormat('MMM d, yyyy').format(widget.order.deliveredAt!);
-        }
-        if (widget.order.estimatedDeliveryDate != null) {
-          return 'Est: ${widget.order.estimatedDeliveryDate}';
+          return DateFormat('dd MMM, yyyy').format(widget.order.deliveredAt!);
         }
         return null;
-      case 'awaiting payment':
-        return DateFormat('MMM d, yyyy').format(widget.order.createdAt);
+      case 'order cancelled':
+      case 'returned':
+      case 'refunded':
+        return DateFormat(
+          'dd MMM, yyyy',
+        ).format(widget.order.updatedAt ?? widget.order.createdAt);
       default:
         return null;
     }
   }
+}
+
+class _StatusStep {
+  final String key;
+  final String label;
+  final IconData icon;
+  final Color? color;
+
+  _StatusStep({
+    required this.key,
+    required this.label,
+    required this.icon,
+    this.color,
+  });
 }

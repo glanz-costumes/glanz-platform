@@ -24,6 +24,7 @@ class OrderDetail {
   final String? invoiceNumber;
   final String? invoiceUrl;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   final List<OrderItemDetail> items;
   final PaymentDetail? payment;
 
@@ -49,6 +50,7 @@ class OrderDetail {
     this.invoiceNumber,
     this.invoiceUrl,
     required this.createdAt,
+    this.updatedAt,
     required this.items,
     this.payment,
   });
@@ -140,6 +142,9 @@ class OrderDetail {
       createdAt:
           DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String)
+          : null,
       items: items,
       payment: payment,
     );
