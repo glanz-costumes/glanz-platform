@@ -23,6 +23,7 @@ interface TimelineEvent {
 // Status order for timeline
 const STATUS_ORDER: OrderStatus[] = [
     "pending",
+    "placed",
     "confirmed",
     "processing",
     "shipped",
@@ -48,7 +49,8 @@ function formatDate(dateString: string | null): string {
 // Get status label
 function getStatusLabel(status: OrderStatus): string {
     const labels: Record<OrderStatus, string> = {
-        pending: "Order Placed",
+        pending: "Pending",
+        placed: "Order Placed",
         confirmed: "Order Confirmed",
         processing: "Processing",
         shipped: "Shipped",
@@ -65,9 +67,16 @@ function getTimestampForStatus(order: OrderWithRelations, status: OrderStatus): 
     switch (status) {
         case "pending":
             return order.created_at;
-        case "confirmed":
-            // Use updated_at if status is at least confirmed (approximation)
+        case "placed":
+            // Use updated_at if status is at least placed
             return order.status !== "pending" ? order.updated_at : null;
+        case "confirmed":
+            // If we have a sequence, usually we'd want specific timestamps, but for now fallback to updated_at
+            // if the status has progressed past this point or matches it exactly.
+            const statusOrder = ["pending", "placed", "confirmed", "processing", "shipped", "delivered"];
+            const currentIdx = statusOrder.indexOf(order.status);
+            const targetIdx = statusOrder.indexOf(status);
+            return currentIdx >= targetIdx ? order.updated_at : null;
         case "shipped":
             return order.shipped_at;
         case "delivered":

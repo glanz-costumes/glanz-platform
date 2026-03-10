@@ -91,7 +91,7 @@ export function HeaderUserActions({
                 <button
                     onClick={() => {
                         if (!authLoading && !user) {
-                            router.push("/login?redirect=/account");
+                            router.push("/login");
                         } else {
                             setShowAccountMenu(!showAccountMenu);
                         }
@@ -104,6 +104,7 @@ export function HeaderUserActions({
                     aria-label="Account Menu"
                     aria-expanded={showAccountMenu}
                     aria-haspopup="true"
+                    suppressHydrationWarning
                 >
                     {user ? (
                         <span className="text-sm font-bold uppercase">

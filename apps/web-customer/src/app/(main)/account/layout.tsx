@@ -54,7 +54,7 @@ export default function AccountLayout({ children }: AccountLayoutProps) {
     // Redirect to login if not authenticated
     React.useEffect(() => {
         if (isInitialized && !isLoading && !isAuthenticated) {
-            router.push("/login?redirect=/account");
+            router.push("/login");
         }
     }, [isLoading, isAuthenticated, isInitialized, router]);
 

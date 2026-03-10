@@ -23,7 +23,7 @@ import { toast } from "sonner";
 function SignupContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const redirectTo = searchParams.get("redirect") || "/account";
+    const redirectTo = searchParams.get("redirect") || "/";
 
     const { isAuthenticated, isLoading: authLoading } = useAuth();
     const signUpMutation = useSignUp();

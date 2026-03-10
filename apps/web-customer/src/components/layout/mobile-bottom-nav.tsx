@@ -36,7 +36,7 @@ export function MobileBottomNav() {
         },
         {
             label: "Account",
-            href: user ? "/account" : "/login?redirect=/account",
+            href: user ? "/account" : "/login",
             icon: User,
         },
     ];

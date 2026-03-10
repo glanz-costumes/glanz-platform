@@ -25,10 +25,16 @@ const STATUS_CONFIG: Record<
     }
 > = {
     pending: {
-        label: "Pending",
+        label: "Placed",
         bgColor: "rgba(245, 158, 11, 0.1)",
         textColor: "#d97706",
         borderColor: "rgba(245, 158, 11, 0.3)",
+    },
+    placed: {
+        label: "Placed",
+        bgColor: "rgba(249, 115, 22, 0.1)",
+        textColor: "#ea580c",
+        borderColor: "rgba(249, 115, 22, 0.3)",
     },
     confirmed: {
         label: "Confirmed",
@@ -93,6 +99,16 @@ function StatusIcon({ status, size }: { status: OrderStatus; size: "sm" | "md" |
                     strokeLinejoin="round"
                     strokeWidth={2}
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+            </svg>
+        ),
+        placed: (
+            <svg className={iconSize} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
                 />
             </svg>
         ),

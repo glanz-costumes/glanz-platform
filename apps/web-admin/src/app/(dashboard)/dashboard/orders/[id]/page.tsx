@@ -1105,201 +1105,207 @@ export default function OrderDetailPage() {
             setLabelSize("LARGE");
           }} />
           <div
-            className="relative w-full max-w-md mx-4 p-6 rounded-xl animate-in fade-in zoom-in-95 duration-200"
+            className="relative w-full max-w-md mx-4 rounded-xl animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
             style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow-lg)" }}
           >
-            <h3 className="text-lg font-semibold mb-4" style={{ color: "var(--admin-text)" }}>
-              Update Order Status
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                  New Status
-                </label>
-                <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border outline-none"
-                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                >
-                  <option value="pending">Placed / Pending</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="processing">Processing</option>
-                  <option value="shipped">Shipped</option>
-                  <option value="delivered">Delivered</option>
-                  <option value="cancelled">Cancelled</option>
-                  <option value="returned">Returned</option>
-                  <option value="refunded">Refunded</option>
-                </select>
-              </div>
-              {newStatus === "shipped" && (
-                <>
-                  <div className="p-3 rounded-lg mb-4 text-sm" style={{ 
-                    background: "var(--admin-info-light)", 
-                    color: "var(--admin-info-dark)",
-                    border: "1px solid var(--admin-info)"
-                  }}>
-                    <p className="font-semibold mb-1">📦 Shipping Information Required</p>
-                    <p className="text-xs">Please provide at least one of the following: Courier Partner Name or AWB ID</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      Courier Partner Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={courierPartnerName}
-                      onChange={(e) => setCourierPartnerName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="e.g., FedEx, DHL, India Post, BlueDart, Delhivery, DTDC"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      AWB ID <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={awbId}
-                      onChange={(e) => setAwbId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="Enter AWB ID for shipping label"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      Tracking Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={trackingNumber}
-                      onChange={(e) => setTrackingNumber(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="Enter tracking number for customer"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      Courier Notes (Optional)
-                    </label>
-                    <textarea
-                      value={courierNotes}
-                      onChange={(e) => setCourierNotes(e.target.value)}
-                      rows={2}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="Additional notes about shipping/courier..."
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                      Tracking URL (Optional)
-                    </label>
-                    <input
-                      type="url"
-                      value={trackingUrl}
-                      onChange={(e) => setTrackingUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="https://..."
-                    />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                        Weight (kg) <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        step="0.001"
-                        value={weight}
-                        onChange={(e) => setWeight(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border outline-none"
-                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                        placeholder="0.260"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                        Label Size
-                      </label>
-                      <select
-                        value={labelSize}
-                        onChange={(e) => setLabelSize(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border outline-none"
-                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      >
-                        <option value="LARGE">LARGE</option>
-                        <option value="MEDIUM">MEDIUM</option>
-                        <option value="SMALL">SMALL</option>
-                      </select>
-                    </div>
-                  </div>
+            <div className="p-6 border-b" style={{ borderColor: "var(--admin-border)" }}>
+              <h3 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
+                Update Order Status
+              </h3>
+            </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                    New Status
+                  </label>
+                  <select
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border outline-none"
+                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                  >
+                    <option value="pending">Placed / Pending</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="processing">Processing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="returned">Returned</option>
+                    <option value="refunded">Refunded</option>
+                  </select>
+                </div>
+                {newStatus === "shipped" && (
+                  <>
+                    <div className="p-3 rounded-lg mb-4 text-sm" style={{ 
+                      background: "var(--admin-info-light)", 
+                      color: "var(--admin-info-dark)",
+                      border: "1px solid var(--admin-info)"
+                    }}>
+                      <p className="font-semibold mb-1">📦 Shipping Information Required</p>
+                      <p className="text-xs">Please provide at least one of the following: Courier Partner Name or AWB ID</p>
+                    </div>
                     <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                        Delivery Station <span className="text-red-500">*</span>
+                      <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                        Courier Partner Name <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="text"
-                        value={deliveryStation}
-                        onChange={(e) => setDeliveryStation(e.target.value)}
+                        value={courierPartnerName}
+                        onChange={(e) => setCourierPartnerName(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="e.g., FedEx, DHL, India Post, BlueDart, Delhivery, DTDC"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                        AWB ID <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={awbId}
+                        onChange={(e) => setAwbId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="Enter AWB ID for shipping label"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                        Tracking Number <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={trackingNumber}
+                        onChange={(e) => setTrackingNumber(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="Enter tracking number for customer"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                        Courier Notes (Optional)
+                      </label>
+                      <textarea
+                        value={courierNotes}
+                        onChange={(e) => setCourierNotes(e.target.value)}
+                        rows={2}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="Additional notes about shipping/courier..."
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                        Tracking URL (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={trackingUrl}
+                        onChange={(e) => setTrackingUrl(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border outline-none"
+                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        placeholder="https://..."
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                          Weight (kg) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          step="0.001"
+                          value={weight}
+                          onChange={(e) => setWeight(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border outline-none"
+                          style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                          placeholder="0.260"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                          Label Size
+                        </label>
+                        <select
+                          value={labelSize}
+                          onChange={(e) => setLabelSize(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border outline-none"
+                          style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                        >
+                          <option value="LARGE">LARGE</option>
+                          <option value="MEDIUM">MEDIUM</option>
+                          <option value="SMALL">SMALL</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                          Delivery Station <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={deliveryStation}
+                          onChange={(e) => setDeliveryStation(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border outline-none"
+                          style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                          placeholder="e.g. MUMV"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                          Sector <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={sector}
+                          onChange={(e) => setSector(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border outline-none"
+                          style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                          placeholder="e.g. S-20"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
+                        Sort Zone <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={sortZone}
+                        onChange={(e) => setSortZone(e.target.value)}
                         className="w-full px-3 py-2 rounded-lg border outline-none"
                         style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
                         placeholder="e.g. MUMV"
                       />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                        Sector <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={sector}
-                        onChange={(e) => setSector(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border outline-none"
-                        style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                        placeholder="e.g. S-20"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>
-                      Sort Zone <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={sortZone}
-                      onChange={(e) => setSortZone(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border outline-none"
-                      style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                      placeholder="e.g. MUMV"
-                    />
-                  </div>
-                </>
-              )}
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
-                  Admin Notes (Optional)
-                </label>
-                <textarea
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 rounded-lg border outline-none"
-                  style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
-                  placeholder="Add notes about this status change..."
-                />
+                  </>
+                )}
+                <div>
+                  <label className="block text-sm font-medium mb-2" style={{ color: "var(--admin-text)" }}>
+                    Admin Notes (Optional)
+                  </label>
+                  <textarea
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                    rows={3}
+                    className="w-full px-3 py-2 rounded-lg border outline-none"
+                    style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)" }}
+                    placeholder="Add notes about this status change..."
+                  />
+                </div>
               </div>
             </div>
-            <div className="flex gap-3 mt-6">
+
+            <div className="p-6 border-t flex gap-3" style={{ borderColor: "var(--admin-border)" }}>
               <button
                 onClick={() => {
                   setShowStatusModal(false);

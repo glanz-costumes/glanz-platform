@@ -39,6 +39,7 @@ interface UpdateOrderStatusFormProps {
 // Status labels
 const STATUS_LABELS: Record<OrderStatus, string> = {
     pending: "Pending",
+    placed: "Placed",
     confirmed: "Confirmed",
     processing: "Processing",
     shipped: "Shipped",
@@ -240,8 +241,8 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                     <div className="font-medium" style={{ color: "var(--admin-text)" }}>{STATUS_LABELS[order.status]}</div>
                 </div>
 
-                {/* Status Update */}
-                {!isTerminalState && (
+                {/* Status Update - Hidden if Terminal */}
+                {!isTerminalState ? (
                     <div>
                         <Label htmlFor="status" className="mb-1" style={{ color: "var(--admin-text)" }}>
                             Update Status
@@ -282,11 +283,10 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                             </div>
                         )}
                     </div>
-                )}
-
-                {isTerminalState && (
-                    <div className="p-3 rounded-lg text-sm" style={{ background: "var(--admin-bg)", color: "var(--admin-text-muted)" }}>
-                        This order is in a terminal state and cannot be updated further.
+                ) : (
+                    <div className="p-3 rounded-lg text-sm border" style={{ background: "var(--admin-bg)", borderColor: "var(--admin-border)", color: "var(--admin-text-muted)" }}>
+                        <p className="font-medium mb-1">Terminal State</p>
+                        This order is in a terminal state and its status cannot be changed further. You can still update internal notes below.
                     </div>
                 )}
 
@@ -377,6 +377,7 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                                 id="estimated_delivery"
                                 value={estimatedDelivery}
                                 onChange={(e) => setEstimatedDelivery(e.target.value)}
+                                onClick={(e) => e.currentTarget.showPicker()}
                                 min={new Date().toISOString().split("T")[0]}
                                 style={{ background: "var(--admin-bg-card)", borderColor: "var(--admin-border)", color: "var(--admin-text)" }}
                                 disabled={isLoading || submitting}
@@ -491,37 +492,35 @@ export function UpdateOrderStatusForm({ order, onUpdate, isLoading = false }: Up
                 )}
 
                 {/* Submit Button */}
-                {!isTerminalState && (
-                    <Button
-                        type="submit"
-                        disabled={isLoading || submitting}
-                        className="w-full"
-                        style={{ background: "var(--admin-secondary)", color: "#fff" }}
-                    >
-                        {submitting ? (
-                            <span className="flex items-center justify-center gap-2">
-                                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                                    <circle
-                                        className="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        strokeWidth="4"
-                                    />
-                                    <path
-                                        className="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    />
-                                </svg>
-                                Updating...
-                            </span>
-                        ) : (
-                            "Update Order"
-                        )}
-                    </Button>
-                )}
+                <Button
+                    type="submit"
+                    disabled={isLoading || submitting}
+                    className="w-full"
+                    style={{ background: "var(--admin-secondary)", color: "#fff" }}
+                >
+                    {submitting ? (
+                        <span className="flex items-center justify-center gap-2">
+                            <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                                <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                />
+                                <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                />
+                            </svg>
+                            Updating...
+                        </span>
+                    ) : (
+                        "Update Order"
+                    )}
+                </Button>
             </form>
 
             {/* Confirmation Dialog */}

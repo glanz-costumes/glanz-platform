@@ -44,7 +44,7 @@ function LoginContent() {
 
     // URL params (for OAuth error messages and redirect)
     const searchParams = useSearchParams();
-    const returnTo = searchParams.get("returnTo") || "/";
+    const returnTo = searchParams.get("returnTo") || searchParams.get("redirect") || "/";
     const viewParam = searchParams.get("view");
 
     // Handle view param from URL

@@ -78,7 +78,7 @@ function VerifyEmailContent() {
                 toast.success("Email verified successfully!");
                 // Redirect to account after 2 seconds
                 setTimeout(() => {
-                    router.push("/account");
+                    router.push("/");
                 }, 2000);
             } else {
                 setIsVerified(false);

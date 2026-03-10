@@ -21,7 +21,7 @@ import { toast } from "sonner";
 function SigninContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const redirectTo = searchParams.get("redirect") || "/account";
+    const redirectTo = searchParams.get("redirect") || "/";
     const errorParam = searchParams.get("error");
 
     const { isAuthenticated, isLoading: authLoading } = useAuth();
