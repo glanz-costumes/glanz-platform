@@ -291,18 +291,21 @@ class _HeroBannerItemState extends State<_HeroBannerItem>
   void _handleNavigation(BuildContext context) {
     if (widget.banner.linkType == 'category' &&
         widget.banner.categorySlug != null) {
-      context.push(
-        '/categories/products?category=${widget.banner.categorySlug}',
+      context.pushNamed(
+        ProductsScreen.routeName,
+        queryParameters: {'category': widget.banner.categorySlug!},
       );
     } else if (widget.banner.linkType == 'product' &&
         widget.banner.productId != null) {
-      context.push('/products?id=${widget.banner.productId}');
+      // If productId is actually a slug, use the slug route
+      context.push('/product/${widget.banner.productId}');
     } else if (widget.banner.linkType == 'external' &&
         widget.banner.linkUrl != null) {
-      // External links handled via url_launcher if needed
-      context.go(ProductsScreen.routeName);
+      // In a real app, external links would use url_launcher
+      // Fallback to all products for now
+      context.pushNamed(ProductsScreen.routeName);
     } else {
-      context.go(ProductsScreen.routeName);
+      context.pushNamed(ProductsScreen.routeName);
     }
   }
 }

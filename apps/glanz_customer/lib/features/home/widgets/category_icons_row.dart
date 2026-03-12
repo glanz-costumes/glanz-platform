@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../categories/controllers/category_controller.dart';
-import '../../home/models/home_models.dart';
+import '../../products/views/products_screen.dart';
+import '../models/home_models.dart';
 
 /// Pastel background colors matching web's CategoryRibbon BG_COLORS.
 const _ribbonBgColors = [
@@ -97,8 +98,10 @@ class _RibbonItemState extends State<_RibbonItem>
     super.build(context);
     final category = widget.category;
     return GestureDetector(
-      onTap: () =>
-          context.push('/categories/products?category=${category.slug}'),
+      onTap: () => context.pushNamed(
+        ProductsScreen.routeName,
+        queryParameters: {'category': category.slug},
+      ),
       child: SizedBox(
         width: 75,
         child: Column(

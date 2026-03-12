@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/shimmer_loading.dart';
+import '../../products/views/products_screen.dart';
 import '../../products/widgets/product_grid_section.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
@@ -126,8 +127,10 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Men',
                         type: 'male',
                         label: 'TRENDING',
-                        onTap: () =>
-                            context.push('/categories/products?gender=male'),
+                        onTap: () => context.pushNamed(
+                          ProductsScreen.routeName,
+                          queryParameters: {'gender': 'male'},
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -136,8 +139,10 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Women',
                         type: 'female',
                         label: 'PREMIUM',
-                        onTap: () =>
-                            context.push('/categories/products?gender=female'),
+                        onTap: () => context.pushNamed(
+                          ProductsScreen.routeName,
+                          queryParameters: {'gender': 'female'},
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -146,8 +151,10 @@ class _HomeContent extends ConsumerWidget {
                         title: 'Kids',
                         type: 'child',
                         label: 'PLAYFUL',
-                        onTap: () =>
-                            context.push('/categories/products?gender=child'),
+                        onTap: () => context.pushNamed(
+                          ProductsScreen.routeName,
+                          queryParameters: {'gender': 'child'},
+                        ),
                       ),
                     ),
                   ],
