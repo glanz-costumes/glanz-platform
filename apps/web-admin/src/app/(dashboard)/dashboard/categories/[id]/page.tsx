@@ -254,12 +254,15 @@ export default function EditCategoryPage() {
                                 </label>
                                 <textarea
                                     value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
+                                    onChange={(e) => setDescription(e.target.value.slice(0, 200))}
                                     rows={3}
                                     placeholder="Brief description of this category..."
                                     className="w-full px-3 py-2 rounded-lg border outline-none resize-none"
                                     style={{ borderColor: "var(--admin-border)" }}
                                 />
+                                <div className="flex justify-end mt-1 text-[10px] font-medium" style={{ color: description.length >= 200 ? "var(--admin-error-dark)" : "var(--admin-text-muted)" }}>
+                                    {description.length}/200 characters
+                                </div>
                             </div>
                         </div>
                     </div>

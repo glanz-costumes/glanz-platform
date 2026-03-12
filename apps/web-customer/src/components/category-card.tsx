@@ -13,7 +13,7 @@ export function CategoryCard({ category, vendorId }: CategoryCardProps) {
     // Build URL with optional vendor filter
     const href = vendorId
         ? `/products?category=${category.slug}&vendor=${vendorId}`
-        : `/products?category=${category.slug}`;
+        : `/category/${category.slug}`;
 
     return (
         <Link
