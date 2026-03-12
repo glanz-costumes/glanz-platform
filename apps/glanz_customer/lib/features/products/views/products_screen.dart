@@ -134,9 +134,12 @@ class ProductsScreen extends ConsumerWidget {
     final state = GoRouterState.of(context);
     final categorySlug = state.uri.queryParameters['category'];
     final gender = state.uri.queryParameters['gender'];
+    final ageGroup = state.uri.queryParameters['age_group'];
     final searchQuery = state.uri.queryParameters['search'];
 
-    print('DEBUG: ProductsScreen.build - categorySlug from URL: $categorySlug');
+    print(
+      'DEBUG: ProductsScreen.build - categorySlug: $categorySlug, gender: $gender, ageGroup: $ageGroup',
+    );
 
     final currentFilter = ref.watch(productFilterProvider);
 
@@ -148,6 +151,9 @@ class ProductsScreen extends ConsumerWidget {
       selectedGenders: gender != null
           ? [gender]
           : currentFilter.selectedGenders,
+      selectedAgeGroups: ageGroup != null
+          ? [ageGroup]
+          : currentFilter.selectedAgeGroups,
       searchQuery: searchQuery ?? currentFilter.searchQuery,
     );
 
@@ -179,8 +185,10 @@ class ProductsScreen extends ConsumerWidget {
         newFilter = newFilter.copyWith(selectedGenders: [gender]);
         changed = true;
       }
-      if (searchQuery != null && currentFilter.searchQuery != searchQuery) {
-        newFilter = newFilter.copyWith(searchQuery: searchQuery);
+      if (ageGroup != null &&
+          (currentFilter.selectedAgeGroups.length != 1 ||
+              currentFilter.selectedAgeGroups.first != ageGroup)) {
+        newFilter = newFilter.copyWith(selectedAgeGroups: [ageGroup]);
         changed = true;
       }
 
@@ -190,7 +198,10 @@ class ProductsScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      appBar: filter.categorySlug == null
+      appBar:
+          (filter.categorySlug == null &&
+              filter.selectedGenders.isEmpty &&
+              filter.selectedAgeGroups.isEmpty)
           ? AppBar(
               title: const Text('Products'),
               actions: [
@@ -202,36 +213,71 @@ class ProductsScreen extends ConsumerWidget {
               ],
             )
           : null,
-      body: categorySlug != null
-          ? categoryAsync.when(
-              loading: () => const CategoryShimmer(),
-              error: (err, st) => Center(child: Text('Error: $err')),
-              data: (category) {
-                if (category == null) {
-                  return const Center(child: Text('Category not found'));
-                }
-                // Watch subcategories once we have category ID
-                final subcategoriesAsync = ref.watch(
-                  subcategoriesProvider(category.id),
-                );
+      body:
+          (categorySlug != null ||
+              filter.selectedGenders.isNotEmpty ||
+              filter.selectedAgeGroups.isNotEmpty)
+          ? (categorySlug != null
+                ? categoryAsync.when(
+                    loading: () => const CategoryShimmer(),
+                    error: (err, st) => Center(child: Text('Error: $err')),
+                    data: (category) {
+                      if (category == null) {
+                        return const Center(child: Text('Category not found'));
+                      }
+                      // Watch subcategories once we have category ID
+                      final subcategoriesAsync = ref.watch(
+                        subcategoriesProvider(category.id),
+                      );
 
-                return pageDataAsync.when(
-                  loading: () => const CategoryShimmer(),
-                  error: (err, st) => Center(child: Text('Error: $err')),
-                  data: (data) {
-                    return _buildCategoryBody(
-                      context,
-                      ref,
-                      data.copyWith(
-                        category: category,
-                        subcategories: subcategoriesAsync.value ?? [],
-                      ),
-                      filter,
-                    );
-                  },
-                );
-              },
-            )
+                      return pageDataAsync.when(
+                        loading: () => const CategoryShimmer(),
+                        error: (err, st) => Center(child: Text('Error: $err')),
+                        data: (data) {
+                          return _buildCategoryBody(
+                            context,
+                            ref,
+                            data.copyWith(
+                              category: category,
+                              subcategories: subcategoriesAsync.value ?? [],
+                            ),
+                            filter,
+                          );
+                        },
+                      );
+                    },
+                  )
+                : pageDataAsync.when(
+                    loading: () => const CategoryShimmer(),
+                    error: (err, st) => Center(child: Text('Error: $err')),
+                    data: (data) {
+                      // Create a dummy CategorySummary for types like Men, Women, Kids
+                      String title = 'Our Collection';
+                      if (filter.selectedGenders.contains('male')) {
+                        title = 'Men\'s Collection';
+                      } else if (filter.selectedGenders.contains('female')) {
+                        title = 'Women\'s Collection';
+                      } else if (filter.selectedGenders.contains('child') ||
+                          filter.selectedAgeGroups.contains('child')) {
+                        title = 'Kids\' Collection';
+                      }
+
+                      final dummyCategory = CategorySummary(
+                        id: 'dummy',
+                        name: title,
+                        slug: 'dummy',
+                        description:
+                            'Explore our curated collection of high-quality products.',
+                      );
+
+                      return _buildCategoryBody(
+                        context,
+                        ref,
+                        data.copyWith(category: dummyCategory),
+                        filter,
+                      );
+                    },
+                  ))
           : pageDataAsync.when(
               loading: () => const CategoryShimmer(),
               error: (err, st) => Center(child: Text('Error: $err')),
