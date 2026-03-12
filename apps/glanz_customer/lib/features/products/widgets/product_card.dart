@@ -273,29 +273,29 @@ class _ProductCardState extends ConsumerState<ProductCard>
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Color(0xFF111827),
-                    letterSpacing: -0.3,
+                    fontSize: 14,
+                    color: Color(0xFF111827), // gray-900
+                    letterSpacing: -0.2,
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 2), // gap-0.5
-                // Price display — flex-col on mobile, centered
+                const SizedBox(height: 4), // gap-1
+                // Price display
                 Text(
                   '₹${price.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
-                    fontSize: 13,
+                    fontSize: 15,
                     color: Color(0xFF111827),
                   ),
                 ),
                 if (originalPrice != null && originalPrice > price) ...[
-                  const SizedBox(height: 2), // gap-0.5
+                  const SizedBox(height: 2),
                   Text(
                     '₹${originalPrice.toStringAsFixed(0)}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       fontWeight: FontWeight.w500,
                       color: Colors.grey.shade400,
                       decoration: TextDecoration.lineThrough,

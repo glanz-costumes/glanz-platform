@@ -8,9 +8,12 @@ import '../data/products_repository.dart';
 @immutable
 class ProductFilter {
   final String? searchQuery;
-  final String? categorySlug;
-  final String? gender;
-  final String? ageGroup;
+  final String? categorySlug; // Parent/Primary category from URL
+  final List<String>
+  selectedCategorySlugs; // Multiple categories from filter sheet
+  final String? subCategorySlug;
+  final List<String> selectedGenders;
+  final List<String> selectedAgeGroups;
   final double? minPrice;
   final double? maxPrice;
   final double? minRating;
@@ -20,8 +23,10 @@ class ProductFilter {
   const ProductFilter({
     this.searchQuery,
     this.categorySlug,
-    this.gender,
-    this.ageGroup,
+    this.selectedCategorySlugs = const [],
+    this.subCategorySlug,
+    this.selectedGenders = const [],
+    this.selectedAgeGroups = const [],
     this.minPrice,
     this.maxPrice,
     this.minRating,
@@ -32,8 +37,10 @@ class ProductFilter {
   ProductFilter copyWith({
     String? searchQuery,
     String? categorySlug,
-    String? gender,
-    String? ageGroup,
+    List<String>? selectedCategorySlugs,
+    String? subCategorySlug,
+    List<String>? selectedGenders,
+    List<String>? selectedAgeGroups,
     double? minPrice,
     double? maxPrice,
     double? minRating,
@@ -43,8 +50,11 @@ class ProductFilter {
     return ProductFilter(
       searchQuery: searchQuery ?? this.searchQuery,
       categorySlug: categorySlug ?? this.categorySlug,
-      gender: gender ?? this.gender,
-      ageGroup: ageGroup ?? this.ageGroup,
+      selectedCategorySlugs:
+          selectedCategorySlugs ?? this.selectedCategorySlugs,
+      subCategorySlug: subCategorySlug ?? this.subCategorySlug,
+      selectedGenders: selectedGenders ?? this.selectedGenders,
+      selectedAgeGroups: selectedAgeGroups ?? this.selectedAgeGroups,
       minPrice: minPrice ?? this.minPrice,
       maxPrice: maxPrice ?? this.maxPrice,
       minRating: minRating ?? this.minRating,
@@ -53,19 +63,23 @@ class ProductFilter {
     );
   }
 
-  /// Returns a copy with selected fields explicitly cleared to null.
+  /// Returns a copy with selected fields explicitly cleared to null/empty.
   ProductFilter clearFields({
     bool clearGender = false,
     bool clearAgeGroup = false,
     bool clearPriceRange = false,
     bool clearSearch = false,
     bool clearMinRating = false,
+    bool clearSubCategory = false,
+    bool clearCategories = false,
   }) {
     return ProductFilter(
       searchQuery: clearSearch ? null : searchQuery,
       categorySlug: categorySlug,
-      gender: clearGender ? null : gender,
-      ageGroup: clearAgeGroup ? null : ageGroup,
+      selectedCategorySlugs: clearCategories ? [] : selectedCategorySlugs,
+      subCategorySlug: clearSubCategory ? null : subCategorySlug,
+      selectedGenders: clearGender ? [] : selectedGenders,
+      selectedAgeGroups: clearAgeGroup ? [] : selectedAgeGroups,
       minPrice: clearPriceRange ? null : minPrice,
       maxPrice: clearPriceRange ? null : maxPrice,
       minRating: clearMinRating ? null : minRating,
@@ -75,11 +89,13 @@ class ProductFilter {
   }
 
   bool get hasActiveFilters =>
-      gender != null ||
-      ageGroup != null ||
+      selectedGenders.isNotEmpty ||
+      selectedAgeGroups.isNotEmpty ||
+      selectedCategorySlugs.isNotEmpty ||
       minPrice != null ||
       maxPrice != null ||
       minRating != null ||
+      subCategorySlug != null ||
       !includeOutOfStock;
 
   @override
@@ -88,8 +104,10 @@ class ProductFilter {
     return other is ProductFilter &&
         other.searchQuery == searchQuery &&
         other.categorySlug == categorySlug &&
-        other.gender == gender &&
-        other.ageGroup == ageGroup &&
+        listEquals(other.selectedCategorySlugs, selectedCategorySlugs) &&
+        other.subCategorySlug == subCategorySlug &&
+        listEquals(other.selectedGenders, selectedGenders) &&
+        listEquals(other.selectedAgeGroups, selectedAgeGroups) &&
         other.minPrice == minPrice &&
         other.maxPrice == maxPrice &&
         other.minRating == minRating &&
@@ -101,8 +119,10 @@ class ProductFilter {
   int get hashCode => Object.hash(
     searchQuery,
     categorySlug,
-    gender,
-    ageGroup,
+    Object.hashAll(selectedCategorySlugs),
+    subCategorySlug,
+    Object.hashAll(selectedGenders),
+    Object.hashAll(selectedAgeGroups),
     minPrice,
     maxPrice,
     minRating,
@@ -128,28 +148,45 @@ class ProductFilterNotifier extends Notifier<ProductFilter> {
   }
 
   void updateCategory(String? categorySlug) {
-    state = state.copyWith(categorySlug: categorySlug);
+    state = state.copyWith(categorySlug: categorySlug, subCategorySlug: null);
   }
 
-  void updateGender(String? gender) {
-    state = state.copyWith(gender: gender);
+  void updateSubCategory(String? subCategorySlug) {
+    state = state.copyWith(subCategorySlug: subCategorySlug);
   }
 
-  void updateAgeGroup(String? ageGroup) {
-    state = state.copyWith(ageGroup: ageGroup);
+  void toggleGender(String gender) {
+    final current = List<String>.from(state.selectedGenders);
+    if (current.contains(gender)) {
+      current.remove(gender);
+    } else {
+      current.add(gender);
+    }
+    state = state.copyWith(selectedGenders: current);
+  }
+
+  void toggleAgeGroup(String ageGroup) {
+    final current = List<String>.from(state.selectedAgeGroups);
+    if (current.contains(ageGroup)) {
+      current.remove(ageGroup);
+    } else {
+      current.add(ageGroup);
+    }
+    state = state.copyWith(selectedAgeGroups: current);
+  }
+
+  void toggleCategorySlug(String slug) {
+    final current = List<String>.from(state.selectedCategorySlugs);
+    if (current.contains(slug)) {
+      current.remove(slug);
+    } else {
+      current.add(slug);
+    }
+    state = state.copyWith(selectedCategorySlugs: current);
   }
 
   void updatePriceRange(double? min, double? max) {
-    state = ProductFilter(
-      searchQuery: state.searchQuery,
-      categorySlug: state.categorySlug,
-      gender: state.gender,
-      ageGroup: state.ageGroup,
-      minPrice: min,
-      maxPrice: max,
-      sortOrder: state.sortOrder,
-      includeOutOfStock: state.includeOutOfStock,
-    );
+    state = state.copyWith(minPrice: min, maxPrice: max);
   }
 
   void updateIncludeOutOfStock(bool value) {
@@ -169,17 +206,7 @@ class ProductFilterNotifier extends Notifier<ProductFilter> {
   }
 
   void updateMinRating(double? minRating) {
-    state = ProductFilter(
-      searchQuery: state.searchQuery,
-      categorySlug: state.categorySlug,
-      gender: state.gender,
-      ageGroup: state.ageGroup,
-      minPrice: state.minPrice,
-      maxPrice: state.maxPrice,
-      minRating: minRating,
-      sortOrder: state.sortOrder,
-      includeOutOfStock: state.includeOutOfStock,
-    );
+    state = state.copyWith(minRating: minRating);
   }
 
   void setFilter(ProductFilter filter) {
@@ -223,7 +250,11 @@ class ProductsController extends AsyncNotifier<List<ListingItem>> {
     final products = await _repository.getProducts(
       searchQuery: _currentFilter.searchQuery,
       categorySlug: _currentFilter.categorySlug,
-      gender: _currentFilter.gender,
+      categorySlugs: _currentFilter.selectedCategorySlugs.isNotEmpty
+          ? _currentFilter.selectedCategorySlugs
+          : null,
+      genders: _currentFilter.selectedGenders,
+      ageGroups: _currentFilter.selectedAgeGroups,
       minPrice: _currentFilter.minPrice,
       maxPrice: _currentFilter.maxPrice,
       minRating: _currentFilter.minRating,

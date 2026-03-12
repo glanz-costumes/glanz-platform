@@ -406,20 +406,21 @@ class ProductWithVariants {
                     json['categories'] as Map<String, dynamic>,
                   )
                 : (json['categories'] is List &&
-                          (json['categories'] as List).isNotEmpty
+                          (json['categories'] as List).isNotEmpty &&
+                          (json['categories'] as List).first is Map
                       ? CategorySummary.fromJson(
                           (json['categories'] as List).first
                               as Map<String, dynamic>,
                         )
                       : null))
-          : (json['category'] != null
+          : (json['category'] != null && json['category'] is Map
                 ? CategorySummary.fromJson(
                     json['category'] as Map<String, dynamic>,
                   )
                 : null),
-      description: json['description'] as String?,
-      shortDescription:
-          (json['short_description'] ?? json['shortDescription']) as String?,
+      description: json['description']?.toString(),
+      shortDescription: (json['short_description'] ?? json['shortDescription'])
+          ?.toString(),
       variants: (json['product_variants'] ?? json['variants'] as List? ?? [])
           .whereType<Map<String, dynamic>>()
           .map<ProductVariant>(ProductVariant.fromJson)
@@ -435,7 +436,8 @@ class ProductWithVariants {
                 ? (json['vendors'] as Map<String, dynamic>)['store_name']
                       ?.toString()
                 : (json['vendors'] is List &&
-                          (json['vendors'] as List).isNotEmpty
+                          (json['vendors'] as List).isNotEmpty &&
+                          (json['vendors'] as List).first is Map
                       ? (json['vendors'] as List).first['store_name']
                             ?.toString()
                       : null))
@@ -444,27 +446,30 @@ class ProductWithVariants {
                       ? (json['vendor'] as Map<String, dynamic>)['storeName']
                             ?.toString()
                       : (json['vendor'] is List &&
-                                (json['vendor'] as List).isNotEmpty
+                                (json['vendor'] as List).isNotEmpty &&
+                                (json['vendor'] as List).first is Map
                             ? (json['vendor'] as List).first['storeName']
                                   ?.toString()
                             : null))
                 : null),
       sizeChartUrl: json['size_chart_url']?.toString(),
       sizeChartTable: (json['size_chart_table'] as List?)
-          ?.map((e) => Map<String, dynamic>.from(e as Map))
+          ?.where((e) => e is Map)
+          .map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
       sizeChartGuidelines: json['size_chart_guidelines']?.toString(),
       sizeChartColumns: (json['size_chart_columns'] as List?)
-          ?.map((e) => Map<String, dynamic>.from(e as Map))
+          ?.where((e) => e is Map)
+          .map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
       metaTitle: json['meta_title']?.toString(),
       metaDescription: json['meta_description']?.toString(),
       viewCount: (json['view_count'] ?? json['viewCount'] as num?)?.toInt(),
       orderCount: (json['order_count'] ?? json['totalSales'] as num?)?.toInt(),
       tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
-      listingMode: json['listing_mode'] as String?,
-      preferredColorId: json['preferred_color_id'] as String?,
-      preferredVariantId: json['preferred_variant_id'] as String?,
+      listingMode: json['listing_mode']?.toString(),
+      preferredColorId: json['preferred_color_id']?.toString(),
+      preferredVariantId: json['preferred_variant_id']?.toString(),
     );
   }
 

@@ -20,7 +20,9 @@ class ProductsRepository {
   Future<List<ProductWithVariants>> getProducts({
     String? searchQuery,
     String? categorySlug,
-    String? gender,
+    List<String>? genders,
+    List<String>? ageGroups,
+    List<String>? categorySlugs,
     double? minPrice,
     double? maxPrice,
     double? minRating,
@@ -43,14 +45,23 @@ class ProductsRepository {
       if (categorySlug != null && categorySlug.isNotEmpty) {
         queryParameters['category'] = categorySlug;
       }
-      if (gender != null && gender.isNotEmpty) {
-        queryParameters['gender'] = gender;
+      if (categorySlugs != null && categorySlugs.isNotEmpty) {
+        queryParameters['category'] = categorySlugs;
+      }
+      if (genders != null && genders.isNotEmpty) {
+        queryParameters['gender'] = genders;
+      }
+      if (ageGroups != null && ageGroups.isNotEmpty) {
+        queryParameters['age_group'] = ageGroups;
       }
       if (minPrice != null) {
         queryParameters['min_price'] = minPrice;
       }
       if (maxPrice != null) {
         queryParameters['max_price'] = maxPrice;
+      }
+      if (minRating != null) {
+        queryParameters['min_rating'] = minRating;
       }
       if (vendorId != null) {
         queryParameters['vendor_id'] = vendorId;
@@ -93,8 +104,14 @@ class ProductsRepository {
         if (categorySlug != null && categorySlug.isNotEmpty) {
           query = query.eq('categories.slug', categorySlug);
         }
-        if (gender != null && gender.isNotEmpty) {
-          query = query.contains('gender', [gender]);
+        if (categorySlugs != null && categorySlugs.isNotEmpty) {
+          query = query.in_('categories.slug', categorySlugs);
+        }
+        if (genders != null && genders.isNotEmpty) {
+          query = query.overlaps('gender', genders);
+        }
+        if (ageGroups != null && ageGroups.isNotEmpty) {
+          query = query.overlaps('age_group', ageGroups);
         }
         if (minPrice != null) {
           query = query.gte('base_price', minPrice);
@@ -121,6 +138,9 @@ class ProductsRepository {
             break;
           case 'best_selling':
             query = query.order('order_count', ascending: false);
+            break;
+          case 'most_viewed':
+            query = query.order('view_count', ascending: false);
             break;
           case 'newest':
           default:
@@ -173,19 +193,55 @@ class ProductsRepository {
 
   Future<CategorySummary?> getCategoryBySlug(String slug) async {
     try {
-      // The web API doesn't have a direct /api/categories/[slug] yet
-      // but we can use the Supabase client for this specific call or create an API.
-      // For now, I'll use the existing categories API if available or create one.
-      // Audit showed api/categories exist.
       final response = await _dio.get(
         '/api/categories',
         queryParameters: {'slug': slug},
       );
+      print(
+        'DEBUG: ProductsRepository.getCategoryBySlug - slug: $slug, response items: ${(response.data['categories'] as List?)?.length}',
+      );
       final List<dynamic> categories = response.data['categories'] ?? [];
-      if (categories.isEmpty) return null;
+      if (categories.isEmpty) {
+        // Fallback to Supabase if API returns empty for this slug
+        return _getCategoryBySlugFromSupabase(slug);
+      }
 
-      return CategorySummary.fromJson(categories.first);
-    } catch (_) {
+      // Find the specific category matching the slug
+      final categoryJson = categories.firstWhere(
+        (c) => c['slug'] == slug,
+        orElse: () => categories.first,
+      );
+
+      final category = CategorySummary.fromJson(categoryJson);
+      print(
+        'DEBUG: ProductsRepository.getCategoryBySlug - returning matching category: ${category.name} (slug: ${category.slug})',
+      );
+      return category;
+    } catch (e) {
+      print(
+        'DEBUG: ProductsRepository.getCategoryBySlug - error: $e. Falling back to Supabase.',
+      );
+      return _getCategoryBySlugFromSupabase(slug);
+    }
+  }
+
+  Future<CategorySummary?> _getCategoryBySlugFromSupabase(String slug) async {
+    try {
+      final data = await _supabase
+          .from('categories')
+          .select(
+            'id, name, slug, description, image_url, banner_url, parent_id',
+          )
+          .eq('slug', slug)
+          .eq('is_active', true)
+          .maybeSingle();
+
+      if (data == null) return null;
+      return CategorySummary.fromJson(data);
+    } catch (e) {
+      print(
+        'DEBUG: ProductsRepository._getCategoryBySlugFromSupabase - error: $e',
+      );
       return null;
     }
   }

@@ -74,20 +74,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     setState(() => _selectedIds = {});
   }
 
-  String _formatCurrency(double amount) => '₹${amount.toStringAsFixed(0)}';
-
-  String _formatDate(DateTime? d) {
-    if (d == null) return '—';
-    final now = DateTime.now();
-    final diff = now.difference(d);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
-    if (diff.inDays < 30) return '${(diff.inDays / 7).floor()} weeks ago';
-    if (diff.inDays < 365) return '${(diff.inDays / 30).floor()} months ago';
-    return '${(diff.inDays / 365).floor()} years ago';
-  }
-
   static const _statusOptions = [
     ('', 'All status'),
     ('true', 'Active'),
@@ -113,7 +99,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -450,14 +436,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 final count = _selectedIds.length;
                 try {
                   await controller.bulkActivate(_selectedIds.toList());
-                  if (mounted) {
+                  if (context.mounted) {
                     _clearSelection();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('$count products activated')),
                     );
                   }
                 } catch (_) {
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Failed to activate products'),
@@ -470,14 +456,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 final count = _selectedIds.length;
                 try {
                   await controller.bulkDeactivate(_selectedIds.toList());
-                  if (mounted) {
+                  if (context.mounted) {
                     _clearSelection();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('$count products deactivated')),
                     );
                   }
                 } catch (_) {
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Failed to deactivate products'),
@@ -574,8 +560,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                           product: p,
                           isSelected: _selectedIds.contains(p.id),
                           onToggleSelect: () => _toggleSelect(p.id),
-                          formatCurrency: _formatCurrency,
-                          formatDate: _formatDate,
                           onTap: () async {
                             final ok = await Navigator.of(context).push<bool>(
                               MaterialPageRoute(
@@ -741,14 +725,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               Navigator.of(ctx).pop();
               try {
                 await controller.bulkDelete(ids);
-                if (mounted) {
+                if (context.mounted) {
                   _clearSelection();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('$count products deleted')),
                   );
                 }
               } catch (_) {
-                if (mounted) {
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Failed to delete products')),
                   );
@@ -854,8 +838,6 @@ class _ProductCard extends StatelessWidget {
     required this.product,
     required this.isSelected,
     required this.onToggleSelect,
-    required this.formatCurrency,
-    required this.formatDate,
     required this.onTap,
     required this.onManageStock,
     required this.onStatusToggle,
@@ -865,8 +847,6 @@ class _ProductCard extends StatelessWidget {
   final ProductSummary product;
   final bool isSelected;
   final VoidCallback onToggleSelect;
-  final String Function(double) formatCurrency;
-  final String Function(DateTime?) formatDate;
   final VoidCallback onTap;
   final VoidCallback onManageStock;
   final VoidCallback onStatusToggle;
@@ -891,7 +871,7 @@ class _ProductCard extends StatelessWidget {
             : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1376,7 +1356,7 @@ class _PaginationBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1422,4 +1402,18 @@ class _PaginationBar extends StatelessWidget {
       ),
     );
   }
+}
+
+String formatCurrency(double amount) => '₹${amount.toStringAsFixed(0)}';
+
+String formatDate(DateTime? d) {
+  if (d == null) return '—';
+  final now = DateTime.now();
+  final diff = now.difference(d);
+  if (diff.inDays == 0) return 'Today';
+  if (diff.inDays == 1) return 'Yesterday';
+  if (diff.inDays < 7) return '${diff.inDays} days ago';
+  if (diff.inDays < 30) return '${(diff.inDays / 7).floor()} weeks ago';
+  if (diff.inDays < 365) return '${(diff.inDays / 30).floor()} months ago';
+  return '${(diff.inDays / 365).floor()} years ago';
 }

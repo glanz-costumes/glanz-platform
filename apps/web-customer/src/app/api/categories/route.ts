@@ -3,18 +3,18 @@
  * GET /api/categories - List all active categories
  */
 
-import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { NextRequest, NextResponse } from "next/server";
 
 // Create public client for customer-facing APIs
 function createPublicClient() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-    
+
     if (!supabaseUrl || !anonKey) {
         throw new Error("Missing Supabase environment variables");
     }
-    
+
     return createClient(supabaseUrl, anonKey, {
         auth: { persistSession: false },
     });
@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
         // Parse query params
         const { searchParams } = new URL(request.url);
         const parentId = searchParams.get("parent_id");
+        const slug = searchParams.get("slug");
         const eventType = searchParams.get("event_type");
         const includeProductCount = searchParams.get("include_product_count") === "true";
 
@@ -41,6 +42,11 @@ export async function GET(request: NextRequest) {
             .from("categories")
             .select("*")
             .eq("is_active", true);
+
+        // Filter by slug if provided
+        if (slug) {
+            query = query.eq("slug", slug);
+        }
 
         // Filter by parent (root categories if parent_id is null)
         if (parentId === "null" || parentId === null) {
@@ -79,13 +85,13 @@ export async function GET(request: NextRequest) {
         }
 
         console.log(`Fetched ${categories.length} categories`);
-        
+
         // Debug: Log first few categories to verify they're being fetched
         if (categories.length > 0) {
-            console.log("Sample categories:", categories.slice(0, 3).map(c => ({ 
-                id: c.id, 
-                name: c.name, 
-                is_active: c.is_active, 
+            console.log("Sample categories:", categories.slice(0, 3).map(c => ({
+                id: c.id,
+                name: c.name,
+                is_active: c.is_active,
                 image_url: c.image_url,
                 parent_id: c.parent_id
             })));
@@ -108,7 +114,7 @@ export async function GET(request: NextRequest) {
             parentId: category.parent_id,
             eventType: category.event_type,
             sortOrder: category.sort_order || 0,
-            productCount: includeProductCount 
+            productCount: includeProductCount
                 ? (Array.isArray(category.products) ? category.products.length : 0)
                 : undefined,
         })) || [];
