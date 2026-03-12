@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { createServerClient, getCategoryBySlug, getSubcategories } from "@glanz/supabase-client";
+import { createServerClient, getCategoryBySlug, getSubcategories, getCategories } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getProducts } from "@/services";
@@ -48,7 +48,6 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
         categorySlugs = [slug, ...subcategories.map((s: any) => s.slug)];
     }
 
-    // 5. Fetch products (Parallelized with categories fetch if possible, but here we need category data first)
     const productsPromise = getProducts(supabase, {
         categorySlugs,
         limit: 20,
@@ -80,14 +79,18 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
         };
     });
 
-    const categoriesPromise = Promise.resolve({ data: subcategories || [] });
+    // Pass subcategories or top-level categories to ProductListing
+    const categoriesPromise = (hasSubcategories 
+        ? Promise.resolve({ data: subcategories || [] })
+        : getCategories(supabase, undefined, undefined, 12, 0, "product_count")
+    );
 
-    // Banner: use banner_url, fall back to image_url
-    const bannerUrl = (category as any).banner_url || (category as any).image_url;
+    // Banner logic: only show if banner_url exists
+    const bannerUrl = (category as any).banner_url;
 
     return (
         <div className="bg-background min-h-screen pb-8">
-            {/* Category Banner */}
+            {/* Category Header Section */}
             {bannerUrl ? (
                 <div className="relative w-full h-48 sm:h-56 md:h-72 lg:h-80 overflow-hidden bg-gray-100">
                     <Image
@@ -97,39 +100,43 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
                         className="object-cover"
                         priority
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 md:p-12">
+
+                    {/* Soft Scrim for text visibility on light images */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
+
+                    <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-8 md:p-12">
                         <div className="container mx-auto">
-                            <span className="text-white/80 font-bold text-[10px] sm:text-xs uppercase tracking-widest">
-                                Category
-                            </span>
-                            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white font-playfair-custom mt-1">
-                                {(category as any).name}
-                            </h1>
-                            {(category as any).description && (
-                                <p className="text-white/80 text-sm sm:text-base leading-relaxed mt-2 max-w-2xl line-clamp-2">
-                                    {(category as any).description}
-                                </p>
-                            )}
+                            <div className="flex flex-col items-start gap-3 sm:gap-4">
+                                <h1 className="relative max-w-[90%] sm:max-w-none">
+                                    <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white font-playfair-custom tracking-tight leading-tight [text-shadow:0_4px_12px_rgba(0,0,0,0.5)]">
+                                        {(category as any).name}
+                                    </span>
+                                </h1>
+                                
+                                {(category as any).description && (
+                                    <div className="max-w-xl sm:max-w-2xl md:max-w-3xl mt-1 sm:mt-2">
+                                        <p className="text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-white leading-relaxed [text-shadow:0_2px_8px_rgba(0,0,0,0.4)]">
+                                            {(category as any).description}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
             ) : (
-                /* Gradient fallback when no banner */
-                <div className="relative w-full bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border-b border-gray-100">
-                    <div className="container mx-auto px-6 py-8 sm:py-12">
-                        <div className="flex flex-col gap-2 max-w-3xl">
-                            <span className="text-primary font-bold text-xs sm:text-sm uppercase tracking-widest">
-                                Category
-                            </span>
-                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 font-playfair-custom">
+                <div className="bg-white pt-4 sm:pt-6 pb-2">
+                    <div className="container mx-auto px-4 sm:px-6">
+                        <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
+                            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black font-playfair-custom text-gray-900 leading-tight tracking-tight mb-2 sm:mb-3">
                                 {(category as any).name}
                             </h1>
                             {(category as any).description && (
-                                <p className="text-gray-500 text-sm sm:text-base leading-relaxed mt-2">
+                                <p className="text-gray-500 text-xs sm:text-sm md:text-base leading-relaxed max-w-2xl font-medium">
                                     {(category as any).description}
                                 </p>
                             )}
+                            <div className="w-16 h-0.5 bg-primary/20 rounded-full mt-4 sm:mt-6" />
                         </div>
                     </div>
                 </div>
@@ -137,7 +144,7 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
 
             {/* Subcategory Chips */}
             {hasSubcategories && (
-                <div className="bg-white border-b border-gray-100 sticky top-[56px] z-20">
+                <div className="bg-white border-b border-gray-100 sticky top-[56px] z-30">
                     <div className="container mx-auto px-4 sm:px-6">
                         <div className="flex items-center gap-2 py-3 overflow-x-auto scrollbar-hide">
                             {/* "All" chip */}
@@ -174,8 +181,10 @@ async function CategoryPageContent({ params, searchParams }: CategoryPageProps) 
                 <ProductListing
                     productsPromise={productsPromise}
                     categoriesPromise={categoriesPromise}
+                    initialSelectedCategories={category ? [(category as any)] : []}
                     title={(category as any).name}
                     subtitle={(category as any).description || `Discover our ${category.name} collection`}
+                    showHeading={false}
                 />
             </div>
         </div>
@@ -201,10 +210,16 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
                     <div className="container mx-auto px-6 py-4">
                         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
                             {[...Array(8)].map((_, i) => (
-                                <div key={i} className="animate-pulse">
-                                    <div className="aspect-[4/5] bg-gray-100 rounded-3xl mb-4"></div>
-                                    <div className="h-4 bg-gray-100 rounded w-1/3 mb-2"></div>
-                                    <div className="h-4 bg-gray-100 rounded w-2/3"></div>
+                                <div key={i} className="animate-pulse bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
+                                    <div className="aspect-[4/5] bg-gray-100 mb-0"></div>
+                                    <div className="p-4 space-y-3">
+                                        <div className="h-4 bg-gray-100 rounded w-3/4"></div>
+                                        <div className="h-3 bg-gray-100 rounded w-1/2"></div>
+                                        <div className="flex justify-between pt-2">
+                                            <div className="h-5 bg-gray-100 rounded w-1/4"></div>
+                                            <div className="h-5 bg-gray-100 rounded w-1/4"></div>
+                                        </div>
+                                    </div>
                                 </div>
                             ))}
                         </div>

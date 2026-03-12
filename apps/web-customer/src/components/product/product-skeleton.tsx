@@ -4,28 +4,30 @@ import React from "react";
 
 export function ProductSkeleton() {
     return (
-        <div className="group relative rounded-2xl bg-white shadow-md overflow-hidden animate-pulse">
-            {/* Image Skeleton */}
-            <div className="aspect-4/5 w-full bg-gray-200" />
+        <div className="group relative rounded-2xl bg-white shadow-sm overflow-hidden border border-gray-100">
+            {/* Image Skeleton with Aspect Ratio Wrapper */}
+            <div className="aspect-[4/5] w-full bg-gray-100 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
+            </div>
 
             {/* Content Skeleton */}
-            <div className="p-3 flex flex-col gap-2">
-                {/* Category Skeleton */}
-                <div className="h-3 bg-gray-200 rounded w-1/4" />
-                
-                {/* Title Skeleton */}
-                <div className="h-4 bg-gray-200 rounded w-3/4" />
-                
-                {/* Price Skeleton */}
-                <div className="flex items-center gap-2 mt-1">
-                    <div className="h-5 bg-gray-200 rounded w-1/3" />
-                    <div className="h-3 bg-gray-200 rounded w-1/4" />
+            <div className="p-4 flex flex-col gap-3">
+                <div className="space-y-2">
+                    {/* Category Skeleton */}
+                    <div className="h-3 bg-gray-100 rounded-full w-1/3" />
+                    {/* Title Skeleton */}
+                    <div className="h-4 bg-gray-100 rounded-full w-full" />
+                    <div className="h-4 bg-gray-100 rounded-full w-2/3" />
                 </div>
                 
-                {/* Rating/Stock Skeleton */}
-                <div className="flex items-center justify-between mt-1">
-                    <div className="h-4 bg-gray-200 rounded w-1/4" />
-                    <div className="h-3 bg-gray-200 rounded w-1/4" />
+                {/* Price and Rating Skeleton */}
+                <div className="flex items-center justify-between mt-2 pt-3 border-t border-gray-50">
+                    <div className="h-5 bg-gray-100 rounded-full w-1/4" />
+                    <div className="flex gap-1">
+                        {[...Array(3)].map((_, i) => (
+                            <div key={i} className="w-3 h-3 bg-gray-100 rounded-full" />
+                        ))}
+                    </div>
                 </div>
             </div>
         </div>

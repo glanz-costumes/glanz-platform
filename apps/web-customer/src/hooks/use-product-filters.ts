@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { useFilterStore, SortOption, GenderOption, AgeGroupOption } from "@/stores/use-filter-store";
 
 export function useProductFilters() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const params = useParams();
+    const currentSlug = params?.slug as string | undefined;
     const isUpdatingUrl = useRef(false);
     const lastSyncedUrl = useRef("");
     const isHydratedRef = useRef(false);
@@ -48,9 +50,11 @@ export function useProductFilters() {
 
         lastSyncedUrl.current = currentSearch;
 
-        // Categories
-        const categories = searchParams.getAll("category");
-        setCategories(categories);
+        // Categories - Always include currentSlug if on a specialized route
+        const categoriesFromUrl = searchParams.getAll("category");
+        const uniqueCategories = new Set(categoriesFromUrl);
+        if (currentSlug) uniqueCategories.add(currentSlug);
+        setCategories(Array.from(uniqueCategories));
 
         // Price
         const minPrice = searchParams.get("min_price");
@@ -120,7 +124,11 @@ export function useProductFilters() {
         const params = new URLSearchParams();
 
         if (selectedCategories.length > 0) {
-            selectedCategories.forEach((c) => params.append("category", c));
+            selectedCategories.forEach((c) => {
+                // Skip appending if it's the current slug (already in path)
+                if (c === currentSlug) return;
+                params.append("category", c);
+            });
         }
 
         if (selectedGenders.length > 0) {
@@ -166,7 +174,23 @@ export function useProductFilters() {
                 lastSyncedUrl.current = newSearch;
                 
                 const currentPath = window.location.pathname;
-                const basePath = currentPath.startsWith("/vendors/") ? currentPath : "/products";
+                
+                // Determine if we should redirect to /products
+                // Discovery filters: gender, age, search, or multiple categories, or category != current slug
+                const isDiscoveryFilterActive = 
+                    selectedGenders.length > 0 || 
+                    selectedAgeGroups.length > 0 || 
+                    searchQuery.length > 0 || 
+                    selectedCategories.length > 1 ||
+                    (selectedCategories.length === 1 && selectedCategories[0] !== currentSlug) ||
+                    (selectedCategories.length === 0 && currentSlug);
+
+                let basePath = currentPath;
+                if (currentPath.startsWith("/category/") && isDiscoveryFilterActive) {
+                    basePath = "/products";
+                } else if (!currentPath.startsWith("/category/") && !currentPath.startsWith("/vendors/") && !currentPath.startsWith("/search")) {
+                    basePath = "/products";
+                }
                 
                 router.push(`${basePath}?${newSearch}`, { scroll: false });
                 

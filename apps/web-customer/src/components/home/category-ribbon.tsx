@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
 import type { Category } from "@/types";
+import { Loader2 } from "lucide-react";
 
 interface CategoryRibbonProps {
     categories: Category[];
@@ -16,6 +20,8 @@ const BG_COLORS = [
 ];
 
 export function CategoryRibbon({ categories }: CategoryRibbonProps) {
+    const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
+
     // Only show DB categories in the ribbon as requested (Men/Women/Kids are in the grid below)
     const allCategories = categories.map((cat, i) => ({
         name: cat.name,
@@ -32,6 +38,7 @@ export function CategoryRibbon({ categories }: CategoryRibbonProps) {
                         <Link 
                             key={i} 
                             href={cat.href}
+                            onClick={() => setLoadingSlug(categories[i].slug)}
                             className="flex flex-col items-center gap-2 min-w-[75px] sm:min-w-[90px] group snap-start"
                         >
                             <div className={`relative w-14 h-14 sm:w-20 sm:h-20 rounded-2xl ${cat.bgColor} p-1 transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-1 shadow-xs overflow-visible border border-gray-100/50`}>
@@ -43,9 +50,14 @@ export function CategoryRibbon({ categories }: CategoryRibbonProps) {
                                         src={cat.image}
                                         alt={cat.name}
                                         fill
-                                        className="object-contain drop-shadow-lg p-1"
+                                        className={`object-contain drop-shadow-lg p-1 transition-opacity ${loadingSlug === categories[i].slug ? "opacity-20" : "opacity-100"}`}
                                         sizes="(max-width: 768px) 56px, 80px"
                                     />
+                                    {loadingSlug === categories[i].slug && (
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <span className="text-[9px] sm:text-[11px] font-black text-gray-800 text-center leading-tight uppercase tracking-tighter">

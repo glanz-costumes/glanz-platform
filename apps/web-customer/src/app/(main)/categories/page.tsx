@@ -59,7 +59,7 @@ export default async function CategoriesPage() {
                 "@type": "ListItem",
                 "position": index + 1,
                 "name": cat.name,
-                "url": `${PUBLIC_SITE_URL}/products?category=${cat.slug}`,
+                "url": `${PUBLIC_SITE_URL}/category/${cat.slug}`,
             })),
         },
     };

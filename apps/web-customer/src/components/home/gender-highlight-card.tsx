@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Icon } from "lucide-react";
+import { Baby, Icon, Loader2 } from "lucide-react";
 import { tuxedo, dress } from "@lucide/lab";
+import { useState } from "react";
 
 interface GenderHighlightCardProps {
     title: string;
@@ -25,12 +26,14 @@ const Icons = {
 };
 
 export function GenderHighlightCard({ title, href, subtitle, type, label }: GenderHighlightCardProps) {
+    const [isLoading, setIsLoading] = useState(false);
     const GradientClass = gradients[type];
     const Icon = Icons[type];
 
     return (
         <Link 
             href={href}
+            onClick={() => setIsLoading(true)}
             className="group relative block aspect-[4/5] sm:aspect-square rounded-[1rem] sm:rounded-[2rem] overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-[0.98]"
         >
             {/* Background Gradient */}
@@ -46,7 +49,11 @@ export function GenderHighlightCard({ title, href, subtitle, type, label }: Gend
                 <div className="mb-2 sm:mb-6 relative">
                     <div className="absolute inset-0 bg-white/40 rounded-full blur-md group-hover:blur-lg transition-all" />
                     <div className="relative w-10 h-10 sm:w-20 sm:h-20 bg-white/60 backdrop-blur-md rounded-full flex items-center justify-center border border-white shadow-xl transition-all duration-500 group-hover:bg-white/80 group-hover:rotate-6">
-                        <Icon className="w-5 h-5 sm:w-10 sm:h-10 text-gray-900" />
+                        {isLoading ? (
+                            <Loader2 className="w-5 h-5 sm:w-10 sm:h-10 text-primary animate-spin" />
+                        ) : (
+                            <Icon className="w-5 h-5 sm:w-10 sm:h-10 text-gray-900" />
+                        )}
                     </div>
                 </div>
 
