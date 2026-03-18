@@ -187,8 +187,8 @@ export async function POST(request: NextRequest) {
       // Don't fail login if audit logging fails
     }
 
-    // Return session data
-    return NextResponse.json({
+    // Create response
+    const response = NextResponse.json({
       success: true,
       user: {
         id: authData.user.id,
@@ -198,6 +198,27 @@ export async function POST(request: NextRequest) {
       },
       session: authData.session,
     });
+
+    // Set auth cookies using standard Supabase SSR format
+    // This ensures compatibility with createBrowserClient on the client side
+    const supabase = (await import("@glanz/supabase-client")).createServerClient(response.cookies);
+    await supabase.auth.setSession({
+      access_token: authData.session.access_token,
+      refresh_token: authData.session.refresh_token,
+    });
+
+    // Also set a legacy single cookie if needed, but set it as httpOnly: false 
+    // to avoid potential conflicts with httpOnly: true if it was set before
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME || "glanz-admin-auth";
+    response.cookies.set(cookieName, JSON.stringify(authData.session), {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 7,
+      path: "/",
+    });
+
+    return response;
   } catch (error: any) {
     console.error("Login API error:", error);
     return NextResponse.json(

@@ -12,6 +12,10 @@ import { createServerClient as createSSRServerClient } from "@supabase/ssr";
 // For now, using a generic type that matches our table structure
 type Database = any; // This is actually the intended use for a generic client that hasn't generated types yet
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+type BrowserGlobal = typeof globalThis & {
+    __glanzBrowserSupabaseClient?: SupabaseClient<Database>;
+};
 // Type for Next.js cookies (compatible with both versions)
 type NextCookies = {
     getAll(): Array<{ name: string; value: string }>;
@@ -96,6 +100,11 @@ function sanitizeBrowserAuthCache(): void {
  * ```
  */
 export function createBrowserClient(): SupabaseClient<Database> {
+    const browserGlobal = globalThis as BrowserGlobal;
+    if (browserGlobal.__glanzBrowserSupabaseClient) {
+        return browserGlobal.__glanzBrowserSupabaseClient;
+    }
+
     sanitizeBrowserAuthCache();
 
     const url = getSupabaseUrl();
@@ -104,7 +113,7 @@ export function createBrowserClient(): SupabaseClient<Database> {
     const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
     
     // Use @supabase/ssr with cookie options for PKCE flow
-    return createSSRBrowserClient<Database>(url, key, {
+    browserGlobal.__glanzBrowserSupabaseClient = createSSRBrowserClient<Database>(url, key, {
         cookieOptions: {
             name: cookieName,
             // Ensure cookies work across the domain
@@ -119,6 +128,8 @@ export function createBrowserClient(): SupabaseClient<Database> {
             domain: undefined,
         },
     });
+
+    return browserGlobal.__glanzBrowserSupabaseClient;
 }
 
 /**

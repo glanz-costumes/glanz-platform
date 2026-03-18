@@ -298,9 +298,6 @@ export const OrdersTable: React.FC<OrdersTableProps> = React.memo(({ orders, sor
 
       const response = await fetch(`/api/orders/${deleteConfirm.orderId}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
       });
 
       if (!response.ok) {

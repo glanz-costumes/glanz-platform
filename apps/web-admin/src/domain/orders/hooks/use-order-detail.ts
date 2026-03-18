@@ -47,25 +47,10 @@ interface UseOrderDetailReturn {
 }
 
 /**
- * Get authentication token
- */
-async function getAuthToken(): Promise<string | null> {
-  const supabase = createBrowserClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (userError || !user || !session?.access_token) return null;
-  return session.access_token;
-}
-
-/**
  * Fetch order detail from API
  */
-async function fetchOrderDetail(orderId: string, token: string): Promise<Order> {
-  const response = await fetch(`/api/orders/${orderId}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+async function fetchOrderDetail(orderId: string): Promise<Order> {
+  const response = await fetch(`/api/orders/${orderId}`);
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -93,15 +78,7 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
       setLoading(true);
       setError(null);
 
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        setError("Session expired. Please login again.");
-        setLoading(false);
-        return;
-      }
-
-      const orderData = await fetchOrderDetail(orderId, token);
+      const orderData = await fetchOrderDetail(orderId);
       setOrder(orderData);
     } catch (err: any) {
       const errorMessage = err.message || "Failed to load order";
@@ -183,12 +160,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
 
     try {
       setUpdating(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       const updatePayload: any = {
         status: data.status,
         admin_notes: data.adminNotes || undefined,
@@ -211,7 +182,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(updatePayload),
       });
@@ -250,11 +220,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
 
     try {
       setUpdating(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
 
       // Settlement: admin pays vendor (vendor payable only; all admin orders are online)
       const expectedAmount = order.vendor_payable || 0;
@@ -299,7 +264,6 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(updatePayload),
       });
@@ -334,17 +298,11 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
 
     try {
       setVerifyingPayment(payment.id);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
 
       const response = await fetch(`/api/payments/razorpay/verify`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           payment_id: payment.gateway_payment_id,
@@ -397,16 +355,8 @@ export function useOrderDetail({ orderId }: UseOrderDetailOptions): UseOrderDeta
     }
     try {
       setMarkingPaymentPaid(payment.id);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
       const response = await fetch(`/api/payments/${payment.id}/mark-paid`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
       if (!response.ok) {
         const err = await response.json();

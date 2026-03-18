@@ -49,12 +49,11 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
 
     async function fetchVendors() {
       try {
-        const token = await getAuthToken();
-        if (!token || cancelled) return;
+        const supabase = createBrowserClient();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user || cancelled) return;
 
-        const response = await fetch("/api/vendors?limit=1000", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await fetch("/api/vendors?limit=1000");
 
         if (!response.ok) return;
 
@@ -80,8 +79,9 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
       setLoading(true);
       setError(null);
 
-      const token = await getAuthToken();
-      if (!token) {
+      const supabase = createBrowserClient();
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
         setError("Session expired. Please login again.");
         toast.error("Session expired. Please login again.");
         setLoading(false);
@@ -100,9 +100,7 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
       if (filters.endDate) params.append("endDate", filters.endDate);
       if (filters.search) params.append("search", filters.search);
 
-      const response = await fetch(`/api/orders?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/orders?${params.toString()}`);
 
       if (!response.ok) {
         const errorData = await response.json();

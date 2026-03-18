@@ -5,30 +5,19 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
 import { calculateCommission } from "@/lib/commission-calculator";
 import { createRazorpayPaymentLink } from "@/lib/razorpay-client";
-import { getCachedAdmin } from "@/lib/auth-cache";
-
-// Legacy verifyAdmin for backward compatibility (used in POST)
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const auth = await getCachedAdmin(request, supabase);
-  if ("error" in auth) {
-    return { error: auth.error, status: auth.status };
-  }
-  return { user: auth.user };
-}
 
 // GET - List orders with keyset pagination (optimized)
 export async function GET(request: NextRequest) {
   const startTime = performance.now();
   try {
-    const supabase = createAdminClient();
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     // Get query parameters
@@ -257,11 +246,10 @@ interface OrderItemInsert {
 // POST - Create a new order (admin only)
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();

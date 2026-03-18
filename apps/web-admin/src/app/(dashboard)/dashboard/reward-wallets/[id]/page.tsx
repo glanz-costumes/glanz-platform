@@ -56,24 +56,10 @@ export default function WalletDetailPage() {
     fetchWallet();
   }, [walletId]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
-
   const fetchWallet = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch(`/api/reward-wallets/${walletId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/reward-wallets/${walletId}`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch wallet");
@@ -96,17 +82,10 @@ export default function WalletDetailPage() {
     }
 
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       const response = await fetch(`/api/reward-wallets/${walletId}/adjust`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           points: parseFloat(adjustPoints),

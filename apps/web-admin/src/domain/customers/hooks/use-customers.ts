@@ -42,8 +42,7 @@ async function getAuthToken(): Promise<string | null> {
 async function fetchCustomersData(
   page: number,
   limit: number,
-  search: string,
-  token: string
+  search: string
 ): Promise<{ customers: CustomerListItem[]; total: number; totalPages: number }> {
   const params = new URLSearchParams({
     page: page.toString(),
@@ -54,11 +53,7 @@ async function fetchCustomersData(
     params.append("search", search);
   }
 
-  const response = await fetch(`/api/customers?${params.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const response = await fetch(`/api/customers?${params.toString()}`);
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -94,15 +89,7 @@ export function useCustomers({
       setLoading(true);
       setError(null);
 
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        setError("Session expired. Please login again.");
-        setLoading(false);
-        return;
-      }
-
-      const data = await fetchCustomersData(currentPage, limit, currentSearch, token);
+      const data = await fetchCustomersData(currentPage, limit, currentSearch);
 
       setCustomers(data.customers);
       setTotal(data.total);

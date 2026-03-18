@@ -176,6 +176,20 @@ export function MobileMenu() {
                                     My Account
                                 </Link>
                                 <Link
+                                    href="/account/spin"
+                                    onClick={() => setIsOpen(false)}
+                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 rounded-lg transition-colors"
+                                >
+                                    Lucky Spin
+                                </Link>
+                                <Link
+                                    href="/account/rewards"
+                                    onClick={() => setIsOpen(false)}
+                                    className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 rounded-lg transition-colors"
+                                >
+                                    My Rewards
+                                </Link>
+                                <Link
                                     href="/orders"
                                     onClick={() => setIsOpen(false)}
                                     className="block px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-gray-700 rounded-lg transition-colors"

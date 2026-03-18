@@ -92,9 +92,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
             const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
             if (userError || !user || !session?.access_token) return;
-            const res = await fetch("/api/categories?all=true&limit=500", {
-                headers: { Authorization: `Bearer ${session.access_token}` },
-            });
+            const res = await fetch("/api/categories?all=true&limit=500");
             if (!res.ok) throw new Error("Failed to fetch");
             const json = await res.json();
             set({ allCategories: json.categories || [] });
@@ -124,9 +122,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
             if (parentFilter === "root") params.set("parent_id", "null");
             else if (parentFilter) params.set("parent_id", parentFilter);
 
-            const res = await fetch(`/api/categories?${params.toString()}`, {
-                headers: { Authorization: `Bearer ${session.access_token}` },
-            });
+            const res = await fetch(`/api/categories?${params.toString()}`);
             if (!res.ok) throw new Error("Failed to fetch categories");
             const json = await res.json();
             set({ categories: json.categories || [], totalCount: json.total ?? 0 });
@@ -144,9 +140,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
             const { data: { user }, error: userError } = await supabase.auth.getUser();
             const { data: { session } } = await supabase.auth.getSession();
             if (userError || !user || !session?.access_token) return null;
-            const res = await fetch(`/api/categories/${id}`, {
-                headers: { Authorization: `Bearer ${session.access_token}` },
-            });
+            const res = await fetch(`/api/categories/${id}`);
             if (!res.ok) return null;
             const json = await res.json();
             return json.category ?? null;
@@ -167,10 +161,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
 
             const response = await fetch("/api/categories", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`,
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(categoryData),
             });
 
@@ -197,10 +188,7 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`,
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(updates),
             });
 
@@ -233,7 +221,6 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
 
             const response = await fetch(`/api/categories/${id}`, {
                 method: "DELETE",
-                headers: { Authorization: `Bearer ${session.access_token}` },
             });
 
             if (!response.ok) throw new Error((await response.json()).error);

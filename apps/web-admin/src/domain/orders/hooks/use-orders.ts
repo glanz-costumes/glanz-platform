@@ -28,24 +28,13 @@ interface UseOrdersReturn {
 }
 
 /**
- * Get authentication token
- */
-async function getAuthToken(): Promise<string | null> {
-  const supabase = createBrowserClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  const { data: { session } } = await supabase.auth.getSession();
-  return (error || !user) ? null : session?.access_token || null;
-}
-
-/**
  * Fetch orders from API
  */
 async function fetchOrdersData(
   filters: OrdersFilters,
   sortField: SortField,
   sortOrder: SortOrder,
-  page: number,
-  token: string
+  page: number
 ): Promise<{ orders: OrderListItem[]; total: number; totalPages: number }> {
   const params = new URLSearchParams({
     page: page.toString(),
@@ -59,9 +48,7 @@ async function fetchOrdersData(
   if (filters.endDate) params.append("endDate", filters.endDate);
   if (filters.search) params.append("search", filters.search);
 
-  const response = await fetch(`/api/orders?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(`/api/orders?${params.toString()}`);
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -127,10 +114,8 @@ async function fetchOrdersData(
 /**
  * Fetch vendors for filter dropdown
  */
-async function fetchVendorsData(token: string): Promise<Vendor[]> {
-  const response = await fetch("/api/vendors?limit=1000", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+async function fetchVendorsData(): Promise<Vendor[]> {
+  const response = await fetch("/api/vendors?limit=1000");
 
   if (!response.ok) {
     return [];
@@ -157,10 +142,7 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
 
     async function fetchVendors() {
       try {
-        const token = await getAuthToken();
-        if (!token || cancelled) return;
-
-        const vendorsData = await fetchVendorsData(token);
+        const vendorsData = await fetchVendorsData();
         if (!cancelled) {
           setVendors(vendorsData);
         }
@@ -182,15 +164,7 @@ export function useOrders({ filters, sortField, sortOrder, page }: UseOrdersOpti
       setLoading(true);
       setError(null);
 
-      const token = await getAuthToken();
-      if (!token) {
-        setError("Session expired. Please login again.");
-        toast.error("Session expired. Please login again.");
-        setLoading(false);
-        return;
-      }
-
-      const data = await fetchOrdersData(filters, sortField, sortOrder, page, token);
+      const data = await fetchOrdersData(filters, sortField, sortOrder, page);
 
       setOrders(data.orders);
       setTotal(data.total);

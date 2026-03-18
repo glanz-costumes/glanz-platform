@@ -6,33 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 export async function GET(
   request: NextRequest,
@@ -40,11 +14,10 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError }, { status: 401 });
     }
 
     const { data: rule, error } = await supabase
@@ -74,11 +47,10 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError }, { status: 401 });
     }
 
     const body = await request.json();
@@ -102,7 +74,7 @@ export async function PATCH(
     // Build update object
     const updateData: any = {
       updated_at: new Date().toISOString(),
-      updated_by: auth.user.id,
+      updated_by: user.id,
     };
 
     if (name !== undefined) updateData.name = name;
@@ -144,7 +116,7 @@ export async function PATCH(
     // Log admin action
     try {
       await supabase.from("reward_admin_actions").insert({
-        admin_id: auth.user.id,
+        admin_id: user.id,
         action_type: "RULE_UPDATED",
         target_type: "rule",
         target_id: id,
@@ -169,11 +141,10 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError }, { status: 401 });
     }
 
     // Get rule name for audit log
@@ -196,7 +167,7 @@ export async function DELETE(
     // Log admin action
     try {
       await supabase.from("reward_admin_actions").insert({
-        admin_id: auth.user.id,
+        admin_id: user.id,
         action_type: "RULE_DELETED",
         target_type: "rule",
         target_id: id,

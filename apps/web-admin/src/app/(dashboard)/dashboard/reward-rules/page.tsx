@@ -8,7 +8,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
 
 interface RewardRule {
   id: string;
@@ -55,15 +54,7 @@ export default function RewardRulesPage() {
   const fetchRules = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch("/api/reward-rules", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/reward-rules");
 
       if (!response.ok) {
         throw new Error("Failed to fetch reward rules");
@@ -216,10 +207,8 @@ export default function RewardRulesPage() {
                       onClick={async () => {
                         if (!confirm("Are you sure you want to delete this rule?")) return;
                         try {
-                          const token = await getAuthToken();
                           const response = await fetch(`/api/reward-rules/${rule.id}`, {
                             method: "DELETE",
-                            headers: { Authorization: `Bearer ${token}` },
                           });
                           if (!response.ok) throw new Error("Failed to delete");
                           toast.success("Rule deleted");

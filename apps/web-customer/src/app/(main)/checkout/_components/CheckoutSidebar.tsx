@@ -14,6 +14,15 @@ interface CheckoutSidebarProps {
     currentStep: number;
     selectedAddressId: string | null;
     isShippingLoading?: boolean;
+    availableRewards?: Array<{
+        id: string;
+        code: string;
+        name: string;
+        expires_at: string | null;
+        is_used: boolean;
+    }>;
+    selectedRewardId?: string | null;
+    onSelectReward?: (rewardId: string | null) => void;
 }
 
 export function CheckoutSidebar({
@@ -26,6 +35,9 @@ export function CheckoutSidebar({
     currentStep,
     selectedAddressId,
     isShippingLoading,
+    availableRewards = [],
+    selectedRewardId = null,
+    onSelectReward,
 }: CheckoutSidebarProps) {
     const isStep2 = currentStep === 2;
     const canPlaceOrder = isStep2 && selectedAddressId && !processing;
@@ -67,6 +79,24 @@ export function CheckoutSidebar({
                                         {shipping === 0 ? "FREE" : `₹${formatPrice(shipping)}`}
                                     </span>
                                 )}
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-gray-500 font-bold uppercase tracking-wider text-[10px] block">Apply Reward Coupon</label>
+                                <select
+                                    value={selectedRewardId || ""}
+                                    onChange={(e) => onSelectReward?.(e.target.value || null)}
+                                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                                >
+                                    <option value="">No coupon</option>
+                                    {availableRewards
+                                        .filter((reward) => !reward.is_used)
+                                        .map((reward) => (
+                                            <option key={reward.id} value={reward.id}>
+                                                {reward.code} - {reward.name}
+                                                {reward.expires_at ? ` (exp ${new Date(reward.expires_at).toLocaleDateString()})` : ""}
+                                            </option>
+                                        ))}
+                                </select>
                             </div>
                         </div>
 

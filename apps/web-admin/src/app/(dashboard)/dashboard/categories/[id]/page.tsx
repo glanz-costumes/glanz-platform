@@ -9,7 +9,6 @@ import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { ImageUpload } from "@/components/image-upload";
 import { useCategoriesStore } from "@/stores/use-categories-store";
 import { EVENT_TYPES } from "@/lib/constants";
@@ -56,13 +55,9 @@ export default function EditCategoryPage() {
     };
 
     const fetchProductsForCategory = React.useCallback(async () => {
-        const token = await getAuthToken();
-        if (!token) return;
-        setLoadingProducts(true);
         try {
             const res = await fetch(
-                `/api/products?categoryId=${encodeURIComponent(categoryId)}&limit=200`,
-                { headers: { Authorization: `Bearer ${token}` } }
+                `/api/products?categoryId=${encodeURIComponent(categoryId)}&limit=200`
             );
             if (!res.ok) throw new Error("Failed to fetch products");
             const data = await res.json();
@@ -154,13 +149,10 @@ export default function EditCategoryPage() {
     );
 
     const handleReassignProduct = async (productId: string, newCategoryId: string) => {
-        const token = await getAuthToken();
-        if (!token) return;
-        setReassigningId(productId);
         try {
             const res = await fetch(`/api/products/${productId}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ category_id: newCategoryId || null }),
             });
             if (!res.ok) {

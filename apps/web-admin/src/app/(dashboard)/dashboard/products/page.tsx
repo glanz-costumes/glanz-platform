@@ -98,16 +98,23 @@ export default function AdminProductsPage() {
     return session?.access_token ?? null;
   };
 
+  const authFetch = React.useCallback(async (input: string) => {
+    const token = await getToken();
+    const headers: HeadersInit = token
+      ? { Authorization: `Bearer ${token}` }
+      : {};
+
+    return fetch(input, {
+      headers,
+      credentials: "include",
+    });
+  }, []);
+
   React.useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await getToken();
-      if (!token) return;
       try {
-        const res = await fetch(
-          `/api/vendors?limit=1000`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        const res = await authFetch(`/api/vendors?limit=1000`);
         if (res.ok && !cancelled) {
           const data = await res.json();
           setVendors(data.vendors || []);
@@ -117,18 +124,13 @@ export default function AdminProductsPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [authFetch]);
 
   React.useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await getToken();
-      if (!token) return;
       try {
-        const res = await fetch(
-          `/api/categories`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        const res = await authFetch(`/api/categories`);
         if (res.ok && !cancelled) {
           const data = await res.json();
           setCategories(Array.isArray(data) ? data : data.categories || []);
@@ -138,17 +140,12 @@ export default function AdminProductsPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [authFetch]);
 
   React.useEffect(() => {
     let cancelled = false;
     setLoading(true);
     (async () => {
-      const token = await getToken();
-      if (!token) {
-        setLoading(false);
-        return;
-      }
       try {
         const params = new URLSearchParams({
           page: String(page),
@@ -157,9 +154,7 @@ export default function AdminProductsPage() {
         if (vendorFilter) params.set("vendorId", vendorFilter);
         if (categoryFilter) params.set("categoryId", categoryFilter);
         if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-        const res = await fetch(`/api/products?${params}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await authFetch(`/api/products?${params}`);
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           throw new Error(err.error || "Failed to fetch products");
@@ -177,7 +172,7 @@ export default function AdminProductsPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [page, vendorFilter, categoryFilter, debouncedSearch]);
+  }, [page, vendorFilter, categoryFilter, debouncedSearch, authFetch]);
 
   return (
     <div className="p-6" style={{ color: "var(--admin-text)" }}>

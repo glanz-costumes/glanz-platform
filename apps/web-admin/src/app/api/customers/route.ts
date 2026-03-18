@@ -5,18 +5,15 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-import { getCachedAdmin } from "@/lib/auth-cache";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 // GET - List customers
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    
-    // OPTIMIZED: Use cached auth (60s TTL) instead of verifying every time
-    const auth = await getCachedAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -93,4 +90,3 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 }
-

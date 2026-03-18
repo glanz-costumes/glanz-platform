@@ -66,6 +66,16 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const [isMounted, setIsMounted] = React.useState(false);
     const [idempotencyKey] = React.useState(() => crypto.randomUUID());
     const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
+    const [availableRewards, setAvailableRewards] = React.useState<Array<{
+        id: string;
+        is_used: boolean;
+        coupons: {
+            code: string;
+            name: string;
+            expires_at: string | null;
+        } | null;
+    }>>([]);
+    const [selectedRewardId, setSelectedRewardId] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         setIsMounted(true);
@@ -137,6 +147,36 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     React.useEffect(() => {
         if (user) fetchAddresses(addresses.length > 0);
     }, [user, fetchAddresses, addresses.length]);
+
+    React.useEffect(() => {
+        const fetchRewards = async () => {
+            if (!user) return;
+            try {
+                const response = await fetch("/api/rewards");
+                if (!response.ok) return;
+                const data = await response.json();
+                const rewards = (data?.rewards || []) as Array<{
+                    id: string;
+                    is_used: boolean;
+                    coupons: { code: string; name: string; expires_at: string | null } | null;
+                }>;
+
+                const usableRewards = rewards.filter(
+                    (reward) =>
+                        reward.coupons &&
+                        !reward.is_used &&
+                        (!reward.coupons.expires_at || new Date(reward.coupons.expires_at) >= new Date())
+                );
+
+                setAvailableRewards(usableRewards);
+                if (usableRewards.length === 0) setSelectedRewardId(null);
+            } catch (error) {
+                console.error("Failed to fetch rewards for checkout", error);
+            }
+        };
+
+        fetchRewards();
+    }, [user]);
 
     // Fetch Vendor Settings
     React.useEffect(() => {
@@ -265,6 +305,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                 p_address_id: selectedAddressId,
                 p_payment_gateway: PaymentGateway.RAZORPAY,
                 p_idempotency_key: idempotencyKey,
+                p_coupon_id: selectedRewardId,
                 p_items: items.map(item => ({
                     product_id: item.productId,
                     variant_id: item.variantId,
@@ -424,6 +465,15 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         currentStep={currentStep}
                         selectedAddressId={selectedAddressId}
                         isShippingLoading={isShippingLoading}
+                        availableRewards={availableRewards.map((reward) => ({
+                            id: reward.id,
+                            code: reward.coupons?.code || "",
+                            name: reward.coupons?.name || "Reward",
+                            expires_at: reward.coupons?.expires_at || null,
+                            is_used: reward.is_used,
+                        }))}
+                        selectedRewardId={selectedRewardId}
+                        onSelectReward={setSelectedRewardId}
                     />
                 </div>
             </div>

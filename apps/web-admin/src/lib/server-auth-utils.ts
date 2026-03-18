@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { createAdminClient, createServerClient } from "@glanz/supabase-client";
 
 // Constants - More lenient in development
 const isDevelopment = process.env.NODE_ENV === "development";
@@ -309,20 +309,58 @@ export async function verifyAdminAuth(request: NextRequest): Promise<{
 }> {
   try {
     const supabase = createAdminClient();
-    
-    // Get authorization header
+    let authUser: { id: string; email?: string | null } | null = null;
     const authHeader = request.headers.get("authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return { supabase, user: null, error: "No authorization token provided" };
+
+    // 1. Prefer explicit bearer token from client requests
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.substring(7).trim();
+      const { data, error } = await supabase.auth.getUser(token);
+      if (error || !data.user) {
+        return { supabase, user: null, error: "Invalid or expired token" };
+      }
+      authUser = { id: data.user.id, email: data.user.email };
     }
 
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Set the session token
-    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !authUser) {
-      return { supabase, user: null, error: "Invalid or expired token" };
+    // 2. Otherwise read session using Supabase SSR cookie handling
+    if (!authUser) {
+      const requestSupabase = createServerClient(request.cookies as any);
+      const { data, error } = await requestSupabase.auth.getUser();
+      if (!error && data.user) {
+        authUser = { id: data.user.id, email: data.user.email };
+      }
+    }
+
+    // 3. Final fallback for legacy custom cookie sessions
+    if (!authUser) {
+      const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME || "glanz-admin-auth";
+      let token: string | undefined;
+
+      const legacyTokenCookie = request.cookies.get(`${cookieName}-access-token`);
+      if (legacyTokenCookie?.value) {
+        token = legacyTokenCookie.value;
+      } else {
+        const cookie = request.cookies.get(cookieName);
+        if (cookie?.value) {
+          try {
+            const parsed = JSON.parse(cookie.value);
+            token = parsed?.access_token;
+          } catch {
+            token = cookie.value;
+          }
+        }
+      }
+
+      if (token) {
+        const { data, error } = await supabase.auth.getUser(token);
+        if (!error && data.user) {
+          authUser = { id: data.user.id, email: data.user.email };
+        }
+      }
+    }
+
+    if (!authUser) {
+      return { supabase, user: null, error: "No valid authentication session found" };
     }
 
     // Get user from users table to check role
@@ -333,12 +371,12 @@ export async function verifyAdminAuth(request: NextRequest): Promise<{
       .single();
 
     if (userError || !user) {
-      return { supabase, user: null, error: "User not found" };
+      return { supabase, user: null, error: "User profile not found" };
     }
 
     // Verify admin role
     if (user.role !== "admin") {
-      return { supabase, user: null, error: "Admin access required" };
+      return { supabase, user: null, error: "Access denied: Admin role required" };
     }
 
     return { supabase, user, error: null };

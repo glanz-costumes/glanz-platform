@@ -26,6 +26,7 @@ export const CreateOrderSchema = z.object({
   idempotency_key: z.string().min(1).optional(), // Optional as it was recently added
   customer_notes: z.string().max(500).optional(),
   payment_method: z.string().min(1),
+  coupon_id: z.string().uuid().optional(), // Added for Spin Wheel Coupons
 });
 
 // Address Schema

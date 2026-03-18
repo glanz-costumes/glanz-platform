@@ -48,19 +48,14 @@ async function getAuthToken(): Promise<string | null> {
 async function fetchCustomerDetailData(
   customerId: string,
   ordersPage: number,
-  ordersLimit: number,
-  token: string
+  ordersLimit: number
 ): Promise<CustomerDetailData> {
   const params = new URLSearchParams({
     ordersPage: ordersPage.toString(),
     ordersLimit: ordersLimit.toString(),
   });
 
-  const response = await fetch(`/api/customers/${customerId}?${params.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const response = await fetch(`/api/customers/${customerId}?${params.toString()}`);
 
   if (!response.ok) {
     // Get detailed error message from API response
@@ -124,21 +119,7 @@ export function useCustomerDetail({
       setLoading(true);
       setError(null);
 
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        setError("Session expired. Please login again.");
-        setLoading(false);
-        return;
-      }
-
-      // GUARD: If customerId is "new", do not fetch details
-      if (customerId === "new") {
-        setLoading(false);
-        return;
-      }
-
-      const data = await fetchCustomerDetailData(customerId, currentOrdersPage, ordersLimit, token);
+      const data = await fetchCustomerDetailData(customerId, currentOrdersPage, ordersLimit);
 
       setCustomer(data.customer);
       setAddresses(data.addresses);

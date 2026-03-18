@@ -62,15 +62,7 @@ export default function SettingsPage() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch("/api/settings", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/settings");
 
       if (!response.ok) {
         throw new Error("Failed to fetch settings");
@@ -122,17 +114,10 @@ export default function SettingsPage() {
   const saveSetting = async (key: string, value: any) => {
     try {
       setSaving(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       const response = await fetch(`/api/settings/${key}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ setting_value: value }),
       });
@@ -236,12 +221,6 @@ export default function SettingsPage() {
 
     try {
       setSaving(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       // Save all changed plans in parallel
       const savePromises = changedPlans.map((planKey) => {
         const plan = subscriptionPlans[planKey];
@@ -249,7 +228,6 @@ export default function SettingsPage() {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ setting_value: plan }),
         });

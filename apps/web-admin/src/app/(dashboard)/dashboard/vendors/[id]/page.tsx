@@ -128,25 +128,14 @@ export default function VendorDetailPage() {
     setActiveTab(validTab);
   }, [validTab]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
 
   const fetchData = React.useCallback(async () => {
     if (!vendorId) return;
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired");
-        return;
-      }
-
       const [vendorRes, financialRes] = await Promise.all([
-        fetch(`/api/vendors/${vendorId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`/api/vendors/${vendorId}/financial`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`/api/vendors/${vendorId}`),
+        fetch(`/api/vendors/${vendorId}/financial`),
       ]);
 
       if (vendorRes.ok) {
@@ -184,9 +173,7 @@ export default function VendorDetailPage() {
     if (!vendorId) return;
     try {
       setOrdersLoading(true);
-      const token = await getAuthToken();
-      if (!token) return;
-      const res = await fetch(`/api/vendors/${vendorId}/orders?limit=20`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`/api/vendors/${vendorId}/orders?limit=20`);
       if (res.ok) {
         const data = await res.json();
         setOrders(data.orders || []);

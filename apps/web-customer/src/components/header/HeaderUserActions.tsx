@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
+import { useEffect, useRef, useState } from "react";
 
 interface HeaderUserActionsProps {
     showAccountMenu: boolean;
@@ -31,6 +32,38 @@ export function HeaderUserActions({
 
     const cartItemCount = useCartStore((state) => state.items.length);
     const wishlistItemCount = useWishlistStore((state) => state.items.length);
+    const [hintVisible, setHintVisible] = useState(false);
+    const [hintClosing, setHintClosing] = useState(false);
+    const [hintMessage, setHintMessage] = useState("Daily Lucky Spin is available now.");
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        const handleHint = (event: Event) => {
+            const custom = event as CustomEvent<{ message?: string }>;
+            const message = custom?.detail?.message || "Daily Lucky Spin is available now.";
+
+            setHintMessage(message);
+            setHintClosing(false);
+            setHintVisible(true);
+
+            if (closeTimerRef.current) {
+                clearTimeout(closeTimerRef.current);
+            }
+
+            closeTimerRef.current = setTimeout(() => {
+                setHintClosing(true);
+                setTimeout(() => setHintVisible(false), 280);
+            }, 3800);
+        };
+
+        window.addEventListener("spin-entry-hint", handleHint);
+        return () => {
+            window.removeEventListener("spin-entry-hint", handleHint);
+            if (closeTimerRef.current) {
+                clearTimeout(closeTimerRef.current);
+            }
+        };
+    }, []);
 
     return (
         <div className="flex items-center gap-2 lg:gap-3 shrink-0">
@@ -88,6 +121,31 @@ export function HeaderUserActions({
 
             {/* Account */}
             <div ref={accountMenuRef} className="relative">
+                {user && hintVisible && (
+                    <div
+                        className={`absolute right-0 top-full mt-3 w-72 max-w-[80vw] bg-sky-50 border border-sky-200 rounded-2xl shadow-2xl z-50 px-4 py-3 origin-top-right transition-all duration-300 ${
+                            hintClosing
+                                ? "opacity-0 scale-90 -translate-y-2"
+                                : "opacity-100 scale-100 translate-y-0"
+                        }`}
+                    >
+                        <div className="absolute -top-2 right-7 w-4 h-4 bg-sky-50 border-l border-t border-sky-200 rotate-45" />
+                        <p className="text-sm font-bold text-sky-900">🎉 Lucky Spin ✨</p>
+                        <p className="mt-1 text-sm text-sky-800">🎁 {hintMessage}</p>
+                        <Link
+                            href="/account/spin"
+                            onClick={() => {
+                                setHintClosing(true);
+                                setTimeout(() => setHintVisible(false), 280);
+                                setShowAccountMenu(false);
+                            }}
+                            className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-900 text-white text-sm font-bold hover:bg-sky-800 transition-all"
+                        >
+                            🌀 Try now
+                        </Link>
+                    </div>
+                )}
+
                 <button
                     onClick={() => {
                         if (!authLoading && !user) {
@@ -156,6 +214,46 @@ export function HeaderUserActions({
                                     />
                                 </svg>
                                 My Account
+                            </Link>
+                            <Link
+                                href="/account/spin"
+                                onClick={() => setShowAccountMenu(false)}
+                                className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                            >
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={1.5}
+                                        d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0l4 4m-4-4l-4 4m4-4l4-4m-4 4l-4-4"
+                                    />
+                                </svg>
+                                Lucky Spin
+                            </Link>
+                            <Link
+                                href="/account/rewards"
+                                onClick={() => setShowAccountMenu(false)}
+                                className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                            >
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={1.5}
+                                        d="M20 12v10H4V12m16 0h2a2 2 0 002-2V7a2 2 0 00-2-2h-3.17M4 12H2a2 2 0 01-2-2V7a2 2 0 012-2h3.17m0 0a3 3 0 106 0m-6 0h6"
+                                    />
+                                </svg>
+                                My Rewards
                             </Link>
                             <Link
                                 href="/orders"

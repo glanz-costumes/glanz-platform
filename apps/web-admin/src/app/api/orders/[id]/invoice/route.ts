@@ -4,34 +4,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 import PDFDocument from "pdfkit";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -54,15 +28,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = createAdminClient();
     const { id } = await params;
-
     // Verify admin authentication
-    const authResult = await verifyAdmin(request, supabase);
-    if (authResult.error) {
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
       return NextResponse.json(
-        { error: authResult.error },
-        { status: authResult.status }
+        { error: authError },
+        { status: 401 }
       );
     }
 

@@ -95,8 +95,6 @@ const ORDERS_LIST_SELECT_LEGACY = `
     subtotal,
     tax_amount,
     shipping_amount,
-    discount_amount,
-    commission_amount,
     estimated_delivery_date,
     shipped_at,
     delivered_at,

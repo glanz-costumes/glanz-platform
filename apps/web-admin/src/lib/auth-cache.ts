@@ -19,24 +19,53 @@ export async function getCachedAdmin(
   request: Request,
   supabase: any
 ): Promise<{ user: { id: string; email: string } } | { error: string; status: number }> {
-  // FIXED: Improved authorization header validation
-  const authHeader = request.headers.get("authorization");
+  let token: string | undefined;
   
-  if (!authHeader) {
-    console.error("[Auth Cache] Missing authorization header");
-    return { error: "Unauthorized - Missing authorization header", status: 401 };
+  // 1. Try to get token from authorization header
+  const authHeader = request.headers.get("authorization");
+  if (authHeader?.startsWith("Bearer ")) {
+    token = authHeader.substring(7).trim();
   }
 
-  if (!authHeader.startsWith("Bearer ")) {
-    console.error("[Auth Cache] Invalid authorization header format");
-    return { error: "Unauthorized - Invalid token format", status: 401 };
+  // 2. Fallback to cookies if no header
+  if (!token) {
+    const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME || "glanz-admin-auth";
+    const cookies = (request as any).cookies;
+    
+    // Check if it's a NextRequest (has cookies.get) or standard Request (needs manual parsing)
+    if (cookies?.get) {
+      const cookie = cookies.get(cookieName);
+      if (cookie?.value) {
+        try {
+          const session = JSON.parse(cookie.value);
+          token = session.access_token;
+        } catch (e) {
+          token = cookie.value;
+        }
+      }
+    } else {
+      // Manual cookie parsing for standard Request if needed
+      const cookieHeader = request.headers.get("cookie");
+      if (cookieHeader) {
+        const cookiesMap = Object.fromEntries(
+          cookieHeader.split(';').map(c => c.trim().split('='))
+        );
+        const cookieValue = cookiesMap[cookieName];
+        if (cookieValue) {
+          try {
+            const session = JSON.parse(decodeURIComponent(cookieValue));
+            token = session.access_token;
+          } catch (e) {
+            token = decodeURIComponent(cookieValue);
+          }
+        }
+      }
+    }
   }
-
-  const token = authHeader.substring(7).trim();
   
   if (!token || token.length === 0) {
-    console.error("[Auth Cache] Empty token");
-    return { error: "Unauthorized - Empty token", status: 401 };
+    console.error("[Auth Cache] Missing authentication token");
+    return { error: "Unauthorized - Missing token", status: 401 };
   }
   
   // Check cache first (before any async operations to prevent race conditions)

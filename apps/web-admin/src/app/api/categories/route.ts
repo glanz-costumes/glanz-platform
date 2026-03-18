@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 import { CATEGORY_EVENT_VALUES } from "@/lib/constants";
 
 /**
@@ -13,30 +13,10 @@ import { CATEGORY_EVENT_VALUES } from "@/lib/constants";
  */
 export async function POST(request: NextRequest) {
     try {
-        const supabase = createAdminClient();
-
-        // Get auth token from header
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-
-        // Verify the token
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
+        // Use verifyAdminAuth
+        const { supabase, user, error: authError } = await verifyAdminAuth(request);
         if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        // Verify admin role
-        const { data: adminUser } = await supabase.from("users").select("role").eq("id", user.id).single();
-
-        if (!adminUser || adminUser.role !== "admin") {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
         }
 
         // Get request data
@@ -120,27 +100,10 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
     try {
-        const supabase = createAdminClient();
-
-        // Get auth token from header
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const token = authHeader.substring(7);
-        const {
-            data: { user },
-            error: authError,
-        } = await supabase.auth.getUser(token);
-
+        // Use verifyAdminAuth
+        const { supabase, user, error: authError } = await verifyAdminAuth(request);
         if (authError || !user) {
-            return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-        }
-
-        const { data: adminUser } = await supabase.from("users").select("role").eq("id", user.id).single();
-        if (!adminUser || adminUser.role !== "admin") {
-            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+            return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
         }
 
         // Get query params

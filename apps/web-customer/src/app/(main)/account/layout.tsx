@@ -9,7 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useSignOut } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { User, MapPin, Heart, ShoppingBag, Package, LogOut, ChevronRight } from "lucide-react";
+import { User, MapPin, Heart, ShoppingBag, Package, Gift, Sparkles, LogOut, ChevronRight } from "lucide-react";
 import { SignOutConfirmationModal } from "@/components/sign-out-confirmation-modal";
 
 interface AccountLayoutProps {
@@ -21,6 +21,16 @@ const menuItems = [
         title: "My Profile",
         href: "/account",
         icon: User,
+    },
+    {
+        title: "Lucky Spin",
+        href: "/account/spin",
+        icon: Sparkles,
+    },
+    {
+        title: "My Rewards",
+        href: "/account/rewards",
+        icon: Gift,
     },
     {
         title: "My Addresses",

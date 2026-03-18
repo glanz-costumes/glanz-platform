@@ -136,13 +136,6 @@ export default function AuditLogsPage() {
     fetchAuditLogs();
   }, [pagination.page, resourceTypeFilter, resourceIdFilter, actionFilter, startDateFilter, endDateFilter]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (userError || !user) return null;
-    return session?.access_token;
-  };
 
   const fetchAuditLogs = async () => {
     try {
@@ -164,11 +157,7 @@ export default function AuditLogsPage() {
       if (startDateFilter) params.append("start_date", startDateFilter);
       if (endDateFilter) params.append("end_date", endDateFilter);
 
-      const response = await fetch(`/api/audit-logs?${params.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(`/api/audit-logs?${params.toString()}`);
 
       if (!response.ok) {
         const error = await response.json();

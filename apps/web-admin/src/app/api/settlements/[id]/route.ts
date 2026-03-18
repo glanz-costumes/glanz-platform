@@ -5,32 +5,22 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-import { getClientIP } from "@/lib/server-auth-utils";
-import { getCachedAdmin } from "@/lib/auth-cache";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
-// Legacy verifyAdmin for backward compatibility
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const auth = await getCachedAdmin(request, supabase);
-  if ("error" in auth) {
-    return { error: auth.error, status: auth.status };
-  }
-  return { user: auth.user };
-}
-
-// GET - Get settlement details
+/**
+ * Get settlement details
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
     
-    // Use cached auth verification (60s TTL)
-    const auth = await getCachedAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     // Get settlement with vendor info
@@ -101,25 +91,26 @@ export async function GET(
   }
 }
 
-// PATCH - Update settlement
+/**
+ * Update settlement
+ */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
     
-    // Use cached auth verification (60s TTL)
-    const auth = await getCachedAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
-    // Get current settlement - only needed columns
+    // Get current settlement
     const { data: currentSettlement, error: fetchError } = await supabase
       .from("settlements")
-      .select("id, vendor_id, settlement_period_start, settlement_period_end, total_orders, total_order_amount, total_commission, total_refunds, net_settlement_amount, settlement_status, settlement_date, payout_reference, payment_method, notes, processed_by, processed_at, created_at, updated_at")
+      .select("*")
       .eq("id", id)
       .single();
 
@@ -159,7 +150,7 @@ export async function PATCH(
 
       // Auto-set processed_by and processed_at when status changes to completed
       if (settlement_status === "completed") {
-        updateData.processed_by = auth.user.id;
+        updateData.processed_by = user.id;
         updateData.processed_at = new Date().toISOString();
         if (!settlement_date) {
           updateData.settlement_date = new Date().toISOString().split("T")[0];
@@ -223,11 +214,11 @@ export async function PATCH(
     // Log audit event (non-blocking)
     if (Object.keys(changes).length > 0) {
       try {
-        const ipAddress = getClientIP(request);
+        const ipAddress = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || null;
         const userAgent = request.headers.get("user-agent") || "unknown";
         
         await supabase.from("audit_logs").insert({
-          user_id: auth.user.id,
+          user_id: user.id,
           action: "settlement_status_changed",
           resource_type: "settlement",
           resource_id: id,

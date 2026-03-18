@@ -1,104 +1,143 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { createClient } from "@glanz/supabase-client";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Gift, X, Wand2, Sparkles } from "lucide-react";
+import { X } from "lucide-react";
 import SpinWheel, { SpinWheelSlice } from "./SpinWheel";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
 
 const DEFAULT_SPIN_WHEEL_SETTINGS = {
   is_enabled: false,
 };
 
 const SpinWheelManager = () => {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const [winningSliceId, setWinningSliceId] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
-  const [hasCheckedEligibility, setHasCheckedEligibility] = useState(false);
-  
-  const supabase = createClient();
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [hasShownEntryHint, setHasShownEntryHint] = useState(false);
+  const [pendingOpen, setPendingOpen] = useState(false);
 
-  // 1. Fetch Global Settings
-  const { data: settings } = useQuery({
-    queryKey: ["platform_settings", "spin_wheel_settings"],
+  // 1. Fetch spin-wheel public payload (settings + active campaign + slices)
+  const { data: spinPayload, isLoading: isLoadingCampaign } = useQuery({
+    queryKey: ["spin_wheel_public_payload", "v2"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("platform_settings")
-        .select("setting_value")
-        .eq("setting_key", "spin_wheel_settings")
-        .limit(1);
-
-      if (error) {
-        console.warn("[SpinWheelManager] Failed to load spin settings:", error.message);
-        return DEFAULT_SPIN_WHEEL_SETTINGS;
+      const response = await fetch("/api/spin-wheel/public", {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load spin wheel settings");
       }
-
-      const row = data?.[0] as { setting_value?: { is_enabled?: boolean } } | undefined;
-      return row?.setting_value || DEFAULT_SPIN_WHEEL_SETTINGS;
+      return response.json();
     },
-    initialData: DEFAULT_SPIN_WHEEL_SETTINGS,
+    initialData: {
+      settings: DEFAULT_SPIN_WHEEL_SETTINGS,
+      campaign: null,
+      slices: [],
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
-  // 2. Fetch Active Campaign & Slices
-  const { data: campaignData, isLoading: isLoadingCampaign } = useQuery({
-    queryKey: ["active_spin_campaign"],
+  const { data: rewardsData, refetch: refetchRewards } = useQuery({
+    queryKey: ["spin_rewards_indicator", user?.id],
     queryFn: async () => {
-      const { data: campaigns, error: campaignError } = await supabase
-        .from("spin_wheel_campaigns")
-        .select("*")
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (campaignError) {
-        console.warn("[SpinWheelManager] Failed to load active campaign:", campaignError.message);
-        return null;
+      const response = await fetch("/api/rewards");
+      if (!response.ok) {
+        return { rewards: [] };
       }
-
-      const campaign = campaigns?.[0];
-
-      if (!campaign) return null;
-
-      const { data: slices } = await supabase
-        .from("spin_wheel_slices")
-        .select("*")
-        .eq("campaign_id", campaign.id);
-
-      return { campaign, slices: (slices || []) as SpinWheelSlice[] };
+      return response.json();
     },
-    enabled: !!settings?.is_enabled,
+    enabled: !!user,
+    staleTime: 60 * 1000,
   });
 
-  const isEnabled = settings?.is_enabled && campaignData?.campaign;
+  const settings = spinPayload?.settings || DEFAULT_SPIN_WHEEL_SETTINGS;
+  const campaignData = {
+    campaign: spinPayload?.campaign || null,
+    slices: (spinPayload?.slices || []) as SpinWheelSlice[],
+  };
+  const isEnabled = Boolean(settings?.is_enabled && campaignData?.campaign);
+  const activeRewardsCount = (rewardsData?.rewards || []).filter((reward: any) => !reward.is_used).length;
 
-  const handleOpen = () => {
+  useEffect(() => {
+    if (!pendingOpen || isLoadingCampaign) return;
+
+    if (!isEnabled) {
+      toast.error("Spin wheel is currently unavailable.");
+      setPendingOpen(false);
+      return;
+    }
+
     setResult(null);
     setWinningSliceId(null);
     setIsSpinning(false);
     setIsOpen(true);
-  };
+    setPendingOpen(false);
+  }, [pendingOpen, isLoadingCampaign, isEnabled]);
+
+  useEffect(() => {
+    if (!user || !isEnabled || hasShownEntryHint) return;
+
+    const hintMessage = activeRewardsCount > 0
+      ? `You have ${activeRewardsCount} active reward${activeRewardsCount > 1 ? "s" : ""}.`
+      : "Daily Lucky Spin is available now.";
+
+    window.dispatchEvent(
+      new CustomEvent("spin-entry-hint", {
+        detail: {
+          message: hintMessage,
+          activeRewardsCount,
+        },
+      })
+    );
+
+    setHasShownEntryHint(true);
+  }, [user, isEnabled, activeRewardsCount, hasShownEntryHint]);
+
+  useEffect(() => {
+    const handleOpenSpinWheel = () => {
+      if (isLoadingCampaign) {
+        setPendingOpen(true);
+        return;
+      }
+
+      if (!isEnabled) {
+        toast.error("Spin wheel is currently unavailable.");
+        return;
+      }
+      setResult(null);
+      setWinningSliceId(null);
+      setIsSpinning(false);
+      setIsOpen(true);
+    };
+
+    window.addEventListener("open-spin-wheel", handleOpenSpinWheel);
+    return () => {
+      window.removeEventListener("open-spin-wheel", handleOpenSpinWheel);
+    };
+  }, [isEnabled, isLoadingCampaign]);
 
   const executeSpin = async () => {
     if (isSpinning) return;
+
+    if (!campaignData?.campaign?.id) {
+      toast.error("Spin campaign is unavailable.");
+      return;
+    }
     
     setIsSpinning(true);
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error("Please login to spin the wheel!");
-        setIsOpen(false);
-        return;
-      }
-
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/execute-spin`, {
-        method: 'POST',
+      const response = await fetch("/api/spin-wheel/execute", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ campaign_id: campaignData?.campaign.id }),
       });
@@ -122,22 +161,6 @@ const SpinWheelManager = () => {
 
   return (
     <>
-      {/* Floating Trigger Button */}
-      <motion.button
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        onClick={handleOpen}
-        className="fixed bottom-24 right-6 min-w-16 h-16 bg-gradient-to-tr from-primary to-rose-500 text-white rounded-full shadow-[0_0_20px_rgba(231,76,60,0.5)] z-40 flex items-center justify-center overflow-hidden group"
-      >
-        <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-        <Wand2 className="relative z-10 animate-bounce" />
-        <div className="absolute -top-1 -right-1">
-            <Sparkles className="text-yellow-300 w-6 h-6 animate-pulse" />
-        </div>
-      </motion.button>
-
       {/* Spin Wheel Modal */}
       <AnimatePresence>
         {isOpen && (
@@ -154,22 +177,40 @@ const SpinWheelManager = () => {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative bg-neutral-900 border border-white/10 rounded-3xl p-8 max-w-lg w-full overflow-hidden shadow-2xl"
+              className="relative bg-white border border-slate-200 rounded-3xl p-8 max-w-lg w-full overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.18)]"
             >
+              {showCelebration && (
+                <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+                  {Array.from({ length: 26 }).map((_, index) => (
+                    <span
+                      key={`celebrate-${index}`}
+                      className="absolute top-[-12%] text-lg"
+                      style={{
+                        left: `${(index * 17) % 100}%`,
+                        animation: `rewardFall ${2.2 + (index % 4) * 0.35}s linear ${(index % 8) * 0.08}s forwards`,
+                        opacity: 0.95,
+                      }}
+                    >
+                      {index % 3 === 0 ? "*" : index % 3 === 1 ? "$" : "+"}
+                    </span>
+                  ))}
+                </div>
+              )}
+
               {/* Background Glow */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-primary/20 blur-[100px]" />
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 bg-gradient-to-br from-sky-100 via-white to-violet-100 blur-[80px]" />
               
               <button
                 disabled={isSpinning}
                 onClick={() => setIsOpen(false)}
-                className="absolute top-4 right-4 text-white/40 hover:text-white disabled:opacity-0 transition-all"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 disabled:opacity-0 transition-all"
               >
                 <X size={24} />
               </button>
 
               <div className="text-center mb-8 relative z-10">
-                <h2 className="text-3xl font-bold text-white mb-2">Daily Lucky Spin</h2>
-                <p className="text-white/60">Spin the wheel and win exclusive vouchers!</p>
+                <h2 className="text-3xl font-bold text-slate-900 mb-2">Daily Lucky Spin</h2>
+                <p className="text-slate-600">Spin the wheel and win exclusive vouchers!</p>
               </div>
 
               <div className="flex flex-col items-center gap-8 relative z-10">
@@ -179,7 +220,14 @@ const SpinWheelManager = () => {
                   isSpinning={isSpinning}
                   onFinished={(slice) => {
                     setIsSpinning(false);
-                    toast.success(`Congratulations! You won: ${slice.label}`);
+                    if (slice.result_type === "coupon") {
+                      setShowCelebration(true);
+                      setTimeout(() => setShowCelebration(false), 3200);
+                      refetchRewards();
+                      toast.success(`Congratulations! You won: ${slice.label}`);
+                    } else {
+                      toast.message("Better luck next time. Try again tomorrow!");
+                    }
                   }}
                   size={300}
                 />
@@ -188,7 +236,7 @@ const SpinWheelManager = () => {
                    <button
                     disabled={isSpinning}
                     onClick={executeSpin}
-                    className="w-full py-4 bg-primary text-white font-bold rounded-2xl shadow-xl shadow-primary/20 hover:bg-primary/90 disabled:opacity-50 transition-all active:scale-95 text-lg"
+                    className="w-full py-4 bg-gradient-to-r from-sky-600 to-violet-600 text-white font-bold rounded-2xl shadow-xl shadow-sky-200 hover:opacity-95 disabled:opacity-50 transition-all active:scale-95 text-lg"
                    >
                     {isSpinning ? "Good Luck..." : "SPIN NOW"}
                    </button>
@@ -196,14 +244,14 @@ const SpinWheelManager = () => {
                     <motion.div 
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-center"
+                      className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center"
                     >
-                        <p className="text-white/60 text-sm mb-1">Your Reward:</p>
+                      <p className="text-slate-600 text-sm mb-1">Your Reward:</p>
                         <h3 className="text-2xl font-bold text-primary mb-3">{result?.label}</h3>
-                        <p className="text-xs text-white/40">The discount will be applied automatically at checkout.</p>
+                      <p className="text-xs text-slate-500">The discount will be applied automatically at checkout.</p>
                         <button 
                             onClick={() => setIsOpen(false)}
-                            className="mt-4 px-8 py-2 bg-white/10 hover:bg-white/20 text-white rounded-full text-sm transition-all"
+                        className="mt-4 px-8 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-sm transition-all"
                         >
                             Awesome!
                         </button>
@@ -214,6 +262,21 @@ const SpinWheelManager = () => {
           </div>
         )}
       </AnimatePresence>
+      <style jsx>{`
+        @keyframes rewardFall {
+          0% {
+            transform: translateY(-10%) rotate(0deg);
+            opacity: 0;
+          }
+          10% {
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(130%) rotate(420deg);
+            opacity: 0;
+          }
+        }
+      `}</style>
     </>
   );
 };
