@@ -208,16 +208,36 @@ export function useDashboardQuery(range: DashboardDateRange) {
                     recentOrdersQuery,
                 ]);
 
-            const orderRows = revenueRes.data || [];
+            // Handle schema drift for commission_amount/vendor_payable columns
+            let orderRows = revenueRes.data || [];
+            if (revenueRes.error) {
+                const errorMessage = `${revenueRes.error.message || ""} ${revenueRes.error.details || ""}`.toLowerCase();
+                if (errorMessage.includes("commission_amount") || errorMessage.includes("vendor_payable") || errorMessage.includes("column") || errorMessage.includes("does not exist")) {
+                    console.warn("[Dashboard] Schema drift detected in revenue query, retrying with minimal select:", revenueRes.error.message);
+                    // Retry with minimal columns
+                    const fallbackRevenueQuery = applyDateRange(
+                        supabase
+                            .from("orders")
+                            .select("total_amount, created_at")
+                            .eq("vendor_id", vendorId),
+                        fromISO,
+                        toISO
+                    );
+                    const fallbackRes = await fallbackRevenueQuery;
+                    orderRows = fallbackRes.data || [];
+                }
+            }
+
             const totalRevenue = orderRows.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
-            const totalCommission = orderRows.reduce((sum, o) => sum + (Number(o.commission_amount) || 0), 0);
-            const revenueAfterCommission = orderRows.reduce((sum, o) => sum + (Number(o.vendor_payable) || 0), 0);
+            const totalCommission = orderRows.reduce((sum, o) => sum + (Number((o as any).commission_amount) || 0), 0);
+            const revenueAfterCommission = orderRows.reduce((sum, o) => sum + (Number((o as any).vendor_payable) || Number(o.total_amount) || 0), 0);
 
             const dailyMap = new Map<string, number>();
             orderRows.forEach((row) => {
                 if (!row.created_at) return;
                 const dateKey = new Date(row.created_at).toISOString().slice(0, 10);
-                const amount = Number(row.vendor_payable) || 0;
+                // Use vendor_payable if available, otherwise total_amount
+                const amount = Number((row as any).vendor_payable) || Number(row.total_amount) || 0;
                 dailyMap.set(dateKey, (dailyMap.get(dateKey) || 0) + amount);
             });
 

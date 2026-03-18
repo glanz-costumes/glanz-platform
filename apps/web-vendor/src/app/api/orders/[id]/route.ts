@@ -25,81 +25,203 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
         }
 
-        // Fetch order with all relations - optimized to fetch only essential fields
-        const { data: order, error } = await supabase
-            .from("orders")
-            .select(
-                `
-                *,
-                order_items (
-                    id,
-                    product_id,
-                    variant_id,
-                    product_name,
-                    variant_name,
-                    product_image_url,
-                    unit_price,
-                    quantity,
-                    total_price,
-                    is_returned,
-                    returned_at,
-                    return_reason,
-                    created_at,
-                    variant:product_variants (
-                        color:product_colors ( 
-                            color_name,
-                            product_color_images ( image_url, sort_order )
-                        ),
-                        size:product_sizes ( size_name )
-                    )
-                ),
-                payments (
-                    id,
-                    amount,
-                    status,
-                    gateway,
-                    gateway_payment_id,
-                    gateway_order_id,
-                    transaction_id,
-                    receipt_url,
-                    failure_reason,
-                    refund_amount,
-                    refund_reason,
-                    refunded_at,
-                    paid_at,
-                    created_at
-                ),
-                customer:users!orders_customer_id_fkey (
-                    id,
-                    full_name,
-                    email,
-                    phone,
-                    avatar_url
-                ),
-                shipping_address:addresses!orders_shipping_address_id_fkey (
-                    id,
-                    full_name,
-                    phone,
-                    address_line1,
-                    address_line2,
-                    landmark,
-                    city,
-                    state,
-                    pincode,
-                    country
+        // Full select with all optional fields
+        const fullSelect = `
+            id,
+            order_number,
+            customer_id,
+            vendor_id,
+            status,
+            total_amount,
+            subtotal,
+            tax_amount,
+            shipping_amount,
+            discount_amount,
+            commission_amount,
+            vendor_payable,
+            shipping_address_id,
+            shipping_address,
+            estimated_delivery_date,
+            shipped_at,
+            delivered_at,
+            tracking_number,
+            tracking_url,
+            courier_partner_name,
+            awb_id,
+            customer_notes,
+            vendor_notes,
+            admin_notes,
+            created_at,
+            updated_at,
+            order_items (
+                id,
+                product_id,
+                variant_id,
+                product_name,
+                variant_name,
+                product_image_url,
+                unit_price,
+                quantity,
+                total_price,
+                is_returned,
+                returned_at,
+                return_reason,
+                created_at,
+                variant:product_variants (
+                    color:product_colors ( 
+                        color_name,
+                        product_color_images ( image_url, sort_order )
+                    ),
+                    size:product_sizes ( size_name )
                 )
-            `
+            ),
+            payments (
+                id,
+                amount,
+                status,
+                gateway,
+                gateway_payment_id,
+                gateway_order_id,
+                transaction_id,
+                receipt_url,
+                failure_reason,
+                refund_amount,
+                refund_reason,
+                refunded_at,
+                paid_at,
+                created_at
+            ),
+            customer:users!orders_customer_id_fkey (
+                id,
+                full_name,
+                email,
+                phone,
+                avatar_url
+            ),
+            shipping_address:addresses!orders_shipping_address_id_fkey (
+                id,
+                full_name,
+                phone,
+                address_line1,
+                address_line2,
+                landmark,
+                city,
+                state,
+                pincode,
+                country
             )
+        `;
+
+        // Minimal fallback for older schema
+        const minimalSelect = `
+            id,
+            order_number,
+            customer_id,
+            vendor_id,
+            status,
+            total_amount,
+            subtotal,
+            shipping_address_id,
+            shipping_address,
+            estimated_delivery_date,
+            shipped_at,
+            delivered_at,
+            tracking_number,
+            tracking_url,
+            customer_notes,
+            vendor_notes,
+            created_at,
+            updated_at,
+            order_items (
+                id,
+                product_id,
+                variant_id,
+                product_name,
+                variant_name,
+                product_image_url,
+                unit_price,
+                quantity,
+                total_price,
+                is_returned,
+                returned_at,
+                return_reason,
+                created_at,
+                variant:product_variants (
+                    color:product_colors ( 
+                        color_name,
+                        product_color_images ( image_url, sort_order )
+                    ),
+                    size:product_sizes ( size_name )
+                )
+            ),
+            payments (
+                id,
+                amount,
+                status,
+                gateway,
+                gateway_payment_id,
+                gateway_order_id,
+                transaction_id,
+                receipt_url,
+                failure_reason,
+                refund_amount,
+                refund_reason,
+                refunded_at,
+                paid_at,
+                created_at
+            ),
+            customer:users!orders_customer_id_fkey (
+                id,
+                full_name,
+                email,
+                phone,
+                avatar_url
+            ),
+            shipping_address:addresses!orders_shipping_address_id_fkey (
+                id,
+                full_name,
+                phone,
+                address_line1,
+                address_line2,
+                landmark,
+                city,
+                state,
+                pincode,
+                country
+            )
+        `;
+
+        // Try with full select first
+        let { data: order, error } = await supabase
+            .from("orders")
+            .select(fullSelect)
             .eq("id", id)
             .eq("vendor_id", vendorId)
             .single();
+
+        // If that fails with schema drift, try minimal select
+        if (error) {
+            const errorMessage = `${error.message || ""} ${error.details || ""}`.toLowerCase();
+            if (errorMessage.includes("column") || errorMessage.includes("does not exist")) {
+                console.warn("[Orders Detail] Schema drift detected, retrying with minimal select:", error.message);
+                const minimalResult = await supabase
+                    .from("orders")
+                    .select(minimalSelect)
+                    .eq("id", id)
+                    .eq("vendor_id", vendorId)
+                    .single();
+
+                order = minimalResult.data;
+                error = minimalResult.error;
+            }
+        }
 
         if (error || !order) {
             return NextResponse.json({ error: "Order not found" }, { status: 404 });
         }
 
         // Post-process order items to ensure color-specific images are used
-        const processedItems = order.order_items.map((item: any) => {
+        const processedItems = (order.order_items || []).map((item: any) => {
             const colorImages = item.variant?.color?.product_color_images;
             if (colorImages && colorImages.length > 0) {
                 // Sort by sort_order and take the first one
@@ -119,8 +241,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             } 
         });
     } catch (error) {
-        console.error("Order fetch error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        console.error("[Orders Detail] Unexpected error:", error);
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : String(error)
+        }, { status: 500 });
     }
 }
 

@@ -51,6 +51,37 @@ function getSupabaseAnonKey(): string {
 }
 
 /**
+ * Clear malformed browser auth cache entries that can trigger
+ * "Invalid Refresh Token: Refresh Token Not Found" on startup.
+ */
+function sanitizeBrowserAuthCache(): void {
+    if (typeof window === "undefined") return;
+
+    const keys = Object.keys(window.localStorage).filter(
+        (key) => key.startsWith("sb-") && key.endsWith("-auth-token")
+    );
+
+    keys.forEach((key) => {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return;
+
+        try {
+            const parsed = JSON.parse(raw);
+
+            // Supabase stores currentSession in auth cache; if refresh_token is missing,
+            // the next refresh call fails with 400 invalid refresh token.
+            const refreshToken = parsed?.currentSession?.refresh_token;
+            if (!refreshToken) {
+                window.localStorage.removeItem(key);
+            }
+        } catch {
+            // Corrupted JSON should be removed to avoid repeated auth failures.
+            window.localStorage.removeItem(key);
+        }
+    });
+}
+
+/**
  * Create a Supabase client for browser/client components
  *
  * Uses NEXT_PUBLIC_* environment variables and manages
@@ -65,6 +96,8 @@ function getSupabaseAnonKey(): string {
  * ```
  */
 export function createBrowserClient(): SupabaseClient<Database> {
+    sanitizeBrowserAuthCache();
+
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
