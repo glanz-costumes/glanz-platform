@@ -6,12 +6,90 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 13.4s
+✓ Compiled successfully in 10.2s
   Running TypeScript ...
-Failed to compile.
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/44) ...
+  Generating static pages using 11 workers (11/44) 
+  Generating static pages using 11 workers (22/44) 
+  Generating static pages using 11 workers (33/44) 
+✓ Generating static pages using 11 workers (44/44) in 668.9ms
+  Finalizing page optimization ...
 
-Type error: Invalid value for '--ignoreDeprecations'.
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/audit-logs
+├ ƒ /api/auth/clear-lockout
+├ ƒ /api/auth/login
+├ ƒ /api/categories
+├ ƒ /api/categories/[id]
+├ ƒ /api/coupons
+├ ƒ /api/coupons/[id]
+├ ƒ /api/customers
+├ ƒ /api/customers/[id]
+├ ƒ /api/customers/[id]/addresses
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/invoice
+├ ƒ /api/payments/[id]/mark-paid
+├ ƒ /api/payments/razorpay/verify
+├ ƒ /api/products
+├ ƒ /api/products/[id]
+├ ƒ /api/reward-rules
+├ ƒ /api/reward-rules/[id]
+├ ƒ /api/reward-wallets
+├ ƒ /api/reward-wallets/[id]
+├ ƒ /api/reward-wallets/[id]/adjust
+├ ƒ /api/settings
+├ ƒ /api/settings/[key]
+├ ƒ /api/settlements
+├ ƒ /api/settlements/[id]
+├ ƒ /api/spin-wheel
+├ ƒ /api/spin-wheel/allocations
+├ ƒ /api/spin-wheel/limits
+├ ƒ /api/spin-wheel/limits/[id]
+├ ƒ /api/vendors
+├ ƒ /api/vendors/[id]
+├ ƒ /api/vendors/[id]/collect-settlement
+├ ƒ /api/vendors/[id]/collection-history
+├ ƒ /api/vendors/[id]/financial
+├ ƒ /api/vendors/[id]/orders
+├ ƒ /api/vendors/[id]/pending-orders
+├ ○ /dashboard
+├ ○ /dashboard/audit-logs
+├ ○ /dashboard/banners
+├ ƒ /dashboard/banners/[id]/edit
+├ ○ /dashboard/banners/new
+├ ○ /dashboard/categories
+├ ƒ /dashboard/categories/[id]
+├ ○ /dashboard/categories/new
+├ ○ /dashboard/coupons
+├ ○ /dashboard/customers
+├ ƒ /dashboard/customers/[id]
+├ ○ /dashboard/orders
+├ ƒ /dashboard/orders/[id]
+├ ○ /dashboard/orders/new
+├ ○ /dashboard/products
+├ ƒ /dashboard/products/[id]
+├ ○ /dashboard/promotions
+├ ƒ /dashboard/reviews
+├ ○ /dashboard/reward-rules
+├ ○ /dashboard/reward-wallets
+├ ƒ /dashboard/reward-wallets/[id]
+├ ○ /dashboard/settings
+├ ○ /dashboard/settlements
+├ ƒ /dashboard/settlements/[id]
+├ ○ /dashboard/spin-wheel
+├ ○ /dashboard/spin-wheel/allocations
+├ ○ /dashboard/spin-wheel/limits
+├ ○ /dashboard/vendors
+├ ƒ /dashboard/vendors/[id]
+├ ƒ /dashboard/vendors/[id]/edit
+├ ○ /dashboard/vendors/new
+└ ○ /login
 
-Next.js build worker exited with code: 1 and signal: null
-npm error Lifecycle script `build` failed with error:
-npm error code 1
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

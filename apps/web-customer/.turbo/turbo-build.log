@@ -7,5 +7,84 @@
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 15.4s
+✓ Compiled successfully in 11.6s
   Running TypeScript ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/48) ...
+  Generating static pages using 11 workers (12/48) 
+  Generating static pages using 11 workers (24/48) 
+  Generating static pages using 11 workers (36/48) 
+✓ Generating static pages using 11 workers (48/48) in 781.2ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/addresses
+├ ƒ /account/addresses/[id]
+├ ○ /account/profile
+├ ○ /account/rewards
+├ ○ /account/security
+├ ○ /account/settings
+├ ○ /account/spin
+├ ƒ /api/account/addresses
+├ ƒ /api/account/addresses/[id]
+├ ƒ /api/account/password
+├ ƒ /api/account/profile
+├ ƒ /api/account/settings
+├ ƒ /api/auth/forgot-password
+├ ƒ /api/auth/reset-password
+├ ƒ /api/auth/verify-otp
+├ ƒ /api/banners
+├ ƒ /api/categories
+├ ƒ /api/order-items
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/confirmation-email
+├ ƒ /api/orders/[id]/increment-order-count
+├ ƒ /api/products
+├ ƒ /api/products/[slug]
+├ ƒ /api/products/[slug]/view
+├ ƒ /api/products/validate
+├ ƒ /api/rewards
+├ ƒ /api/search
+├ ƒ /api/settings/public
+├ ƒ /api/spin-wheel/execute
+├ ƒ /api/spin-wheel/my-limits
+├ ƒ /api/spin-wheel/public
+├ ƒ /api/wishlist/items
+├ ƒ /auth/callback
+├ ○ /auth/signin
+├ ○ /auth/signup
+├ ○ /cancellation-refund
+├ ƒ /cart
+├ ƒ /categories
+├ ƒ /category/[slug]
+├ ƒ /checkout
+├ ○ /contact-us
+├ ○ /forgot-password
+├ ○ /login
+├ ƒ /orders
+├ ƒ /orders/[id]
+├ ƒ /orders/[id]/confirmation
+├ ○ /payment
+├ ○ /privacy-policy
+├ ƒ /products
+├ ƒ /products/[slug]
+├ ○ /reset-password
+├ ○ /search
+├ ○ /shipping-policy
+├ ○ /signup
+├ ○ /sitemap.xml
+├ ○ /terms-and-conditions
+├ ƒ /vendors/[slug]
+├ ○ /verify-email
+└ ƒ /wishlist
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

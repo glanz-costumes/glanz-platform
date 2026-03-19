@@ -231,43 +231,55 @@ export async function GET(request: NextRequest) {
         }
 
         const { searchParams } = new URL(request.url);
-        const status = searchParams.get("status");
+        const search = searchParams.get("search") || searchParams.get("q");
+        const statusParam = searchParams.get("status");
         const page = parseInt(searchParams.get("page") || "1");
-        const limit = parseInt(searchParams.get("limit") || "20");
+        const limit = parseInt(searchParams.get("limit") || "8");
+        const offset = (page - 1) * limit;
 
-        const { data: orders, error } = await getOrders(
-            supabase,
-            authUser.id,
-            status ? { status: status as OrderStatus } : {},
-            limit,
-            (page - 1) * limit,
-        );
+        // Parse status filters (support CSV)
+        let statusFilters: string[] = [];
+        if (statusParam) {
+            statusFilters = statusParam.split(",").filter(Boolean);
+        }
+
+        // Build robust query with search and filters
+        // We use !inner join on order_items to allow searching by product name
+        let query = supabase
+            .from("orders")
+            .select(`
+                *,
+                order_items!inner (*),
+                payments (*)
+            `, { count: "exact" })
+            .eq("customer_id", authUser.id);
+
+        // Apply Status Filter
+        if (statusFilters.length > 0) {
+            query = query.in("status", statusFilters);
+        }
+
+        // Apply Search Filter (Order Number OR Product Name)
+        if (search) {
+            query = query.or(`order_number.ilike.%${search}%,order_items.product_name.ilike.%${search}%`);
+        }
+
+        // Pagination and Ordering
+        query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+
+        const { data: orders, error, count } = await query;
 
         if (error) {
+            console.error("Error fetching orders:", error);
             return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
         }
 
-        // Get order items and payments for each order
-        const ordersWithDetails = await Promise.all(
-            (orders || []).map(async (order) => {
-                const [itemsResult, paymentsResult] = await Promise.all([
-                    supabase.from("order_items").select("*").eq("order_id", order.id),
-                    supabase.from("payments").select("*").eq("order_id", order.id),
-                ]);
-
-                return {
-                    ...order,
-                    order_items: itemsResult.data || [],
-                    payments: paymentsResult.data || [],
-                };
-            }),
-        );
-
         return NextResponse.json({
-            orders: ordersWithDetails,
+            orders: orders || [],
             page,
             limit,
-            total: ordersWithDetails.length, // In production, get total count from query
+            totalCount: count || 0,
+            hasMore: count ? offset + (orders?.length || 0) < count : false,
         });
     } catch (error: unknown) {
         console.error("Orders GET error:", error);

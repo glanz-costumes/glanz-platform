@@ -81,7 +81,7 @@ interface PaymentDetail extends Payment {
     wallet_provider?: string | null;
 }
 
-interface OrderDetail extends Order {
+interface OrderDetail extends Omit<Order, "coupon"> {
     items: (OrderItem & {
         original_price?: number;
         variant?: {
@@ -1136,7 +1136,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 {order.items?.map((item, idx) => (
                                     <div key={idx} className="flex justify-between text-gray-600">
                                         <span className="line-clamp-1 flex-1 pr-4">
-                                            {item.product_name} {item.quantity > 1 && `(x${item.quantity})`}
+                                            {item.product_name} {item.variant_name && `(${item.variant_name})`} {item.quantity > 1 && `(x${item.quantity})`}
                                         </span>
                                         <span className="font-medium text-gray-900 shrink-0">
                                             ₹ {(Number(String(item.total_price || 0).replace(/[₹,\s]/g, "")) || 0).toFixed(2)}
