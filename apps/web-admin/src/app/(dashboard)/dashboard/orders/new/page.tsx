@@ -10,7 +10,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { createBrowserClient } from "@glanz/supabase-client";
 import { PaymentGateway } from "@glanz/contracts";
 
 const INDIAN_STATES = [
@@ -106,26 +105,17 @@ export default function CreateOrderPage() {
   const [paymentMethod] = React.useState<PaymentGateway>(PaymentGateway.RAZORPAY);
   const [customerNotes, setCustomerNotes] = React.useState("");
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
 
   // Fetch customers (initial or on search)
   const fetchCustomers = React.useCallback(async (searchQuery = "") => {
     try {
       setSearchingCustomers(true);
-      const token = await getAuthToken();
-      if (!token) return;
 
       const url = searchQuery 
         ? `/api/customers?search=${encodeURIComponent(searchQuery)}&limit=20` 
         : "/api/customers?limit=100";
         
-      const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(url);
 
       if (response.ok) {
         const data = await response.json();
@@ -158,12 +148,7 @@ export default function CreateOrderPage() {
   React.useEffect(() => {
     const fetchVendors = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-
-        const response = await fetch("/api/vendors?limit=1000&status=active", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await fetch("/api/vendors?limit=1000&status=active");
 
         if (response.ok) {
           const data = await response.json();
@@ -187,12 +172,7 @@ export default function CreateOrderPage() {
     const fetchProducts = async () => {
       setProductsLoading(true);
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-
-        const response = await fetch(`/api/products?vendorId=${selectedVendorId}&limit=200`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await fetch(`/api/products?vendorId=${selectedVendorId}&limit=200`);
 
         if (response.ok) {
           const data = await response.json();
@@ -228,12 +208,7 @@ export default function CreateOrderPage() {
       // Fetch saved addresses for the customer
       const fetchCustomerAddresses = async () => {
         try {
-          const token = await getAuthToken();
-          if (!token) return;
-
-          const response = await fetch(`/api/customers/${selectedCustomer.id}/addresses`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          const response = await fetch(`/api/customers/${selectedCustomer.id}/addresses`);
 
           if (response.ok) {
             const data = await response.json();
@@ -419,11 +394,6 @@ export default function CreateOrderPage() {
         throw new Error("Please fill in complete shipping address");
       }
 
-      const token = await getAuthToken();
-      if (!token) {
-        throw new Error("Session expired. Please login again.");
-      }
-
       // Prepare order items
       const items = orderItems.map(item => ({
         product_id: item.product_id,
@@ -435,7 +405,6 @@ export default function CreateOrderPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           customer_id: selectedCustomerId,

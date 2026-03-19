@@ -14,46 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-/**
- * Verify admin authentication
- */
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized: Missing or invalid authorization header", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  
-  try {
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return { error: "Unauthorized: Invalid or expired token", status: 401 };
-    }
-
-    const { data: userData, error: userError } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (userError || !userData) {
-      return { error: "Unauthorized: User not found", status: 401 };
-    }
-
-    if (userData.role !== "admin") {
-      return { error: "Forbidden: Admin access required", status: 403 };
-    }
-
-    return { user };
-  } catch (error: any) {
-    console.error("Auth verification error:", error);
-    return { error: "Internal server error during authentication", status: 500 };
-  }
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 /**
  * Main GET handler
@@ -63,14 +24,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = createAdminClient();
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    // Step 1: Verify admin authentication
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
+    if (authError || !user) {
       return NextResponse.json(
-        { error: auth.error },
-        { status: auth.status }
+        { error: authError || "Unauthorized" },
+        { status: 401 }
       );
     }
 

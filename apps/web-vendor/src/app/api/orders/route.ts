@@ -23,6 +23,188 @@ const VALID_ORDER_STATUSES = [
     "refunded",
 ];
 
+const ORDERS_LIST_SELECT_WITH_LOGISTICS = `
+    id,
+    order_number,
+    status,
+    total_amount,
+    subtotal,
+    tax_amount,
+    shipping_amount,
+    discount_amount,
+    commission_amount,
+    estimated_delivery_date,
+    shipped_at,
+    delivered_at,
+    tracking_number,
+    tracking_url,
+    courier_partner_name,
+    awb_id,
+    customer_notes,
+    vendor_notes,
+    applied_coupon_id,
+    created_at,
+    updated_at,
+    order_items (
+        id,
+        product_id,
+        variant_id,
+        product_name,
+        variant_name,
+        product_image_url,
+        unit_price,
+        quantity,
+        total_price,
+        is_returned,
+        returned_at,
+        return_reason
+    ),
+    payments (
+        id,
+        amount,
+        status,
+        gateway,
+        transaction_id,
+        paid_at
+    ),
+    customer:users!orders_customer_id_fkey (
+        id,
+        full_name,
+        email,
+        phone
+    ),
+    shipping_address:addresses!orders_shipping_address_id_fkey (
+        id,
+        full_name,
+        phone,
+        address_line1,
+        address_line2,
+        landmark,
+        city,
+        state,
+        pincode,
+        country
+    )
+`;
+
+// Compatibility fallback for environments where newer logistics columns are not migrated yet.
+const ORDERS_LIST_SELECT_LEGACY = `
+    id,
+    order_number,
+    status,
+    total_amount,
+    subtotal,
+    tax_amount,
+    shipping_amount,
+    estimated_delivery_date,
+    shipped_at,
+    delivered_at,
+    tracking_number,
+    tracking_url,
+    customer_notes,
+    vendor_notes,
+    created_at,
+    updated_at,
+    order_items (
+        id,
+        product_id,
+        variant_id,
+        product_name,
+        variant_name,
+        product_image_url,
+        unit_price,
+        quantity,
+        total_price,
+        is_returned,
+        returned_at,
+        return_reason
+    ),
+    payments (
+        id,
+        amount,
+        status,
+        gateway,
+        transaction_id,
+        paid_at
+    ),
+    customer:users!orders_customer_id_fkey (
+        id,
+        full_name,
+        email,
+        phone
+    ),
+    shipping_address:addresses!orders_shipping_address_id_fkey (
+        id,
+        full_name,
+        phone,
+        address_line1,
+        address_line2,
+        landmark,
+        city,
+        state,
+        pincode,
+        country
+    )
+`;
+
+// Minimal fallback for older schema versions without optional fields
+const ORDERS_LIST_SELECT_MINIMAL = `
+    id,
+    order_number,
+    status,
+    total_amount,
+    subtotal,
+    estimated_delivery_date,
+    shipped_at,
+    delivered_at,
+    tracking_number,
+    tracking_url,
+    customer_notes,
+    vendor_notes,
+    created_at,
+    updated_at,
+    order_items (
+        id,
+        product_id,
+        variant_id,
+        product_name,
+        variant_name,
+        product_image_url,
+        unit_price,
+        quantity,
+        total_price,
+        is_returned,
+        returned_at,
+        return_reason
+    ),
+    payments (
+        id,
+        amount,
+        status,
+        gateway,
+        transaction_id,
+        paid_at
+    ),
+    customer:users!orders_customer_id_fkey (
+        id,
+        full_name,
+        email,
+        phone
+    ),
+    shipping_address:addresses!orders_shipping_address_id_fkey (
+        id,
+        full_name,
+        phone,
+        address_line1,
+        address_line2,
+        landmark,
+        city,
+        state,
+        pincode,
+        country
+    )
+`;
+
 /**
  * List vendor's orders with filters
  */
@@ -54,142 +236,144 @@ export async function GET(request: NextRequest) {
         const normalizedDateTo = dateTo && dateTo !== "" ? dateTo : undefined;
 
         const adminClient = createAdminClient();
-        
-        // Build base query
-        let query = adminClient
-            .from("orders")
-            .select(
-                `
-                id,
-                order_number,
-                status,
-                total_amount,
-                subtotal,
-                tax_amount,
-                shipping_amount,
-                discount_amount,
-                commission_amount,
-                estimated_delivery_date,
-                shipped_at,
-                delivered_at,
-                tracking_number,
-                tracking_url,
-                courier_partner_name,
-                awb_id,
-                customer_notes,
-                vendor_notes,
-                created_at,
-                updated_at,
-                order_items (
-                    id,
-                    product_id,
-                    variant_id,
-                    product_name,
-                    variant_name,
-                    product_image_url,
-                    unit_price,
-                    quantity,
-                    total_price,
-                    is_returned,
-                    returned_at,
-                    return_reason
-                ),
-                payments (
-                    id,
-                    amount,
-                    status,
-                    gateway,
-                    transaction_id,
-                    paid_at
-                ),
-                customer:users!orders_customer_id_fkey (
-                    id,
-                    full_name,
-                    email,
-                    phone
-                ),
-                shipping_address:addresses!orders_shipping_address_id_fkey (
-                    id,
-                    full_name,
-                    phone,
-                    address_line1,
-                    address_line2,
-                    landmark,
-                    city,
-                    state,
-                    pincode,
-                    country
-                )
-            `,
-                { count: "exact" }
-            )
-            .eq("vendor_id", vendorId);
 
         // Debug logging
         console.log(`[Orders GET] Filters: status=${normalizedStatus}, search=${normalizedSearch}, from=${normalizedDateFrom}, to=${normalizedDateTo}`);
 
-        // 1. Apply status filter
-        if (normalizedStatus && VALID_ORDER_STATUSES.includes(normalizedStatus)) {
-            query = query.eq("status", normalizedStatus);
-            console.log(`[Orders GET] Applied status filter: ${normalizedStatus}`);
-        }
+        const executeOrdersQuery = async (selectClause: string) => {
+            let query = adminClient
+                .from("orders")
+                .select(selectClause, { count: "exact" })
+                .eq("vendor_id", vendorId);
 
-        // 2. Apply date range filters with Timezone fix
-        if (normalizedDateFrom) {
-            // Include start of the day in local time (mapped to UTC)
-            const fromDate = new Date(`${normalizedDateFrom}T00:00:00`);
-            query = query.gte("created_at", fromDate.toISOString());
-        }
-        if (normalizedDateTo) {
-            // Include end of the day in local time (mapped to UTC)
-            const endDate = new Date(`${normalizedDateTo}T23:59:59.999`);
-            query = query.lte("created_at", endDate.toISOString());
-        }
-
-        // 3. Apply search filter (optimized for all fields)
-        if (normalizedSearch) {
-            const searchTerm = normalizedSearch.toLowerCase();
-            
-            // First, find customer IDs matching the search term (name or email)
-            const { data: matchingUsers, error: userError } = await adminClient
-                .from("users")
-                .select("id")
-                .or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`);
-            
-            if (userError) console.error("[Orders GET] User search error:", userError);
-            
-            const userIds = matchingUsers?.map(u => u.id) || [];
-            console.log(`[Orders GET] Search term: ${searchTerm}, matching users: ${userIds.length}`);
-            
-            // Build the OR filter for order_number OR customer_id
-            let orFilter = `order_number.ilike.%${searchTerm}%`;
-            if (userIds.length > 0) {
-                orFilter += `,customer_id.in.(${userIds.map(id => `"${id}"`).join(",")})`;
+            // 1. Apply status filter
+            if (normalizedStatus && VALID_ORDER_STATUSES.includes(normalizedStatus)) {
+                query = query.eq("status", normalizedStatus);
+                console.log(`[Orders GET] Applied status filter: ${normalizedStatus}`);
             }
-            
-            query = query.or(orFilter);
-        }
 
-        // 4. Apply sorting
-        const validSortFields = ["created_at", "total_amount", "order_number"];
-        const field = validSortFields.includes(sortBy) ? sortBy : "created_at";
-        const order = sortOrder === "asc" ? { ascending: true } : { ascending: false };
-        query = query.order(field, order);
+            // 2. Apply date range filters with Timezone fix
+            if (normalizedDateFrom) {
+                // Include start of the day in local time (mapped to UTC)
+                const fromDate = new Date(`${normalizedDateFrom}T00:00:00`);
+                query = query.gte("created_at", fromDate.toISOString());
+            }
+            if (normalizedDateTo) {
+                // Include end of the day in local time (mapped to UTC)
+                const endDate = new Date(`${normalizedDateTo}T23:59:59.999`);
+                query = query.lte("created_at", endDate.toISOString());
+            }
 
-        // 5. Apply pagination at database level
-        const from = (page - 1) * limit;
-        const to = from + limit - 1;
-        query = query.range(from, to);
+            // 3. Apply search filter (optimized for all fields)
+            if (normalizedSearch) {
+                const searchTerm = normalizedSearch.toLowerCase();
 
-        const { data: orders, count, error } = await query;
+                // First, find customer IDs matching the search term (name, email, phone)
+                const { data: matchingUsers, error: userError } = await adminClient
+                    .from("users")
+                    .select("id")
+                    .or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`);
+
+                if (userError) console.error("[Orders GET] User search error:", userError);
+
+                const userIds = matchingUsers?.map((u) => u.id) || [];
+                console.log(`[Orders GET] Search term: ${searchTerm}, matching users: ${userIds.length}`);
+
+                // PostgREST in(...) filter does not require quoted UUIDs.
+                let orFilter = `order_number.ilike.%${searchTerm}%`;
+                if (userIds.length > 0) {
+                    orFilter += `,customer_id.in.(${userIds.join(",")})`;
+                }
+
+                query = query.or(orFilter);
+            }
+
+            // 4. Apply sorting
+            const validSortFields = ["created_at", "total_amount", "order_number"];
+            const field = validSortFields.includes(sortBy) ? sortBy : "created_at";
+            const order = sortOrder === "asc" ? { ascending: true } : { ascending: false };
+            query = query.order(field, order);
+
+            // 5. Apply pagination at database level
+            const from = (page - 1) * limit;
+            const to = from + limit - 1;
+            query = query.range(from, to);
+
+            // Execute and return the result
+            return await query;
+        };
+
+        let result = await executeOrdersQuery(ORDERS_LIST_SELECT_WITH_LOGISTICS);
+        let { data: orders, count, error } = result;
 
         if (error) {
-            console.error("Orders fetch error:", error);
-            return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
+            const errorMessage = `${error.message || ""} ${error.details || ""}`.toLowerCase();
+            console.error("[Orders GET] Query error with logistics:", { 
+                message: error.message, 
+                details: error.details,
+                hint: error.hint,
+                code: error.code 
+            });
+            
+            const isLikelySchemaDrift =
+                errorMessage.includes("courier_partner_name") ||
+                errorMessage.includes("awb_id") ||
+                errorMessage.includes("column") ||
+                errorMessage.includes("does not exist");
+
+            if (isLikelySchemaDrift) {
+                console.warn("[Orders GET] Detected schema drift, retrying with legacy select...");
+                result = await executeOrdersQuery(ORDERS_LIST_SELECT_LEGACY);
+                orders = result.data;
+                count = result.count;
+                error = result.error;
+                
+                if (error) {
+                    const legacyErrorMessage = `${error.message || ""} ${error.details || ""}`.toLowerCase();
+                    console.error("[Orders GET] Legacy query also failed:", {
+                        message: error.message,
+                        details: error.details,
+                        hint: error.hint,
+                        code: error.code
+                    });
+                    
+                    // If legacy also fails with schema drift, try minimal select
+                    if (legacyErrorMessage.includes("column") || legacyErrorMessage.includes("does not exist")) {
+                        console.warn("[Orders GET] Legacy select also hit schema issues, trying minimal select...");
+                        result = await executeOrdersQuery(ORDERS_LIST_SELECT_MINIMAL);
+                        orders = result.data;
+                        count = result.count;
+                        error = result.error;
+                        
+                        if (error) {
+                            console.error("[Orders GET] Minimal query failed:", {
+                                message: error.message,
+                                details: error.details,
+                                hint: error.hint,
+                                code: error.code
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        if (error) {
+            console.error("[Orders GET] Final error - cannot fetch orders:", {
+                message: error.message,
+                details: error.details,
+                hint: error.hint,
+                code: error.code,
+                errorString: JSON.stringify(error)
+            });
+            return NextResponse.json({ 
+                error: "Failed to fetch orders",
+                details: error.message 
+            }, { status: 500 });
         }
 
         // Calculate items count for each order (derived field for UI)
-        const ordersWithItemsCount = (orders || []).map((order) => ({
+        const ordersWithItemsCount = (orders || []).map((order: any) => ({
             ...order,
             items_count: order.order_items?.length || 0,
         }));
@@ -206,8 +390,11 @@ export async function GET(request: NextRequest) {
             },
         });
     } catch (error) {
-        console.error("Orders API error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        console.error("[Orders GET] Unexpected error:", error);
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : String(error)
+        }, { status: 500 });
     }
 }
 

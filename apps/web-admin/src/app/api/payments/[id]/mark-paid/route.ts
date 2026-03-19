@@ -5,15 +5,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-import { getCachedAdmin } from "@/lib/auth-cache";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 import { sendOrderStatusUpdateEmail, type OrderEmailData } from "@glanz/email";
-
-async function verifyAdmin(request: NextRequest, supabase: ReturnType<typeof createAdminClient>) {
-  const auth = await getCachedAdmin(request, supabase);
-  if ("error" in auth) return { error: auth.error, status: auth.status };
-  return { user: auth.user };
-}
 
 export async function POST(
   request: NextRequest,
@@ -21,11 +14,11 @@ export async function POST(
 ) {
   try {
     const { id: paymentId } = await params;
-    const supabase = createAdminClient();
-
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { data: payment, error: fetchError } = await supabase
@@ -96,16 +89,20 @@ export async function POST(
             return;
           }
 
-          const { data: orderItems } = await supabase
-            .from("order_items")
-            .select("*")
-            .eq("order_id", payment.order_id);
+          const [orderItemsResult, shippingAddrResult] = await Promise.all([
+            supabase
+              .from("order_items")
+              .select("*")
+              .eq("order_id", payment.order_id),
+            supabase
+              .from("addresses")
+              .select("*")
+              .eq("id", orderData.shipping_address_id)
+              .single()
+          ]);
 
-          const { data: shippingAddr } = await supabase
-            .from("addresses")
-            .select("*")
-            .eq("id", orderData.shipping_address_id)
-            .single();
+          const { data: orderItems } = orderItemsResult;
+          const { data: shippingAddr } = shippingAddrResult;
 
           const emailData: OrderEmailData = {
             orderNumber: orderData.order_number,

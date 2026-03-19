@@ -112,22 +112,10 @@ export default function SettlementsPage() {
     fetchVendors();
   }, [pagination.page, vendorIdFilter, statusFilter, startDateFilter, endDateFilter]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (userError || !user) return null;
-    return session?.access_token;
-  };
 
   const fetchVendors = async () => {
     try {
-      const token = await getAuthToken();
-      if (!token) return;
-
-      const response = await fetch("/api/vendors?limit=1000", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/vendors?limit=1000");
 
       if (response.ok) {
         const data = await response.json();
@@ -141,11 +129,6 @@ export default function SettlementsPage() {
   const fetchSettlements = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
 
       const params = new URLSearchParams({
         page: pagination.page.toString(),
@@ -157,11 +140,7 @@ export default function SettlementsPage() {
       if (startDateFilter) params.append("start_date", startDateFilter);
       if (endDateFilter) params.append("end_date", endDateFilter);
 
-      const response = await fetch(`/api/settlements?${params.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(`/api/settlements?${params.toString()}`);
 
       if (!response.ok) {
         const error = await response.json();

@@ -2,6 +2,7 @@
 
 import { AppProgressBar as ProgressBar } from 'next-nprogress-bar';
 import { Suspense } from 'react';
+import SpinWheelManager from '@/components/gamification/SpinWheelManager';
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
     return (
@@ -13,6 +14,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                     options={{ showSpinner: false }}
                 />
             </Suspense>
+            <SpinWheelManager />
             {children}
         </>
     );

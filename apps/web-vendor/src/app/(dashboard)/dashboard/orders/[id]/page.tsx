@@ -171,6 +171,8 @@ export default function OrderDetailPage() {
                 tax_amount: order.tax_amount,
                 shipping_amount: order.shipping_amount,
                 discount_amount: order.discount_amount,
+                coupon_code: order.coupon?.code,
+                coupon_name: order.coupon?.name,
                 tracking_number: order.tracking_number,
                 awb_id: order.awb_id,
                 estimated_delivery_date: order.estimated_delivery_date,
@@ -479,6 +481,7 @@ export default function OrderDetailPage() {
                             discountAmount={order.discount_amount}
                             commissionAmount={order.commission_amount}
                             totalAmount={order.total_amount}
+                            coupon={order.coupon}
                         />
                     </Card>
 

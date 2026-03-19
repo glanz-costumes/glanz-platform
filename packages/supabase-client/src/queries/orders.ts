@@ -431,8 +431,12 @@ export async function getOrderDetails(
     try {
         // console.log("Fetching order details (via joined filter):", id);
 
-        // 1. Fetch Order Base
-        const { data: orderData, error: orderError } = await supabase.from("orders").select("*").eq("id", id).single();
+        // 1. Fetch Order Base with Coupon details
+        const { data: orderData, error: orderError } = await supabase
+            .from("orders")
+            .select("*, coupon:coupons!applied_coupon_id(id, code, name, discount_value, discount_type)")
+            .eq("id", id)
+            .single();
 
         if (orderError || !orderData) {
             // console.error("Error fetching order base:", orderError);

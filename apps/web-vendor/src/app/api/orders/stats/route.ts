@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
         const dateFrom = searchParams.get("date_from");
         const dateTo = searchParams.get("date_to");
 
+        // Try with full fields first (commission_amount, vendor_payable)
         let ordersQuery = supabase
             .from("orders")
             .select("id, status, total_amount, commission_amount, vendor_payable")
@@ -43,19 +44,49 @@ export async function GET(request: NextRequest) {
             ordersQuery = ordersQuery.lt("created_at", endDate.toISOString());
         }
 
-        const { data: orders, error } = await ordersQuery;
+        let { data: orders, error } = await ordersQuery;
+
+        // Fallback if commission_amount or vendor_payable don't exist
+        if (error) {
+            const errorMessage = `${error.message || ""} ${error.details || ""}`.toLowerCase();
+            if (errorMessage.includes("commission_amount") || errorMessage.includes("vendor_payable") || errorMessage.includes("column") || errorMessage.includes("does not exist")) {
+                console.warn("[Orders Stats] Schema drift detected, retrying with minimal select:", error.message);
+                
+                let fallbackQuery = supabase
+                    .from("orders")
+                    .select("id, status, total_amount")
+                    .eq("vendor_id", vendorId);
+
+                if (dateFrom) {
+                    fallbackQuery = fallbackQuery.gte("created_at", dateFrom);
+                }
+                if (dateTo) {
+                    const endDate = new Date(dateTo);
+                    endDate.setDate(endDate.getDate() + 1);
+                    fallbackQuery = fallbackQuery.lt("created_at", endDate.toISOString());
+                }
+
+                const fallbackResult = await fallbackQuery;
+                orders = fallbackResult.data as any;
+                error = fallbackResult.error;
+            }
+        }
 
         if (error) {
             console.error("Orders stats fetch error:", error);
-            return NextResponse.json({ error: "Failed to fetch order stats" }, { status: 500 });
+            return NextResponse.json({ 
+                error: "Failed to fetch order stats",
+                details: error.message 
+            }, { status: 500 });
         }
 
         const rows = orders || [];
         const totalOrders = rows.length;
         const pendingOrders = rows.filter((o) => o.status === "pending").length;
         const totalRevenue = rows.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
-        const totalCommission = rows.reduce((sum, o) => sum + (Number(o.commission_amount) || 0), 0);
-        const revenueAfterCommission = rows.reduce((sum, o) => sum + (Number(o.vendor_payable) || 0), 0);
+        // Use fallback values if commission/vendor_payable columns don't exist
+        const totalCommission = rows.reduce((sum, o) => sum + (Number((o as any).commission_amount) || 0), 0);
+        const revenueAfterCommission = rows.reduce((sum, o) => sum + (Number((o as any).vendor_payable) || 0), 0);
         
         // Get unique statuses that have at least one order
         const availableStatuses = Array.from(new Set(rows.map(o => o.status)));
@@ -72,6 +103,9 @@ export async function GET(request: NextRequest) {
         return NextResponse.json(stats);
     } catch (error) {
         console.error("Orders stats API error:", error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        return NextResponse.json({ 
+            error: "Internal server error",
+            details: error instanceof Error ? error.message : String(error)
+        }, { status: 500 });
     }
 }

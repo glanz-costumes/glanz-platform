@@ -58,6 +58,14 @@ export interface Order {
   awb_id: string | null;
   courier_notes: string | null;
   weight: number | null;
+  applied_coupon_id?: string | null;
+  coupon?: {
+    id: string;
+    code: string;
+    name: string;
+    discount_value: number;
+    discount_type: string;
+  } | null;
   delivery_station: string | null;
   sector: string | null;
   sort_zone: string | null;
@@ -97,6 +105,7 @@ export interface OrderListItem {
   commission_amount: number;
   vendor_payable: number;
   settlement_status: string | null;
+  applied_coupon_id?: string | null;
   created_at: string;
   vendor: {
     id: string;

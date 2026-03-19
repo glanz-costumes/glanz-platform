@@ -207,6 +207,8 @@ export default function OrdersPage() {
                 payment_method: order.payments?.[0]?.gateway,
                 payment_transaction_id: order.payments?.[0]?.transaction_id,
                 payment_date: order.payments?.[0]?.paid_at,
+                coupon_code: order.coupon?.code,
+                coupon_name: order.coupon?.name,
                 order_items: order.order_items || [],
                 shipping_address: order.shipping_address || undefined,
                 customer: order.customer || undefined,
@@ -530,6 +532,11 @@ export default function OrdersPage() {
                                             >
                                                 #{order.order_number}
                                             </Link>
+                                            {order.applied_coupon_id && (
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-100 text-indigo-700 ml-2 shrink-0">
+                                                    Coupon
+                                                </span>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="min-w-0 max-w-[180px]">
@@ -613,9 +620,16 @@ export default function OrdersPage() {
                                 <CardContent className="p-0">
                                     <Link href={`/dashboard/orders/${order.id}`} className="block">
                                         <div className="flex items-start justify-between gap-3 mb-3">
-                                            <span className="font-semibold" style={{ color: "var(--admin-secondary)" }}>
-                                                #{order.order_number}
-                                            </span>
+                                            <div className="flex items-center gap-2 overflow-hidden">
+                                                <span className="font-semibold truncate" style={{ color: "var(--admin-secondary)" }}>
+                                                    #{order.order_number}
+                                                </span>
+                                                {order.applied_coupon_id && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-100 text-indigo-700 shrink-0">
+                                                        Coupon
+                                                    </span>
+                                                )}
+                                            </div>
                                             <OrderStatusBadge status={order.status} size="sm" />
                                         </div>
                                         <p className="text-sm font-medium mb-1" style={{ color: "var(--admin-text)" }}>

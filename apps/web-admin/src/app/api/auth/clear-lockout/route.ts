@@ -6,36 +6,17 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-import { clearLockout } from "@/lib/server-auth-utils";
+import { clearLockout, verifyAdminAuth } from "@/lib/server-auth-utils";
 
 export async function POST(request: NextRequest) {
   try {
     // Only allow in development or with proper admin auth
     if (process.env.NODE_ENV === "production") {
       // In production, require admin authentication
-      const supabase = createAdminClient();
-      const authHeader = request.headers.get("authorization");
-      
-      if (!authHeader?.startsWith("Bearer ")) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-
-      const token = authHeader.substring(7);
-      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      const { user, error: authError } = await verifyAdminAuth(request);
       
       if (authError || !user) {
-        return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-      }
-
-      const { data: adminUser } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (!adminUser || adminUser.role !== "admin") {
-        return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+        return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
       }
     }
 

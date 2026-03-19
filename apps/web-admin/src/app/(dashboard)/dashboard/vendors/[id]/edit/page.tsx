@@ -61,11 +61,6 @@ export default function EditVendorPage() {
     fetchVendor();
   }, [vendorId]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
 
   const fetchVendor = async () => {
     try {
@@ -115,13 +110,10 @@ export default function EditVendorPage() {
     };
 
     try {
-      const token = await getAuthToken();
-      
       const response = await fetch(`/api/vendors/${vendorId}`, {
         method: "PUT",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify(data),
       });

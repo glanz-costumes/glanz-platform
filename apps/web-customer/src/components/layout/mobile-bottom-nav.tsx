@@ -6,11 +6,46 @@ import { useAuth } from "@/hooks/use-auth";
 import { Home, Grid, Package, Heart, User } from "lucide-react";
 import { useCartStore } from "@/stores/use-cart-store";
 import { useWishlistStore } from "@/stores/use-wishlist-store";
+import { useEffect, useRef, useState } from "react";
 
 export function MobileBottomNav() {
     const pathname = usePathname();
     const { user } = useAuth();
     const wishlistItemCount = useWishlistStore((state) => state.items.length);
+    const [hintVisible, setHintVisible] = useState(false);
+    const [hintClosing, setHintClosing] = useState(false);
+    const [hintMessage, setHintMessage] = useState("Daily Lucky Spin is available now.");
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        const handleHint = (event: Event) => {
+            if (!user) return;
+
+            const custom = event as CustomEvent<{ message?: string }>;
+            const message = custom?.detail?.message || "Daily Lucky Spin is available now.";
+
+            setHintMessage(message);
+            setHintClosing(false);
+            setHintVisible(true);
+
+            if (closeTimerRef.current) {
+                clearTimeout(closeTimerRef.current);
+            }
+
+            closeTimerRef.current = setTimeout(() => {
+                setHintClosing(true);
+                setTimeout(() => setHintVisible(false), 280);
+            }, 3800);
+        };
+
+        window.addEventListener("spin-entry-hint", handleHint);
+        return () => {
+            window.removeEventListener("spin-entry-hint", handleHint);
+            if (closeTimerRef.current) {
+                clearTimeout(closeTimerRef.current);
+            }
+        };
+    }, [user]);
 
     const navItems = [
         {
@@ -88,6 +123,21 @@ export function MobileBottomNav() {
                                         className={`${isActive ? "fill-primary/10 stroke-[2.5px]" : "stroke-[2px]"}`}
                                     />
                                 )}
+
+                                {item.label === "Account" && user && hintVisible && (
+                                    <div
+                                        className={`absolute bottom-full mb-3 right-0 w-56 max-w-[70vw] bg-sky-50 border border-sky-200 rounded-2xl shadow-xl px-3 py-2 origin-bottom-right transition-all duration-300 ${
+                                            hintClosing
+                                                ? "opacity-0 scale-90 translate-y-2"
+                                                : "opacity-100 scale-100 translate-y-0"
+                                        }`}
+                                    >
+                                        <div className="absolute -bottom-2 right-5 w-4 h-4 bg-sky-50 border-r border-b border-sky-200 rotate-45" />
+                                        <p className="text-[11px] font-bold text-sky-900">🎉 Lucky Spin ✨</p>
+                                        <p className="mt-0.5 text-[11px] text-sky-800 leading-tight">🎁 {hintMessage}</p>
+                                    </div>
+                                )}
+
                                 {item.badge && (
                                     <span className="absolute -top-1.5 -right-2 min-w-[15px] h-3.5 flex items-center justify-center bg-primary text-white text-[8px] font-black rounded-full px-1 border border-white shadow-sm ring-1 ring-primary/10">
                                         {item.badge}

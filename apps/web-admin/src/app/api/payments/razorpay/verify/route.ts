@@ -6,42 +6,16 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 import { verifyRazorpayPayment, checkRazorpayPaymentStatus } from "@/lib/razorpay-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: userData } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!userData || userData.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
-
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -161,11 +135,11 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
-
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);

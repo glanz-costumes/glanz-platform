@@ -136,17 +136,7 @@ export default function SettlementDetailPage() {
   const fetchSettlement = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch(`/api/settlements/${settlementId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch(`/api/settlements/${settlementId}`);
 
       if (!response.ok) {
         const error = await response.json();
@@ -175,17 +165,11 @@ export default function SettlementDetailPage() {
   const handleMarkAsPaid = async () => {
     try {
       setMarkingPaid(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
       const today = new Date().toISOString().split("T")[0];
       const response = await fetch(`/api/settlements/${settlementId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           settlement_status: "completed",
@@ -211,17 +195,10 @@ export default function SettlementDetailPage() {
   const handleUpdate = async () => {
     try {
       setUpdating(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       const response = await fetch(`/api/settlements/${settlementId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           settlement_status: settlementStatus,

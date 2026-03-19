@@ -304,6 +304,31 @@ export interface Order extends BaseEntity {
     customer_notes?: string | null;
     vendor_notes?: string | null;
     admin_notes?: string | null;
+
+    // Rewards/Coupons
+    applied_coupon_id?: string | null;
+    coupon?: Coupon | null;
+}
+
+/**
+ * Coupon/Reward entity
+ */
+export interface Coupon extends BaseEntity {
+    code: string;
+    name: string;
+    discount_type: "percentage" | "fixed_amount" | "free_shipping";
+    discount_value: number;
+    min_order_amount: number;
+    max_discount_amount?: number | null;
+    applicable_product_ids: string[];
+    applicable_category_ids: string[];
+    applicable_vendor_ids: string[];
+    max_uses_per_user: number;
+    total_max_uses?: number | null;
+    usage_count: number;
+    starts_at: string;
+    expires_at?: string | null;
+    is_active: boolean;
 }
 
 /**

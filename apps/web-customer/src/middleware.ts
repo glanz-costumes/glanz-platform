@@ -1,11 +1,11 @@
 /**
- * Next.js Middleware for Supabase Auth
+ * Next.js Proxy for Supabase Auth
  *
- * This middleware handles:
+ * This proxy handles:
  * - Session refresh on each request
  * - PKCE code verifier storage during OAuth flows
- * - Protected route redirects (unauthenticated users → login)
- * - Auth page redirects (authenticated users → home)
+ * - Protected route redirects (unauthenticated users -> login)
+ * - Auth page redirects (authenticated users -> home)
  */
 
 import { logger } from "@/lib/logger";
@@ -23,9 +23,9 @@ const authRoutes = ["/login", "/signup"];
  * Rate limiting configuration for different route patterns
  */
 const RATE_LIMIT_CONFIGS = {
-    auth: { limit: 10, windowMs: 15 * 60 * 1000 },    // 10 attempts per 15 mins
-    api: { limit: 100, windowMs: 5 * 60 * 1000 },     // 100 requests per 5 mins (standard)
-    orders: { limit: 20, windowMs: 15 * 60 * 1000 },  // 20 order attempts per 15 mins
+    auth: { limit: 10, windowMs: 15 * 60 * 1000 }, // 10 attempts per 15 mins
+    api: { limit: 100, windowMs: 5 * 60 * 1000 }, // 100 requests per 5 mins (standard)
+    orders: { limit: 20, windowMs: 15 * 60 * 1000 }, // 20 order attempts per 15 mins
 };
 
 /**
@@ -55,9 +55,9 @@ export async function middleware(request: NextRequest) {
                 {
                     error: "Too many requests",
                     message: "You have exceeded the rate limit. Please wait a few minutes before trying again.",
-                    retryAfter: Math.ceil(config.windowMs / 1000)
+                    retryAfter: Math.ceil(config.windowMs / 1000),
                 },
-                { status: 429 }
+                { status: 429 },
             );
         }
     }
@@ -72,19 +72,19 @@ export async function middleware(request: NextRequest) {
 
         // Simple but effective: check if the origin/referer matches the host
         // This prevents cross-site requests while allowing same-site mutations
-        const isValidOrigin = origin && (origin.includes(host!) || origin.includes('localhost'));
-        const isValidReferer = referer && (referer.includes(host!) || referer.includes('localhost'));
+        const isValidOrigin = origin && (origin.includes(host!) || origin.includes("localhost"));
+        const isValidReferer = referer && (referer.includes(host!) || referer.includes("localhost"));
 
         if (!isValidOrigin && !isValidReferer) {
             logger.warn("Potential CSRF attack blocked", {
                 pathname,
                 origin,
                 referer,
-                host
+                host,
             });
             return NextResponse.json(
                 { error: "Forbidden", message: "Cross-site request forgery protection triggered." },
-                { status: 403 }
+                { status: 403 },
             );
         }
     }
@@ -115,7 +115,7 @@ export async function middleware(request: NextRequest) {
                     name: string;
                     value: string;
                     options?: Record<string, unknown>;
-                }>
+                }>,
             ) {
                 // Set cookies on the request for immediate use downstream
                 cookiesToSet.forEach(({ name, value }) => {
@@ -136,17 +136,19 @@ export async function middleware(request: NextRequest) {
         },
         cookieOptions: {
             name: process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME,
-        }
+        },
     });
 
     const isProtectedRoute = matchesRoute(pathname, protectedRoutes);
     const isAuthRoute = matchesRoute(pathname, authRoutes);
 
     // Only fetch session if we are on a route that actually needs it for redirection logic
-    // or to refresh the session for Server Components
-    if (isProtectedRoute || isAuthRoute || pathname === "/") {
+    // or to refresh the session for Server Components and API routes
+    if (isProtectedRoute || isAuthRoute || pathname === "/" || pathname.startsWith("/api/")) {
         // Get the current user session
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+            data: { session },
+        } = await supabase.auth.getSession();
         const authUser = session?.user;
 
         // Protected routes: redirect unauthenticated users to login

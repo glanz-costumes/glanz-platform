@@ -5,33 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 export async function GET(
   request: NextRequest,
@@ -39,11 +13,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -127,11 +102,12 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -173,7 +149,7 @@ export async function PATCH(
     // Log admin action
     try {
       await supabase.from("reward_admin_actions").insert({
-        admin_id: auth.user.id,
+        admin_id: user.id,
         action_type: status === "blocked" ? "WALLET_BLOCKED" : "WALLET_UNBLOCKED",
         target_type: "wallet",
         target_id: id,

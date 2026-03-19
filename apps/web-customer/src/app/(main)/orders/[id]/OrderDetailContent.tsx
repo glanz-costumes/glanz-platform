@@ -81,7 +81,7 @@ interface PaymentDetail extends Payment {
     wallet_provider?: string | null;
 }
 
-interface OrderDetail extends Order {
+interface OrderDetail extends Omit<Order, "coupon"> {
     items: (OrderItem & {
         original_price?: number;
         variant?: {
@@ -122,6 +122,14 @@ interface OrderDetail extends Order {
     payments?: PaymentDetail[];
     invoice_number?: string | null;
     invoice_url?: string | null;
+    applied_coupon_id?: string | null;
+    coupon?: {
+        id: string;
+        code: string;
+        name: string;
+        discount_value: number;
+        discount_type: string;
+    } | null;
 }
 
 interface OrderDetailContentProps {
@@ -1128,7 +1136,7 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                 {order.items?.map((item, idx) => (
                                     <div key={idx} className="flex justify-between text-gray-600">
                                         <span className="line-clamp-1 flex-1 pr-4">
-                                            {item.product_name} {item.quantity > 1 && `(x${item.quantity})`}
+                                            {item.product_name} {item.variant_name && `(${item.variant_name})`} {item.quantity > 1 && `(x${item.quantity})`}
                                         </span>
                                         <span className="font-medium text-gray-900 shrink-0">
                                             ₹ {(Number(String(item.total_price || 0).replace(/[₹,\s]/g, "")) || 0).toFixed(2)}
@@ -1155,7 +1163,16 @@ export default function OrderDetailContent({ order, initialReviews }: OrderDetai
                                         <span className="text-green-600 font-black">FREE</span>
                                     )}
                                 </div>
-                                {Number(order.discount_amount) > 0 && (
+                                {order.coupon && (
+                                    <div className="flex justify-between text-sm sm:text-base bg-green-50/50 p-2 rounded-lg border border-green-100/50">
+                                        <div className="flex flex-col">
+                                            <span className="text-green-700 font-bold uppercase tracking-wider text-[10px]">Coupon Applied</span>
+                                            <span className="text-[10px] font-medium text-green-600">{order.coupon.name} ({order.coupon.code})</span>
+                                        </div>
+                                        <span className="font-black text-green-600">-₹{Number(order.discount_amount || 0).toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {Number(order.discount_amount) > 0 && !order.coupon && (
                                     <div className="flex justify-between text-sm sm:text-base">
                                         <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Total Discount</span>
                                         <span className="font-black text-green-600">-₹{Number(order.discount_amount).toFixed(2)}</span>

@@ -32,6 +32,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
+  const clearCorruptedAuthState = React.useCallback(async () => {
+    const supabase = createBrowserClient();
+
+    try {
+      // Clear local session first to stop repeated refresh attempts.
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // Ignore sign-out errors during recovery.
+    }
+
+    if (typeof window !== "undefined") {
+      // Remove any stale Supabase auth token keys left in localStorage.
+      Object.keys(window.localStorage)
+        .filter((key) => key.startsWith("sb-") && key.endsWith("-auth-token"))
+        .forEach((key) => window.localStorage.removeItem(key));
+    }
+  }, []);
+
   React.useEffect(() => {
     checkUser();
   }, []);
@@ -45,6 +63,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
       
       if (authError) {
+        const authErrorMessage = authError.message.toLowerCase();
+        const isInvalidRefreshToken =
+          authErrorMessage.includes("invalid refresh token") ||
+          authErrorMessage.includes("refresh token not found");
+
+        if (isInvalidRefreshToken) {
+          await clearCorruptedAuthState();
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+
         // "Auth session missing!" is expected when no user is logged in — not a real error
         if (authError.message !== "Auth session missing!") {
           // console.error("[Auth] getUser error:", authError.message);

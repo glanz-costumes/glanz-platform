@@ -5,42 +5,14 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 // GET - List settlements with filtering
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -118,11 +90,9 @@ export async function GET(request: NextRequest) {
 // POST - Create new settlement (simplified - based on selected orders)
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     let body;
@@ -397,7 +367,7 @@ export async function POST(request: NextRequest) {
       payment_method: paymentMethodForInsert, // Use the validated value directly - DO NOT transform
       payout_reference: reference_id?.trim() || null,
       notes: notes?.trim() || null,
-      processed_by: auth.user.id,
+      processed_by: user.id,
       processed_at: new Date().toISOString(),
     };
 
@@ -613,7 +583,7 @@ export async function POST(request: NextRequest) {
       const userAgent = request.headers.get("user-agent") || "unknown";
       
       await supabase.from("audit_logs").insert({
-        user_id: auth.user.id,
+        user_id: user.id,
         action: "settlement_created",
         resource_type: "settlement",
         resource_id: settlement.id,

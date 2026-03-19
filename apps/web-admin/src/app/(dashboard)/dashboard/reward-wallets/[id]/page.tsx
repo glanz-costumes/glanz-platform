@@ -43,9 +43,12 @@ interface Wallet {
 export default function WalletDetailPage() {
   const params = useParams();
   const walletId = params.id as string;
+  const PAGE_SIZE = 20;
 
   const [wallet, setWallet] = React.useState<Wallet | null>(null);
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
+  const [pagination, setPagination] = React.useState({ page: 1, totalPages: 1, total: 0 });
+  const [transactionTypeFilter, setTransactionTypeFilter] = React.useState<string>("");
   const [loading, setLoading] = React.useState(true);
   const [showAdjustModal, setShowAdjustModal] = React.useState(false);
   const [adjustPoints, setAdjustPoints] = React.useState("");
@@ -53,27 +56,18 @@ export default function WalletDetailPage() {
   const [adjustNotes, setAdjustNotes] = React.useState("");
 
   React.useEffect(() => {
-    fetchWallet();
-  }, [walletId]);
+    fetchWallet(1, transactionTypeFilter);
+  }, [walletId, transactionTypeFilter]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token;
-  };
-
-  const fetchWallet = async () => {
+  const fetchWallet = async (page = 1, transactionType = "") => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
+      const query = new URLSearchParams();
+      query.set("page", String(page));
+      query.set("limit", String(PAGE_SIZE));
+      if (transactionType) query.set("type", transactionType);
 
-      const response = await fetch(`/api/reward-wallets/${walletId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/reward-wallets/${walletId}?${query.toString()}`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch wallet");
@@ -82,6 +76,11 @@ export default function WalletDetailPage() {
       const data = await response.json();
       setWallet(data.wallet);
       setTransactions(data.transactions || []);
+      setPagination({
+        page: data.pagination?.page || page,
+        totalPages: data.pagination?.total_pages || 1,
+        total: data.pagination?.total || 0,
+      });
     } catch (err: any) {
       toast.error("Failed to load wallet", { description: err.message });
     } finally {
@@ -96,17 +95,10 @@ export default function WalletDetailPage() {
     }
 
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
       const response = await fetch(`/api/reward-wallets/${walletId}/adjust`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           points: parseFloat(adjustPoints),
@@ -124,10 +116,16 @@ export default function WalletDetailPage() {
       setShowAdjustModal(false);
       setAdjustPoints("");
       setAdjustNotes("");
-      fetchWallet();
+      fetchWallet(pagination.page, transactionTypeFilter);
     } catch (err: any) {
       toast.error("Failed to adjust points", { description: err.message });
     }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const safePage = Math.max(1, Math.min(pagination.totalPages, nextPage));
+    if (safePage === pagination.page) return;
+    fetchWallet(safePage, transactionTypeFilter);
   };
 
   const formatDate = (dateString: string) => {
@@ -243,10 +241,26 @@ export default function WalletDetailPage() {
 
       {/* Transactions */}
       <div className="rounded-xl overflow-hidden" style={{ background: "var(--admin-bg-card)", boxShadow: "var(--admin-shadow)" }}>
-        <div className="p-6 border-b" style={{ borderColor: "var(--admin-border)" }}>
+        <div className="p-6 border-b flex flex-col md:flex-row md:items-center md:justify-between gap-3" style={{ borderColor: "var(--admin-border)" }}>
           <h2 className="text-lg font-semibold" style={{ color: "var(--admin-text)" }}>
-            Transaction History
+            Transaction History ({pagination.total})
           </h2>
+          <div className="flex items-center gap-2">
+            <label className="text-sm" style={{ color: "var(--admin-text-muted)" }}>Type</label>
+            <select
+              value={transactionTypeFilter}
+              onChange={(e) => setTransactionTypeFilter(e.target.value)}
+              className="rounded-lg border px-3 py-2 text-sm"
+              style={{ borderColor: "var(--admin-border)", background: "var(--admin-bg-card)", color: "var(--admin-text)" }}
+            >
+              <option value="">All</option>
+              <option value="EARN">EARN</option>
+              <option value="REDEEM">REDEEM</option>
+              <option value="REVERSAL">REVERSAL</option>
+              <option value="EXPIRY">EXPIRY</option>
+              <option value="ADMIN_ADJUSTMENT">ADMIN_ADJUSTMENT</option>
+            </select>
+          </div>
         </div>
         <table className="w-full">
           <thead style={{ background: "var(--admin-bg)" }}>
@@ -306,6 +320,30 @@ export default function WalletDetailPage() {
             )}
           </tbody>
         </table>
+
+        {pagination.totalPages > 1 && (
+          <div className="px-6 py-4 border-t flex items-center justify-between" style={{ borderColor: "var(--admin-border)" }}>
+            <button
+              onClick={() => handlePageChange(pagination.page - 1)}
+              disabled={pagination.page <= 1 || loading}
+              className="px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+              style={{ border: "1px solid var(--admin-border)", color: "var(--admin-text)" }}
+            >
+              Previous
+            </button>
+            <p className="text-sm" style={{ color: "var(--admin-text-muted)" }}>
+              Page {pagination.page} of {pagination.totalPages}
+            </p>
+            <button
+              onClick={() => handlePageChange(pagination.page + 1)}
+              disabled={pagination.page >= pagination.totalPages || loading}
+              className="px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+              style={{ border: "1px solid var(--admin-border)", color: "var(--admin-text)" }}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Adjust Modal */}

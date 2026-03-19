@@ -18,11 +18,12 @@ interface Review {
     user: { full_name: string } | null;
 }
 
-export default async function ReviewsPage({ searchParams }: { searchParams: { page?: string } }) {
+export default async function ReviewsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
     const cookieStore = await cookies();
     const supabase = createServerClient(cookieStore);
+    const resolvedSearchParams = await searchParams;
 
-    const page = Number(searchParams?.page) || 1;
+    const page = Number(resolvedSearchParams?.page) || 1;
     const itemsPerPage = 10;
     const from = (page - 1) * itemsPerPage;
     const to = from + itemsPerPage - 1;

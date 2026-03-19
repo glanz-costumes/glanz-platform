@@ -2,34 +2,24 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, X, Filter, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { OrderItemCard } from "@/components/orders/order-item-card";
+import { OrderCard } from "@/components/orders/OrderCard";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useOrderRealtime } from "@/hooks/use-order-realtime";
 
 import type { Order, OrderItem } from "@glanz/contracts";
 
-export type UserOrderItem = OrderItem & {
-    order: Pick<Order, "id" | "status" | "delivered_at"> | null;
-    product?: {
-        slug: string;
-        image_urls?: string[];
-        primary_image_url?: string;
-    };
-    variant?: {
-        id?: string;
-        color?: string | null;
-        image_url?: string | null;
-    } | null;
+export type OrderWithDetails = Order & {
+    order_items: OrderItem[];
 };
 
 interface OrdersContentProps {
-    items: UserOrderItem[];
+    initialOrders: OrderWithDetails[];
 }
 
 const ITEMS_PER_PAGE = 8;
 
-export default function OrdersContent({ items: initialItems }: OrdersContentProps) {
+export default function OrdersContent({ initialOrders }: OrdersContentProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -42,9 +32,9 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
     const [showMobileFilters, setShowMobileFilters] = useState(false);
 
     // Infinite scroll state
-    const [items, setItems] = useState<UserOrderItem[]>(initialItems);
+    const [orders, setOrders] = useState<OrderWithDetails[]>(initialOrders);
     const [page, setPage] = useState(1);
-    const [hasMore, setHasMore] = useState(initialItems.length >= ITEMS_PER_PAGE);
+    const [hasMore, setHasMore] = useState(initialOrders.length >= ITEMS_PER_PAGE);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const sentinelRef = useRef<HTMLDivElement>(null);
     const { user: authUser } = useAuth();
@@ -54,18 +44,15 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
         userId: authUser?.id,
         onUpdate: (payload) => {
             if (payload.id) {
-                setItems((prev) =>
-                    prev.map((item) => {
-                        // Check both possible ID locations to be safe
-                        const matches = item.order?.id === payload.id || item.order_id === payload.id || item.id === payload.id;
-                        if (matches) {
+                setOrders((prev) =>
+                    prev.map((order) => {
+                        if (order.id === payload.id) {
                             return {
-                                ...item,
+                                ...order,
                                 ...payload,
-                                order: item.order ? { ...item.order, ...payload } : item.order,
                             };
                         }
-                        return item;
+                        return order;
                     }),
                 );
             }
@@ -74,10 +61,10 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
 
     // Sync with server-side props when filters change
     useEffect(() => {
-        setItems(initialItems);
+        setOrders(initialOrders);
         setPage(1);
-        setHasMore(initialItems.length >= ITEMS_PER_PAGE);
-    }, [initialItems]);
+        setHasMore(initialOrders.length >= ITEMS_PER_PAGE);
+    }, [initialOrders]);
 
     // Debounced Search Update
     const updateSearch = useCallback(
@@ -138,22 +125,21 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
             params.set("page", nextPage.toString());
             params.set("limit", ITEMS_PER_PAGE.toString());
 
-            // Explicitly ensure filters are passed if not in searchParams (though searchParams should be up to date)
+            // Explicitly ensure filters are passed
             if (searchQuery) params.set("search", searchQuery);
             if (selectedStatus.length > 0) params.set("status", selectedStatus.join(","));
 
-            const response = await fetch(`/api/order-items?${params.toString()}`);
+            const response = await fetch(`/api/orders?${params.toString()}`);
             const data = await response.json();
 
-            if (data.items && data.items.length > 0) {
-                setItems((prev) => {
-                    // Filter out duplicates based on ID just in case
-                    const existingIds = new Set(prev.map((i) => i.id));
-                    const newItems = data.items.filter((i: UserOrderItem) => !existingIds.has(i.id));
-                    return [...prev, ...newItems];
+            if (data.orders && data.orders.length > 0) {
+                setOrders((prev) => {
+                    const existingIds = new Set(prev.map((o) => o.id));
+                    const newOrders = data.orders.filter((o: OrderWithDetails) => !existingIds.has(o.id));
+                    return [...prev, ...newOrders];
                 });
                 setPage(nextPage);
-                setHasMore(data.items.length === ITEMS_PER_PAGE);
+                setHasMore(data.hasMore);
             } else {
                 setHasMore(false);
             }
@@ -318,28 +304,12 @@ export default function OrdersContent({ items: initialItems }: OrdersContentProp
 
                         {/* Orders List */}
                         <div className="space-y-6">
-                            {items.length > 0 ? (
+                            {orders.length > 0 ? (
                                 <>
-                                    <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden">
-                                        <div className="divide-y divide-gray-100">
-                                            {items.map((item, idx) => (
-                                                <OrderItemCard
-                                                    key={item.id + "-" + idx}
-                                                    orderId={item.order?.id || item.order_id}
-                                                    item={{
-                                                        ...item,
-                                                        status: item.order?.status || "pending",
-                                                        delivered_at: item.order?.delivered_at || undefined,
-                                                        product_image_url: item.product_image_url || "",
-                                                        variant_name: item.variant_name || undefined,
-                                                        variant_id: item.variant_id || undefined,
-                                                        slug: item.product?.slug || "",
-                                                        variant: item.variant || undefined,
-                                                        product: item.product,
-                                                    }}
-                                                />
-                                            ))}
-                                        </div>
+                                    <div className="flex flex-col gap-6">
+                                        {orders.map((order) => (
+                                            <OrderCard key={order.id} order={order} />
+                                        ))}
                                     </div>
 
                                     {/* Sentinel for infinite scroll */}

@@ -15,8 +15,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-import { getClientIP } from "@/lib/server-auth-utils";
+import { verifyAdminAuth, getClientIP } from "@/lib/server-auth-utils";
 
 // Type definitions for request validation
 interface CollectionRequest {
@@ -46,45 +45,6 @@ interface ValidationResult {
 // Payment method constants
 const VALID_PAYMENT_METHODS = ['upi', 'cash', 'bank_transfer', 'neft', 'rtgs', 'imps', 'cheque', 'other'] as const;
 const REQUIRED_REFERENCE_METHODS = ['upi'] as const; // Methods that require reference_id
-
-/**
- * Verify admin authentication
- */
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized: Missing or invalid authorization header", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  
-  try {
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return { error: "Unauthorized: Invalid or expired token", status: 401 };
-    }
-
-    const { data: userData, error: userError } = await supabase
-      .from("users")
-      .select("role, id, full_name, email")
-      .eq("id", user.id)
-      .single();
-
-    if (userError || !userData) {
-      return { error: "Unauthorized: User not found", status: 401 };
-    }
-
-    if (userData.role !== "admin") {
-      return { error: "Forbidden: Admin access required", status: 403 };
-    }
-
-    return { user: userData };
-  } catch (error: any) {
-    console.error("Auth verification error:", error);
-    return { error: "Internal server error during authentication", status: 500 };
-  }
-}
 
 /**
  * Comprehensive validation function
@@ -277,22 +237,17 @@ export async function POST(
   let collectionId: string | null = null;
 
   try {
-    const supabase = createAdminClient();
-    
-    // Step 1: Verify admin authentication
-    const auth = await verifyAdmin(request, supabase);
-    if ("error" in auth) {
+    const { id: vendorId } = await params;
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
+    if (authError || !user) {
       return NextResponse.json(
         { 
-          error: auth.error,
-          code: auth.status === 401 ? "UNAUTHORIZED" : auth.status === 403 ? "FORBIDDEN" : "AUTH_ERROR"
+          error: authError || "Unauthorized",
+          code: "UNAUTHORIZED"
         },
-        { status: auth.status }
+        { status: 401 }
       );
     }
-
-    // Step 2: Get vendor ID from params
-    const { id: vendorId } = await params;
 
     if (!vendorId || typeof vendorId !== 'string' || vendorId.trim() === '') {
       return NextResponse.json(
@@ -388,7 +343,7 @@ export async function POST(
         reference_id: collectionData!.reference_id,
         collection_date: collectionData!.collection_date,
         notes: collectionData!.notes,
-        collected_by: auth.user.id,
+        collected_by: user.id,
         collected_at: new Date().toISOString(),
       })
       .select()
@@ -440,7 +395,7 @@ export async function POST(
     // Step 9: Log audit event (non-blocking)
     await logAuditEvent(
       supabase,
-      auth.user.id,
+      user.id,
       collection.id,
       request,
       collectionData!,
@@ -477,8 +432,8 @@ export async function POST(
         metadata: {
           processing_time_ms: processingTime,
           collected_by: {
-            id: auth.user.id,
-            name: auth.user.full_name || auth.user.email,
+            id: user.id,
+            name: (user as any).full_name || user.email,
           },
           vendor: {
             id: vendor.id,
@@ -493,8 +448,8 @@ export async function POST(
     
     // Log critical error
     try {
-      const supabase = createAdminClient();
-      await supabase.from("audit_logs").insert({
+      const { supabase: adminSupabase } = await verifyAdminAuth(request);
+      await adminSupabase.from("audit_logs").insert({
         action: "system_error",
         resource_type: "settlement_collection",
         resource_id: collectionId,

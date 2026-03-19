@@ -4,41 +4,15 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: adminUser } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!adminUser || adminUser.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    // Use verifyAdminAuth
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -76,26 +50,42 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Calculate balances for each wallet (using function or direct query)
-    const walletsWithBalances = await Promise.all(
-      (wallets || []).map(async (wallet: any) => {
-        // Get balance from transactions
-        const { data: balanceData } = await supabase.rpc("get_wallet_balance", {
-          wallet_uuid: wallet.id,
-        });
-        
-        // Get available points (non-expired)
-        const { data: availableData } = await supabase.rpc("get_available_points", {
-          wallet_uuid: wallet.id,
-        });
+    const walletIds = (wallets || []).map((wallet: any) => wallet.id);
 
-        return {
-          ...wallet,
-          balance: balanceData || 0,
-          available_points: availableData || 0,
-        };
-      })
-    );
+    let balancesMap = new Map<string, { balance: number; available_points: number }>();
+
+    if (walletIds.length > 0) {
+      const { data: batchBalances, error: batchError } = await supabase.rpc(
+        "get_reward_wallet_balances_batch",
+        {
+          wallet_ids: walletIds,
+        }
+      );
+
+      if (batchError) {
+        console.error("Reward wallet balances batch RPC error:", batchError);
+        return NextResponse.json({ error: "Failed to calculate wallet balances" }, { status: 500 });
+      }
+
+      balancesMap = new Map(
+        (batchBalances || []).map((item: any) => [
+          item.wallet_id,
+          {
+            balance: Number(item.balance || 0),
+            available_points: Number(item.available_points || 0),
+          },
+        ])
+      );
+    }
+
+    const walletsWithBalances = (wallets || []).map((wallet: any) => {
+      const computed = balancesMap.get(wallet.id);
+      return {
+        ...wallet,
+        balance: computed?.balance ?? 0,
+        available_points: computed?.available_points ?? 0,
+      };
+    });
 
     return NextResponse.json({
       wallets: walletsWithBalances,

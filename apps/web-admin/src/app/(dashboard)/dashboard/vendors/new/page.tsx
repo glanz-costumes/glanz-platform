@@ -46,20 +46,11 @@ export default function AddVendorPage() {
     };
 
     try {
-      // Get current session token
-      const supabase = createBrowserClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.access_token) {
-        setError("Session expired. Please login again.");
-        return;
-      }
 
       const response = await fetch("/api/vendors", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`,
         },
         body: JSON.stringify(data),
       });

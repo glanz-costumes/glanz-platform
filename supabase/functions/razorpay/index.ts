@@ -120,6 +120,15 @@ serve(async (req) => {
 
                 if (orderError) throw orderError;
 
+                // Consume exactly one reserved/eligible spin reward row only after payment is verified.
+                const { error: consumeError } = await supabase.rpc("consume_reserved_spin_coupon_for_order", {
+                    p_order_id: order_id,
+                });
+
+                if (consumeError) {
+                    console.error("Coupon consume RPC failed after payment verification:", consumeError);
+                }
+
                 // Trigger invoice generation (fire and forget - don't block payment response)
                 fetch(`${supabaseUrl}/functions/v1/generate-invoice`, {
                     method: "POST",

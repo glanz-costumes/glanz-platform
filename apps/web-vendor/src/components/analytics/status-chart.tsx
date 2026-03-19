@@ -120,7 +120,7 @@ export function StatusChart({ data }: StatusChartProps) {
                         <Cell key={index} fill={entry.color} stroke="white" strokeWidth={2} />
                     ))}
                 </Pie>
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={CustomTooltip} />
                 <Legend content={<CustomLegend />} />
             </PieChart>
         </ResponsiveContainer>

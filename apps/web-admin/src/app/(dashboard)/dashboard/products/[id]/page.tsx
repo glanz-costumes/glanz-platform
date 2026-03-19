@@ -60,24 +60,11 @@ export default function AdminProductDetailPage() {
   const [product, setProduct] = React.useState<ProductDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
 
-  const getToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.access_token ?? null;
-  };
-
   React.useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await getToken();
-      if (!token) {
-        setLoading(false);
-        return;
-      }
       try {
-        const res = await fetch(`/api/products/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(`/api/products/${id}`);
         if (!res.ok) {
           if (res.status === 404) return;
           throw new Error("Failed to fetch product");

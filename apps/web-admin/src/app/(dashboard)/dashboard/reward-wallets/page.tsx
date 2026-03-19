@@ -44,15 +44,7 @@ export default function RewardWalletsPage() {
   const fetchWallets = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
-
-      const response = await fetch(`/api/reward-wallets?page=${page}&limit=50`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/reward-wallets?page=${page}&limit=50`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch wallets");

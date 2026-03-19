@@ -1,4 +1,4 @@
-import { createServerClient, getUserOrderItems } from "@glanz/supabase-client";
+import { createServerClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import OrdersContent from "./OrdersContent";
@@ -23,23 +23,33 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     const statusParam = resolvedSearchParams.status;
 
     // Parse status from CSV string or array
-    let finalStatus: string[] | undefined = undefined;
+    let finalStatus: string[] = [];
     if (typeof statusParam === "string") {
         finalStatus = statusParam.split(",").filter(Boolean);
     } else if (Array.isArray(statusParam)) {
         finalStatus = statusParam as string[];
     }
 
-    const { data: items } = await getUserOrderItems(
-        supabase,
-        user.id,
-        {
-            search: query,
-            status: finalStatus,
-        },
-        8, // limit
-        0 // offset
-    );
+    let queryBuilder = supabase
+        .from("orders")
+        .select(`
+            *,
+            order_items!inner (*),
+            payments (*)
+        `)
+        .eq("customer_id", user.id);
 
-    return <OrdersContent items={items || []} />;
+    if (finalStatus.length > 0) {
+        queryBuilder = queryBuilder.in("status", finalStatus);
+    }
+
+    if (query) {
+        queryBuilder = queryBuilder.or(`order_number.ilike.%${query}%,order_items.product_name.ilike.%${query}%`);
+    }
+
+    const { data: orders } = await queryBuilder
+        .order("created_at", { ascending: false })
+        .range(0, 7);
+
+    return <OrdersContent initialOrders={(orders as any) || []} />;
 }

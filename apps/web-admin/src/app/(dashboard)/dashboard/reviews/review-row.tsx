@@ -43,7 +43,6 @@ export function ReviewRow({ review, onClick }: ReviewRowProps) {
             day: "numeric",
         });
     };
-    console.log(review.rating);
 
     return (
         <tr

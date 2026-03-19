@@ -151,13 +151,6 @@ export default function VendorsPage() {
     return () => { if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current); };
   }, [search]);
 
-  const getAuthToken = async () => {
-    const supabase = createBrowserClient();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (userError || !user) return null;
-    return session?.access_token;
-  };
 
   const fetchVendors = async () => {
     try {
@@ -184,12 +177,9 @@ export default function VendorsPage() {
 
       // Fetch financial summaries for all vendors
       if (data && data.length > 0) {
-        const token = await getAuthToken();
         const financialPromises = data.map(async (vendor) => {
           try {
-            const response = await fetch(`/api/vendors/${vendor.id}/financial`, {
-              headers: { "Authorization": `Bearer ${token}` },
-            });
+            const response = await fetch(`/api/vendors/${vendor.id}/financial`);
             if (response.ok) {
               const raw = await response.json();
               return { vendorId: vendor.id, financial: parseFinancialResponse(raw) };
@@ -229,11 +219,9 @@ export default function VendorsPage() {
         setConfirmState(s => ({ ...s, open: false }));
         try {
           setActionLoading(vendorId);
-          const token = await getAuthToken();
-          
           const response = await fetch(`/api/vendors/${vendorId}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: newStatus }),
           });
 
@@ -260,11 +248,8 @@ export default function VendorsPage() {
         setConfirmState(s => ({ ...s, open: false }));
         try {
           setActionLoading(vendorId);
-          const token = await getAuthToken();
-          
           const response = await fetch(`/api/vendors/${vendorId}`, {
             method: "DELETE",
-            headers: { "Authorization": `Bearer ${token}` },
           });
 
           if (!response.ok) throw new Error((await response.json()).error);

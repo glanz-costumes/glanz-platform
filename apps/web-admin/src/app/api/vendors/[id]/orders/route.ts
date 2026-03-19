@@ -4,44 +4,17 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient } from "@glanz/supabase-client";
-
-async function verifyAdmin(request: NextRequest, supabase: any) {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { error: "Unauthorized", status: 401 };
-  }
-  
-  const token = authHeader.substring(7);
-  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-  
-  if (authError || !user) {
-    return { error: "Invalid token", status: 401 };
-  }
-
-  const { data: userData } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!userData || userData.role !== "admin") {
-    return { error: "Forbidden", status: 403 };
-  }
-
-  return { user };
-}
+import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = createAdminClient();
-    const auth = await verifyAdmin(request, supabase);
+    const { supabase, user, error: authError } = await verifyAdminAuth(request);
     
-    if ("error" in auth) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -59,9 +32,7 @@ export async function GET(
     const offset = (page - 1) * limit;
 
     // Build query - fetch orders first without relations to avoid foreign key issues
-    let query = supabase
-      .from("orders")
-      .select(`
+    const fullSelectColumns = `
         id,
         order_number,
         status,
@@ -82,7 +53,21 @@ export async function GET(
         delivered_at,
         shipped_at,
         customer_id
-      `, { count: "exact" })
+    `;
+
+    const minimalSelectColumns = `
+        id,
+        order_number,
+        status,
+        total_amount,
+        created_at,
+        updated_at,
+        customer_id
+    `;
+
+    let query = supabase
+      .from("orders")
+      .select(fullSelectColumns, { count: "exact" })
       .eq("vendor_id", id)
       .order("created_at", { ascending: false });
 
@@ -116,7 +101,46 @@ export async function GET(
     // Apply pagination
     query = query.range(offset, offset + limit - 1);
 
-    const { data: orders, count, error: ordersError } = await query;
+    let { data: orders, count, error: ordersError } = await query;
+
+    // Fallback if schema drift detected
+    if (ordersError) {
+      const errorMessage = `${ordersError.message || ""} ${ordersError.details || ""}`.toLowerCase();
+      if (errorMessage.includes("column") || errorMessage.includes("does not exist") || errorMessage.includes("settlement") || errorMessage.includes("commission_rate")) {
+        console.warn("[Vendor Orders] Schema drift detected, retrying with minimal select:", ordersError.message);
+        
+        let fallbackQuery = supabase
+          .from("orders")
+          .select(minimalSelectColumns, { count: "exact" })
+          .eq("vendor_id", id)
+          .order("created_at", { ascending: false });
+
+        // Reapply simpler filters
+        if (status) {
+          fallbackQuery = fallbackQuery.eq("status", status);
+        }
+
+        if (dateFrom) {
+          fallbackQuery = fallbackQuery.gte("created_at", dateFrom);
+        }
+
+        if (dateTo) {
+          const endDate = new Date(dateTo);
+          endDate.setDate(endDate.getDate() + 1);
+          fallbackQuery = fallbackQuery.lt("created_at", endDate.toISOString());
+        }
+
+        if (search) {
+          fallbackQuery = fallbackQuery.ilike("order_number", `%${search}%`);
+        }
+
+        fallbackQuery = fallbackQuery.range(offset, offset + limit - 1);
+        const fallbackResult = await fallbackQuery;
+        orders = fallbackResult.data as any;
+        count = fallbackResult.count;
+        ordersError = fallbackResult.error;
+      }
+    }
 
     if (ordersError) {
       console.error("Orders fetch error:", ordersError);
@@ -176,14 +200,17 @@ export async function GET(
 
     // Enrich orders with additional data
     const enrichedOrders = filteredOrders.map((order: any) => {
-      const isCOD = order.payment_method_at_order_time === "cod" || 
-                    order.payment_method_at_order_time === "cash_on_delivery";
+      // Safely access optional fields that might not exist in older schemas
+      const paymentMethod = (order as any).payment_method_at_order_time;
+      const isCOD = paymentMethod === "cod" || paymentMethod === "cash_on_delivery";
       
       const itemsCount = itemsCountMap.get(order.id) || 0;
       const orderPayments = paymentsMap.get(order.id) || [];
       const payment = orderPayments[0];
       const isPaid = payment?.status === "completed";
-      const isDue = order.settlement_id === null && order.status === "delivered";
+      // Handle missing settlement_id field
+      const settlementId = (order as any).settlement_id;
+      const isDue = settlementId === null && order.status === "delivered";
       const customer = customersMap.get(order.customer_id);
 
       return {
@@ -198,11 +225,11 @@ export async function GET(
       };
     });
 
-    // Calculate statistics
+    // Calculate statistics with safe field access
     const totalOrders = count || 0;
     const totalRevenue = (orders || []).reduce((sum, o) => sum + (parseFloat(o.total_amount?.toString() || "0") || 0), 0);
-    const totalCommission = (orders || []).reduce((sum, o) => sum + (parseFloat(o.commission_amount?.toString() || "0") || 0), 0);
-    const totalVendorPayable = (orders || []).reduce((sum, o) => sum + (parseFloat(o.vendor_payable?.toString() || "0") || 0), 0);
+    const totalCommission = (orders || []).reduce((sum, o) => sum + (parseFloat((o as any).commission_amount?.toString() || "0") || 0), 0);
+    const totalVendorPayable = (orders || []).reduce((sum, o) => sum + (parseFloat((o as any).vendor_payable?.toString() || "0") || 0), 0);
     
     // Status breakdown
     const statusBreakdown = {

@@ -38,19 +38,11 @@ export function ShippingSettingsDialog({
     setIsSubmitting(true);
 
     try {
-      const supabase = createBrowserClient();
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (userError || !user || !session?.access_token) {
-        toast.error("Session expired. Please log in again.");
-        return;
-      }
 
       const response = await fetch(`/api/vendors/${vendorId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           shippingCharge: parseFloat(shippingCharge),
