@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { createBrowserClient } from "@glanz/supabase-client";
 import SampleSetupGuideDialog from "@/components/promotions/sample-setup-guide-dialog";
+import SpinWheelNav from "@/components/spin-wheel/spin-wheel-nav";
 
 // Local component since we don't want to force extra deps on web-admin yet
 // This is a simplified static preview for the admin
@@ -289,6 +290,8 @@ export default function SpinWheelConfigPage() {
 
   return (
     <div className="p-6 space-y-8 max-w-7xl mx-auto">
+      <SpinWheelNav />
+      
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

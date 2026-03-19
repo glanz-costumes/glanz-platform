@@ -23,9 +23,153 @@ type RawSlice = {
   coupons?: CouponData | CouponData[] | null;
 };
 
+type LimitsRemaining = Record<string, {
+  used: number;
+  bonus: number;
+  limit: number;
+  total_available: number;
+  remaining: number;
+}>;
+
+async function checkSpinLimits(
+  admin: any,
+  campaignId: string,
+  userId: string,
+  campaign: any
+) {
+  const now = new Date();
+  const todayUtc = now.toISOString().slice(0, 10);
+
+  // Fetch policies
+  const { data: policies, error: policiesError } = await admin
+    .from("spin_limit_policies")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .eq("is_active", true);
+
+  if (policiesError) {
+    return {
+      canSpin: false,
+      error: "Failed to validate spin limits",
+      limitsRemaining: {} as LimitsRemaining,
+    };
+  }
+
+  // Fallback to campaign's daily limit if no policies exist
+  const defaultMaxSpinsPerDay = Math.max(
+    1,
+    Number(campaign.max_spins_per_user_per_day || 1)
+  );
+  const activePolicies =
+    policies && policies.length > 0
+      ? policies
+      : [
+          {
+            period_type: "daily",
+            limit_count: defaultMaxSpinsPerDay,
+            is_active: true,
+          },
+        ];
+
+  const limitsRemaining: LimitsRemaining = {};
+
+  // Helper to calculate period boundaries
+  const getPeriodBoundary = (type: string, checkDate: Date) => {
+    switch (type) {
+      case "daily":
+        return { start: todayUtc, end: todayUtc };
+      case "weekly": {
+        const weekStart = new Date(checkDate);
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        return {
+          start: weekStart.toISOString().slice(0, 10),
+          end: todayUtc,
+        };
+      }
+      case "monthly": {
+        const monthStart = new Date(checkDate);
+        monthStart.setDate(1);
+        return {
+          start: monthStart.toISOString().slice(0, 10),
+          end: todayUtc,
+        };
+      }
+      default:
+        return { start: todayUtc, end: todayUtc };
+    }
+  };
+
+  // Check each policy
+  for (const policy of activePolicies) {
+    const boundary = getPeriodBoundary(policy.period_type, now);
+
+    // Get spins used in this period
+    const { count: spinsUsed, error: countError } = await admin
+      .from("user_spins_log")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("campaign_id", campaignId)
+      .eq("period_type", policy.period_type)
+      .gte("period_start_date", boundary.start)
+      .lte("period_end_date", boundary.end);
+
+    if (countError) {
+      return {
+        canSpin: false,
+        error: `Failed to validate ${policy.period_type} spin limit`,
+        limitsRemaining,
+      };
+    }
+
+    // Get bonus allocations for this period
+    const { data: allocations, error: allocError } = await admin
+      .from("user_spin_allocations")
+      .select("allocated_spins")
+      .eq("user_id", userId)
+      .eq("campaign_id", campaignId)
+      .eq("period_type", policy.period_type)
+      .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`);
+
+    if (allocError) {
+      return {
+        canSpin: false,
+        error: "Failed to fetch spin allocations",
+        limitsRemaining,
+      };
+    }
+
+    const bonusAllocated =
+      allocations?.reduce((sum: number, a: any) => sum + a.allocated_spins, 0) ||
+      0;
+    const totalAvailable = policy.limit_count + bonusAllocated;
+    const spinsUsedCount = spinsUsed || 0;
+    const remaining = totalAvailable - spinsUsedCount;
+
+    limitsRemaining[policy.period_type] = {
+      used: spinsUsedCount,
+      bonus: bonusAllocated,
+      limit: policy.limit_count,
+      total_available: totalAvailable,
+      remaining,
+    };
+
+    // Check if limit exceeded
+    if (spinsUsedCount >= totalAvailable) {
+      return {
+        canSpin: false,
+        error: `You have reached the ${policy.period_type} spin limit (${spinsUsedCount}/${totalAvailable})`,
+        limitsRemaining,
+      };
+    }
+  }
+
+  return { canSpin: true, error: null, limitsRemaining };
+}
+
 async function executeSpinFallback(campaignId: string, userId: string) {
   const admin = createAdminClient();
   const now = new Date();
+  const todayUtc = now.toISOString().slice(0, 10);
 
   const { data: settingsRows, error: settingsError } = await admin
     .from("platform_settings")
@@ -35,12 +179,12 @@ async function executeSpinFallback(campaignId: string, userId: string) {
     .limit(1);
 
   if (settingsError) {
-    return { status: 500, payload: { error: "Failed to read spin settings" } };
+    return { status: 500, payload: { error: "Failed to read spin settings" }, limitsRemaining: {} };
   }
 
   const isEnabled = settingsRows?.[0]?.setting_value?.is_enabled;
   if (!isEnabled) {
-    return { status: 403, payload: { error: "Spin Wheel is currently disabled" } };
+    return { status: 403, payload: { error: "Spin Wheel is currently disabled" }, limitsRemaining: {} };
   }
 
   const { data: campaign, error: campaignError } = await admin
@@ -51,39 +195,24 @@ async function executeSpinFallback(campaignId: string, userId: string) {
     .single();
 
   if (campaignError || !campaign) {
-    return { status: 404, payload: { error: "Invalid or inactive campaign" } };
+    return { status: 404, payload: { error: "Invalid or inactive campaign" }, limitsRemaining: {} };
   }
 
   if (campaign.start_date && new Date(campaign.start_date) > now) {
-    return { status: 400, payload: { error: "Campaign has not started yet" } };
+    return { status: 400, payload: { error: "Campaign has not started yet" }, limitsRemaining: {} };
   }
 
   if (campaign.end_date && new Date(campaign.end_date) < now) {
-    return { status: 400, payload: { error: "Campaign has ended" } };
+    return { status: 400, payload: { error: "Campaign has ended" }, limitsRemaining: {} };
   }
 
-  const todayUtc = now.toISOString().slice(0, 10);
-  const maxSpinsPerDay = Math.max(1, Number(campaign.max_spins_per_user_per_day || 1));
-
-  const { count: spinsTodayCount, error: spinsCountError } = await admin
-    .from("user_spins_log")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("campaign_id", campaignId)
-    .eq("spin_day", todayUtc);
-
-  if (spinsCountError) {
-    return { status: 500, payload: { error: "Failed to validate daily spin limit" } };
-  }
-
-  if ((spinsTodayCount || 0) >= maxSpinsPerDay) {
+  // Check spin limits using new helper
+  const limitCheck = await checkSpinLimits(admin, campaignId, userId, campaign);
+  if (!limitCheck.canSpin) {
     return {
       status: 429,
-      payload: {
-        error: maxSpinsPerDay === 1
-          ? "You have already spun the wheel for this campaign today."
-          : `You have reached today's spin limit (${maxSpinsPerDay}) for this campaign.`,
-      },
+      payload: { error: limitCheck.error },
+      limitsRemaining: limitCheck.limitsRemaining,
     };
   }
 
@@ -194,6 +323,10 @@ async function executeSpinFallback(campaignId: string, userId: string) {
       campaign_id: campaignId,
       slice_id: winningSlice.id,
       won_coupon_code: wonCouponCode,
+      spin_day: todayUtc,
+      period_type: "daily",
+      period_start_date: todayUtc,
+      period_end_date: todayUtc,
     });
 
   if (logError) {
@@ -201,10 +334,15 @@ async function executeSpinFallback(campaignId: string, userId: string) {
       return {
         status: 429,
         payload: { error: "You have already spun the wheel for this campaign today." },
+        limitsRemaining: limitCheck.limitsRemaining,
       };
     }
 
-    return { status: 500, payload: { error: "Failed to save spin result" } };
+    return { 
+      status: 500, 
+      payload: { error: "Failed to save spin result" },
+      limitsRemaining: limitCheck.limitsRemaining,
+    };
   }
 
   return {
@@ -218,7 +356,9 @@ async function executeSpinFallback(campaignId: string, userId: string) {
         coupon_id: winningSlice.coupon_id,
         coupon_code: wonCouponCode,
       },
+      limits_remaining: limitCheck.limitsRemaining,
     },
+    limitsRemaining: limitCheck.limitsRemaining,
   };
 }
 

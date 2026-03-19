@@ -70,16 +70,24 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         id: string;
         coupon_id: string | null;
         is_used: boolean;
+        created_at?: string;
         coupon: {
             id: string;
             code: string;
             name: string;
             expires_at: string | null;
+            discount_value?: number;
+            discount_type?: string;
+            min_order_amount?: number;
         } | null;
         coupons: {
+            id?: string;
             code: string;
             name: string;
             expires_at: string | null;
+            discount_value?: number;
+            discount_type?: string;
+            min_order_amount?: number;
         } | null;
     }>>([]);
     const [selectedCouponId, setSelectedCouponId] = React.useState<string | null>(null);
@@ -166,8 +174,9 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     id: string;
                     coupon_id: string | null;
                     is_used: boolean;
-                    coupon: { id: string; code: string; name: string; expires_at: string | null } | null;
-                    coupons: { code: string; name: string; expires_at: string | null } | null;
+                    created_at?: string;
+                    coupon: { id: string; code: string; name: string; expires_at: string | null; discount_value?: number; discount_type?: string; min_order_amount?: number } | null;
+                    coupons: { id?: string; code: string; name: string; expires_at: string | null; discount_value?: number; discount_type?: string; min_order_amount?: number } | null;
                 }>;
 
                 const usableRewards = rewards.filter(
@@ -178,7 +187,17 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         (!(reward.coupon?.expires_at || reward.coupons?.expires_at) || new Date(reward.coupon?.expires_at || reward.coupons?.expires_at || "") >= new Date())
                 );
 
-                setAvailableRewards(usableRewards);
+                // Deduplicate by coupon_id to prevent showing same coupon multiple times
+                const uniqueCoupons = new Map<string, any>();
+                usableRewards.forEach(reward => {
+                    const couponId = reward.coupon_id;
+                    if (couponId && !uniqueCoupons.has(couponId)) {
+                        uniqueCoupons.set(couponId, reward);
+                    }
+                });
+                const deduplicatedRewards = Array.from(uniqueCoupons.values()) as typeof availableRewards;
+
+                setAvailableRewards(deduplicatedRewards);
                 if (usableRewards.length === 0) setSelectedCouponId(null);
             } catch (error) {
                 console.error("Failed to fetch rewards for checkout", error);
@@ -475,13 +494,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         currentStep={currentStep}
                         selectedAddressId={selectedAddressId}
                         isShippingLoading={isShippingLoading}
-                        availableRewards={availableRewards.map((reward) => ({
-                            id: reward.coupon?.id || reward.coupon_id || "",
-                            code: reward.coupon?.code || reward.coupons?.code || "",
-                            name: reward.coupon?.name || reward.coupons?.name || "Reward",
-                            expires_at: reward.coupon?.expires_at || reward.coupons?.expires_at || null,
-                            is_used: reward.is_used,
-                        })).filter((reward) => !!reward.id)}
+                        availableRewards={availableRewards.filter((reward) => !!(reward.coupon?.id || reward.coupon_id))}
                         selectedRewardId={selectedCouponId}
                         onSelectReward={setSelectedCouponId}
                     />

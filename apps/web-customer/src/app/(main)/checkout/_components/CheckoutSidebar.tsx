@@ -16,10 +16,27 @@ interface CheckoutSidebarProps {
     isShippingLoading?: boolean;
     availableRewards?: Array<{
         id: string;
-        code: string;
-        name: string;
-        expires_at: string | null;
+        coupon_id: string | null;
         is_used: boolean;
+        created_at?: string;
+        coupon: {
+            id: string;
+            code: string;
+            name: string;
+            expires_at: string | null;
+            discount_value?: number;
+            discount_type?: string;
+            min_order_amount?: number;
+        } | null;
+        coupons: {
+            id?: string;
+            code: string;
+            name: string;
+            expires_at: string | null;
+            discount_value?: number;
+            discount_type?: string;
+            min_order_amount?: number;
+        } | null;
     }>;
     selectedRewardId?: string | null;
     onSelectReward?: (rewardId: string | null) => void;
@@ -90,12 +107,17 @@ export function CheckoutSidebar({
                                     <option value="">No coupon</option>
                                     {availableRewards
                                         .filter((reward) => !reward.is_used)
-                                        .map((reward) => (
-                                            <option key={reward.id} value={reward.id}>
-                                                {reward.code} - {reward.name}
-                                                {reward.expires_at ? ` (exp ${new Date(reward.expires_at).toLocaleDateString()})` : ""}
-                                            </option>
-                                        ))}
+                                        .map((reward) => {
+                                            const couponName = reward.coupon?.name || reward.coupons?.name || "Unknown";
+                                            const couponCode = reward.coupon?.code || reward.coupons?.code || "Unknown";
+                                            const expiresAt = reward.coupon?.expires_at || reward.coupons?.expires_at;
+                                            return (
+                                                <option key={reward.coupon_id || reward.id} value={reward.coupon_id || reward.id}>
+                                                    {couponCode} - {couponName}
+                                                    {expiresAt ? ` (exp ${new Date(expiresAt).toLocaleDateString()})` : ""}
+                                                </option>
+                                            );
+                                        })}
                                 </select>
                             </div>
                         </div>
