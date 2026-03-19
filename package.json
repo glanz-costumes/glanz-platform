@@ -23,11 +23,10 @@
     "supabase:status": "supabase status"
   },
   "devDependencies": {
-    "cross-env": "^10.1.0",
     "turbo": "^2.0.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.99.1",
+    "@supabase/supabase-js": "^2.89.0",
     "date-fns": "^4.1.0"
   }
 }
