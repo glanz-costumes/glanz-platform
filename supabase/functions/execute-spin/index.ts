@@ -110,108 +110,6 @@ Deno.serve(async (req) => {
       })
     }
 
-    // If no policies exist, fallback to campaign's max_spins_per_user_per_day for daily limit
-    const defaultMaxSpinsPerDay = Math.max(1, Number(campaign.max_spins_per_user_per_day || 1))
-    const activePolicies = (policies && policies.length > 0) 
-      ? policies 
-      : [{ period_type: 'daily', limit_count: defaultMaxSpinsPerDay, is_active: true }]
-
-    const todayUtc = now.toISOString().slice(0, 10)
-    const limitsRemaining: Record<string, any> = {}
-    let canSpin = true
-    let limitError = ''
-
-    // Helper to calculate period boundaries
-    const getPeriodBoundary = (type: string, checkDate: Date) => {
-      switch (type) {
-        case 'daily':
-          return { start: todayUtc, end: todayUtc }
-        case 'weekly': {
-          const weekStart = new Date(checkDate)
-          weekStart.setDate(weekStart.getDate() - weekStart.getDay())
-          return { 
-            start: weekStart.toISOString().slice(0, 10),
-            end: todayUtc 
-          }
-        }
-        case 'monthly': {
-          const monthStart = new Date(checkDate)
-          monthStart.setDate(1)
-          return { 
-            start: monthStart.toISOString().slice(0, 10),
-            end: todayUtc 
-          }
-        }
-        default:
-          return { start: todayUtc, end: todayUtc }
-      }
-    }
-
-    // Check each policy
-    for (const policy of activePolicies) {
-      const boundary = getPeriodBoundary(policy.period_type, now)
-      
-      // Get spins used in this period
-      const { count: spinsUsed, error: countError } = await supabaseAdmin
-        .from('user_spins_log')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('campaign_id', campaign_id)
-        .eq('period_type', policy.period_type)
-        .gte('period_start_date', boundary.start)
-        .lte('period_end_date', boundary.end)
-
-      if (countError) {
-        return new Response(JSON.stringify({ error: `Failed to validate ${policy.period_type} spin limit` }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 500,
-        })
-      }
-
-      // Get bonus allocations for this period
-      const { data: allocations, error: allocError } = await supabaseAdmin
-        .from('user_spin_allocations')
-        .select('allocated_spins')
-        .eq('user_id', user.id)
-        .eq('campaign_id', campaign_id)
-        .eq('period_type', policy.period_type)
-        .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`)
-
-      if (allocError) {
-        return new Response(JSON.stringify({ error: 'Failed to fetch spin allocations' }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 500,
-        })
-      }
-
-      const bonusAllocated = allocations?.reduce((sum, a) => sum + a.allocated_spins, 0) || 0
-      const totalAvailable = policy.limit_count + bonusAllocated
-      const spinsUsedCount = spinsUsed || 0
-      const remaining = totalAvailable - spinsUsedCount
-
-      limitsRemaining[policy.period_type] = {
-        used: spinsUsedCount,
-        bonus: bonusAllocated,
-        limit: policy.limit_count,
-        total_available: totalAvailable,
-        remaining
-      }
-
-      // Check if limit exceeded
-      if (spinsUsedCount >= totalAvailable) {
-        canSpin = false
-        limitError = `You have reached the ${policy.period_type} spin limit (${spinsUsedCount}/${totalAvailable})`
-        break
-      }
-    }
-
-    if (!canSpin) {
-      return new Response(JSON.stringify({ error: limitError }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 429,
-      })
-    }
-
     // 3. Get Active Slices for the Campaign
     const { data: slices, error: slicesError } = await supabaseAdmin
       .from('spin_wheel_slices')
@@ -337,37 +235,30 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Log the Spin with period information
+    // 5. Calculate Result Details
     const wonCouponCode =
       winningSlice.result_type === 'coupon' && winningSlice.coupons
         ? winningSlice.coupons.code
         : null
 
-    const { data: logEntry, error: logError } = await supabaseAdmin
-      .from('user_spins_log')
-      .insert({
-        user_id: user.id,
-        campaign_id: campaign_id,
-        slice_id: winningSlice.id,
-        won_coupon_code: wonCouponCode,
-        spin_day: todayUtc,
-        period_type: 'daily',
-        period_start_date: todayUtc,
-        period_end_date: todayUtc,
-      })
-      .select()
-      .single()
+    // 6. Check Limits and Record Spin Atomically
+    const { data: recordResult, error: recordError } = await supabaseAdmin.rpc('check_and_record_spin', {
+      p_user_id: user.id,
+      p_campaign_id: campaign_id,
+      p_slice_id: winningSlice.id,
+      p_coupon_id: winningSlice.coupon_id,
+      p_won_coupon_code: wonCouponCode
+    });
 
-    if (logError) {
-      // 23505 is PostgreSQL unique_violation
-      if (logError.code === '23505') {
-         return new Response(JSON.stringify({ error: 'You have already spun the wheel for this campaign today.' }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 429, // Too Many Requests
-        })
-      }
-      throw logError
+    if (recordError || !recordResult?.[0]?.allowed) {
+      const dbError = recordError?.message || recordResult?.[0]?.reason || 'Spin limit reached or validation failed';
+      return new Response(JSON.stringify({ error: dbError }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 429,
+      });
     }
+
+    const { spins_remaining } = recordResult[0];
 
     // 7. Success Response
     return new Response(JSON.stringify({ 
@@ -379,7 +270,11 @@ Deno.serve(async (req) => {
           coupon_id: winningSlice.coupon_id,
           coupon_code: wonCouponCode,
         },
-        limits_remaining: limitsRemaining
+        limits_remaining: {
+          daily: {
+            remaining: spins_remaining
+          }
+        }
     }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,

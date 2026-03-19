@@ -103,6 +103,14 @@ export interface OrderWithRelations {
     customer_notes: string | null;
     vendor_notes: string | null;
     admin_notes: string | null;
+    applied_coupon_id?: string | null;
+    coupon?: {
+        id: string;
+        code: string;
+        name: string;
+        discount_value: number;
+        discount_type: "percentage" | "fixed_amount";
+    } | null;
     created_at: string;
     updated_at: string;
     order_items: OrderItem[];

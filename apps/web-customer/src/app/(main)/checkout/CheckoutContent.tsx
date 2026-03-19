@@ -38,6 +38,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
         items: cartItems,
         checkoutItems: items,
         getCheckoutTotalPrice: getTotalPrice,
+        getCheckoutTotalMrp,
         setCheckoutItems,
         setIsFullCartCheckout,
         isFullCartCheckout,
@@ -64,37 +65,49 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const [processing, setProcessing] = React.useState(false);
     const [loadingMessage, setLoadingMessage] = React.useState("Initializing Secure Payment...");
     const [isMounted, setIsMounted] = React.useState(false);
-    const [idempotencyKey] = React.useState(() => crypto.randomUUID());
-    const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
-    const [availableRewards, setAvailableRewards] = React.useState<Array<{
-        id: string;
-        coupon_id: string | null;
-        is_used: boolean;
-        created_at?: string;
-        coupon: {
-            id: string;
-            code: string;
-            name: string;
-            expires_at: string | null;
-            discount_value?: number;
-            discount_type?: string;
-            min_order_amount?: number;
-        } | null;
-        coupons: {
-            id?: string;
-            code: string;
-            name: string;
-            expires_at: string | null;
-            discount_value?: number;
-            discount_type?: string;
-            min_order_amount?: number;
-        } | null;
-    }>>([]);
+
     const [selectedCouponId, setSelectedCouponId] = React.useState<string | null>(null);
+    const [idempotencyKey, setIdempotencyKey] = React.useState<string>(() => {
+        if (typeof window === "undefined") return "";
+        try {
+            const stored = sessionStorage.getItem("checkout_session");
+            if (stored) {
+                const { key } = JSON.parse(stored);
+                return key || "";
+            }
+        } catch (e) { /* ignore */ }
+        return "";
+    });
+    const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
+    const [availableRewards, setAvailableRewards] = React.useState<any[]>([]);
 
     React.useEffect(() => {
         setIsMounted(true);
     }, []);
+
+    // Stable Idempotency Key across refreshes
+    React.useEffect(() => {
+        if (items.length === 0 || isOrderPlaced) return;
+
+        // Create a unique hash for this specific cart + coupon combination
+        const itemsHash = btoa(items.map(i => `${i.variantId}:${i.quantity}`).join(',') + (selectedCouponId || ''));
+        const stored = sessionStorage.getItem("checkout_session");
+        
+        if (stored) {
+            try {
+                const { hash, key } = JSON.parse(stored);
+                if (hash === itemsHash) {
+                    setIdempotencyKey(key);
+                    return;
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        // New session or cart/coupon changed -> New Idempotency Key
+        const newKey = crypto.randomUUID();
+        sessionStorage.setItem("checkout_session", JSON.stringify({ hash: itemsHash, key: newKey }));
+        setIdempotencyKey(newKey);
+    }, [items, selectedCouponId, isOrderPlaced]);
 
     // Load Razorpay script
     React.useEffect(() => {
@@ -175,8 +188,30 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     coupon_id: string | null;
                     is_used: boolean;
                     created_at?: string;
-                    coupon: { id: string; code: string; name: string; expires_at: string | null; discount_value?: number; discount_type?: string; min_order_amount?: number } | null;
-                    coupons: { id?: string; code: string; name: string; expires_at: string | null; discount_value?: number; discount_type?: string; min_order_amount?: number } | null;
+                    coupon: { 
+                        id: string; 
+                        code: string; 
+                        name: string; 
+                        expires_at: string | null; 
+                        discount_value?: number; 
+                        discount_type?: string; 
+                        min_order_amount?: number;
+                        applicable_vendor_ids?: string[];
+                        applicable_category_ids?: string[];
+                        applicable_product_ids?: string[];
+                    } | null;
+                    coupons: { 
+                        id?: string; 
+                        code: string; 
+                        name: string; 
+                        expires_at: string | null; 
+                        discount_value?: number; 
+                        discount_type?: string; 
+                        min_order_amount?: number;
+                        applicable_vendor_ids?: string[];
+                        applicable_category_ids?: string[];
+                        applicable_product_ids?: string[];
+                    } | null;
                 }>;
 
                 const usableRewards = rewards.filter(
@@ -187,16 +222,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         (!(reward.coupon?.expires_at || reward.coupons?.expires_at) || new Date(reward.coupon?.expires_at || reward.coupons?.expires_at || "") >= new Date())
                 );
 
-                // Deduplicate by coupon_id to prevent showing same coupon multiple times
-                const uniqueCoupons = new Map<string, any>();
-                usableRewards.forEach(reward => {
-                    const couponId = reward.coupon_id;
-                    if (couponId && !uniqueCoupons.has(couponId)) {
-                        uniqueCoupons.set(couponId, reward);
-                    }
-                });
-                const deduplicatedRewards = Array.from(uniqueCoupons.values()) as typeof availableRewards;
-
+                const deduplicatedRewards = usableRewards as any[];
                 setAvailableRewards(deduplicatedRewards);
                 if (usableRewards.length === 0) setSelectedCouponId(null);
             } catch (error) {
@@ -323,18 +349,28 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
             return;
         }
 
+        if (!idempotencyKey) {
+            toast.error("Checkout session initializing... please try again in a moment.");
+            return;
+        }
+
         try {
             setLoadingMessage("Initializing Secure Payment...");
             setProcessing(true);
             const supabase = createBrowserClient();
             
+            // Resolve actual Coupon UUID from the selected reward log entry
+            // (p_coupon_id in create_order_v2 expects public.coupons.id)
+            const selectedReward = availableRewards.find(r => r.id === selectedCouponId);
+            const actualCouponId = selectedReward?.coupon_id || selectedReward?.coupon?.id || selectedReward?.coupons?.id || selectedCouponId;
+
             // Create Order
             const { data: order, error: orderError } = await supabase.rpc("create_order_v2", {
                 p_user_id: user?.id,
                 p_address_id: selectedAddressId,
                 p_payment_gateway: PaymentGateway.RAZORPAY,
                 p_idempotency_key: idempotencyKey,
-                p_coupon_id: selectedCouponId,
+                p_coupon_id: actualCouponId,
                 p_items: items.map(item => ({
                     product_id: item.productId,
                     variant_id: item.variantId,
@@ -348,20 +384,30 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
             // 1. Mark order as placed to prevent redirects
             setIsOrderPlaced(true);
 
-            // 2. Clear items from cart (Background)
-            if (isFullCartCheckout) {
-                clearCart().catch(console.error);
-            } else {
-                Promise.all(items.map(item => removeItem(item.id))).catch(console.error);
-            }
-
-            // 3. Initiate Razorpay (Parallel with above)
+            // 2. Initiate Razorpay
+            // Note: Cart clearing is now handled in verifyPayment or on dismissal if needed,
+            // but we keep the items until payment is confirmed to maintain idempotency stability.
             const edgeFunctionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay`;
             const subtotalPrice = getTotalPrice();
             const shipCharge = vendorSettings?.shippingCharge ?? 0;
             const shipThreshold = vendorSettings?.freeShippingThreshold ?? 0;
             const shippingAmount = (subtotalPrice > shipThreshold || subtotalPrice === 0) ? 0 : shipCharge;
-            const totalAmount = subtotalPrice + shippingAmount;
+            
+            // Calculate Coupon Discount for Razorpay
+            let couponDiscountAmount = 0;
+            if (selectedCouponId) {
+                const reward = availableRewards.find(r => r.id === selectedCouponId);
+                const coupon = reward?.coupon || reward?.coupons;
+                if (coupon && coupon.discount_value) {
+                    if (coupon.discount_type === 'percentage') {
+                        couponDiscountAmount = subtotalPrice * (coupon.discount_value / 100);
+                    } else {
+                        couponDiscountAmount = coupon.discount_value;
+                    }
+                }
+            }
+
+            const totalAmount = subtotalPrice + shippingAmount - couponDiscountAmount;
 
             const razorpayResponsePromise = fetchWithRetry(edgeFunctionUrl, {
                 method: "POST",
@@ -374,6 +420,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     amount: totalAmount,
                     currency: "INR",
                     receipt: order.order_number,
+                    order_id: order.id,
                 }),
             });
 
@@ -441,8 +488,98 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const shippingCharge = vendorSettings?.shippingCharge ?? 0;
     const shippingThreshold = vendorSettings?.freeShippingThreshold ?? 0;
     const shipping = isShippingLoading ? 0 : (subtotal > shippingThreshold || subtotal === 0) ? 0 : shippingCharge;
-    const totalDiscount = items.reduce((acc, item) => acc + ((item.originalPrice || item.price) - item.price) * item.quantity, 0);
-    const total = subtotal + shipping;
+    
+    // Product Strikethrough Discount
+    const productDiscount = items.reduce((acc, item) => acc + ((item.originalPrice || item.price) - item.price) * item.quantity, 0);
+    
+    const handleSelectReward = (rewardId: string | null) => {
+        if (!rewardId) {
+            setSelectedCouponId(null);
+            return;
+        }
+
+        const reward = availableRewards.find(r => r.id === rewardId);
+        const coupon = reward?.coupon || reward?.coupons;
+
+        if (coupon) {
+            // Check Min Order Amount
+            if (coupon.min_order_amount && subtotal < coupon.min_order_amount) {
+                toast.error(`Minimum order amount for this coupon is ₹${coupon.min_order_amount}`);
+                return;
+            }
+
+            // Check for applicability (Vendor/Category/Product)
+            const hasVendorRestriction = (coupon.applicable_vendor_ids?.length || 0) > 0;
+            const hasCategoryRestriction = (coupon.applicable_category_ids?.length || 0) > 0;
+            const hasProductRestriction = (coupon.applicable_product_ids?.length || 0) > 0;
+
+            if (hasVendorRestriction || hasCategoryRestriction || hasProductRestriction) {
+                const applicableItems = items.filter(item => {
+                    let isApplicable = true;
+
+                    if (hasVendorRestriction && !coupon.applicable_vendor_ids?.includes(item.vendorId || "")) {
+                        isApplicable = false;
+                    }
+
+                    if (isApplicable && hasCategoryRestriction && !coupon.applicable_category_ids?.includes(item.categoryId || "")) {
+                        isApplicable = false;
+                    }
+
+                    if (isApplicable && hasProductRestriction && !coupon.applicable_product_ids?.includes(item.productId || "")) {
+                        isApplicable = false;
+                    }
+
+                    return isApplicable;
+                });
+
+                if (applicableItems.length === 0) {
+                    toast.error("This coupon is not applicable to any items in your cart.");
+                    return;
+                }
+            }
+        }
+
+        setSelectedCouponId(rewardId);
+    };
+
+    // Calculate Coupon Discount for UI
+    let couponDiscount = 0;
+    if (selectedCouponId) {
+        const reward = availableRewards.find(r => r.id === selectedCouponId);
+        const coupon = reward?.coupon || reward?.coupons;
+        
+        if (coupon && (coupon.discount_value || coupon.discount_type === 'free_shipping')) {
+            const hasRestriction = (coupon.applicable_vendor_ids?.length || 0) > 0 || 
+                                   (coupon.applicable_category_ids?.length || 0) > 0 || 
+                                   (coupon.applicable_product_ids?.length || 0) > 0;
+
+            if (hasRestriction) {
+                const applicableAmount = items.reduce((acc, item) => {
+                    let isApplicable = true;
+                    if (coupon.applicable_vendor_ids?.length && !coupon.applicable_vendor_ids.includes(item.vendorId || "")) isApplicable = false;
+                    if (isApplicable && coupon.applicable_category_ids?.length && !coupon.applicable_category_ids.includes(item.categoryId || "")) isApplicable = false;
+                    if (isApplicable && coupon.applicable_product_ids?.length && !coupon.applicable_product_ids.includes(item.productId || "")) isApplicable = false;
+                    
+                    return isApplicable ? acc + (item.price * item.quantity) : acc;
+                }, 0);
+
+                if (coupon.discount_type === 'percentage') {
+                    couponDiscount = applicableAmount * ((coupon.discount_value || 0) / 100);
+                } else {
+                    couponDiscount = Math.min(coupon.discount_value || 0, applicableAmount);
+                }
+            } else {
+                if (coupon.discount_type === 'percentage') {
+                    couponDiscount = subtotal * ((coupon.discount_value || 0) / 100);
+                } else {
+                    couponDiscount = coupon.discount_value || 0;
+                }
+            }
+        }
+    }
+
+    const totalDiscount = productDiscount + couponDiscount;
+    const total = subtotal + shipping - couponDiscount;
 
     return (
         <div className="bg-background min-h-screen pb-12 safe-area-pb">
@@ -485,9 +622,10 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                     </div>
 
                     <CheckoutSidebar
-                        subtotal={subtotal}
+                        mrpTotal={getCheckoutTotalMrp()}
+                        productDiscount={productDiscount}
+                        couponDiscount={couponDiscount}
                         shipping={shipping}
-                        totalDiscount={totalDiscount}
                         total={total}
                         processing={processing}
                         onPlaceOrder={handlePlaceOrder}
@@ -496,7 +634,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         isShippingLoading={isShippingLoading}
                         availableRewards={availableRewards.filter((reward) => !!(reward.coupon?.id || reward.coupon_id))}
                         selectedRewardId={selectedCouponId}
-                        onSelectReward={setSelectedCouponId}
+                        onSelectReward={handleSelectReward}
                     />
                 </div>
             </div>

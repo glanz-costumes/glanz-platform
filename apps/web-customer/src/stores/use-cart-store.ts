@@ -9,6 +9,7 @@ export interface CartItem {
     variantId: string;
     vendorId?: string;
     vendorName?: string;
+    categoryId?: string;
     name: string;
     price: number;
     originalPrice?: number;
@@ -48,6 +49,7 @@ interface CartState {
     checkoutItems: CartItem[];
     setCheckoutItems: (items: CartItem[]) => void;
     getCheckoutTotalPrice: () => number;
+    getCheckoutTotalMrp: () => number;
     updateCheckoutQuantity: (id: string, delta: number) => void;
     removeCheckoutItem: (id: string) => void;
     isFullCartCheckout: boolean;
@@ -279,6 +281,7 @@ export const useCartStore = create<CartState>()(
                         variantId: dbItem.variant_id,
                         vendorId: product.vendor_id,
                         vendorName: product.vendor?.store_name || dbItem.vendor_name,
+                        categoryId: product.category_id,
                         name: product.name,
                         price: variant ? variant.price : product.base_price,
                         originalPrice: variant?.compare_at_price,
@@ -391,6 +394,9 @@ export const useCartStore = create<CartState>()(
             setCheckoutItems: (items) => set({ checkoutItems: items }),
             getCheckoutTotalPrice: () => {
                 return get().checkoutItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+            },
+            getCheckoutTotalMrp: () => {
+                return get().checkoutItems.reduce((acc, item) => acc + (item.originalPrice || item.price) * item.quantity, 0);
             },
             updateCheckoutQuantity: (id, delta) => {
                 const state = get();

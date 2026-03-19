@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { createAdminClient } from "@glanz/supabase-client";
+import { createServerClient, createAdminClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 
 type CouponData = {
@@ -109,9 +108,9 @@ async function checkSpinLimits(
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("campaign_id", campaignId)
-      .eq("period_type", policy.period_type)
-      .gte("period_start_date", boundary.start)
-      .lte("period_end_date", boundary.end);
+      // Removed .eq("period_type", policy.period_type) to count all spins correctly
+      .gte("spin_day", boundary.start)
+      .lte("spin_day", boundary.end);
 
     if (countError) {
       return {
@@ -372,33 +371,15 @@ export async function POST(request: NextRequest) {
     }
 
     const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) => {
-                cookieStore.set(name, value, options);
-              });
-            } catch {
-              // no-op in server contexts where setting cookies is not allowed
-            }
-          },
-        },
-      }
-    );
+    const supabase = createServerClient(cookieStore);
 
     const {
-      data: { session },
-      error: sessionError,
-    } = await supabase.auth.getSession();
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-    if (sessionError || !session?.access_token) {
+    if (authError || !user) {
+      console.error("[execute-spin] Auth error:", authError);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -411,7 +392,7 @@ export async function POST(request: NextRequest) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
+            "Authorization": `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || ""}`,
             "apikey": process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
           },
           body: JSON.stringify({ campaign_id: campaignId }),
@@ -439,7 +420,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const fallbackResult = await executeSpinFallback(campaignId, session.user.id);
+    const fallbackResult = await executeSpinFallback(campaignId, user.id);
     return NextResponse.json(fallbackResult.payload, { status: fallbackResult.status });
   } catch (error: any) {
     console.error("[spin-wheel-execute][POST] Unexpected error:", error?.message || error);

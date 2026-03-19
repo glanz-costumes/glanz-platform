@@ -1,28 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { createAdminClient } from "@glanz/supabase-client";
+import { createServerClient, createAdminClient } from "@glanz/supabase-client";
 import { cookies } from "next/headers";
 
 export async function GET(request: NextRequest) {
   try {
     const cookieStore = await cookies();
+    const supabase = createServerClient(cookieStore);
+    
     const admin = createAdminClient();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
     
     // Get current user session
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -65,11 +50,35 @@ export async function GET(request: NextRequest) {
           .in("id", couponIds);
 
         if (!couponError && coupons) {
-          enrichedRewards = enrichedRewards.map(reward => ({
-            ...reward,
-            coupon: coupons.find(c => c.id === reward.coupon_id),
-            coupons: coupons.find(c => c.id === reward.coupon_id),
-          }));
+          // Fetch Vendor names if any coupons have vendor restrictions
+          const vendorIds = Array.from(new Set(coupons.flatMap(c => c.applicable_vendor_ids || [])));
+          let vendorMap: Record<string, string> = {};
+          if (vendorIds.length > 0) {
+            const { data: vendors } = await admin.from("vendors").select("id, store_name").in("id", vendorIds);
+            vendors?.forEach(v => vendorMap[v.id] = v.store_name);
+          }
+
+          // Fetch Category names if any coupons have category restrictions
+          const categoryIds = Array.from(new Set(coupons.flatMap(c => c.applicable_category_ids || [])));
+          let categoryMap: Record<string, string> = {};
+          if (categoryIds.length > 0) {
+            const { data: categories } = await admin.from("categories").select("id, name").in("id", categoryIds);
+            categories?.forEach(c => categoryMap[c.id] = c.name);
+          }
+
+          enrichedRewards = enrichedRewards.map(reward => {
+            const coupon = coupons.find(c => c.id === reward.coupon_id);
+            if (coupon) {
+              // Attach names for UI
+              (coupon as any).applicable_vendor_names = (coupon.applicable_vendor_ids || []).map((id: string) => vendorMap[id]).filter(Boolean);
+              (coupon as any).applicable_category_names = (coupon.applicable_category_ids || []).map((id: string) => categoryMap[id]).filter(Boolean);
+            }
+            return {
+              ...reward,
+              coupon,
+              coupons: coupon, // for backwards compat
+            };
+          });
         }
       }
     }

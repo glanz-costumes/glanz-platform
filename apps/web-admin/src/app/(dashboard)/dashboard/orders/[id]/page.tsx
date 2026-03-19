@@ -98,6 +98,8 @@ export default function OrderDetailPage() {
         discount_amount: Number(order.discount_amount || 0),
         commission_amount: Number(order.commission_amount || 0),
         vendor_payable: Number(order.vendor_payable || 0),
+        coupon_code: order.coupon?.code,
+        coupon_name: order.coupon?.name,
         payment_status: order.payments?.[0]?.status || null,
         items: (order.items || []).map(item => ({
           product_name: item.product_name,
@@ -631,7 +633,9 @@ export default function OrderDetailPage() {
                 </div>
                 {order.discount_amount > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span style={{ color: "var(--admin-text-muted)" }}>Discount:</span>
+                    <span style={{ color: "var(--admin-text-muted)" }}>
+                      {order.coupon ? `Discount (${order.coupon.code}):` : "Discount:"}
+                    </span>
                     <span className="font-semibold text-green-600">
                       -{formatCurrency(order.discount_amount)}
                     </span>

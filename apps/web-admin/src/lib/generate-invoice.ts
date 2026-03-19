@@ -58,6 +58,8 @@ export interface InvoiceData {
     discount_amount: number;
     commission_amount?: number;
     vendor_payable?: number;
+    coupon_code?: string | null;
+    coupon_name?: string | null;
     payment_status?: string | null;
     items: InvoiceOrderItem[];
     shipping_address?: InvoiceShippingAddress | null;
@@ -355,7 +357,8 @@ export async function generateInvoicePDF(order: InvoiceData): Promise<Blob> {
     }
 
     if (order.discount_amount > 0) {
-        doc.text("Discount:", totalsX, y + 5);
+        const discountLabel = order.coupon_code ? `Discount (${order.coupon_code}):` : "Discount:";
+        doc.text(discountLabel, totalsX, y + 5);
         doc.text("-Rs." + formatCurrency(order.discount_amount), pageWidth - margin - 3, y + 5, { align: "right" });
         y += 5;
     }

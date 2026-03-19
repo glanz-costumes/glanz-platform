@@ -16,6 +16,10 @@ interface OrderItemsListProps {
     discountAmount: number;
     commissionAmount: number;
     totalAmount: number;
+    coupon?: {
+        code: string;
+        name: string;
+    } | null;
     showTotals?: boolean;
 }
 
@@ -66,6 +70,7 @@ export function OrderItemsList({
     discountAmount,
     commissionAmount,
     totalAmount,
+    coupon,
     showTotals = true,
 }: OrderItemsListProps) {
     return (
@@ -128,7 +133,9 @@ export function OrderItemsList({
                     )}
                     {discountAmount > 0 && (
                         <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Discount</span>
+                            <span className="text-gray-500">
+                                {coupon ? `Discount (${coupon.code})` : "Discount"}
+                            </span>
                             <span className="text-green-600">-{formatCurrency(discountAmount)}</span>
                         </div>
                     )}

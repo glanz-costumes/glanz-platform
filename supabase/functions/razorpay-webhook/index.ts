@@ -127,12 +127,32 @@ serve(async (req: Request) => {
                 }
             }
 
-            // 2. Fallback: Try lookup by notes
-            if (!orderId) {
-                const notes = razorpayPayment.notes || {};
-                orderId = notes.orderId || notes.order_id;
-                if (orderId) {
-                    console.log(`[Webhook] Found order via notes (from payment.captured): ${orderId}`);
+            // 3. Fallback: Try lookup by receipt (order_number)
+            if (!orderId && razorpayPayment.receipt) {
+                const { data: orderData } = await supabase
+                    .from("orders")
+                    .select("id")
+                    .eq("order_number", razorpayPayment.receipt)
+                    .single();
+                if (orderData) {
+                    orderId = orderData.id;
+                    console.log(`[Webhook] Found order via receipt (from payment.captured): ${orderId}`);
+                }
+            }
+        }
+
+        // Final safe check: if still no orderId, but we have a receipt
+        if (!orderId) {
+            const receipt = payload.order?.entity?.receipt || payload.payment_link?.entity?.receipt || payload.payment?.entity?.receipt;
+            if (receipt) {
+                const { data: orderData } = await supabase
+                    .from("orders")
+                    .select("id")
+                    .eq("order_number", receipt)
+                    .single();
+                if (orderData) {
+                    orderId = orderData.id;
+                    console.log(`[Webhook] Final fallback - Found order via receipt: ${orderId}`);
                 }
             }
         }

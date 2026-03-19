@@ -21,11 +21,16 @@ export default function AccountSpinPage() {
 
   useEffect(() => {
     fetchLimits();
+
+    window.addEventListener("spin-finished", fetchLimits);
+    return () => {
+      window.removeEventListener("spin-finished", fetchLimits);
+    };
   }, []);
 
   const fetchLimits = async () => {
     try {
-      setLoading(true);
+      if (!limits) setLoading(true);
       const response = await fetch("/api/spin-wheel/my-limits");
       const data = await response.json();
 
@@ -93,22 +98,27 @@ export default function AccountSpinPage() {
             {Object.entries(limits).map(([period, data]) => (
               <div
                 key={period}
-                className={`rounded-lg border p-4 ${
+                className={`rounded-xl border-2 p-5 transition-all relative overflow-hidden ${
                   data.remaining > 0
-                    ? "border-green-200 bg-green-50"
-                    : "border-gray-200 bg-gray-50"
+                    ? "border-emerald-100 bg-emerald-50/50 shadow-sm"
+                    : "border-rose-100 bg-rose-50/50 shadow-sm"
                 }`}
               >
+                {data.remaining === 0 && (
+                  <div className="absolute top-0 right-0 p-2">
+                    <AlertCircle size={14} className="text-rose-400" />
+                  </div>
+                )}
                 <p className="text-xs font-semibold text-gray-600 uppercase">
                   {getPeriodLabel(period)}
                 </p>
                 <div className="mt-3 flex items-end justify-between">
                   <div>
                     <p className="text-2xl font-bold text-gray-900">
-                      {data.remaining}
+                      {data.remaining === 0 ? "Limit Reached" : data.remaining}
                     </p>
-                    <p className="text-xs text-gray-600 mt-1">
-                      of {data.total_available} remaining
+                    <p className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${data.remaining > 0 ? "text-emerald-600/70" : "text-rose-600/70"}`}>
+                      {data.remaining === 0 ? "Used all spins" : `of ${data.total_available} remaining`}
                     </p>
                   </div>
                   <div className="text-right text-xs text-gray-600">
@@ -122,21 +132,15 @@ export default function AccountSpinPage() {
                 </div>
 
                 {/* Progress bar */}
-                <div className="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div className="mt-4 h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-100/50">
                   <div
-                    className={`h-full transition-all ${
-                      data.remaining > 0 ? "bg-green-500" : "bg-red-500"
+                    className={`h-full transition-all duration-700 ease-out ${
+                      data.remaining > 0 ? "bg-emerald-500" : "bg-rose-500"
                     }`}
                     style={{
-                      width: `${Math.max(
-                        5,
-                        Math.min(
-                          100,
-                          ((data.total_available - data.used) /
-                            data.total_available) *
-                            100
-                        )
-                      )}%`,
+                      width: `${data.remaining === 0 
+                        ? 100 
+                        : Math.max(5, Math.min(100, ((data.total_available - data.used) / data.total_available) * 100))}%`,
                     }}
                   />
                 </div>

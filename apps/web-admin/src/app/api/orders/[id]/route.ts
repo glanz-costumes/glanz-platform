@@ -54,6 +54,13 @@ export async function GET(
           full_name,
           email,
           phone
+        ),
+        coupon:coupons(
+          id,
+          code,
+          name,
+          discount_value,
+          discount_type
         )
       `)
       .eq("id", id)
@@ -97,6 +104,13 @@ export async function GET(
               full_name,
               email,
               phone
+            ),
+            coupon:coupons(
+              id,
+              code,
+              name,
+              discount_value,
+              discount_type
             )
           `)
           .eq("id", id)

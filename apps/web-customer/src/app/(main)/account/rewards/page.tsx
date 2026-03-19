@@ -154,26 +154,63 @@ export default function RewardsPage() {
                 </button>
 
                 {!reward.is_used && (
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      href="/checkout"
+                      className="p-3 bg-sky-900 text-white rounded-xl hover:scale-105 transition-transform flex items-center justify-center gap-2"
+                      title="Use Now"
+                    >
+                      <ShoppingBag size={18} />
+                      <span className="text-xs font-bold uppercase tracking-wider">Use Now</span>
+                    </Link>
+                  </div>
+                )}
+
+                {reward.is_used && reward.reserved_order_id && (
                   <Link
-                    href="/checkout"
-                    className="p-3 bg-sky-900 text-white rounded-xl hover:scale-105 transition-transform"
-                    title="Use Now"
+                    href={`/orders/${reward.reserved_order_id}`}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all border border-slate-200"
                   >
-                    <ShoppingBag size={18} />
+                    <ShoppingBag size={16} />
+                    View Order
                   </Link>
                 )}
               </div>
 
-              <div className="mt-5 pt-4 border-t border-sky-100 flex items-center gap-4 text-[10px] text-sky-800/50 font-bold uppercase tracking-wider">
-                <div className="flex items-center gap-1.5">
-                  <Clock size={12} />
-                  Won: {new Date(reward.created_at).toLocaleDateString()}
-                </div>
-                {coupon?.min_order_amount > 0 && (
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    Min: INR {coupon.min_order_amount}
+              <div className="mt-5 pt-4 border-t border-sky-100 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-4 text-[10px] text-sky-800/50 font-bold uppercase tracking-wider">
+                  <div className="flex items-center gap-1.5">
+                    <Clock size={12} />
+                    Won: {new Date(reward.created_at).toLocaleDateString()}
                   </div>
-                )}
+                  {coupon?.min_order_amount > 0 && (
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      Min: INR {coupon.min_order_amount}
+                    </div>
+                  )}
+                </div>
+
+                {/* Usage Detail */}
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {coupon?.applicable_vendor_names?.length > 0 && (
+                    <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">
+                      <Ticket size={10} />
+                      Only for {coupon.applicable_vendor_names.join(", ")}
+                    </div>
+                  )}
+                  {coupon?.applicable_category_names?.length > 0 && (
+                    <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">
+                      <Ticket size={10} />
+                      Only for {coupon.applicable_category_names.join(", ")}
+                    </div>
+                  )}
+                  {coupon?.applicable_product_ids?.length > 0 && (
+                    <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">
+                      <Ticket size={10} />
+                      Selected Products Only
+                    </div>
+                  )}
+                </div>
               </div>
             </motion.div>
           )})

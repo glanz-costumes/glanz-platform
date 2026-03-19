@@ -230,6 +230,9 @@ const SpinWheelManager = () => {
                   isSpinning={isSpinning}
                   onFinished={(slice) => {
                     setIsSpinning(false);
+                    // Notify other components (like AccountSpinPage) to refresh limits
+                    window.dispatchEvent(new Event("spin-finished"));
+                    
                     if (slice.result_type === "coupon") {
                       setShowCelebration(true);
                       setTimeout(() => setShowCelebration(false), 3200);

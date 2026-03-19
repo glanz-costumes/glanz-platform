@@ -109,7 +109,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 state,
                 pincode,
                 country
-            )
+            ),
+            coupon:coupons(id, code, name, discount_value, discount_type)
         `;
 
         // Minimal fallback for older schema

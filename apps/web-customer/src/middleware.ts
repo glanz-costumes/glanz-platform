@@ -35,7 +35,7 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
     return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // --- Rate Limiting Logic ---
@@ -138,8 +138,8 @@ export async function proxy(request: NextRequest) {
     const isAuthRoute = matchesRoute(pathname, authRoutes);
 
     // Only fetch session if we are on a route that actually needs it for redirection logic
-    // or to refresh the session for Server Components
-    if (isProtectedRoute || isAuthRoute || pathname === "/") {
+    // or to refresh the session for Server Components and API routes
+    if (isProtectedRoute || isAuthRoute || pathname === "/" || pathname.startsWith("/api/")) {
         // Get the current user session
         const {
             data: { session },

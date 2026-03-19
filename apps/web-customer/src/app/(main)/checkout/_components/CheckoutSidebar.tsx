@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Shield } from "lucide-react";
+import { Shield, Ticket, Check, AlertCircle } from "lucide-react";
 import { formatPrice } from "@/lib/formatters";
+import { RewardSelectionDialog } from "./RewardSelectionDialog";
 
 interface CheckoutSidebarProps {
-    subtotal: number;
+    mrpTotal: number;
+    productDiscount: number;
+    couponDiscount: number;
     shipping: number;
-    totalDiscount: number;
     total: number;
     processing: boolean;
     onPlaceOrder: () => void;
@@ -43,9 +45,10 @@ interface CheckoutSidebarProps {
 }
 
 export function CheckoutSidebar({
-    subtotal,
+    mrpTotal,
+    productDiscount,
+    couponDiscount,
     shipping,
-    totalDiscount,
     total,
     processing,
     onPlaceOrder,
@@ -56,8 +59,13 @@ export function CheckoutSidebar({
     selectedRewardId = null,
     onSelectReward,
 }: CheckoutSidebarProps) {
+    const [isRewardDialogOpen, setIsRewardDialogOpen] = React.useState(false);
     const isStep2 = currentStep === 2;
     const canPlaceOrder = isStep2 && selectedAddressId && !processing;
+
+    const subtotal = mrpTotal - productDiscount;
+    const totalBeforeCoupon = subtotal + shipping;
+    const totalDiscount = productDiscount + couponDiscount;
 
     return (
         <div className="lg:col-span-1">
@@ -67,25 +75,25 @@ export function CheckoutSidebar({
                         <h3 className="font-black text-xs uppercase tracking-[0.3em] mb-1 opacity-60">Price Details</h3>
                         <div className="flex items-baseline gap-1">
                             <span className="text-3xl font-black">₹{formatPrice(total)}</span>
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Pay</span>
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Payable</span>
                         </div>
                     </div>
 
                     <div className="p-6 sm:p-8 space-y-6">
                         <div className="space-y-4">
                             <div className="flex justify-between text-sm sm:text-base">
-                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Price Subtotal (GST Included)</span>
-                                <span className="font-black text-gray-900">₹{formatPrice(subtotal)}</span>
+                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Total MRP</span>
+                                <span className="font-black text-gray-900">₹{formatPrice(mrpTotal)}</span>
                             </div>
-                            {totalDiscount > 0 && (
+                            {productDiscount > 0 && (
                                 <div className="flex justify-between text-sm sm:text-base">
-                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Total Discount</span>
-                                    <span className="font-black text-green-600">- ₹{formatPrice(totalDiscount)}</span>
+                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Discount on MRP</span>
+                                    <span className="font-black text-green-600">- ₹{formatPrice(productDiscount)}</span>
                                 </div>
                             )}
-                            <div className="flex justify-between text-sm sm:text-base">
-                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Platform Fee</span>
-                                <span className="font-black text-gray-900">FREE</span>
+                            <div className="flex justify-between text-sm sm:text-base border-t border-gray-50 pt-2">
+                                <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Subtotal (GST Included)</span>
+                                <span className="font-black text-gray-900">₹{formatPrice(subtotal)}</span>
                             </div>
                             <div className="flex justify-between text-sm sm:text-base">
                                 <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges</span>
@@ -97,28 +105,74 @@ export function CheckoutSidebar({
                                     </span>
                                 )}
                             </div>
-                            <div className="space-y-2">
+                            
+                            {couponDiscount > 0 && (
+                                <div className="flex justify-between text-sm sm:text-base pt-2 border-t border-dashed border-gray-200">
+                                    <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Order Total</span>
+                                    <span className="font-black text-gray-500 line-through decoration-gray-400">₹{formatPrice(totalBeforeCoupon)}</span>
+                                </div>
+                            )}
+
+                            {couponDiscount > 0 && (
+                                <div className="flex justify-between text-sm sm:text-base bg-green-50/50 p-2 rounded-xl border border-green-100/50">
+                                    <span className="text-green-700 font-bold uppercase tracking-wider text-[10px]">Coupon Discount</span>
+                                    <span className="font-black text-green-600">- ₹{formatPrice(couponDiscount)}</span>
+                                </div>
+                            )}
+                            <div className="space-y-3">
                                 <label className="text-gray-500 font-bold uppercase tracking-wider text-[10px] block">Apply Reward Coupon</label>
-                                <select
-                                    value={selectedRewardId || ""}
-                                    onChange={(e) => onSelectReward?.(e.target.value || null)}
-                                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-                                >
-                                    <option value="">No coupon</option>
-                                    {availableRewards
-                                        .filter((reward) => !reward.is_used)
-                                        .map((reward) => {
-                                            const couponName = reward.coupon?.name || reward.coupons?.name || "Unknown";
-                                            const couponCode = reward.coupon?.code || reward.coupons?.code || "Unknown";
-                                            const expiresAt = reward.coupon?.expires_at || reward.coupons?.expires_at;
-                                            return (
-                                                <option key={reward.coupon_id || reward.id} value={reward.coupon_id || reward.id}>
-                                                    {couponCode} - {couponName}
-                                                    {expiresAt ? ` (exp ${new Date(expiresAt).toLocaleDateString()})` : ""}
-                                                </option>
-                                            );
-                                        })}
-                                </select>
+                                
+                                {selectedRewardId ? (
+                                    <div className="group relative">
+                                        <div className="w-full flex items-center justify-between gap-3 p-4 bg-primary/5 border-2 border-primary rounded-2xl transition-all">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+                                                    <Ticket size={16} />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="text-[10px] font-black text-primary uppercase tracking-widest leading-none mb-1">Applied</p>
+                                                    <p className="font-bold text-slate-900 truncate text-sm">
+                                                        {availableRewards.find(r => r.id === selectedRewardId)?.coupon?.code || 
+                                                         availableRewards.find(r => r.id === selectedRewardId)?.coupons?.code || "Coupon"}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                onClick={() => onSelectReward?.(null)}
+                                                className="p-1 px-3 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={() => setIsRewardDialogOpen(true)}
+                                        className="w-full flex items-center justify-between gap-3 p-4 bg-slate-50 border-2 border-slate-100 hover:border-primary/30 hover:bg-slate-100/50 rounded-2xl transition-all text-left group"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0 group-hover:text-primary group-hover:border-primary/20 transition-colors">
+                                                <Ticket size={16} />
+                                            </div>
+                                            <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">Select a reward coupon</span>
+                                        </div>
+                                        <div className="p-1 px-3 bg-white border border-slate-200 rounded-lg shadow-sm group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-all flex items-center gap-2">
+                                            <span className="text-[10px] font-black uppercase tracking-widest">Select</span>
+                                        </div>
+                                    </button>
+                                )}
+
+                                <RewardSelectionDialog
+                                    isOpen={isRewardDialogOpen}
+                                    onClose={() => setIsRewardDialogOpen(false)}
+                                    rewards={availableRewards}
+                                    onSelect={(id: string) => {
+                                        onSelectReward?.(id);
+                                        setIsRewardDialogOpen(false);
+                                    }}
+                                    selectedRewardId={selectedRewardId}
+                                    subtotal={subtotal}
+                                />
                             </div>
                         </div>
 

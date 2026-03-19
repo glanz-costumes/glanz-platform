@@ -61,6 +61,19 @@ const SpinWheelPreview = ({ slices }: { slices: any[] }) => {
 export default function SpinWheelConfigPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [settings, setSettings] = useState({ is_enabled: false, trigger_rules: "home_page" });
+  const [campaign, setCampaign] = useState<any>(null);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [slices, setSlices] = useState<any[]>([]);
+  const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
+  
+  const supabase = createBrowserClient();
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
   const openDateTimePicker = (event: React.MouseEvent<HTMLInputElement>) => {
     const input = event.currentTarget as HTMLInputElement & { showPicker?: () => void };
     if (typeof input.showPicker === "function") {
@@ -71,44 +84,46 @@ export default function SpinWheelConfigPage() {
       }
     }
   };
-  const [showGuide, setShowGuide] = useState(false);
-  const [settings, setSettings] = useState({ is_enabled: false, trigger_rules: "home_page" });
-  const [campaign, setCampaign] = useState<any>(null);
-  const [slices, setSlices] = useState<any[]>([]);
-  const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
-  
-  const supabase = createBrowserClient();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = async (targetCampaignId?: string) => {
     try {
       setLoading(true);
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const response = await fetch("/api/spin-wheel");
+      const url = targetCampaignId ? `/api/spin-wheel?campaign_id=${targetCampaignId}` : "/api/spin-wheel";
+      const response = await fetch(url);
       const data = await response.json();
 
       if (data.error) throw new Error(data.error);
 
       setSettings(data.settings);
       setCampaign(data.campaign || {
-        name: "Main Campaign",
-        is_active: true,
+        name: "",
+        is_active: false,
         start_date: new Date().toISOString(),
         end_date: null,
         max_spins_per_user_per_day: 1,
       });
-      setSlices(data.slices);
-      setAvailableCoupons(data.availableCoupons);
+      setCampaigns(data.campaigns || []);
+      setSlices(data.slices || []);
+      setAvailableCoupons(data.availableCoupons || []);
     } catch (error: any) {
       toast.error("Failed to load configuration", { description: error.message });
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCreateNew = () => {
+    setCampaign({
+      name: "New Campaign",
+      is_active: false,
+      start_date: new Date().toISOString(),
+      end_date: null,
+    });
+    setSlices([
+      { label: "10% OFF", probability: 25, result_type: "coupon", coupon_id: "", color: "#F59E0B" },
+      { label: "Better Luck", probability: 75, result_type: "no_win", color: "#94A3B8" },
+    ]);
+    toast.info("Form reset for new campaign");
   };
 
   const handleSave = async () => {
@@ -132,7 +147,7 @@ export default function SpinWheelConfigPage() {
         throw new Error(errorData.error || "Failed to save");
       }
       toast.success("Spin wheel configuration updated successfully");
-      fetchData();
+      fetchData(campaign.id); // Refresh to get the saved state (and IDs)
     } catch (error: any) {
       toast.error("Failed to save changes", { description: error.message });
     } finally {
@@ -168,11 +183,10 @@ export default function SpinWheelConfigPage() {
       }
 
       toast.success(nextEnabled ? "Spin wheel enabled" : "Spin wheel disabled");
-      fetchData();
+      fetchData(campaign?.id);
     } catch (error: any) {
       setSettings(settings);
       toast.error("Master switch update failed", { description: error.message });
-      console.error("[spin-wheel-ui] Master switch persist failed:", error);
     } finally {
       setSaving(false);
     }
@@ -183,6 +197,8 @@ export default function SpinWheelConfigPage() {
       label: "New Prize",
       probability: "",
       result_type: "no_win",
+      coupon_id: "",
+      color: "#94A3B8"
     }]);
   };
 
@@ -201,6 +217,7 @@ export default function SpinWheelConfigPage() {
     availableCoupons.map((coupon: any) => [coupon.id, coupon])
   );
   const now = new Date();
+  
   const sliceDiagnostics = slices.map((slice) => {
     const configuredProbability = Number(slice.probability) || 0;
     let effectiveProbability = configuredProbability;
@@ -249,6 +266,7 @@ export default function SpinWheelConfigPage() {
     if (!coupon) return true;
     return coupon.total_max_uses !== null && coupon.total_max_uses > 0 && coupon.usage_count >= coupon.total_max_uses;
   }).length;
+  
   const couponSliceWithoutCoupon = slices.filter((s) => s.result_type === "coupon" && !s.coupon_id).length;
   const noWinWithCoupon = slices.filter((s) => s.result_type === "no_win" && !!s.coupon_id).length;
   const invalidProbabilities = slices.filter((s) => {
@@ -256,12 +274,18 @@ export default function SpinWheelConfigPage() {
     return !Number.isFinite(probability) || probability < 0 || probability > 100;
   }).length;
   const hasEmptyLabel = slices.some((s) => !String(s.label || "").trim());
-  const requiresFullValidation = Boolean(settings.is_enabled);
+  const isMasterEnabled = Boolean(settings.is_enabled);
+  const isCampaignActive = Boolean(campaign?.is_active);
 
   const validationMessages: string[] = [];
-  if (requiresFullValidation) {
+  
+  if (!String(campaign?.name || "").trim()) {
+    validationMessages.push("Campaign name is required");
+  }
+
+  if (isMasterEnabled || isCampaignActive) {
     if (slices.length < 2) validationMessages.push("Add at least 2 slices");
-    if (totalProbability !== 100) validationMessages.push("Total probability must be exactly 100%");
+    if (Math.abs(totalProbability - 100) > 0.001) validationMessages.push("Total probability must be exactly 100%");
     if (couponSliceWithoutCoupon > 0) validationMessages.push("Each coupon slice must have a coupon selected");
     if (noWinWithCoupon > 0) validationMessages.push("No-win slices cannot have coupons");
     if (invalidProbabilities > 0) validationMessages.push("Slice probabilities must be between 0 and 100");
@@ -274,10 +298,6 @@ export default function SpinWheelConfigPage() {
     if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end < start) {
       validationMessages.push("Campaign end date must be after start date");
     }
-  }
-
-  if (requiresFullValidation && slices.length === 0) {
-    validationMessages.push("Disable master switch or add slices before enabling spin wheel");
   }
 
   if (loading) {
@@ -323,6 +343,31 @@ export default function SpinWheelConfigPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Campaign Selector & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--admin-bg-card)] p-4 rounded-3xl border border-[var(--admin-border)] shadow-sm">
+        <div className="flex items-center gap-3">
+          <label className="text-sm font-bold uppercase text-[var(--admin-text-muted)]">Select Campaign:</label>
+          <select 
+            value={campaign?.id || ""} 
+            onChange={(e) => fetchData(e.target.value)}
+            className="bg-[var(--admin-bg)] border-[var(--admin-border)] rounded-xl px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-[var(--admin-secondary)]"
+          >
+            <option value="">-- Active/Most Recent --</option>
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} {c.is_active ? "🟢" : "⚪"}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button 
+          onClick={handleCreateNew}
+          className="flex items-center gap-2 px-4 py-2 bg-white border border-[var(--admin-border)] text-[var(--admin-text)] rounded-xl text-sm font-bold hover:bg-[var(--admin-bg-subtle)] transition-all"
+        >
+          <Plus size={16} /> Create New Campaign
+        </button>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
@@ -434,7 +479,7 @@ export default function SpinWheelConfigPage() {
               <div className="mt-8 pt-6 border-t border-[var(--admin-border)]">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold">Total Probability</span>
-                  <span className={`text-sm font-bold ${totalProbability === 100 ? 'text-green-500' : 'text-red-500'}`}>
+                  <span className={`text-sm font-bold ${Math.abs(totalProbability - 100) < 0.001 ? 'text-green-500' : 'text-red-500'}`}>
                     {totalProbability}% / 100%
                   </span>
                 </div>
@@ -447,15 +492,15 @@ export default function SpinWheelConfigPage() {
                     />
                   ))}
                 </div>
-                {requiresFullValidation && totalProbability !== 100 && (
+                {(isMasterEnabled || isCampaignActive) && Math.abs(totalProbability - 100) > 0.001 && (
                   <p className="text-xs text-red-500 mt-2 flex items-center gap-1 animate-pulse">
-                    <AlertTriangle size={12} /> Probabilities must sum to exactly 100% to save.
+                    <AlertTriangle size={12} /> Probabilities must sum to exactly 100% to save an active campaign.
                   </p>
                 )}
 
                 {validationMessages.length > 0 && (
                   <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
-                    <p className="text-xs font-bold text-red-700 uppercase tracking-wider">Validation Warnings</p>
+                    <p className="text-xs font-bold text-red-700 uppercase tracking-wider">Validation Errors</p>
                     <ul className="mt-2 text-sm text-red-700 space-y-1">
                       {validationMessages.map((message) => (
                         <li key={message} className="flex items-start gap-2">
@@ -472,7 +517,7 @@ export default function SpinWheelConfigPage() {
                     <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">Advisory</p>
                     <p className="mt-1 text-sm text-amber-700 flex items-start gap-2">
                       <AlertTriangle size={14} className="mt-0.5" />
-                      {exhaustedWinningSlices} winning slice(s) are tied to exhausted or missing coupons. Customers may see reduced win availability.
+                      {exhaustedWinningSlices} winning slice(s) are tied to exhausted or missing coupons. Customers will fall back to "No Win".
                     </p>
                   </div>
                 )}
@@ -503,9 +548,6 @@ export default function SpinWheelConfigPage() {
                             {item.label}: {item.configuredProbability}% {"->"} {item.effectiveProbability}%{item.reason ? ` (${item.reason})` : ""}
                           </li>
                         ))}
-                        {degradedSlices.length > 6 && (
-                          <li>+{degradedSlices.length - 6} more...</li>
-                        )}
                       </ul>
                     </div>
                   )}
@@ -538,17 +580,19 @@ export default function SpinWheelConfigPage() {
                 <input 
                   value={campaign?.name || ""} 
                   onChange={(e) => setCampaign({...campaign, name: e.target.value})}
-                  className="w-full bg-[var(--admin-bg)] border-[var(--admin-border)] rounded-xl px-4 py-2 text-sm"
+                  placeholder="e.g. Summer Sale 2024"
+                  className="w-full bg-[var(--admin-bg)] border-[var(--admin-border)] rounded-xl px-4 py-2 text-sm font-semibold focus:ring-2 focus:ring-[var(--admin-secondary)]"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 p-2 bg-[var(--admin-bg)] rounded-xl border border-[var(--admin-border)]">
                  <input 
                     type="checkbox" 
+                    id="is_active"
                     checked={campaign?.is_active} 
                     onChange={(e) => setCampaign({...campaign, is_active: e.target.checked})}
-                    className="w-4 h-4 rounded text-[var(--admin-secondary)]"
+                    className="w-4 h-4 rounded text-[var(--admin-secondary)] focus:ring-[var(--admin-secondary)]"
                  />
-                 <span className="text-sm">Active & Visible to customers</span>
+                 <label htmlFor="is_active" className="text-sm font-bold cursor-pointer">Set as Active Campaign</label>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
@@ -572,16 +616,6 @@ export default function SpinWheelConfigPage() {
                     className="w-full bg-[var(--admin-bg)] border-[var(--admin-border)] rounded-xl px-4 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="text-xs font-bold text-[var(--admin-text-muted)] uppercase block mb-1">Max Spins Per User Per Day</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={campaign?.max_spins_per_user_per_day ?? 1}
-                    onChange={(e) => setCampaign({ ...campaign, max_spins_per_user_per_day: Math.max(1, Number(e.target.value) || 1) })}
-                    className="w-full bg-[var(--admin-bg)] border-[var(--admin-border)] rounded-xl px-4 py-2 text-sm"
-                  />
-                </div>
               </div>
             </div>
           </div>
@@ -590,12 +624,12 @@ export default function SpinWheelConfigPage() {
           <button
             disabled={saving || validationMessages.length > 0}
             onClick={handleSave}
-            className={`w-full py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 transition-all shadow-xl ${
-              validationMessages.length === 0 ? 'bg-[var(--admin-secondary)] text-white shadow-[var(--admin-secondary)]/20 hover:opacity-90' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+            className={`w-full py-4 rounded-3xl font-bold text-lg flex items-center justify-center gap-2 transition-all shadow-xl ${
+              validationMessages.length === 0 ? 'bg-[var(--admin-secondary)] text-white shadow-[var(--admin-secondary)]/20 hover:scale-[1.02]' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
             {saving ? <RefreshCcw className="animate-spin" /> : <Save />}
-            {settings.is_enabled ? "SAVE CONFIGURATION" : "SAVE (DISABLED)"}
+            {campaign?.id ? "UPDATE CAMPAIGN" : "CREATE CAMPAIGN"}
           </button>
         </div>
       </div>

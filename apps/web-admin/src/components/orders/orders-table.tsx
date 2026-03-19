@@ -153,8 +153,19 @@ const OrderRow: React.FC<OrderRowProps> = React.memo(({ order, onRowClick, onDel
           {formatDate(order.created_at)}
         </td>
         <td className="px-4 py-3">
-          <div className="font-semibold text-sm" style={{ color: "var(--admin-secondary)" }}>
-            {order.order_number}
+          <div className="flex items-center gap-2">
+            <div className="font-semibold text-sm" style={{ color: "var(--admin-secondary)" }}>
+              {order.order_number}
+            </div>
+            {order.applied_coupon_id && (
+              <span 
+                className="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase"
+                style={{ background: "var(--admin-success-light)", color: "var(--admin-success-dark)" }}
+                title="Coupon Applied"
+              >
+                Coupon
+              </span>
+            )}
           </div>
           <div className="text-xs mt-0.5" style={{ color: "var(--admin-text-muted)" }}>
             {order.items_count} item{order.items_count !== 1 ? "s" : ""}

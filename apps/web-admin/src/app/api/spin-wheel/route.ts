@@ -69,37 +69,61 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { searchParams } = new URL(request.url);
+    const campaignId = searchParams.get("campaign_id");
+
     // 1. Fetch Spin Wheel Settings
     const { data: settingsRows, error: settingsError } = await supabase
       .from("platform_settings")
       .select("setting_value, updated_at, created_at")
       .eq("setting_key", "spin_wheel_settings")
       .order("updated_at", { ascending: false })
-      .limit(5);
+      .limit(1);
 
     if (settingsError) {
       console.error("[spin-wheel][GET] Failed to fetch settings:", settingsError.message);
     }
 
-    if ((settingsRows || []).length > 1) {
-      console.warn("[spin-wheel][GET] Multiple spin_wheel_settings rows found. Using most recent row.", {
-        count: settingsRows?.length,
-      });
-    }
-
     const settings = settingsRows?.[0] || null;
 
-    // 2. Fetch Active Campaign
-    const { data: campaign } = await supabase
-      .from("spin_wheel_campaigns")
-      .select("*")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
-
-    // 3. Fetch Slices for that campaign
+    // 2. Fetch Campaign(s)
+    let campaign = null;
     let slices = [];
+    let campaigns = [];
+
+    // Always fetch the list of campaigns for the selector
+    const { data: allCampaigns } = await supabase
+      .from("spin_wheel_campaigns")
+      .select("id, name, is_active, created_at")
+      .order("created_at", { ascending: false });
+    
+    campaigns = allCampaigns || [];
+
+    if (campaignId === "all") {
+      // Just return the list (already fetched)
+    } else if (campaignId) {
+      // Fetch specific campaign
+      const { data: specificCampaign } = await supabase
+        .from("spin_wheel_campaigns")
+        .select("*")
+        .eq("id", campaignId)
+        .single();
+      
+      campaign = specificCampaign;
+    } else {
+      // Fetch active campaign
+      const { data: activeCampaign } = await supabase
+        .from("spin_wheel_campaigns")
+        .select("*")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      campaign = activeCampaign;
+    }
+
+    // 3. Fetch Slices for the selected campaign
     if (campaign) {
       const { data: slicesData } = await supabase
         .from("spin_wheel_slices")
@@ -118,6 +142,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       settings: settings?.setting_value || { is_enabled: false, trigger_rules: "home_page" },
       campaign,
+      campaigns,
       slices,
       availableCoupons: coupons || [],
     });
@@ -194,6 +219,30 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (campaignErr) throw campaignErr;
+
+      // Sync campaign_id to platform_settings if it's the active one
+      if (savedCampaign.is_active) {
+        const { data: currentSettings } = await supabase
+          .from("platform_settings")
+          .select("setting_value")
+          .eq("setting_key", "spin_wheel_settings")
+          .maybeSingle();
+        
+        const updatedSettingValue = {
+          ...(currentSettings?.setting_value || {}),
+          campaign_id: savedCampaign.id
+        };
+
+        await supabase
+          .from("platform_settings")
+          .upsert({
+            setting_key: "spin_wheel_settings",
+            setting_value: updatedSettingValue,
+            setting_type: "general",
+            updated_by: user.id,
+            is_active: true,
+          }, { onConflict: "setting_key" });
+      }
 
       const couponSliceIds = slices
         .filter((slice: any) => slice.result_type === "coupon")

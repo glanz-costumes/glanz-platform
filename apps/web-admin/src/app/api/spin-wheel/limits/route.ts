@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminAuth } from "@/lib/server-auth-utils";
 
 // GET - List spin limit policies for a campaign
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await request.json();
-    const { campaign_id, period_type, limit_count, is_active } = data;
+    const { campaign_id, period_type, limit_count, is_active, starts_at, ends_at } = data;
 
     // Validate required fields
     if (!campaign_id || !period_type || !limit_count) {
@@ -119,6 +119,8 @@ export async function POST(request: NextRequest) {
         period_type,
         limit_count,
         is_active: is_active !== false,
+        starts_at: starts_at || null,
+        ends_at: ends_at || null,
       })
       .select()
       .single();

@@ -42,6 +42,7 @@ const ORDERS_LIST_SELECT_WITH_LOGISTICS = `
     awb_id,
     customer_notes,
     vendor_notes,
+    applied_coupon_id,
     created_at,
     updated_at,
     order_items (

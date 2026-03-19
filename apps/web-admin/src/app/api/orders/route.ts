@@ -159,6 +159,7 @@ export async function GET(request: NextRequest) {
       vendor_payable: order.vendor_payable,
       settlement_id: order.settlement_id,
       settlement_status: order.settlement_status,
+      applied_coupon_id: order.applied_coupon_id,
       payment_method_at_order_time: order.payment_method_at_order_time,
       plan_at_order_time: order.plan_at_order_time,
       items_count: order.items_count,
