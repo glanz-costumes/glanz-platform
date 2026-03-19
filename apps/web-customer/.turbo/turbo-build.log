@@ -5,16 +5,15 @@
 ▲ Next.js 16.1.1 (Turbopack)
 - Environments: .env.local
 
-⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 22.9s
+✓ Compiled successfully in 10.2s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/43) ...
-  Generating static pages using 11 workers (10/43) 
-  Generating static pages using 11 workers (21/43) 
-  Generating static pages using 11 workers (32/43) 
-✓ Generating static pages using 11 workers (43/43) in 1165.2ms
+  Generating static pages using 11 workers (0/47) ...
+  Generating static pages using 11 workers (11/47) 
+  Generating static pages using 11 workers (23/47) 
+  Generating static pages using 11 workers (35/47) 
+✓ Generating static pages using 11 workers (47/47) in 673.7ms
   Finalizing page optimization ...
 
 Route (app)
@@ -24,8 +23,10 @@ Route (app)
 ├ ○ /account/addresses
 ├ ƒ /account/addresses/[id]
 ├ ○ /account/profile
+├ ○ /account/rewards
 ├ ○ /account/security
 ├ ○ /account/settings
+├ ○ /account/spin
 ├ ƒ /api/account/addresses
 ├ ƒ /api/account/addresses/[id]
 ├ ƒ /api/account/password
@@ -45,8 +46,11 @@ Route (app)
 ├ ƒ /api/products/[slug]
 ├ ƒ /api/products/[slug]/view
 ├ ƒ /api/products/validate
+├ ƒ /api/rewards
 ├ ƒ /api/search
 ├ ƒ /api/settings/public
+├ ƒ /api/spin-wheel/execute
+├ ƒ /api/spin-wheel/public
 ├ ƒ /api/wishlist/items
 ├ ƒ /auth/callback
 ├ ○ /auth/signin

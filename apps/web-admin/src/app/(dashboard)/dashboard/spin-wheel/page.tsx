@@ -199,6 +199,49 @@ export default function SpinWheelConfigPage() {
   const couponUsageMap = new Map(
     availableCoupons.map((coupon: any) => [coupon.id, coupon])
   );
+  const now = new Date();
+  const sliceDiagnostics = slices.map((slice) => {
+    const configuredProbability = Number(slice.probability) || 0;
+    let effectiveProbability = configuredProbability;
+    let reason: string | null = null;
+
+    if (slice.result_type === "coupon") {
+      const coupon = slice.coupon_id ? couponUsageMap.get(slice.coupon_id) : null;
+      const missingCoupon = !coupon;
+      const exhausted = Boolean(
+        coupon && coupon.total_max_uses !== null && coupon.total_max_uses > 0 && coupon.usage_count >= coupon.total_max_uses
+      );
+      const notStarted = Boolean(coupon?.starts_at) && new Date(coupon.starts_at) > now;
+      const expired = Boolean(coupon?.expires_at) && new Date(coupon.expires_at) < now;
+
+      if (missingCoupon || exhausted || notStarted || expired) {
+        effectiveProbability = 0;
+        if (missingCoupon) reason = "Missing coupon";
+        else if (exhausted) reason = "Coupon exhausted";
+        else if (notStarted) reason = "Coupon not started";
+        else if (expired) reason = "Coupon expired";
+      }
+    }
+
+    return {
+      id: slice.id,
+      label: String(slice.label || "Untitled"),
+      resultType: slice.result_type,
+      configuredProbability,
+      effectiveProbability,
+      reason,
+    };
+  });
+
+  const effectiveTotalProbability = sliceDiagnostics.reduce((sum, item) => sum + item.effectiveProbability, 0);
+  const configuredWinningProbability = sliceDiagnostics
+    .filter((item) => item.resultType === "coupon")
+    .reduce((sum, item) => sum + item.configuredProbability, 0);
+  const effectiveWinningProbability = sliceDiagnostics
+    .filter((item) => item.resultType === "coupon")
+    .reduce((sum, item) => sum + item.effectiveProbability, 0);
+  const degradedSlices = sliceDiagnostics.filter((item) => item.effectiveProbability < item.configuredProbability);
+
   const exhaustedWinningSlices = slices.filter((slice) => {
     if (slice.result_type !== "coupon" || !slice.coupon_id) return false;
     const coupon = couponUsageMap.get(slice.coupon_id);
@@ -430,6 +473,40 @@ export default function SpinWheelConfigPage() {
                     </p>
                   </div>
                 )}
+
+                <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3">
+                  <p className="text-xs font-bold text-sky-700 uppercase tracking-wider">Effective Odds</p>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-sky-900">
+                    <p>
+                      Configured Win Odds: <span className="font-bold">{configuredWinningProbability.toFixed(2)}%</span>
+                    </p>
+                    <p>
+                      Effective Win Odds: <span className="font-bold">{effectiveWinningProbability.toFixed(2)}%</span>
+                    </p>
+                    <p>
+                      Configured Total: <span className="font-bold">{totalProbability.toFixed(2)}%</span>
+                    </p>
+                    <p>
+                      Effective Total: <span className="font-bold">{effectiveTotalProbability.toFixed(2)}%</span>
+                    </p>
+                  </div>
+
+                  {degradedSlices.length > 0 && (
+                    <div className="mt-3 border-t border-sky-200 pt-2">
+                      <p className="text-xs font-semibold text-sky-800">Slices with degraded odds</p>
+                      <ul className="mt-1 text-xs text-sky-800 space-y-1">
+                        {degradedSlices.slice(0, 6).map((item) => (
+                          <li key={`degraded-${item.id || item.label}`}>
+                            {item.label}: {item.configuredProbability}% {"->"} {item.effectiveProbability}%{item.reason ? ` (${item.reason})` : ""}
+                          </li>
+                        ))}
+                        {degradedSlices.length > 6 && (
+                          <li>+{degradedSlices.length - 6} more...</li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

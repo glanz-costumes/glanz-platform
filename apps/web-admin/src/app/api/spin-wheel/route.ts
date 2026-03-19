@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
     // 4. Fetch Available Coupons for the selector
     const { data: coupons } = await supabase
       .from("coupons")
-      .select("id, code, name, discount_value, discount_type, min_order_amount, usage_count, total_max_uses")
+      .select("id, code, name, discount_value, discount_type, min_order_amount, usage_count, total_max_uses, starts_at, expires_at, is_active")
       .eq("is_active", true);
 
     return NextResponse.json({

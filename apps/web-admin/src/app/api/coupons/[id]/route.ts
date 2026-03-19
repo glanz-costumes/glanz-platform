@@ -187,9 +187,10 @@ async function isCouponAttachedToActiveCampaign(supabase: any, couponId: string)
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { supabase, user, error: authError } = await verifyAdminAuth(request);
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -198,7 +199,7 @@ export async function GET(
     const { data: coupon, error } = await supabase
       .from("coupons")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     if (error) {
@@ -223,9 +224,10 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { supabase, user, error: authError } = await verifyAdminAuth(request);
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -238,7 +240,7 @@ export async function PATCH(
     }
 
     if (validation.payload.is_active === false) {
-      const isAttached = await isCouponAttachedToActiveCampaign(supabase, params.id);
+      const isAttached = await isCouponAttachedToActiveCampaign(supabase, id);
       if (isAttached) {
         return NextResponse.json(
           {
@@ -253,7 +255,7 @@ export async function PATCH(
     const { data: coupon, error } = await supabase
       .from("coupons")
       .update(validation.payload)
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single();
 
@@ -285,15 +287,16 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { supabase, user, error: authError } = await verifyAdminAuth(request);
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAttached = await isCouponAttachedToActiveCampaign(supabase, params.id);
+    const isAttached = await isCouponAttachedToActiveCampaign(supabase, id);
     if (isAttached) {
       return NextResponse.json(
         {
@@ -307,7 +310,7 @@ export async function DELETE(
     const { error } = await supabase
       .from("coupons")
       .delete()
-      .eq("id", params.id);
+      .eq("id", id);
 
     if (error) {
       if (isCouponsTableMissing(error)) {

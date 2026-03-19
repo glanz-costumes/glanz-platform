@@ -110,8 +110,6 @@ export default function CreateOrderPage() {
   const fetchCustomers = React.useCallback(async (searchQuery = "") => {
     try {
       setSearchingCustomers(true);
-      const token = await getAuthToken();
-      if (!token) return;
 
       const url = searchQuery 
         ? `/api/customers?search=${encodeURIComponent(searchQuery)}&limit=20` 
@@ -150,9 +148,6 @@ export default function CreateOrderPage() {
   React.useEffect(() => {
     const fetchVendors = async () => {
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-
         const response = await fetch("/api/vendors?limit=1000&status=active");
 
         if (response.ok) {
@@ -177,9 +172,6 @@ export default function CreateOrderPage() {
     const fetchProducts = async () => {
       setProductsLoading(true);
       try {
-        const token = await getAuthToken();
-        if (!token) return;
-
         const response = await fetch(`/api/products?vendorId=${selectedVendorId}&limit=200`);
 
         if (response.ok) {
@@ -216,9 +208,6 @@ export default function CreateOrderPage() {
       // Fetch saved addresses for the customer
       const fetchCustomerAddresses = async () => {
         try {
-          const token = await getAuthToken();
-          if (!token) return;
-
           const response = await fetch(`/api/customers/${selectedCustomer.id}/addresses`);
 
           if (response.ok) {
@@ -403,11 +392,6 @@ export default function CreateOrderPage() {
       }
       if (!shippingAddress.full_name || !shippingAddress.address_line1 || !shippingAddress.city || !shippingAddress.state || !shippingAddress.pincode) {
         throw new Error("Please fill in complete shipping address");
-      }
-
-      const token = await getAuthToken();
-      if (!token) {
-        throw new Error("Session expired. Please login again.");
       }
 
       // Prepare order items

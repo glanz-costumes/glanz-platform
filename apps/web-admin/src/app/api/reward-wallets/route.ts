@@ -50,26 +50,42 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Calculate balances for each wallet
-    const walletsWithBalances = await Promise.all(
-      (wallets || []).map(async (wallet: any) => {
-        // Get balance from transactions
-        const { data: balanceData } = await supabase.rpc("get_wallet_balance", {
-          wallet_uuid: wallet.id,
-        });
-        
-        // Get available points (non-expired)
-        const { data: availableData } = await supabase.rpc("get_available_points", {
-          wallet_uuid: wallet.id,
-        });
+    const walletIds = (wallets || []).map((wallet: any) => wallet.id);
 
-        return {
-          ...wallet,
-          balance: balanceData || 0,
-          available_points: availableData || 0,
-        };
-      })
-    );
+    let balancesMap = new Map<string, { balance: number; available_points: number }>();
+
+    if (walletIds.length > 0) {
+      const { data: batchBalances, error: batchError } = await supabase.rpc(
+        "get_reward_wallet_balances_batch",
+        {
+          wallet_ids: walletIds,
+        }
+      );
+
+      if (batchError) {
+        console.error("Reward wallet balances batch RPC error:", batchError);
+        return NextResponse.json({ error: "Failed to calculate wallet balances" }, { status: 500 });
+      }
+
+      balancesMap = new Map(
+        (batchBalances || []).map((item: any) => [
+          item.wallet_id,
+          {
+            balance: Number(item.balance || 0),
+            available_points: Number(item.available_points || 0),
+          },
+        ])
+      );
+    }
+
+    const walletsWithBalances = (wallets || []).map((wallet: any) => {
+      const computed = balancesMap.get(wallet.id);
+      return {
+        ...wallet,
+        balance: computed?.balance ?? 0,
+        available_points: computed?.available_points ?? 0,
+      };
+    });
 
     return NextResponse.json({
       wallets: walletsWithBalances,

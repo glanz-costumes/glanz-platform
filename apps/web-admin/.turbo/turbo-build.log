@@ -6,14 +6,14 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 16.8s
+✓ Compiled successfully in 8.8s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/36) ...
-  Generating static pages using 11 workers (9/36) 
-  Generating static pages using 11 workers (18/36) 
-  Generating static pages using 11 workers (27/36) 
-✓ Generating static pages using 11 workers (36/36) in 1090.5ms
+  Generating static pages using 11 workers (0/40) ...
+  Generating static pages using 11 workers (10/40) 
+  Generating static pages using 11 workers (20/40) 
+  Generating static pages using 11 workers (30/40) 
+✓ Generating static pages using 11 workers (40/40) in 545.5ms
   Finalizing page optimization ...
 
 Route (app)
@@ -24,6 +24,8 @@ Route (app)
 ├ ƒ /api/auth/login
 ├ ƒ /api/categories
 ├ ƒ /api/categories/[id]
+├ ƒ /api/coupons
+├ ƒ /api/coupons/[id]
 ├ ƒ /api/customers
 ├ ƒ /api/customers/[id]
 ├ ƒ /api/customers/[id]/addresses
@@ -43,6 +45,7 @@ Route (app)
 ├ ƒ /api/settings/[key]
 ├ ƒ /api/settlements
 ├ ƒ /api/settlements/[id]
+├ ƒ /api/spin-wheel
 ├ ƒ /api/vendors
 ├ ƒ /api/vendors/[id]
 ├ ƒ /api/vendors/[id]/collect-settlement
@@ -58,6 +61,7 @@ Route (app)
 ├ ○ /dashboard/categories
 ├ ƒ /dashboard/categories/[id]
 ├ ○ /dashboard/categories/new
+├ ○ /dashboard/coupons
 ├ ○ /dashboard/customers
 ├ ƒ /dashboard/customers/[id]
 ├ ○ /dashboard/orders
@@ -73,6 +77,7 @@ Route (app)
 ├ ○ /dashboard/settings
 ├ ○ /dashboard/settlements
 ├ ƒ /dashboard/settlements/[id]
+├ ○ /dashboard/spin-wheel
 ├ ○ /dashboard/vendors
 ├ ƒ /dashboard/vendors/[id]
 ├ ƒ /dashboard/vendors/[id]/edit

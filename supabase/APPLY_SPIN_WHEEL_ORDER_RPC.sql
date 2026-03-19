@@ -2,6 +2,161 @@
 -- Spin Wheel Checkout Integration (create_order_v2)
 -- =====================================================
 
+ALTER TABLE public.user_spins_log
+ADD COLUMN IF NOT EXISTS reserved_order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL;
+
+ALTER TABLE public.user_spins_log
+ADD COLUMN IF NOT EXISTS reserved_at TIMESTAMPTZ;
+
+ALTER TABLE public.user_spins_log
+ADD COLUMN IF NOT EXISTS reservation_expires_at TIMESTAMPTZ;
+
+CREATE OR REPLACE FUNCTION public.reserve_spin_coupon_for_order(
+  p_user_id UUID,
+  p_coupon_id UUID,
+  p_order_id UUID,
+  p_hold_minutes INTEGER DEFAULT 30
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_coupon_code TEXT;
+  v_reserved_spin_id UUID;
+BEGIN
+  IF p_coupon_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  SELECT code INTO v_coupon_code
+  FROM public.coupons
+  WHERE id = p_coupon_id
+    AND is_active = true
+    AND (expires_at IS NULL OR expires_at > NOW())
+    AND (starts_at IS NULL OR starts_at <= NOW())
+  LIMIT 1;
+
+  IF v_coupon_code IS NULL THEN
+    RETURN false;
+  END IF;
+
+  WITH candidate AS (
+    SELECT usl.id
+    FROM public.user_spins_log usl
+    WHERE usl.user_id = p_user_id
+      AND usl.is_used = false
+      AND (usl.coupon_id = p_coupon_id OR usl.won_coupon_code = v_coupon_code)
+      AND (
+        usl.reserved_order_id IS NULL
+        OR usl.reserved_order_id = p_order_id
+        OR usl.reservation_expires_at IS NULL
+        OR usl.reservation_expires_at < NOW()
+      )
+    ORDER BY usl.created_at ASC
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  ),
+  updated AS (
+    UPDATE public.user_spins_log usl
+    SET
+      reserved_order_id = p_order_id,
+      reserved_at = NOW(),
+      reservation_expires_at = NOW() + make_interval(mins => GREATEST(COALESCE(p_hold_minutes, 30), 1))
+    FROM candidate c
+    WHERE usl.id = c.id
+    RETURNING usl.id
+  )
+  SELECT id INTO v_reserved_spin_id FROM updated;
+
+  RETURN v_reserved_spin_id IS NOT NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.consume_reserved_spin_coupon_for_order(
+  p_order_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_customer_id UUID;
+  v_coupon_id UUID;
+  v_coupon_code TEXT;
+  v_consumed_spin_id UUID;
+  v_coupon_updated BOOLEAN := false;
+BEGIN
+  SELECT o.customer_id, o.applied_coupon_id
+  INTO v_customer_id, v_coupon_id
+  FROM public.orders o
+  WHERE o.id = p_order_id;
+
+  IF v_customer_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'reason', 'order_not_found');
+  END IF;
+
+  IF v_coupon_id IS NULL THEN
+    RETURN jsonb_build_object('success', true, 'consumed', false, 'reason', 'no_coupon');
+  END IF;
+
+  SELECT c.code INTO v_coupon_code
+  FROM public.coupons c
+  WHERE c.id = v_coupon_id;
+
+  WITH candidate AS (
+    SELECT usl.id
+    FROM public.user_spins_log usl
+    WHERE usl.user_id = v_customer_id
+      AND usl.is_used = false
+      AND (
+        usl.reserved_order_id = p_order_id
+        OR (
+          (usl.reserved_order_id IS NULL OR usl.reservation_expires_at < NOW())
+          AND (usl.coupon_id = v_coupon_id OR usl.won_coupon_code = v_coupon_code)
+        )
+      )
+    ORDER BY
+      CASE WHEN usl.reserved_order_id = p_order_id THEN 0 ELSE 1 END,
+      usl.created_at ASC
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  ),
+  marked AS (
+    UPDATE public.user_spins_log usl
+    SET
+      is_used = true,
+      reserved_order_id = p_order_id,
+      reserved_at = COALESCE(usl.reserved_at, NOW()),
+      reservation_expires_at = NULL
+    FROM candidate c
+    WHERE usl.id = c.id
+    RETURNING usl.id
+  )
+  SELECT id INTO v_consumed_spin_id FROM marked;
+
+  IF v_consumed_spin_id IS NULL THEN
+    RETURN jsonb_build_object('success', true, 'consumed', false, 'reason', 'no_eligible_spin_row');
+  END IF;
+
+  UPDATE public.coupons
+  SET usage_count = usage_count + 1
+  WHERE id = v_coupon_id
+    AND (total_max_uses IS NULL OR usage_count < total_max_uses);
+
+  v_coupon_updated := FOUND;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'consumed', true,
+    'spin_log_id', v_consumed_spin_id,
+    'coupon_usage_incremented', v_coupon_updated
+  );
+END;
+$$;
+
 -- 1. Drop existing functions to prevent signature clashing
 DROP FUNCTION IF EXISTS public.create_order_v2(uuid, uuid, text, jsonb, text);
 DROP FUNCTION IF EXISTS public.create_order_v2(uuid, uuid, text, jsonb);
@@ -44,6 +199,7 @@ DECLARE
   v_applicable_amount DECIMAL := 0;
   v_item_is_applicable BOOLEAN;
   v_product_category_id UUID;
+  v_coupon_reserved BOOLEAN := false;
 BEGIN
   -- 1. Rejects COD
   IF p_payment_gateway IN ('cod', 'cash_on_delivery') THEN 
@@ -112,13 +268,18 @@ BEGIN
     WHERE c.id = p_coupon_id 
       AND usl.user_id = p_user_id
       AND usl.is_used = false
+      AND (
+        usl.reserved_order_id IS NULL
+        OR usl.reservation_expires_at IS NULL
+        OR usl.reservation_expires_at < NOW()
+      )
       AND (c.expires_at IS NULL OR c.expires_at > NOW())
       AND c.is_active = true
       AND (c.total_max_uses IS NULL OR c.usage_count < c.total_max_uses)
     LIMIT 1;
 
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'Invalid, expired, or already used Spin Wheel Coupon.';
+      RAISE EXCEPTION 'Invalid, expired, already used, or currently reserved Spin Wheel Coupon.';
     END IF;
 
     -- Minimum Order Check
@@ -182,14 +343,6 @@ BEGIN
         END IF;
     END IF;
     
-    -- Mark coupon as used in BOTH logs and coupon tables safely
-    UPDATE public.user_spins_log 
-    SET is_used = true 
-    WHERE user_id = p_user_id AND won_coupon_code::uuid = p_coupon_id AND is_used = false;
-
-    UPDATE public.coupons
-    SET usage_count = usage_count + 1
-    WHERE id = p_coupon_id;
   END IF;
 
   -- 7. Dynamic Tax Calculation (Post-Discount subtotal)
@@ -206,6 +359,15 @@ BEGIN
     v_total_amount, v_subtotal, v_discount_amount, p_coupon_id, v_tax_amount, 0, p_payment_gateway
   )
   RETURNING id, order_number INTO v_order_id, v_order_num;
+
+  IF p_coupon_id IS NOT NULL THEN
+    SELECT public.reserve_spin_coupon_for_order(p_user_id, p_coupon_id, v_order_id, 30)
+    INTO v_coupon_reserved;
+
+    IF NOT v_coupon_reserved THEN
+      RAISE EXCEPTION 'Selected reward could not be reserved. Please refresh and try another coupon.';
+    END IF;
+  END IF;
 
   -- 9. Create Items
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP

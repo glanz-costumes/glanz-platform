@@ -203,6 +203,7 @@ export default function CouponsPage() {
     const cleanPayload = {
       ...payload,
       name: String(payload.name || "").trim(),
+      discount_type: (payload.discount_type as string) as "percentage" | "fixed_amount" | "free_shipping",
       discount_value: Number(payload.discount_value),
       min_order_amount: Number(payload.min_order_amount) || 0,
       max_discount_amount: payload.max_discount_amount ? Number(payload.max_discount_amount) : null,

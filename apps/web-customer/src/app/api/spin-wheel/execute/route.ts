@@ -62,6 +62,31 @@ async function executeSpinFallback(campaignId: string, userId: string) {
     return { status: 400, payload: { error: "Campaign has ended" } };
   }
 
+  const todayUtc = now.toISOString().slice(0, 10);
+  const maxSpinsPerDay = Math.max(1, Number(campaign.max_spins_per_user_per_day || 1));
+
+  const { count: spinsTodayCount, error: spinsCountError } = await admin
+    .from("user_spins_log")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("campaign_id", campaignId)
+    .eq("spin_day", todayUtc);
+
+  if (spinsCountError) {
+    return { status: 500, payload: { error: "Failed to validate daily spin limit" } };
+  }
+
+  if ((spinsTodayCount || 0) >= maxSpinsPerDay) {
+    return {
+      status: 429,
+      payload: {
+        error: maxSpinsPerDay === 1
+          ? "You have already spun the wheel for this campaign today."
+          : `You have reached today's spin limit (${maxSpinsPerDay}) for this campaign.`,
+      },
+    };
+  }
+
   const { data: slicesData, error: slicesError } = await admin
     .from("spin_wheel_slices")
     .select(`
@@ -104,9 +129,9 @@ async function executeSpinFallback(campaignId: string, userId: string) {
 
     if (slice.result_type === "coupon") {
       const isMissingCoupon = !coupon;
-      const isInactiveCoupon = Boolean(coupon) && coupon.is_active === false;
-      const notStarted = Boolean(coupon?.starts_at) && new Date(coupon!.starts_at as string) > now;
-      const expired = Boolean(coupon?.expires_at) && new Date(coupon!.expires_at as string) < now;
+      const isInactiveCoupon = coupon?.is_active === false;
+      const notStarted = Boolean(coupon?.starts_at) && new Date(coupon?.starts_at as string) > now;
+      const expired = Boolean(coupon?.expires_at) && new Date(coupon?.expires_at as string) < now;
 
       if (isMissingCoupon || isInactiveCoupon || notStarted || expired) {
         activeProb = 0;

@@ -96,6 +96,38 @@ Deno.serve(async (req) => {
       })
     }
 
+    const todayUtc = now.toISOString().slice(0, 10)
+    const maxSpinsPerDay = Math.max(1, Number(campaign.max_spins_per_user_per_day || 1))
+
+    const { count: spinsTodayCount, error: spinsCountError } = await supabaseAdmin
+      .from('user_spins_log')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('campaign_id', campaign_id)
+      .eq('spin_day', todayUtc)
+
+    if (spinsCountError) {
+      return new Response(JSON.stringify({ error: 'Failed to validate daily spin limit' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      })
+    }
+
+    if ((spinsTodayCount || 0) >= maxSpinsPerDay) {
+      return new Response(
+        JSON.stringify({
+          error:
+            maxSpinsPerDay === 1
+              ? 'You have already spun the wheel for this campaign today.'
+              : `You have reached today's spin limit (${maxSpinsPerDay}) for this campaign.`,
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 429,
+        }
+      )
+    }
+
     // 3. Get Active Slices for the Campaign
     const { data: slices, error: slicesError } = await supabaseAdmin
       .from('spin_wheel_slices')

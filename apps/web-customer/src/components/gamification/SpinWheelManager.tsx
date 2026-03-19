@@ -48,10 +48,17 @@ const SpinWheelManager = () => {
     queryKey: ["spin_rewards_indicator", user?.id],
     queryFn: async () => {
       const response = await fetch("/api/rewards");
-      if (!response.ok) {
-        return { rewards: [] };
+      const payload = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        return { status: "unauthorized", rewards: [] };
       }
-      return response.json();
+
+      if (!response.ok) {
+        return { status: "error", rewards: [] };
+      }
+
+      return payload;
     },
     enabled: !!user,
     staleTime: 60 * 1000,
@@ -63,7 +70,10 @@ const SpinWheelManager = () => {
     slices: (spinPayload?.slices || []) as SpinWheelSlice[],
   };
   const isEnabled = Boolean(settings?.is_enabled && campaignData?.campaign);
-  const activeRewardsCount = (rewardsData?.rewards || []).filter((reward: any) => !reward.is_used).length;
+  const hasReliableRewardsData = rewardsData?.status === "ok";
+  const activeRewardsCount = hasReliableRewardsData
+    ? (rewardsData?.rewards || []).filter((reward: any) => !reward.is_used).length
+    : 0;
 
   useEffect(() => {
     if (!pendingOpen || isLoadingCampaign) return;
@@ -84,7 +94,7 @@ const SpinWheelManager = () => {
   useEffect(() => {
     if (!user || !isEnabled || hasShownEntryHint) return;
 
-    const hintMessage = activeRewardsCount > 0
+    const hintMessage = hasReliableRewardsData && activeRewardsCount > 0
       ? `You have ${activeRewardsCount} active reward${activeRewardsCount > 1 ? "s" : ""}.`
       : "Daily Lucky Spin is available now.";
 
@@ -98,7 +108,7 @@ const SpinWheelManager = () => {
     );
 
     setHasShownEntryHint(true);
-  }, [user, isEnabled, activeRewardsCount, hasShownEntryHint]);
+  }, [user, isEnabled, activeRewardsCount, hasReliableRewardsData, hasShownEntryHint]);
 
   useEffect(() => {
     const handleOpenSpinWheel = () => {
@@ -248,7 +258,7 @@ const SpinWheelManager = () => {
                     >
                       <p className="text-slate-600 text-sm mb-1">Your Reward:</p>
                         <h3 className="text-2xl font-bold text-primary mb-3">{result?.label}</h3>
-                      <p className="text-xs text-slate-500">The discount will be applied automatically at checkout.</p>
+                      <p className="text-xs text-slate-500">Select this reward coupon at checkout to apply the discount.</p>
                         <button 
                             onClick={() => setIsOpen(false)}
                         className="mt-4 px-8 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-sm transition-all"

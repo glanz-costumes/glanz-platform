@@ -8,12 +8,21 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 
 export default function RewardsPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["user_rewards"],
     queryFn: async () => {
       const response = await fetch("/api/rewards");
-      if (!response.ok) throw new Error("Failed to fetch rewards");
-      return response.json();
+      const payload = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        return { status: "unauthorized", rewards: [] };
+      }
+
+      if (!response.ok) {
+        throw new Error(payload?.error || "Failed to fetch rewards");
+      }
+
+      return payload;
     },
   });
 
@@ -33,6 +42,30 @@ export default function RewardsPage() {
     return (
       <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-8 flex items-center justify-center min-h-[320px]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-8 min-h-[240px] flex flex-col items-center justify-center text-center">
+        <h3 className="text-lg font-bold text-gray-900">Unable to load rewards</h3>
+        <p className="mt-2 text-sm text-gray-600">{(error as Error)?.message || "Please try again in a moment."}</p>
+      </div>
+    );
+  }
+
+  if (data?.status === "unauthorized") {
+    return (
+      <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 p-8 min-h-[240px] flex flex-col items-center justify-center text-center">
+        <h3 className="text-lg font-bold text-gray-900">Sign in to view rewards</h3>
+        <p className="mt-2 text-sm text-gray-600">Your rewards are linked to your account.</p>
+        <Link
+          href="/login?redirect=/account/rewards"
+          className="mt-5 inline-flex items-center gap-2 px-5 py-3 bg-primary text-white rounded-xl font-bold hover:opacity-90 transition-all"
+        >
+          Sign In
+        </Link>
       </div>
     );
   }

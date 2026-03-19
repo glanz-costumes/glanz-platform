@@ -48,12 +48,6 @@ export default function EditCategoryPage() {
     const [loadingProducts, setLoadingProducts] = React.useState(false);
     const [reassigningId, setReassigningId] = React.useState<string | null>(null);
 
-    const getAuthToken = async () => {
-        const supabase = createBrowserClient();
-        const { data: { session } } = await supabase.auth.getSession();
-        return session?.access_token ?? null;
-    };
-
     const fetchProductsForCategory = React.useCallback(async () => {
         try {
             const res = await fetch(

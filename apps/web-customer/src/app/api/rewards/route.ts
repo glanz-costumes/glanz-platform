@@ -28,7 +28,10 @@ export async function GET(request: NextRequest) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       console.error("[rewards] Auth error:", authError);
-      return NextResponse.json({ rewards: [] }, { status: 200 });
+      return NextResponse.json(
+        { status: "unauthorized", rewards: [], error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
     // Fetch user rewards (spin wheel wins)
@@ -42,7 +45,10 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error("[rewards] Query error:", error);
-      return NextResponse.json({ rewards: [] }, { status: 200 });
+      return NextResponse.json(
+        { status: "error", rewards: [], error: "Failed to fetch rewards" },
+        { status: 500 }
+      );
     }
 
     // If we have rewards, fetch coupon details separately to avoid join issues
@@ -68,9 +74,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ rewards: enrichedRewards });
+    return NextResponse.json({ status: "ok", rewards: enrichedRewards });
   } catch (error: any) {
     console.error("[rewards] Catch error:", error?.message || error);
-    return NextResponse.json({ rewards: [] }, { status: 200 });
+    return NextResponse.json(
+      { status: "error", rewards: [], error: "Failed to fetch rewards" },
+      { status: 500 }
+    );
   }
 }

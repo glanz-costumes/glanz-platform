@@ -167,6 +167,14 @@ serve(async (req: Request) => {
                 console.error("[Webhook] Error updating order status:", orderUpdateError);
             } else {
                 console.log("[Webhook] Order status updated to 'placed' successfully");
+
+                const { error: consumeError } = await supabase.rpc("consume_reserved_spin_coupon_for_order", {
+                    p_order_id: orderId,
+                });
+
+                if (consumeError) {
+                    console.error("[Webhook] Coupon consume RPC failed:", consumeError);
+                }
             }
         } else {
             console.warn("[Webhook] Could not determine Order ID for event:", eventName, "Payload:", JSON.stringify(payload));

@@ -68,14 +68,21 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
     const [vendorSettings, setVendorSettings] = React.useState<{ shippingCharge: number; freeShippingThreshold: number } | null>(null);
     const [availableRewards, setAvailableRewards] = React.useState<Array<{
         id: string;
+        coupon_id: string | null;
         is_used: boolean;
+        coupon: {
+            id: string;
+            code: string;
+            name: string;
+            expires_at: string | null;
+        } | null;
         coupons: {
             code: string;
             name: string;
             expires_at: string | null;
         } | null;
     }>>([]);
-    const [selectedRewardId, setSelectedRewardId] = React.useState<string | null>(null);
+    const [selectedCouponId, setSelectedCouponId] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         setIsMounted(true);
@@ -157,19 +164,22 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                 const data = await response.json();
                 const rewards = (data?.rewards || []) as Array<{
                     id: string;
+                    coupon_id: string | null;
                     is_used: boolean;
+                    coupon: { id: string; code: string; name: string; expires_at: string | null } | null;
                     coupons: { code: string; name: string; expires_at: string | null } | null;
                 }>;
 
                 const usableRewards = rewards.filter(
                     (reward) =>
-                        reward.coupons &&
+                        (reward.coupon || reward.coupons) &&
+                        !!(reward.coupon?.id || reward.coupon_id) &&
                         !reward.is_used &&
-                        (!reward.coupons.expires_at || new Date(reward.coupons.expires_at) >= new Date())
+                        (!(reward.coupon?.expires_at || reward.coupons?.expires_at) || new Date(reward.coupon?.expires_at || reward.coupons?.expires_at || "") >= new Date())
                 );
 
                 setAvailableRewards(usableRewards);
-                if (usableRewards.length === 0) setSelectedRewardId(null);
+                if (usableRewards.length === 0) setSelectedCouponId(null);
             } catch (error) {
                 console.error("Failed to fetch rewards for checkout", error);
             }
@@ -305,7 +315,7 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                 p_address_id: selectedAddressId,
                 p_payment_gateway: PaymentGateway.RAZORPAY,
                 p_idempotency_key: idempotencyKey,
-                p_coupon_id: selectedRewardId,
+                p_coupon_id: selectedCouponId,
                 p_items: items.map(item => ({
                     product_id: item.productId,
                     variant_id: item.variantId,
@@ -466,14 +476,14 @@ export default function CheckoutContent({ initialAddresses = [] }: CheckoutConte
                         selectedAddressId={selectedAddressId}
                         isShippingLoading={isShippingLoading}
                         availableRewards={availableRewards.map((reward) => ({
-                            id: reward.id,
-                            code: reward.coupons?.code || "",
-                            name: reward.coupons?.name || "Reward",
-                            expires_at: reward.coupons?.expires_at || null,
+                            id: reward.coupon?.id || reward.coupon_id || "",
+                            code: reward.coupon?.code || reward.coupons?.code || "",
+                            name: reward.coupon?.name || reward.coupons?.name || "Reward",
+                            expires_at: reward.coupon?.expires_at || reward.coupons?.expires_at || null,
                             is_used: reward.is_used,
-                        }))}
-                        selectedRewardId={selectedRewardId}
-                        onSelectReward={setSelectedRewardId}
+                        })).filter((reward) => !!reward.id)}
+                        selectedRewardId={selectedCouponId}
+                        onSelectReward={setSelectedCouponId}
                     />
                 </div>
             </div>

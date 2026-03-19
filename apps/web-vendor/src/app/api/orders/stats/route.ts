@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
                 }
 
                 const fallbackResult = await fallbackQuery;
-                orders = fallbackResult.data;
+                orders = fallbackResult.data as any;
                 error = fallbackResult.error;
             }
         }

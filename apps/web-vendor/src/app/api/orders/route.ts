@@ -372,7 +372,7 @@ export async function GET(request: NextRequest) {
         }
 
         // Calculate items count for each order (derived field for UI)
-        const ordersWithItemsCount = (orders || []).map((order) => ({
+        const ordersWithItemsCount = (orders || []).map((order: any) => ({
             ...order,
             items_count: order.order_items?.length || 0,
         }));

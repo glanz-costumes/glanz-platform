@@ -140,11 +140,6 @@ export default function AuditLogsPage() {
   const fetchAuditLogs = async () => {
     try {
       setLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        toast.error("Session expired. Please login again.");
-        return;
-      }
 
       const params = new URLSearchParams({
         page: pagination.page.toString(),

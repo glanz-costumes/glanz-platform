@@ -211,7 +211,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                     .eq("vendor_id", vendorId)
                     .single();
 
-                order = minimalResult.data;
+                order = minimalResult.data as any;
                 error = minimalResult.error;
             }
         }

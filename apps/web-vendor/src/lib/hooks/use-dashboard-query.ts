@@ -224,7 +224,7 @@ export function useDashboardQuery(range: DashboardDateRange) {
                         toISO
                     );
                     const fallbackRes = await fallbackRevenueQuery;
-                    orderRows = fallbackRes.data || [];
+                    orderRows = (fallbackRes.data || []) as any;
                 }
             }
 

@@ -136,7 +136,7 @@ export async function GET(
 
         fallbackQuery = fallbackQuery.range(offset, offset + limit - 1);
         const fallbackResult = await fallbackQuery;
-        orders = fallbackResult.data;
+        orders = fallbackResult.data as any;
         count = fallbackResult.count;
         ordersError = fallbackResult.error;
       }
