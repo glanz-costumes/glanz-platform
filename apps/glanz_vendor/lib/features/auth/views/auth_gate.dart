@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../controllers/vendor_auth_controller.dart';
 import '../../dashboard/views/dashboard_shell.dart';
@@ -8,10 +11,8 @@ import 'login_screen.dart';
 /// Root auth gate that decides whether to show
 /// the login screen or the vendor dashboard.
 ///
-/// On app start, it performs a one-time `checkUser`
-/// and:
-/// - if an authenticated vendor is found -> shows `DashboardShell`
-/// - otherwise -> shows `LoginScreen`
+/// Fast path: if no session, show login immediately.
+/// Otherwise validate session with timeout.
 class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
 
@@ -25,38 +26,74 @@ class _AuthGateState extends ConsumerState<AuthGate> {
   @override
   void initState() {
     super.initState();
-    // Perform the initial auth check after first frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runInitialAuthCheck());
+  }
+
+  /// Restore session from storage, then validate or show login.
+  Future<void> _runInitialAuthCheck() async {
+    if (!mounted) return;
+    try {
+      // Poll for session – storage loads async on cold start (check at 0, 80, 180, 330ms)
+      Session? session = Supabase.instance.client.auth.currentSession;
+      for (final delay in [0, 80, 100, 150]) {
+        if (session != null) break;
+        if (delay > 0) {
+          await Future.delayed(Duration(milliseconds: delay));
+          if (!mounted) return;
+        }
+        session = Supabase.instance.client.auth.currentSession;
+      }
       if (!mounted) return;
-      await ref.read(vendorAuthControllerProvider.notifier).checkUser();
-      if (!mounted) return;
-      setState(() {
-        _initialCheckCompleted = true;
-      });
-    });
+      if (session == null) {
+        setState(() => _initialCheckCompleted = true);
+        return;
+      }
+      // Session present – validate user + membership (retry once on timeout/error)
+      final notifier = ref.read(vendorAuthControllerProvider.notifier);
+      for (var attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+          await Future.delayed(const Duration(milliseconds: 300));
+          if (!mounted) return;
+        }
+        try {
+          await notifier.checkUser().timeout(
+            const Duration(seconds: 6),
+          );
+          if (!mounted) return;
+          final state = ref.read(vendorAuthControllerProvider);
+          if (state.isVendor) break;
+          if (attempt == 1) notifier.resetToLoggedOut();
+          break;
+        } on TimeoutException {
+          if (attempt == 1) notifier.resetToLoggedOut();
+        } catch (_) {
+          if (attempt == 1) notifier.resetToLoggedOut();
+        }
+      }
+    } catch (_) {
+      ref.read(vendorAuthControllerProvider.notifier).resetToLoggedOut();
+    }
+    if (!mounted) return;
+    setState(() => _initialCheckCompleted = true);
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(vendorAuthControllerProvider);
 
-    // While we haven't finished the first `checkUser`, show a lightweight splash.
     if (!_initialCheckCompleted) {
       return const Scaffold(
         backgroundColor: Color(0xFFF6F6F7),
         body: Center(
           child: SizedBox(
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
         ),
       );
     }
 
-    // After the initial check:
-    // - if vendor -> go directly to dashboard
-    // - else -> show login screen
     if (authState.isVendor) {
       return const DashboardShell();
     }

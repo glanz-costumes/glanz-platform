@@ -7,14 +7,14 @@
 
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
   Creating an optimized production build ...
-✓ Compiled successfully in 11.6s
+✓ Compiled successfully in 12.9s
   Running TypeScript ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/48) ...
-  Generating static pages using 11 workers (12/48) 
-  Generating static pages using 11 workers (24/48) 
-  Generating static pages using 11 workers (36/48) 
-✓ Generating static pages using 11 workers (48/48) in 781.2ms
+  Generating static pages using 11 workers (0/64) ...
+  Generating static pages using 11 workers (16/64) 
+  Generating static pages using 11 workers (32/64) 
+  Generating static pages using 11 workers (48/64) 
+✓ Generating static pages using 11 workers (64/64) in 838.3ms
   Finalizing page optimization ...
 
 Route (app)
@@ -32,27 +32,47 @@ Route (app)
 ├ ƒ /api/account/addresses/[id]
 ├ ƒ /api/account/password
 ├ ƒ /api/account/profile
+├ ƒ /api/account/push-tokens
 ├ ƒ /api/account/settings
 ├ ƒ /api/auth/forgot-password
 ├ ƒ /api/auth/reset-password
 ├ ƒ /api/auth/verify-otp
 ├ ƒ /api/banners
+├ ƒ /api/cart
+├ ƒ /api/cart/[id]
 ├ ƒ /api/categories
+├ ƒ /api/coupons/validate
+├ ƒ /api/home/best-sellers
+├ ƒ /api/home/featured
+├ ƒ /api/home/featured-vendors
+├ ƒ /api/home/gender-min-prices
+├ ƒ /api/home/new-arrivals
+├ ƒ /api/home/promotions
+├ ƒ /api/home/top-reviews
+├ ƒ /api/home/trending
+├ ƒ /api/newsletter/subscribe
 ├ ƒ /api/order-items
 ├ ƒ /api/orders
 ├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/cancel
 ├ ƒ /api/orders/[id]/confirmation-email
 ├ ƒ /api/orders/[id]/increment-order-count
+├ ƒ /api/orders/[id]/retry
+├ ƒ /api/orders/returns
+├ ƒ /api/orders/verify-payment
 ├ ƒ /api/products
 ├ ƒ /api/products/[slug]
 ├ ƒ /api/products/[slug]/view
 ├ ƒ /api/products/validate
+├ ƒ /api/reviews
 ├ ƒ /api/rewards
 ├ ƒ /api/search
 ├ ƒ /api/settings/public
 ├ ƒ /api/spin-wheel/execute
 ├ ƒ /api/spin-wheel/my-limits
 ├ ƒ /api/spin-wheel/public
+├ ƒ /api/upload
+├ ƒ /api/vendors/[id]
 ├ ƒ /api/wishlist/items
 ├ ƒ /auth/callback
 ├ ○ /auth/signin

@@ -3,15 +3,13 @@
  * Handles POST (create order) and GET (list orders) requests
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
-import { getOrders } from "@glanz/supabase-client";
-import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
-import { sendOrderEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { CreateOrderSchema } from "@/lib/validations/zod-schemas";
+import { OrderStatus, PaymentGateway, PaymentStatus } from "@glanz/contracts";
+import { createServerClient, getOrders } from "@glanz/supabase-client";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 
 // Order number generation is handled by database trigger
 // The database automatically generates unique sequential order numbers
@@ -50,18 +48,7 @@ export async function POST(request: NextRequest) {
         });
 
         const cookieStore = await cookies();
-        const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        cookieStore.set(name, value, options);
-                    });
-                },
-            },
-        });
+        const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
 
         const {
             data: { user: authUser },
@@ -79,17 +66,17 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
-        
+
         // Validate request body
         const validationResult = CreateOrderSchema.safeParse(body);
         if (!validationResult.success) {
-            logger.warn("Invalid order creation request", { 
+            logger.warn("Invalid order creation request", {
                 errors: validationResult.error.issues,
-                userId: authUser.id 
+                userId: authUser.id
             });
-            return NextResponse.json({ 
-                error: "Invalid request data", 
-                details: validationResult.error.format() 
+            return NextResponse.json({
+                error: "Invalid request data",
+                details: validationResult.error.format()
             }, { status: 400 });
         }
 
@@ -117,6 +104,9 @@ export async function POST(request: NextRequest) {
         const order = rpcResult;
         const totalAmount = order.total_amount;
         const paymentGateway = payment_method as PaymentGateway;
+        if (paymentGateway === PaymentGateway.CASH_ON_DELIVERY) {
+            return NextResponse.json({ error: "Cash on Delivery is no longer supported. Please use an online payment method." }, { status: 400 });
+        }
 
         // Create payment record
         const { data: payment, error: paymentError } = await supabaseAdmin
@@ -209,18 +199,7 @@ export async function GET(request: NextRequest) {
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
         const cookieStore = await cookies();
-        const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => {
-                        cookieStore.set(name, value, options);
-                    });
-                },
-            },
-        });
+        const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
 
         const {
             data: { user: authUser },

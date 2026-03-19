@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/notification_service.dart';
 import '../controllers/orders_controller.dart';
+import '../data/invoice_service.dart';
 import '../models/order_models.dart';
+import '../../store/controllers/store_controller.dart';
 import 'order_detail_screen.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
@@ -16,12 +19,14 @@ class OrdersScreen extends ConsumerStatefulWidget {
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() => setState(() {}));
+    _scrollController.addListener(_onScroll);
     Future.microtask(() {
       if (!mounted) return;
       ref.read(ordersControllerProvider.notifier).loadFirstPage();
@@ -31,10 +36,23 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     _searchDebounce?.cancel();
     super.dispose();
   }
 
+  void _onScroll() {
+    final controller = ref.read(ordersControllerProvider.notifier);
+    final state = ref.read(ordersControllerProvider);
+    if (state.isLoading || state.isLoadingMore || state.items.isEmpty) return;
+    if (state.page >= state.totalPages) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      controller.loadNextPage();
+    }
+  }
+
+  /// Search is server-side: debounced query hits the backend, not local filtering.
   void _onSearchChanged(String value) {
     ref.read(ordersControllerProvider.notifier).setSearch(value);
     _searchDebounce?.cancel();
@@ -92,6 +110,75 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final s = status.toLowerCase();
     if (s == 'completed' || s == 'paid') return 'Paid';
     return status[0].toUpperCase() + status.substring(1);
+  }
+
+  bool _isInvoiceReady(OrderSummary order) {
+    final s = order.paymentStatus?.toLowerCase();
+    return s == 'completed' || s == 'paid';
+  }
+
+  Future<void> _downloadInvoice(OrderSummary order) async {
+    if (!_isInvoiceReady(order)) return;
+    final repo = ref.read(ordersRepositoryProvider);
+    if (repo == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load order')),
+        );
+      }
+      return;
+    }
+    var profile = ref.read(storeControllerProvider).profile;
+    if (profile == null) {
+      await ref.read(storeControllerProvider.notifier).loadProfile();
+      if (!mounted) return;
+      profile = ref.read(storeControllerProvider).profile;
+    }
+    if (profile == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load store profile')),
+        );
+      }
+      return;
+    }
+    try {
+      final fullOrder = await repo.fetchOrder(order.id);
+      if (fullOrder == null || !mounted) return;
+      if (fullOrder.orderItems.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Order has no items')),
+          );
+        }
+        return;
+      }
+      final file = await InvoiceService.saveInvoice(
+        order: fullOrder,
+        vendor: profile,
+      );
+      if (!mounted) return;
+
+      // Show system notification like Flipkart / Amazon
+      await NotificationService.showDownloadComplete(
+        title: 'Invoice Downloaded',
+        body: 'Invoice #${order.orderNumber} saved to Downloads',
+        filePath: file.path,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invoice downloaded successfully'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to generate invoice: $e')),
+        );
+      }
+    }
   }
 
   static const _statusOptions = [
@@ -400,40 +487,50 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   );
                 }
 
-                return ListView(
+                return ListView.builder(
+                  controller: _scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  children: [
-                    ...state.items.map((o) => _OrderCard(
-                          order: o,
-                          formatCurrency: _formatCurrency,
-                          formatDate: _formatDate,
-                          formatPaymentStatus: _formatPaymentStatus,
-                          statusBg: _statusBg,
-                          statusFg: _statusFg,
-                          paymentBg: _paymentBg,
-                          paymentFg: _paymentFg,
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => OrderDetailScreen(orderId: o.id),
-                              ),
-                            );
-                            if (context.mounted) controller.load(page: state.page);
-                          },
-                        )),
-                    if (state.totalPages > 1) ...[
-                      const SizedBox(height: 16),
-                      _PaginationBar(
-                        page: state.page,
-                        totalPages: state.totalPages,
-                        total: state.total,
-                        limit: 20,
-                        onPrev: () => controller.load(page: state.page - 1),
-                        onNext: () => controller.load(page: state.page + 1),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                  ],
+                  itemCount: state.items.length + (state.page < state.totalPages ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index >= state.items.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: state.isLoadingMore
+                            ? Center(
+                                child: SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox(height: 48),
+                      );
+                    }
+                    final o = state.items[index];
+                    return _OrderCard(
+                      order: o,
+                      formatCurrency: _formatCurrency,
+                      formatDate: _formatDate,
+                      formatPaymentStatus: _formatPaymentStatus,
+                      statusBg: _statusBg,
+                      statusFg: _statusFg,
+                      paymentBg: _paymentBg,
+                      paymentFg: _paymentFg,
+                      isInvoiceReady: _isInvoiceReady(o),
+                      onDownloadInvoice: () => _downloadInvoice(o),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => OrderDetailScreen(orderId: o.id),
+                          ),
+                        );
+                        if (context.mounted) controller.load(page: 1);
+                      },
+                    );
+                  },
                 );
               },
             ),
@@ -534,6 +631,8 @@ class _OrderCard extends StatelessWidget {
     required this.statusFg,
     required this.paymentBg,
     required this.paymentFg,
+    required this.isInvoiceReady,
+    required this.onDownloadInvoice,
     required this.onTap,
   });
 
@@ -545,6 +644,8 @@ class _OrderCard extends StatelessWidget {
   final Color Function(String) statusFg;
   final Color Function(String?) paymentBg;
   final Color Function(String?) paymentFg;
+  final bool isInvoiceReady;
+  final VoidCallback onDownloadInvoice;
   final VoidCallback onTap;
 
   IconData _statusIcon(String status) {
@@ -759,7 +860,7 @@ class _OrderCard extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Bottom row: amount + payment + arrow
+                // Bottom row: amount + payment + download invoice + arrow
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
@@ -779,6 +880,32 @@ class _OrderCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      // Download invoice (when payment completed)
+                      if (isInvoiceReady) ...[
+                        InkWell(
+                          onTap: onDownloadInvoice,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Invoice',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.download_outlined, size: 18, color: Color(0xFF2563EB)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       // Payment badge
                       if (order.paymentStatus != null) ...[
                         Container(
@@ -826,130 +953,3 @@ class _OrderCard extends StatelessWidget {
   }
 }
 
-class _PaginationBar extends StatelessWidget {
-  const _PaginationBar({
-    required this.page,
-    required this.totalPages,
-    required this.total,
-    required this.limit,
-    required this.onPrev,
-    required this.onNext,
-  });
-
-  final int page;
-  final int totalPages;
-  final int total;
-  final int limit;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final from = (page - 1) * limit + 1;
-    final to = (page * limit).clamp(0, total);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Showing $from–$to of $total',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey[600],
-            ),
-          ),
-          Row(
-            children: [
-              _PaginationButton(
-                icon: Icons.chevron_left_rounded,
-                enabled: page > 1,
-                onTap: onPrev,
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF2563EB).withOpacity(0.3),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Text(
-                  '$page / $totalPages',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              _PaginationButton(
-                icon: Icons.chevron_right_rounded,
-                enabled: page < totalPages,
-                onTap: onNext,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PaginationButton extends StatelessWidget {
-  const _PaginationButton({
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: enabled ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: enabled ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
-          ),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: enabled ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-        ),
-      ),
-    );
-  }
-}

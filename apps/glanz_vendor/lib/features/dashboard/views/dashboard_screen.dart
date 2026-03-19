@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/dashboard_controller.dart';
 import '../models/dashboard_models.dart';
 import '../../auth/controllers/vendor_auth_controller.dart';
+import '../../products/views/add_product_screen.dart';
 import '../../store/controllers/store_controller.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -122,6 +123,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: '${stats.activeProducts} active',
         color: _StatsCardColor.primary,
         highlight: false,
+        icon: Icons.inventory_2_outlined,
       ),
       (
         title: 'Total orders',
@@ -129,6 +131,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: '${stats.pendingOrders} pending',
         color: _StatsCardColor.info,
         highlight: false,
+        icon: Icons.shopping_cart_outlined,
       ),
       (
         title: 'Pending orders',
@@ -136,6 +139,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: 'Need attention',
         color: _StatsCardColor.warning,
         highlight: false,
+        icon: Icons.pending_actions_outlined,
       ),
       (
         title: 'Gross revenue',
@@ -143,6 +147,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: 'Total sales',
         color: _StatsCardColor.info,
         highlight: false,
+        icon: Icons.currency_rupee,
       ),
       (
         title: 'Commission',
@@ -150,6 +155,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: 'Platform fee',
         color: _StatsCardColor.warning,
         highlight: false,
+        icon: Icons.percent,
       ),
       (
         title: 'Your earnings',
@@ -157,6 +163,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         subtitle: 'After commission',
         color: _StatsCardColor.success,
         highlight: true,
+        icon: Icons.account_balance_wallet_outlined,
       ),
     ];
 
@@ -183,6 +190,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               subtitle: item.subtitle,
               color: item.color,
               highlight: item.highlight,
+              icon: item.icon,
             );
           },
         );
@@ -468,19 +476,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             tile(
-              icon: Icons.add,
-              label: 'Create order',
-              primary: true,
-              onTap: () {
-                // TODO: orders create
-              },
-            ),
-            tile(
               icon: Icons.inventory_2_outlined,
               label: 'Add product',
-              primary: false,
+              primary: true,
               onTap: () {
-                // TODO: products new
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductScreen()),
+                );
               },
             ),
             tile(
@@ -488,7 +490,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Manage orders',
               primary: false,
               onTap: () {
-                // TODO: orders list
+                ref.read(dashboardShellNavigateProvider)?.call(3);
               },
             ),
             tile(
@@ -496,7 +498,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Store settings',
               primary: false,
               onTap: () {
-                // TODO: store screen
+                ref.read(dashboardShellNavigateProvider)?.call(1);
               },
             ),
             tile(
@@ -504,7 +506,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Analytics',
               primary: false,
               onTap: () {
-                // TODO: analytics screen
+                ref.read(dashboardShellNavigateProvider)?.call(4);
               },
             ),
           ],
@@ -555,6 +557,7 @@ class _StatsCard extends StatelessWidget {
     this.subtitle,
     required this.color,
     this.highlight = false,
+    required this.icon,
   });
 
   final String title;
@@ -562,6 +565,7 @@ class _StatsCard extends StatelessWidget {
   final String? subtitle;
   final _StatsCardColor color;
   final bool highlight;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -646,12 +650,7 @@ class _StatsCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              switch (color) {
-                _StatsCardColor.primary => Icons.inventory_2_outlined,
-                _StatsCardColor.info => Icons.receipt_long_outlined,
-                _StatsCardColor.warning => Icons.schedule_outlined,
-                _StatsCardColor.success => Icons.check_circle_outline,
-              },
+              icon,
               color: colors.fg,
               size: 18,
             ),

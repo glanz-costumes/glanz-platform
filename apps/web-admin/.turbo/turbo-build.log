@@ -6,14 +6,14 @@
 - Environments: .env.local
 
   Creating an optimized production build ...
-✓ Compiled successfully in 10.2s
+✓ Compiled successfully in 11.6s
   Running TypeScript ...
   Collecting page data using 11 workers ...
   Generating static pages using 11 workers (0/44) ...
   Generating static pages using 11 workers (11/44) 
   Generating static pages using 11 workers (22/44) 
   Generating static pages using 11 workers (33/44) 
-✓ Generating static pages using 11 workers (44/44) in 668.9ms
+✓ Generating static pages using 11 workers (44/44) in 800.6ms
   Finalizing page optimization ...
 
 Route (app)

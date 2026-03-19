@@ -5,14 +5,12 @@
  * for Next.js App Router compatibility.
  */
 
+import { createBrowserClient as createSSRBrowserClient, createServerClient as createSSRServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createBrowserClient as createSSRBrowserClient } from "@supabase/ssr";
-import { createServerClient as createSSRServerClient } from "@supabase/ssr";
 // Database type - will be generated from Supabase schema
 // For now, using a generic type that matches our table structure
 type Database = any; // This is actually the intended use for a generic client that hasn't generated types yet
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 type BrowserGlobal = typeof globalThis & {
     __glanzBrowserSupabaseClient?: SupabaseClient<Database>;
 };
@@ -111,7 +109,7 @@ export function createBrowserClient(): SupabaseClient<Database> {
     const key = getSupabaseAnonKey();
 
     const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
-    
+
     // Use @supabase/ssr with cookie options for PKCE flow
     browserGlobal.__glanzBrowserSupabaseClient = createSSRBrowserClient<Database>(url, key, {
         cookieOptions: {
@@ -138,23 +136,27 @@ export function createBrowserClient(): SupabaseClient<Database> {
  * Uses cookies from the request to maintain session state.
  *
  * @param cookies - Next.js ReadonlyRequestCookies instance
+ * @param authHeader - Optional Authorization header (e.g., from mobile app)
  * @returns Typed Supabase client
  *
  * @example
  * ```ts
- * import { cookies } from 'next/headers'
+ * import { cookies, headers } from 'next/headers'
  * import { createServerClient } from '@glanz/supabase-client'
  *
- * const supabase = createServerClient(cookies())
+ * const supabase = createServerClient(cookies(), headers().get('authorization'))
  * ```
  */
-export function createServerClient(cookies: NextCookies): SupabaseClient<Database> {
+export function createServerClient(cookies: NextCookies, authHeader?: string | null): SupabaseClient<Database> {
     const url = getSupabaseUrl();
     const key = getSupabaseAnonKey();
 
     const cookieName = process.env.NEXT_PUBLIC_AUTH_COOKIE_NAME;
 
     return createSSRServerClient<Database>(url, key, {
+        global: {
+            headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
         cookies: {
             getAll() {
                 return cookies.getAll();
@@ -202,26 +204,26 @@ export function createClient(): SupabaseClient<Database> {
 function getSupabaseServiceRoleKey(): string {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!key) {
-        const errorMessage = 
+        const errorMessage =
             "Missing SUPABASE_SERVICE_ROLE_KEY environment variable. " +
             "This key is required for admin operations. " +
             "Please set it in your .env.local file and restart the server.";
-        
+
         // In development, provide more helpful error message
         if (process.env.NODE_ENV === "development") {
             console.error("❌ Configuration Error:", errorMessage);
             console.error("📝 Make sure you have created apps/web-admin/.env.local with:");
             console.error("   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here");
         }
-        
+
         throw new Error(errorMessage);
     }
-    
+
     // Validate key format (JWT tokens start with eyJ)
     if (!key.startsWith("eyJ")) {
         console.warn("⚠️  SUPABASE_SERVICE_ROLE_KEY format may be incorrect (should start with 'eyJ')");
     }
-    
+
     return key;
 }
 

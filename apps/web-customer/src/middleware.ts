@@ -8,10 +8,10 @@
  * - Auth page redirects (authenticated users -> home)
  */
 
+import { logger } from "@/lib/logger";
+import { rateLimiter } from "@/lib/rate-limiter";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { rateLimiter } from "@/lib/rate-limiter";
-import { logger } from "@/lib/logger";
 
 // Routes that require authentication
 const protectedRoutes = ["/account", "/orders", "/checkout", "/wishlist", "/cart"];
@@ -37,6 +37,8 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
 
 export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    const isMobile = request.headers.get("x-app-platform") === "mobile";
+    const authHeader = request.headers.get("authorization");
 
     // --- Rate Limiting Logic ---
     if (pathname.startsWith("/api/")) {
@@ -63,7 +65,7 @@ export async function middleware(request: NextRequest) {
     // --- CSRF Protection ---
     // Validate Origin/Referer for all mutation requests (POST, PUT, PATCH, DELETE)
     const mutationMethods = ["POST", "PUT", "PATCH", "DELETE"];
-    if (mutationMethods.includes(request.method) && pathname.startsWith("/api/")) {
+    if (mutationMethods.includes(request.method) && pathname.startsWith("/api/") && !isMobile) {
         const origin = request.headers.get("origin");
         const referer = request.headers.get("referer");
         const host = request.headers.get("host");
@@ -101,6 +103,9 @@ export async function middleware(request: NextRequest) {
     }
 
     const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        global: {
+            headers: authHeader ? { Authorization: authHeader } : undefined,
+        },
         cookies: {
             getAll() {
                 return request.cookies.getAll();

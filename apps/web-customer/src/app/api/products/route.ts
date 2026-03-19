@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@glanz/supabase-client";
-import { formatProductsForListing } from "@/lib/product-utils";
-import { cookies } from "next/headers";
 import { logger } from "@/lib/logger";
+import { formatProductsForListing } from "@/lib/product-utils";
+import { createServerClient } from "@glanz/supabase-client";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
 
     // Create Supabase client
     const cookieStore = await cookies();
-    const supabase = createServerClient(cookieStore);
+    const supabase = createServerClient(cookieStore, request.headers.get("authorization"));
 
     // Special handling for fetching by slugs (for recently viewed)
     if (slugsParam) {
@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
     // This ensures price filtering works correctly before any joins are applied
     // Supabase PostgREST can have issues with filters when joins are involved
     let priceFilteredIds: string[] | null = null;
-    
+
     if (minPrice || maxPrice) {
         let priceQuery = supabase
             .from("products")
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
         }
 
         const { data: priceFilteredProducts, error: priceError, count: priceCount } = await priceQuery;
-        
+
         if (priceError) {
             logger.error("Price filter error", priceError as any);
             return NextResponse.json({ error: "Failed to filter products by price" }, { status: 500 });
@@ -234,7 +234,7 @@ export async function GET(request: NextRequest) {
             query = query.order("created_at", { ascending: false });
             break;
     }
-    
+
     // Apply vendor filter
     if (vendorId) {
         query = query.eq("vendor_id", vendorId);
@@ -244,7 +244,7 @@ export async function GET(request: NextRequest) {
     // When includeOutOfStock is false, we need to count products with available variants
     // When includeOutOfStock is true, we can count all products
     let accurateCount: number | null = null;
-    
+
     if (includeOutOfStock) {
         // When including out of stock, count all products matching filters (without joins)
         let countQuery = supabase
@@ -324,7 +324,7 @@ export async function GET(request: NextRequest) {
         // We'll use a subquery approach: count products where product_variants exist with stock > 0
         // Since we can't easily do this without joins, we'll use the main query's count
         // but we need to ensure it's accurate
-        
+
         if (search && search.trim()) {
             const { data: matchingCategories } = await supabase
                 .from("categories")
@@ -392,8 +392,8 @@ export async function GET(request: NextRequest) {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const allFormattedProducts = formatProductsForListing(products);
-    const formattedProducts = includeOutOfStock 
-        ? allFormattedProducts 
+    const formattedProducts = includeOutOfStock
+        ? allFormattedProducts
         : allFormattedProducts.filter(p => p.inStock);
 
     // Use accurate count from separate count query (counts distinct products without joins)
@@ -402,53 +402,53 @@ export async function GET(request: NextRequest) {
     // When includeOutOfStock is false, the main query with inner join gives accurate count
     // But since we removed count from main query to avoid join issues, we'll use accurateCount or fallback
     let finalCount: number;
-        // Create a function to apply filters to count queries
-        const applyFilters = (q: any) => {
-            let filtered = q.eq("is_active", true).eq("is_deleted", false);
-            if (priceFilteredIds && priceFilteredIds.length > 0) filtered = filtered.in("id", priceFilteredIds);
-            if (search && search.trim()) {
-                // We'll trust category matches from previous fetch if search is active
-                filtered = filtered.or(`name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%`);
-            }
-            if (genders.length > 0) filtered = filtered.overlaps("gender", genders);
-            if (ageGroups.length > 0) filtered = filtered.overlaps("age_group", ageGroups);
-            if (categoryIds.length === 1) filtered = filtered.eq("category_id", categoryIds[0]);
-            else if (categoryIds.length > 1) filtered = filtered.in("category_id", categoryIds);
-            if (vendorId) filtered = filtered.eq("vendor_id", vendorId);
-            return filtered;
-        };
-
-        // 1. Count products in 'single' mode
-        const singleQuery = applyFilters(supabase.from("products").select("id", { count: "exact", head: true }).neq("listing_mode", "split_by_color"));
-        const { count: singleCount } = await (includeOutOfStock ? singleQuery : singleQuery.gt("total_stock", 0));
-
-        // 2. Count color variants for 'split_by_color' products
-        // We use !inner to only count colors that actually have variants with stock if needed
-        let splitQuery = supabase
-            .from("product_colors")
-            .select("id, products!inner(id)", { count: "exact", head: true })
-            .eq("products.listing_mode", "split_by_color")
-            .eq("products.is_active", true)
-            .eq("products.is_deleted", false);
-
-        if (priceFilteredIds && priceFilteredIds.length > 0) splitQuery = splitQuery.in("products.id", priceFilteredIds);
-        if (genders.length > 0) splitQuery = splitQuery.overlaps("products.gender", genders);
-        if (ageGroups.length > 0) splitQuery = splitQuery.overlaps("products.age_group", ageGroups);
-        if (categoryIds.length === 1) splitQuery = splitQuery.eq("products.category_id", categoryIds[0]);
-        else if (categoryIds.length > 1) splitQuery = splitQuery.in("products.category_id", categoryIds);
-        if (vendorId) splitQuery = splitQuery.eq("products.vendor_id", vendorId);
-
-        if (!includeOutOfStock) {
-            // Join with variants to ensure this specific color has stock
-            // This requires a more complex join or filtering
-            // For now, we'll proxy with total_stock > 0 on product, but ideally we'd check color-specific stock
-            splitQuery = splitQuery.gt("products.total_stock", 0);
+    // Create a function to apply filters to count queries
+    const applyFilters = (q: any) => {
+        let filtered = q.eq("is_active", true).eq("is_deleted", false);
+        if (priceFilteredIds && priceFilteredIds.length > 0) filtered = filtered.in("id", priceFilteredIds);
+        if (search && search.trim()) {
+            // We'll trust category matches from previous fetch if search is active
+            filtered = filtered.or(`name.ilike.%${search}%,description.ilike.%${search}%,short_description.ilike.%${search}%`);
         }
+        if (genders.length > 0) filtered = filtered.overlaps("gender", genders);
+        if (ageGroups.length > 0) filtered = filtered.overlaps("age_group", ageGroups);
+        if (categoryIds.length === 1) filtered = filtered.eq("category_id", categoryIds[0]);
+        else if (categoryIds.length > 1) filtered = filtered.in("category_id", categoryIds);
+        if (vendorId) filtered = filtered.eq("vendor_id", vendorId);
+        return filtered;
+    };
 
-        const { count: splitCount } = await splitQuery;
+    // 1. Count products in 'single' mode
+    const singleQuery = applyFilters(supabase.from("products").select("id", { count: "exact", head: true }).neq("listing_mode", "split_by_color"));
+    const { count: singleCount } = await (includeOutOfStock ? singleQuery : singleQuery.gt("total_stock", 0));
 
-        finalCount = (singleCount || 0) + (splitCount || 0);
-    
+    // 2. Count color variants for 'split_by_color' products
+    // We use !inner to only count colors that actually have variants with stock if needed
+    let splitQuery = supabase
+        .from("product_colors")
+        .select("id, products!inner(id)", { count: "exact", head: true })
+        .eq("products.listing_mode", "split_by_color")
+        .eq("products.is_active", true)
+        .eq("products.is_deleted", false);
+
+    if (priceFilteredIds && priceFilteredIds.length > 0) splitQuery = splitQuery.in("products.id", priceFilteredIds);
+    if (genders.length > 0) splitQuery = splitQuery.overlaps("products.gender", genders);
+    if (ageGroups.length > 0) splitQuery = splitQuery.overlaps("products.age_group", ageGroups);
+    if (categoryIds.length === 1) splitQuery = splitQuery.eq("products.category_id", categoryIds[0]);
+    else if (categoryIds.length > 1) splitQuery = splitQuery.in("products.category_id", categoryIds);
+    if (vendorId) splitQuery = splitQuery.eq("products.vendor_id", vendorId);
+
+    if (!includeOutOfStock) {
+        // Join with variants to ensure this specific color has stock
+        // This requires a more complex join or filtering
+        // For now, we'll proxy with total_stock > 0 on product, but ideally we'd check color-specific stock
+        splitQuery = splitQuery.gt("products.total_stock", 0);
+    }
+
+    const { count: splitCount } = await splitQuery;
+
+    finalCount = (singleCount || 0) + (splitCount || 0);
+
     return NextResponse.json({
         products: formattedProducts,
         totalCount: finalCount,

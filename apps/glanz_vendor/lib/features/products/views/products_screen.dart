@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../controllers/products_controller.dart';
 import '../models/product_models.dart';
-import 'product_detail_screen.dart';
+import 'add_product_screen.dart';
 
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
@@ -63,7 +63,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   void _selectAll(bool selected) {
     setState(() {
       _selectedIds = selected
-          ? Set.from(ref.read(productsControllerProvider).items.map((p) => p.id))
+          ? Set.from(
+              ref.read(productsControllerProvider).items.map((p) => p.id),
+            )
           : {};
     });
   }
@@ -120,14 +122,25 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               child: TextField(
                 controller: _searchController,
                 onChanged: _onSearchChanged,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
                 decoration: InputDecoration(
                   hintText: 'Search products...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 20, color: Colors.grey[400]),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 20,
+                    color: Colors.grey[400],
+                  ),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
-                          icon: Icon(Icons.close_rounded, size: 18, color: Colors.grey[400]),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: Colors.grey[400],
+                          ),
                           onPressed: () {
                             _searchController.clear();
                             _onSearchChanged('');
@@ -156,25 +169,38 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                           child: GestureDetector(
                             onTap: () {
                               setState(() => _selectedIds = {});
-                              controller.setStatusFilter(o.$1.isEmpty ? null : o.$1);
+                              controller.setStatusFilter(
+                                o.$1.isEmpty ? null : o.$1,
+                              );
                               controller.load(page: 1);
                             },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 7,
+                              ),
                               decoration: BoxDecoration(
-                                color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+                                color: isSelected
+                                    ? const Color(0xFF2563EB)
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                                  color: isSelected
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFFE2E8F0),
                                 ),
                               ),
                               child: Text(
                                 o.$2,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                  color: isSelected ? Colors.white : const Color(0xFF64748B),
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF64748B),
                                 ),
                               ),
                             ),
@@ -184,7 +210,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       const SizedBox(width: 8),
                       // Category dropdown
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
@@ -194,13 +223,27 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                           child: DropdownButton<String>(
                             value: state.categoryFilter ?? '',
                             isDense: true,
-                            hint: const Text('Category', style: TextStyle(fontSize: 12)),
+                            hint: const Text(
+                              'Category',
+                              style: TextStyle(fontSize: 12),
+                            ),
                             items: [
-                              const DropdownMenuItem(value: '', child: Text('All categories', style: TextStyle(fontSize: 12))),
-                              ...state.categories.map((c) => DropdownMenuItem(
-                                    value: c.id,
-                                    child: Text(c.name, style: const TextStyle(fontSize: 12)),
-                                  )),
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text(
+                                  'All categories',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              ...state.categories.map(
+                                (c) => DropdownMenuItem(
+                                  value: c.id,
+                                  child: Text(
+                                    c.name,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
                             ],
                             onChanged: (v) {
                               setState(() => _selectedIds = {});
@@ -213,9 +256,125 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                // Second row: listing mode + sort
+                SizedBox(
+                  height: 36,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      // Listing Mode dropdown
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: state.listingModeFilter ?? '',
+                            isDense: true,
+                            items: const [
+                              DropdownMenuItem(
+                                value: '',
+                                child: Text(
+                                  'All modes',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'single',
+                                child: Text(
+                                  'Single',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'split_by_color',
+                                child: Text(
+                                  'Split by Color',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              setState(() => _selectedIds = {});
+                              controller.setListingModeFilter(
+                                v == null || v.isEmpty ? null : v,
+                              );
+                              controller.load(page: 1);
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Sort Order dropdown
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: state.sortOrder,
+                            isDense: true,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'newest',
+                                child: Text(
+                                  'Newest',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'price_asc',
+                                child: Text(
+                                  'Price ↑',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'price_desc',
+                                child: Text(
+                                  'Price ↓',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'name_asc',
+                                child: Text(
+                                  'Name A–Z',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) {
+                                setState(() => _selectedIds = {});
+                                controller.setSortOrder(v);
+                                controller.load(page: 1);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 if ((state.statusFilter ?? '').isNotEmpty ||
                     state.search.isNotEmpty ||
-                    (state.categoryFilter ?? '').isNotEmpty) ...[
+                    (state.categoryFilter ?? '').isNotEmpty ||
+                    (state.listingModeFilter ?? '').isNotEmpty ||
+                    state.sortOrder != 'newest') ...[
                   const SizedBox(height: 8),
                   GestureDetector(
                     onTap: () {
@@ -227,11 +386,18 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.filter_alt_off_rounded, size: 14, color: Colors.grey[600]),
+                        Icon(
+                          Icons.filter_alt_off_rounded,
+                          size: 14,
+                          color: Colors.grey[600],
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           'Clear filters',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
                         ),
                       ],
                     ),
@@ -293,7 +459,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 } catch (_) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Failed to activate products')),
+                      const SnackBar(
+                        content: Text('Failed to activate products'),
+                      ),
                     );
                   }
                 }
@@ -311,7 +479,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 } catch (_) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Failed to deactivate products')),
+                      const SnackBar(
+                        content: Text('Failed to deactivate products'),
+                      ),
                     );
                   }
                 }
@@ -346,7 +516,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                           children: [
                             Text(
                               state.errorMessage!,
-                              style: const TextStyle(color: Color(0xFFDC2626), fontSize: 14),
+                              style: const TextStyle(
+                                color: Color(0xFFDC2626),
+                                fontSize: 14,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 16),
@@ -366,16 +539,26 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey[400]),
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 48,
+                            color: Colors.grey[400],
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             'No products found',
-                            style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.grey[600],
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Add your first product to get started.',
-                            style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[500],
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -386,26 +569,37 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                     children: [
-                      ...state.items.map((p) => _ProductCard(
-                            product: p,
-                            isSelected: _selectedIds.contains(p.id),
-                            onToggleSelect: () => _toggleSelect(p.id),
-                            formatCurrency: _formatCurrency,
-                            formatDate: _formatDate,
-                            onTap: () async {
-                              final ok = await Navigator.of(context).push<bool>(
-                                MaterialPageRoute(
-                                  builder: (_) => ProductDetailScreen(productId: p.id),
-                                ),
-                              );
-                              if (ok == true && context.mounted) {
-                                ref.read(productsControllerProvider.notifier).load(page: ref.read(productsControllerProvider).page);
-                              }
-                            },
-                            onManageStock: () => _showStockModal(context, p, controller),
-                            onStatusToggle: () => _toggleStatus(p, controller),
-                            onDelete: () => _confirmDelete(context, p, controller),
-                          )),
+                      ...state.items.map(
+                        (p) => _ProductCard(
+                          product: p,
+                          isSelected: _selectedIds.contains(p.id),
+                          onToggleSelect: () => _toggleSelect(p.id),
+                          formatCurrency: _formatCurrency,
+                          formatDate: _formatDate,
+                          onTap: () async {
+                            final ok = await Navigator.of(context).push<bool>(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    AddProductScreen(productId: p.id),
+                              ),
+                            );
+                            if (ok == true && context.mounted) {
+                              ref
+                                  .read(productsControllerProvider.notifier)
+                                  .load(
+                                    page: ref
+                                        .read(productsControllerProvider)
+                                        .page,
+                                  );
+                            }
+                          },
+                          onManageStock: () =>
+                              _showStockModal(context, p, controller),
+                          onStatusToggle: () => _toggleStatus(p, controller),
+                          onDelete: () =>
+                              _confirmDelete(context, p, controller),
+                        ),
+                      ),
                       if (state.totalPages > 1) ...[
                         const SizedBox(height: 16),
                         _PaginationBar(
@@ -435,7 +629,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     );
   }
 
-  void _showStockModal(BuildContext context, ProductSummary product, ProductsController controller) {
+  void _showStockModal(
+    BuildContext context,
+    ProductSummary product,
+    ProductsController controller,
+  ) {
     if (!product.trackInventory) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -445,7 +643,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return;
     }
 
-    final stockController = TextEditingController(text: '${product.totalStock}');
+    final stockController = TextEditingController(
+      text: '${product.totalStock}',
+    );
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -472,9 +672,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     );
   }
 
-  Future<void> _toggleStatus(ProductSummary product, ProductsController controller) async {
+  Future<void> _toggleStatus(
+    ProductSummary product,
+    ProductsController controller,
+  ) async {
     try {
-      await controller.updateProduct(product.id, {'is_active': !product.isActive});
+      await controller.updateProduct(product.id, {
+        'is_active': !product.isActive,
+      });
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -484,7 +689,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     }
   }
 
-  void _confirmDelete(BuildContext context, ProductSummary product, ProductsController controller) {
+  void _confirmDelete(
+    BuildContext context,
+    ProductSummary product,
+    ProductsController controller,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -502,7 +711,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               Navigator.of(ctx).pop();
               await controller.deleteProduct(product.id);
             },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -544,7 +755,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 }
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -596,15 +809,23 @@ class _BulkActionsBar extends StatelessWidget {
                 children: [
                   TextButton(
                     onPressed: () => onActivate(),
-                    child: const Text('Activate', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                      'Activate',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   TextButton(
                     onPressed: () => onDeactivate(),
-                    child: const Text('Deactivate', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                      'Deactivate',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   TextButton(
                     onPressed: onDelete,
-                    style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626),
+                    ),
                     child: const Text('Delete', style: TextStyle(fontSize: 12)),
                   ),
                 ],
@@ -615,7 +836,11 @@ class _BulkActionsBar extends StatelessWidget {
             onTap: onClear,
             child: const Text(
               'Clear',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
             ),
           ),
         ],
@@ -650,7 +875,8 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOutOfStock = product.trackInventory && product.totalStock == 0;
-    final isLowStock = product.trackInventory &&
+    final isLowStock =
+        product.trackInventory &&
         product.lowStockThreshold != null &&
         product.totalStock > 0 &&
         product.totalStock <= product.lowStockThreshold!;
@@ -660,7 +886,9 @@ class _ProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: isSelected ? Border.all(color: const Color(0xFF2563EB), width: 2) : null,
+        border: isSelected
+            ? Border.all(color: const Color(0xFF2563EB), width: 2)
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -706,9 +934,9 @@ class _ProductCard extends StatelessWidget {
                     // Image
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: product.primaryImageUrl != null
+                      child: product.thumbnailUrl != null
                           ? Image.network(
-                              product.primaryImageUrl!,
+                              product.thumbnailUrl!,
                               width: 64,
                               height: 64,
                               fit: BoxFit.cover,
@@ -737,7 +965,11 @@ class _ProductCard extends StatelessWidget {
                               ),
                               PopupMenuButton<String>(
                                 color: Colors.white,
-                                icon: const Icon(Icons.more_vert_rounded, size: 20, color: Color(0xFF64748B)),
+                                icon: const Icon(
+                                  Icons.more_vert_rounded,
+                                  size: 20,
+                                  color: Color(0xFF64748B),
+                                ),
                                 padding: EdgeInsets.zero,
                                 onSelected: (value) {
                                   switch (value) {
@@ -756,16 +988,31 @@ class _ProductCard extends StatelessWidget {
                                   }
                                 },
                                 itemBuilder: (ctx) => [
-                                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Edit'),
+                                  ),
                                   if (product.trackInventory)
-                                    const PopupMenuItem(value: 'stock', child: Text('Manage stock')),
+                                    const PopupMenuItem(
+                                      value: 'stock',
+                                      child: Text('Manage stock'),
+                                    ),
                                   PopupMenuItem(
                                     value: 'status',
-                                    child: Text(product.isActive ? 'Set inactive' : 'Set active'),
+                                    child: Text(
+                                      product.isActive
+                                          ? 'Set inactive'
+                                          : 'Set active',
+                                    ),
                                   ),
                                   const PopupMenuItem(
                                     value: 'delete',
-                                    child: Text('Delete', style: TextStyle(color: Color(0xFFDC2626))),
+                                    child: Text(
+                                      'Delete',
+                                      style: TextStyle(
+                                        color: Color(0xFFDC2626),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -774,13 +1021,41 @@ class _ProductCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             product.categoryName ?? 'Uncategorized',
-                            style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                            ),
                           ),
+                          // Material / Style subtitle
+                          if ((product.material ?? '').isNotEmpty ||
+                              (product.style ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if ((product.material ?? '').isNotEmpty)
+                                  product.material!,
+                                if ((product.style ?? '').isNotEmpty)
+                                  product.style!,
+                              ].join(' · '),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[400],
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                           const SizedBox(height: 6),
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: product.isActive
                                       ? const Color(0xFFDCFCE7)
@@ -792,17 +1067,41 @@ class _ProductCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: product.isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                                    color: product.isActive
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFF64748B),
                                   ),
                                 ),
                               ),
-                              if (product.variants != null && product.variants!.isNotEmpty) ...[
-                                const SizedBox(width: 6),
+                              // Listing mode badge
+                              if (product.listingMode == 'split_by_color')
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEDE9FE),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Split Mode',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ),
+                              if (product.variants != null &&
+                                  product.variants!.isNotEmpty)
                                 Text(
                                   '${product.variants!.length} variant${product.variants!.length > 1 ? 's' : ''}',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey[500],
+                                  ),
                                 ),
-                              ],
                             ],
                           ),
                         ],
@@ -826,29 +1125,32 @@ class _ProductCard extends StatelessWidget {
                       GestureDetector(
                         onTap: onManageStock,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: isOutOfStock
                                 ? const Color(0xFFFEE2E2)
                                 : isLowStock
-                                    ? const Color(0xFFFEF3C7)
-                                    : const Color(0xFFF1F5F9),
+                                ? const Color(0xFFFEF3C7)
+                                : const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             isOutOfStock
                                 ? 'Out of stock'
                                 : isLowStock
-                                    ? 'Low (${product.totalStock})'
-                                    : '${product.totalStock} in stock',
+                                ? 'Low (${product.totalStock})'
+                                : '${product.totalStock} in stock',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: isOutOfStock
                                   ? const Color(0xFFDC2626)
                                   : isLowStock
-                                      ? const Color(0xFFD97706)
-                                      : const Color(0xFF64748B),
+                                  ? const Color(0xFFD97706)
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                         ),
@@ -878,7 +1180,11 @@ class _ProductCard extends StatelessWidget {
       width: 64,
       height: 64,
       color: const Color(0xFFF1F5F9),
-      child: Icon(Icons.image_not_supported_rounded, color: Colors.grey[400], size: 24),
+      child: Icon(
+        Icons.image_not_supported_rounded,
+        color: Colors.grey[400],
+        size: 24,
+      ),
     );
   }
 }
@@ -930,7 +1236,11 @@ class _StockModalState extends State<_StockModal> {
                 children: [
                   const Text(
                     'Manage Stock',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF1A1F36)),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1A1F36),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   SizedBox(
@@ -959,7 +1269,9 @@ class _StockModalState extends State<_StockModal> {
                 },
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xFFF1F5F9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: const Icon(Icons.remove_rounded),
               ),
@@ -969,7 +1281,10 @@ class _StockModalState extends State<_StockModal> {
                   controller: stockController,
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                   decoration: const InputDecoration(),
                 ),
               ),
@@ -981,7 +1296,9 @@ class _StockModalState extends State<_StockModal> {
                 },
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(0xFFF1F5F9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 icon: const Icon(Icons.add_rounded),
               ),
@@ -1014,7 +1331,10 @@ class _StockModalState extends State<_StockModal> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Save'),
                 ),
@@ -1082,7 +1402,10 @@ class _PaginationBar extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '$page / $totalPages',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(width: 8),
               IconButton(

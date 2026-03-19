@@ -15,6 +15,7 @@ class OrdersState {
     this.items = const [],
     this.stats,
     this.isLoading = false,
+    this.isLoadingMore = false,
     this.errorMessage,
     this.page = 1,
     this.totalPages = 1,
@@ -26,6 +27,7 @@ class OrdersState {
   final List<OrderSummary> items;
   final OrderStats? stats;
   final bool isLoading;
+  final bool isLoadingMore;
   final String? errorMessage;
   final int page;
   final int totalPages;
@@ -37,6 +39,7 @@ class OrdersState {
     List<OrderSummary>? items,
     OrderStats? stats,
     bool? isLoading,
+    bool? isLoadingMore,
     String? errorMessage,
     int? page,
     int? totalPages,
@@ -50,6 +53,7 @@ class OrdersState {
       items: items ?? this.items,
       stats: stats ?? this.stats,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       page: page ?? this.page,
       totalPages: totalPages ?? this.totalPages,
@@ -121,34 +125,42 @@ class OrdersController extends Notifier<OrdersState> {
       return;
     }
 
+    final targetPage = page ?? state.page;
+    final isFirstPage = targetPage == 1;
+
     state = state.copyWith(
-      isLoading: true,
+      isLoading: isFirstPage,
+      isLoadingMore: !isFirstPage,
       clearError: true,
-      page: page ?? state.page,
+      page: targetPage,
     );
 
     try {
-      // Load stats and orders in parallel
-      final results = await Future.wait([
-        repo.fetchOrderStats(),
-        repo.fetchOrders(
-          status: state.statusFilter,
-          search: state.search.isEmpty ? null : state.search,
-          page: state.page,
-          limit: 20,
-        ),
-      ]);
+      // Load stats only on first page; orders always
+      final orderFuture = repo.fetchOrders(
+        status: state.statusFilter,
+        search: state.search.isEmpty ? null : state.search,
+        page: targetPage,
+        limit: 20,
+      );
 
-      final stats = results[0] as OrderStats;
-      final result = results[1] as OrderListResponse;
+      final results = isFirstPage
+          ? await Future.wait([repo.fetchOrderStats(), orderFuture])
+          : await Future.wait([orderFuture]);
+
+      final result = isFirstPage
+          ? results[1] as OrderListResponse
+          : results[0] as OrderListResponse;
+      final stats = isFirstPage ? results[0] as OrderStats : state.stats;
 
       state = state.copyWith(
-        items: result.orders,
+        items: isFirstPage ? result.orders : [...state.items, ...result.orders],
         stats: stats,
         page: result.page,
         totalPages: result.totalPages,
         total: result.total,
         isLoading: false,
+        isLoadingMore: false,
         clearError: true,
       );
     } catch (e, stackTrace) {
@@ -156,9 +168,18 @@ class OrdersController extends Notifier<OrdersState> {
       debugPrint('[Orders] StackTrace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
+        isLoadingMore: false,
         errorMessage: userFriendlyNetworkMessage(e),
       );
     }
+  }
+
+  /// Load next page and append to items (for infinite scroll).
+  Future<void> loadNextPage() async {
+    if (state.isLoading || state.isLoadingMore || state.page >= state.totalPages) {
+      return;
+    }
+    await load(page: state.page + 1);
   }
 }
 

@@ -6,12 +6,13 @@ import '../../auth/controllers/vendor_auth_controller.dart';
 import '../../store/views/store_screen.dart';
 import '../../products/views/products_screen.dart';
 import '../../orders/views/orders_screen.dart';
-import '../../orders/views/create_order_screen.dart';
+import '../../products/views/add_product_screen.dart';
 import '../../analytics/controllers/analytics_controller.dart';
 import '../../analytics/views/analytics_screen.dart';
 import '../../store/controllers/store_controller.dart';
 import '../../members/controllers/members_controller.dart';
 import '../../members/views/members_screen.dart';
+import '../controllers/dashboard_controller.dart';
 import 'dashboard_screen.dart';
 
 /// High-level shell for vendor dashboard with sidebar navigation.
@@ -29,9 +30,32 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
+  void initState() {
+    super.initState();
+    // Preload analytics so it's instant when user taps Analytics tab
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(analyticsControllerProvider.notifier).load();
+      ref.read(analyticsControllerProvider.notifier).loadCustomerInsights();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final authState = ref.watch(vendorAuthControllerProvider);
     final isMobile = MediaQuery.of(context).size.width < 800;
+
+    // Register navigate callback for dashboard quick actions (defer to avoid modifying provider during build)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(dashboardShellNavigateProvider.notifier).setNavigate((index) {
+        if (mounted) {
+          if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+            Navigator.of(context).pop();
+          }
+          setState(() => _selectedIndex = index);
+        }
+      });
+    });
 
     // If auth state says user is no longer a vendor,
     // let `AuthGate` rebuild the tree instead of navigating here.
@@ -57,7 +81,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(
               onPressed: () {
-                // TODO: navigate to add-product screen
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductScreen()),
+                );
               },
               icon: const Icon(Icons.add_rounded),
               label: const Text('Add product'),
@@ -65,17 +91,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
               foregroundColor: Colors.white,
             )
           : _selectedIndex == 3
-              ? FloatingActionButton.extended(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Create order'),
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                )
+              ? null // Create order FAB hidden (not in use; restore: add CreateOrderScreen import, replace null with FAB)
               : _selectedIndex == 5 &&
                       ref.watch(membersControllerProvider).currentUserRole ==
                           'owner'
@@ -317,7 +333,9 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       floatingActionButton: _selectedIndex == 2
           ? FloatingActionButton.extended(
               onPressed: () {
-                // TODO: navigate to add-product screen
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductScreen()),
+                );
               },
               icon: const Icon(Icons.add_rounded),
               label: const Text('Add product'),
@@ -325,17 +343,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
               foregroundColor: Colors.white,
             )
           : _selectedIndex == 3
-              ? FloatingActionButton.extended(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CreateOrderScreen()),
-                    );
-                  },
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Create order'),
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                )
+              ? null // Create order FAB hidden (not in use; restore: add CreateOrderScreen import, replace null with FAB)
               : _selectedIndex == 5 &&
                       ref.watch(membersControllerProvider).currentUserRole ==
                           'owner'

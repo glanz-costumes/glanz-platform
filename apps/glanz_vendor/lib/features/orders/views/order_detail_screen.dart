@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/notification_service.dart';
+import '../../store/controllers/store_controller.dart';
 import '../controllers/orders_controller.dart';
+import '../data/invoice_service.dart';
 import '../models/order_models.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -20,6 +23,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   String? _error;
   bool _updating = false;
   String? _updateError;
+  bool _isDownloadingInvoice = false;
 
   final _trackingController = TextEditingController();
   final _trackingUrlController = TextEditingController();
@@ -101,10 +105,75 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   String _formatDateTime(DateTime? d) {
     if (d == null) return '—';
     final local = d.toLocal();
-    final hour = local.hour > 12 ? local.hour - 12 : (local.hour == 0 ? 12 : local.hour);
+    final hour = local.hour > 12
+        ? local.hour - 12
+        : (local.hour == 0 ? 12 : local.hour);
     final ampm = local.hour >= 12 ? 'PM' : 'AM';
     final min = local.minute.toString().padLeft(2, '0');
     return '${_formatDate(d)}, ${hour}:$min $ampm';
+  }
+
+  bool _isInvoiceReady(OrderDetail order) {
+    final payment = order.payments.isNotEmpty ? order.payments.first : null;
+    final s = payment?.status?.toLowerCase();
+    return s == 'completed' || s == 'paid';
+  }
+
+  Future<void> _downloadInvoice() async {
+    final order = _order;
+    if (order == null || !_isInvoiceReady(order)) return;
+    var profile = ref.read(storeControllerProvider).profile;
+    if (profile == null) {
+      await ref.read(storeControllerProvider.notifier).loadProfile();
+      if (!mounted) return;
+      profile = ref.read(storeControllerProvider).profile;
+    }
+    if (profile == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Store profile not loaded')),
+        );
+      }
+      return;
+    }
+    if (order.orderItems.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Order has no items')));
+      }
+      return;
+    }
+    setState(() => _isDownloadingInvoice = true);
+    try {
+      final file = await InvoiceService.saveInvoice(
+        order: order,
+        vendor: profile,
+      );
+      if (!mounted) return;
+
+      // Show system notification like Flipkart / Amazon
+      await NotificationService.showDownloadComplete(
+        title: 'Invoice Downloaded',
+        body: 'Invoice #${order.orderNumber} saved to Downloads',
+        filePath: file.path,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invoice downloaded successfully'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to generate invoice: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDownloadingInvoice = false);
+    }
   }
 
   String _formatPaymentStatus(String? status) {
@@ -186,6 +255,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   static const _validTransitions = <String, List<String>>{
+    'placed': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'pending': ['confirmed', 'processing', 'shipped', 'cancelled'],
     'confirmed': ['processing', 'shipped', 'delivered', 'cancelled'],
     'processing': ['shipped', 'delivered', 'cancelled'],
@@ -396,6 +466,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             color: Color(0xFF1A1F36),
           ),
         ),
+        actions: [
+          if (_isInvoiceReady(order))
+            IconButton(
+              onPressed: _isDownloadingInvoice ? null : _downloadInvoice,
+              icon: _isDownloadingInvoice
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_outlined),
+              tooltip: 'Download invoice',
+            ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -1014,10 +1098,27 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   List<_TimelineStep> _buildNormalTimelineSteps(OrderDetail order) {
     final status = order.status.toLowerCase();
-    final hasConfirmed = ['confirmed', 'processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
-    final hasProcessing = ['processing', 'shipped', 'delivered', 'returned', 'refunded'].contains(status);
-    final hasShipped = ['shipped', 'delivered', 'returned', 'refunded'].contains(status) || order.shippedAt != null;
-    final hasDelivered = ['delivered', 'returned', 'refunded'].contains(status) || order.deliveredAt != null;
+    final hasConfirmed = [
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+      'refunded',
+    ].contains(status);
+    final hasProcessing = [
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+      'refunded',
+    ].contains(status);
+    final hasShipped =
+        ['shipped', 'delivered', 'returned', 'refunded'].contains(status) ||
+        order.shippedAt != null;
+    final hasDelivered =
+        ['delivered', 'returned', 'refunded'].contains(status) ||
+        order.deliveredAt != null;
 
     final isConfirmed = status == 'confirmed';
     final isProcessing = status == 'processing';
@@ -1459,8 +1560,8 @@ class _TimelineItem extends StatelessWidget {
     final color = step.done
         ? const Color(0xFF16A34A)
         : step.isCurrent
-            ? const Color(0xFF2563EB)
-            : Colors.grey[300]!;
+        ? const Color(0xFF2563EB)
+        : Colors.grey[300]!;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1507,8 +1608,9 @@ class _TimelineItem extends StatelessWidget {
                   step.label,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight:
-                        (step.done || step.isCurrent) ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: (step.done || step.isCurrent)
+                        ? FontWeight.w600
+                        : FontWeight.w500,
                     color: (step.done || step.isCurrent)
                         ? const Color(0xFF1A1F36)
                         : Colors.grey[500],

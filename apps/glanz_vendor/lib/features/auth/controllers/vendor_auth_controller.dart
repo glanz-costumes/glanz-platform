@@ -56,6 +56,11 @@ class VendorAuthController extends Notifier<VendorAuthState> {
 
   VendorAuthRepository get _repo => ref.read(vendorAuthRepositoryProvider);
 
+  /// Reset to logged-out state (e.g. on timeout).
+  void resetToLoggedOut() {
+    state = const VendorAuthState();
+  }
+
   /// Check current user + membership; used by guards.
   Future<void> checkUser() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -87,10 +92,7 @@ class VendorAuthController extends Notifier<VendorAuthState> {
     }
   }
 
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final (user, membership) = await _repo.signInWithPassword(
@@ -106,10 +108,31 @@ class VendorAuthController extends Notifier<VendorAuthState> {
       );
       return true;
     } on AuthException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.message,
+        errorMessage: 'Login failed. Please try again.',
       );
+      return false;
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final (user, membership) = await _repo.signInWithGoogle();
+
+      state = state.copyWith(
+        user: user,
+        membership: membership,
+        isLoading: false,
+        clearError: true,
+      );
+      return true;
+    } on AuthException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
       return false;
     } catch (_) {
       state = state.copyWith(
@@ -135,23 +158,14 @@ class VendorAuthController extends Notifier<VendorAuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final message = await _repo.sendForgotPasswordOtp(email: email);
-      state = state.copyWith(
-        isLoading: false,
-        resetEmail: email,
-      );
+      state = state.copyWith(isLoading: false, resetEmail: email);
       return message;
     } on AuthException catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.message,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
       return e.message;
     } catch (_) {
       const generic = 'Failed to send OTP. Please try again.';
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: generic,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: generic);
       return generic;
     }
   }
@@ -168,23 +182,14 @@ class VendorAuthController extends Notifier<VendorAuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final token = await _repo.verifyOtp(email: email, otp: otp);
-      state = state.copyWith(
-        isLoading: false,
-        resetToken: token,
-      );
+      state = state.copyWith(isLoading: false, resetToken: token);
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.message,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
       return e.message;
     } catch (_) {
       const generic = 'Invalid or expired OTP.';
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: generic,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: generic);
       return generic;
     }
   }
@@ -217,17 +222,11 @@ class VendorAuthController extends Notifier<VendorAuthState> {
       );
       return null;
     } on AuthException catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.message,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
       return e.message;
     } catch (_) {
       const generic = 'Failed to reset password. Please try again.';
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: generic,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: generic);
       return generic;
     }
   }
@@ -235,6 +234,5 @@ class VendorAuthController extends Notifier<VendorAuthState> {
 
 final vendorAuthControllerProvider =
     NotifierProvider<VendorAuthController, VendorAuthState>(
-  VendorAuthController.new,
-);
-
+      VendorAuthController.new,
+    );

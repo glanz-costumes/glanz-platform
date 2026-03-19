@@ -53,7 +53,10 @@ final analyticsRepositoryProvider = Provider<AnalyticsRepository?>((ref) {
 
 class AnalyticsController extends Notifier<AnalyticsState> {
   @override
-  AnalyticsState build() => const AnalyticsState();
+  AnalyticsState build() {
+    ref.keepAlive();
+    return const AnalyticsState();
+  }
 
   AnalyticsRepository? get _repo => ref.read(analyticsRepositoryProvider);
 

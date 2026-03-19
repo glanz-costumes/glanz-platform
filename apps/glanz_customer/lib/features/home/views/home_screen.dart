@@ -1,8 +1,19 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/shimmer_loading.dart';
+import '../../products/widgets/product_grid_section.dart';
 import '../controllers/home_controller.dart';
 import '../models/home_models.dart';
+import '../widgets/bulk_order_section.dart';
+import '../widgets/category_icons_row.dart';
+import '../widgets/final_cta_section.dart';
+import '../widgets/gender_highlight_card.dart';
+import '../widgets/hero_carousel.dart';
+import '../widgets/recommended_section.dart';
+import '../widgets/trust_badges.dart';
 
 /// Home screen for the Glanz Customer Flutter app.
 ///
@@ -18,12 +29,8 @@ class HomeScreen extends ConsumerWidget {
     final homeAsync = ref.watch(homeControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Glanz Costumes'),
-        centerTitle: true,
-      ),
       body: homeAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const _HomeLoadingSkeleton(),
         error: (err, _) => _ErrorView(
           message: 'Failed to load home data',
           onRetry: () =>
@@ -36,10 +43,7 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -52,201 +56,234 @@ class _ErrorView extends StatelessWidget {
         children: [
           Text(message),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
+          FilledButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerWidget {
   const _HomeContent({required this.data});
 
   final HomeData data;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return RefreshIndicator(
       onRefresh: () async {
-        // The actual refresh is triggered from the controller in HomeScreen.
+        await ref.read(homeControllerProvider.notifier).refreshHome();
       },
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: EdgeInsets.zero,
         children: [
-          _HeroSection(banners: data.banners),
-          _SectionSpacing(
-            title: 'New Arrivals',
-            child: _ProductHorizontalList(products: data.newArrivals),
-          ),
-          _SectionSpacing(
-            title: 'Best Sellers',
-            child: _ProductHorizontalList(products: data.bestSellers),
-          ),
-          _SectionSpacing(
-            title: 'Trending Now',
-            child: _ProductHorizontalList(products: data.trendingProducts),
-          ),
-          _SectionSpacing(
-            title: 'Featured Products',
-            child: _ProductHorizontalList(products: data.featuredProducts),
-          ),
-          _SectionSpacing(
-            title: 'Top Reviews',
-            child: _ReviewsList(reviews: data.topReviews),
-          ),
-          _SectionSpacing(
-            title: 'Featured Vendors',
-            child: _VendorsList(vendors: data.featuredVendors),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroSection extends StatelessWidget {
-  const _HeroSection({required this.banners});
-
-  final List<BannerRow> banners;
-
-  @override
-  Widget build(BuildContext context) {
-    if (banners.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final banner = banners.first;
-
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2E338E), Color(0xFF6C63FF)],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            banner.title,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          if (banner.subtitle != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              banner.subtitle!,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.white70),
-            ),
-          ],
+          HeroCarousel(banners: data.banners),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              // TODO: navigate to linked category/products when routing is added
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF2E338E),
-              shape: const StadiumBorder(),
+          const CategoryIconsRow(),
+
+          // "Shop by Category" centered header matching web
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              children: [
+                const Text(
+                  'Shop by Category',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF111827),
+                    letterSpacing: -0.5,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'CURATED STYLE DIRECTIONS',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.grey.shade500,
+                    letterSpacing: 3.0,
+                  ),
+                ),
+              ],
             ),
-            child: const Text('Shop Now'),
           ),
-        ],
-      ),
-    );
-  }
-}
 
-class _ProductHorizontalList extends StatelessWidget {
-  const _ProductHorizontalList({required this.products});
-
-  final List<ProductWithVariants> products;
-
-  @override
-  Widget build(BuildContext context) {
-    if (products.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return SizedBox(
-      height: 260,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemCount: products.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final product = products[index];
-          final price = product.variants.isNotEmpty
-              ? product.variants.first.price
-              : product.basePrice;
-
-          return SizedBox(
-            width: 160,
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  // TODO: navigate to product detail
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          // Divider + Gender Highlight Cards (3-col grid)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+            child: Column(
+              children: [
+                Divider(color: Colors.grey.shade50, height: 1),
+                const SizedBox(height: 20),
+                Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        width: double.infinity,
-                        color: Colors.grey.shade100,
-                        child: product.primaryImageUrl != null
-                            ? Image.network(
-                                product.primaryImageUrl!,
-                                fit: BoxFit.cover,
-                              )
-                            : const Icon(Icons.shopping_bag_outlined,
-                                size: 48),
+                      child: GenderHighlightCard(
+                        title: 'Men',
+                        type: 'male',
+                        label: 'TRENDING',
+                        onTap: () =>
+                            context.push('/categories/products?gender=male'),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '₹${price.toStringAsFixed(0)}',
-                            style:
-                                Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                          ),
-                        ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GenderHighlightCard(
+                        title: 'Women',
+                        type: 'female',
+                        label: 'PREMIUM',
+                        onTap: () =>
+                            context.push('/categories/products?gender=female'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GenderHighlightCard(
+                        title: 'Kids',
+                        type: 'child',
+                        label: 'PLAYFUL',
+                        onTap: () =>
+                            context.push('/categories/products?gender=child'),
                       ),
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (data.promotions.isNotEmpty)
+            _SectionSpacing(
+              title: 'Special Deals',
+              subtitle: 'Amazing offers just for you',
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                  Colors.white,
+                ],
+              ),
+              child: ProductGridSection(
+                isPromotion: true,
+                products: data.promotions
+                    .expand((p) => p.products)
+                    .map(
+                      (p) => ProductWithVariants(
+                        id: p.id,
+                        name: p.name,
+                        slug: p.slug,
+                        basePrice: p.basePrice,
+                        compareAtPrice: p.compareAtPrice,
+                        primaryImageUrl: p.displayImageUrl,
+                        imageUrls: p.imageUrls,
+                        createdAt: p.createdAt,
+                        category: p.category,
+                        ratingAverage: p.ratingAverage,
+                        ratingCount: p.ratingCount,
+                        variants: p.variants,
+                      ),
+                    )
+                    .toList(),
               ),
             ),
-          );
-        },
+          // Recently Viewed (matches website position 3.5)
+          Consumer(
+            builder: (context, ref, _) {
+              final recentlyViewed = ref.watch(recentlyViewedHomeProvider);
+              return recentlyViewed.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (products) {
+                  if (products.isEmpty) return const SizedBox.shrink();
+                  return _SectionSpacing(
+                    title: 'Recently Viewed',
+                    subtitle: 'Continue your shopping journey',
+                    child: ProductGridSection(products: products),
+                  );
+                },
+              );
+            },
+          ),
+          if (data.featuredProducts.isNotEmpty)
+            _SectionSpacing(
+              title: 'Featured Products',
+              subtitle: 'Hand-picked just for you',
+              child: ProductGridSection(products: data.featuredProducts),
+            ),
+          if (data.trendingProducts.isNotEmpty)
+            _SectionSpacing(
+              title: 'Trending Now',
+              subtitle: 'Popular with customers',
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                  Colors.white,
+                ],
+              ),
+              child: ProductGridSection(products: data.trendingProducts),
+            ),
+          if (data.newArrivals.isNotEmpty)
+            _SectionSpacing(
+              title: 'New Arrivals',
+              subtitle: 'Latest in our collection',
+              child: ProductGridSection(products: data.newArrivals),
+            ),
+          if (data.bestSellers.isNotEmpty)
+            _SectionSpacing(
+              title: 'Best Sellers',
+              subtitle: 'Most loved costumes',
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white,
+                  Colors.grey.shade50.withValues(alpha: 0.5),
+                ],
+              ),
+              child: ProductGridSection(products: data.bestSellers),
+            ),
+          if (data.topReviews.isNotEmpty)
+            _SectionSpacing(
+              title: 'What Our Customers Say',
+              subtitle: 'Real experiences from our community',
+              child: _ReviewsList(reviews: data.topReviews),
+            ),
+
+          Consumer(
+            builder: (context, ref, _) {
+              final recommended = ref.watch(recommendedProductsProvider);
+              return recommended.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (products) {
+                  if (products.isEmpty) return const SizedBox.shrink();
+                  return _SectionSpacing(
+                    title: 'Picked For You',
+                    subtitle: 'Based on your browsing history',
+                    child: ProductGridSection(products: products),
+                  );
+                },
+              );
+            },
+          ),
+          const BulkOrderSection(),
+          const TrustBadges(),
+          const SizedBox(height: 8),
+          const FinalCTASection(),
+        ],
       ),
     );
   }
 }
+
+// HeroSection was replaced by HeroCarousel
 
 class _ReviewsList extends StatelessWidget {
   const _ReviewsList({required this.reviews});
@@ -260,155 +297,226 @@ class _ReviewsList extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 180,
+      height: 220,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
         itemCount: reviews.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
           final review = reviews[index];
-          return SizedBox(
-            width: 220,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: List.generate(
-                        5,
-                        (i) => Icon(
-                          i < review.rating
-                              ? Icons.star
-                              : Icons.star_border_outlined,
-                          size: 16,
-                          color: Colors.amber,
+          return Container(
+            width: 280,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade100),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Star Rating
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      Icons.star_rounded,
+                      size: 16,
+                      color: i < review.rating
+                          ? Colors.amber
+                          : Colors.grey.shade200,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Comment with Quote background
+                Expanded(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: -8,
+                        left: -8,
+                        child: Icon(
+                          Icons.format_quote_rounded,
+                          size: 32,
+                          color: Theme.of(
+                            context,
+                          ).primaryColor.withValues(alpha: 0.05),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      review.comment,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const Spacer(),
-                    Text(
-                      review.userName ?? 'Customer',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _VendorsList extends StatelessWidget {
-  const _VendorsList({required this.vendors});
-
-  final List<VendorSummary> vendors;
-
-  @override
-  Widget build(BuildContext context) {
-    if (vendors.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return SizedBox(
-      height: 140,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemCount: vendors.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final vendor = vendors[index];
-          return SizedBox(
-            width: 200,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      vendor.storeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    if (vendor.description != null)
                       Text(
-                        vendor.description!,
-                        maxLines: 2,
+                        '"${review.comment}"',
+                        maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.5,
+                          fontStyle: FontStyle.italic,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
-                    const Spacer(),
-                    if (vendor.ratingAverage != null)
-                      Row(
-                        children: [
-                          const Icon(Icons.star,
-                              size: 16, color: Colors.amber),
-                          const SizedBox(width: 4),
-                          Text(
-                            vendor.ratingAverage!.toStringAsFixed(1),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+
+                const SizedBox(height: 16),
+
+                // User Info Footer
+                Container(
+                  padding: const EdgeInsets.only(top: 12),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: Colors.grey.shade50)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).primaryColor.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: review.userAvatarUrl != null
+                            ? CachedNetworkImage(
+                                imageUrl: review.userAvatarUrl!,
+                                fit: BoxFit.cover,
+                                errorWidget: (context, url, error) =>
+                                    _buildInitialFallback(review),
+                              )
+                            : _buildInitialFallback(review),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              review.userName ?? 'Verified Customer',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            if (review.productName != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  'Purchased: ${review.productName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                    color: Colors.grey.shade400,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           );
         },
       ),
     );
   }
+
+  Widget _buildInitialFallback(ReviewSummary review) {
+    return Center(
+      child: Text(
+        (review.userName?.isNotEmpty == true)
+            ? review.userName![0].toUpperCase()
+            : 'U',
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF2E338E),
+        ),
+      ),
+    );
+  }
 }
+
+// Vendors list removed from homepage
 
 class _SectionSpacing extends StatelessWidget {
   const _SectionSpacing({
     required this.title,
+    this.subtitle,
+    this.gradient,
     required this.child,
   });
 
   final String title;
+  final String? subtitle;
+  final Gradient? gradient;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+    // Web: All section headers are now centered with font-black + tracking-tight
+    // Subtitles: text-[10px] font-black uppercase tracking-[0.2em]
+    return Container(
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
+      decoration: BoxDecoration(gradient: gradient),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+            child: Column(
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF111827), // gray-900
+                    letterSpacing: -0.5,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    subtitle!.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.grey.shade500,
+                      letterSpacing: 3.0,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           child,
         ],
       ),
@@ -416,3 +524,147 @@ class _SectionSpacing extends StatelessWidget {
   }
 }
 
+class _HomeLoadingSkeleton extends StatelessWidget {
+  const _HomeLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Banner Skeleton
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: ImageSkeleton(height: 180, borderRadius: 24),
+          ),
+
+          // Category Icons Skeleton
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: SizedBox(height: 100, child: _CategoryRowSkeleton()),
+          ),
+
+          // Shop by Category Header
+          _SectionHeaderSkeleton(),
+
+          // Gender Row Skeleton
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 20, 16, 20),
+            child: _GenderRowSkeleton(),
+          ),
+
+          // Sections match HomeContent order
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
+
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
+
+          _SectionHeaderSkeleton(hasSubtitle: true),
+          _ProductRowSkeleton(),
+          SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeaderSkeleton extends StatelessWidget {
+  const _SectionHeaderSkeleton({this.hasSubtitle = false});
+  final bool hasSubtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        children: [
+          const TextSkeleton(width: 180, height: 24),
+          if (hasSubtitle) ...[
+            const SizedBox(height: 8),
+            const TextSkeleton(width: 120, height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryRowSkeleton extends StatelessWidget {
+  const _CategoryRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) => const Padding(
+        padding: EdgeInsets.only(right: 20),
+        child: Column(
+          children: [
+            ImageSkeleton(width: 56, height: 56, borderRadius: 16),
+            SizedBox(height: 8),
+            TextSkeleton(width: 40, height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderRowSkeleton extends StatelessWidget {
+  const _GenderRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+        SizedBox(width: 10),
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+        SizedBox(width: 10),
+        Expanded(child: ImageSkeleton(height: 120, borderRadius: 12)),
+      ],
+    );
+  }
+}
+
+class _ProductRowSkeleton extends StatelessWidget {
+  const _ProductRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = screenWidth * 0.42;
+    return SizedBox(
+      height: cardWidth * 1.85,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 3,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        itemBuilder: (context, index) => SizedBox(
+          width: cardWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AspectRatio(
+                aspectRatio: 3 / 4,
+                child: ImageSkeleton(borderRadius: 12),
+              ),
+              const SizedBox(height: 12),
+              const TextSkeleton(width: 100, height: 14),
+              const SizedBox(height: 8),
+              const TextSkeleton(width: 60, height: 14),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
